@@ -113,6 +113,16 @@ export interface ClusterPreferences extends ClusterPrometheusPreferences {
    * and its watch. Failed pods stay.
    */
   hideCompletedPods?: boolean;
+  /**
+   * Run this cluster's Kubernetes proxy on another computer, reached over SSH, and tunnel it back:
+   * an SSH destination such as "me@devvm" or a host alias of ~/.ssh/config. The other computer
+   * talks to the cluster with its own kubeconfig and credentials.
+   */
+  remoteHost?: string;
+  /** The kubeconfig on the remote host; by default the same path as this cluster's kubeconfig. */
+  remoteKubeconfig?: string;
+  /** The freelens-k8s-proxy binary on the remote host. */
+  remoteProxyPath?: string;
   defaultNamespace?: string;
   skipNamespaceAuthorizationCheck?: boolean;
 }

@@ -48,6 +48,7 @@ import { registerInjectables as registerFeaturesFeaturesPersistentStorageRendere
 import { registerInjectables as registerFeaturesFeaturesPopulationOfLogsToAFileRendererInjectables } from "./features/population-of-logs-to-a-file/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPreferencesInjectables } from "./features/preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPreferencesRendererInjectables } from "./features/preferences/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesRemoteHostRendererInjectables } from "./features/remote-host/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesResourceDefinitionsRendererInjectables } from "./features/resource-definitions/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesRowsServiceInjectables } from "./features/rows-service/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesRowsServiceRendererInjectables } from "./features/rows-service/renderer/register-injectables";
@@ -113,6 +114,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesPopulationOfLogsToAFileRendererInjectables(di);
   registerFeaturesFeaturesPreferencesRendererInjectables(di);
   registerFeaturesFeaturesPreferencesInjectables(di);
+  registerFeaturesFeaturesRemoteHostRendererInjectables(di);
   registerFeaturesFeaturesResourceDefinitionsRendererInjectables(di);
   registerFeaturesFeaturesRowsServiceRendererInjectables(di);
   registerFeaturesFeaturesRowsServiceInjectables(di);

@@ -11,6 +11,13 @@ import { observable, when } from "mobx";
 import getDirnameOfPathInjectable from "../../common/path/get-dirname.injectable";
 import randomBytesInjectable from "../../common/utils/random-bytes.injectable";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
+import { defaultRemoteProxyPath } from "../../features/remote-host/common/remote-host";
+import {
+  findFreeLocalPort,
+  remoteProxyArgs,
+  remoteProxyStdin,
+  tunnelArgs,
+} from "../../features/remote-host/main/remote-proxy";
 import spawnInjectable from "../child-process/spawn.injectable";
 import broadcastConnectionUpdateInjectable from "../cluster/broadcast-connection-update.injectable";
 import getPortFromStreamInjectable from "../utils/get-port-from-stream.injectable";
@@ -113,6 +120,8 @@ const createFreelensK8sProxyInjectable = getInjectable({
     return (env) => {
       let port: number | undefined;
       let proxyProcess: ChildProcess | undefined;
+      // With a remote host, the ssh that forwards a local port to the remote proxy
+      let tunnelProcess: ChildProcess | undefined;
       let starting: Promise<void> | undefined;
       // Aborted when the start in progress cannot succeed: its process ended,
       // or `exit()` stopped it
@@ -122,6 +131,12 @@ const createFreelensK8sProxyInjectable = getInjectable({
 
       const stopProcess = () => {
         ready.set(false);
+
+        if (tunnelProcess) {
+          tunnelProcess.removeAllListeners();
+          tunnelProcess.kill();
+          tunnelProcess = undefined;
+        }
 
         if (proxyProcess) {
           logger.debug("[KUBE-AUTH]: stopping local proxy", cluster.getMeta());
@@ -170,19 +185,38 @@ const createFreelensK8sProxyInjectable = getInjectable({
           return new Error(output ? `${message}: ${output}` : message);
         };
 
-        // The proxy reads --kubeconfig as one file, while KUBECONFIG is a list of files separated by ":" (";" on
-        // Windows) that would split such a path. KUBECONFIG stays in the environment for credential plugins.
-        proxyProcess = spawn(freeLensK8sProxyPath, ["proxy", "--kubeconfig", cluster.kubeConfigPath.get()], {
-          env: {
-            ...env,
-            KUBECONFIG: cluster.kubeConfigPath.get(),
-            FREELENS_PROXY_CONTEXT: cluster.contextName.get(),
-            FREELENS_PROXY_API_PREFIX: apiPrefix,
-            FREELENS_PROXY_KEY: certificate.private,
-            FREELENS_PROXY_CERT: certificate.cert,
-          },
-          cwd: getDirnameOfPath(cluster.kubeConfigPath.get()),
-        });
+        const remoteHost = cluster.preferences.remoteHost?.trim();
+
+        if (remoteHost) {
+          // The proxy runs on the remote host, with its kubeconfig and credentials, and a tunnel
+          // brings its port here: everything that talks to the proxy works as for a local one.
+          proxyProcess = spawn(
+            "ssh",
+            remoteProxyArgs({
+              host: remoteHost,
+              proxyPath: cluster.preferences.remoteProxyPath?.trim() || defaultRemoteProxyPath,
+              kubeconfig: cluster.preferences.remoteKubeconfig?.trim() || cluster.kubeConfigPath.get(),
+              context: cluster.contextName.get(),
+              apiPrefix,
+            }),
+            { env },
+          );
+          proxyProcess.stdin?.write(remoteProxyStdin(certificate));
+        } else {
+          // The proxy reads --kubeconfig as one file, while KUBECONFIG is a list of files separated by ":" (";" on
+          // Windows) that would split such a path. KUBECONFIG stays in the environment for credential plugins.
+          proxyProcess = spawn(freeLensK8sProxyPath, ["proxy", "--kubeconfig", cluster.kubeConfigPath.get()], {
+            env: {
+              ...env,
+              KUBECONFIG: cluster.kubeConfigPath.get(),
+              FREELENS_PROXY_CONTEXT: cluster.contextName.get(),
+              FREELENS_PROXY_API_PREFIX: apiPrefix,
+              FREELENS_PROXY_KEY: certificate.private,
+              FREELENS_PROXY_CERT: certificate.cert,
+            },
+            cwd: getDirnameOfPath(cluster.kubeConfigPath.get()),
+          });
+        }
         proxyProcess.on("error", (error) => {
           broadcastConnectionUpdate({
             level: "error",
@@ -267,6 +301,29 @@ const createFreelensK8sProxyInjectable = getInjectable({
         }
 
         logger.info(`[FREELENS-K8S-PROXY]: found port=${port}`);
+
+        if (remoteHost) {
+          const remotePort = port;
+          const localPort = await findFreeLocalPort();
+
+          tunnelProcess = spawn("ssh", tunnelArgs(remoteHost, localPort, remotePort), { env });
+          tunnelProcess.on("exit", (code, signal) => {
+            broadcastConnectionUpdate({
+              level: "error",
+              message: `the tunnel to ${remoteHost} ended with ${code === null ? `signal ${signal}` : `code ${code}`}`,
+            });
+            start.abort(failedStart(`the tunnel to ${remoteHost} ended before the proxy was ready`));
+            stopProcess();
+          });
+          tunnelProcess.stderr?.on("data", (data: Buffer) => {
+            if (!ready.get()) {
+              startupStderr = (startupStderr + data.toString()).slice(-maxStartupStderrLength);
+            }
+          });
+          port = localPort;
+          logger.info(`[FREELENS-K8S-PROXY]: tunnel 127.0.0.1:${localPort} -> ${remoteHost}:${remotePort}`);
+          broadcastConnectionUpdate({ level: "info", message: `Proxy running on ${remoteHost}, tunnelled` });
+        }
 
         try {
           await Promise.race([waitUntilPortIsUsed(port, 500, 10000), whenAborted(start.signal)]);
