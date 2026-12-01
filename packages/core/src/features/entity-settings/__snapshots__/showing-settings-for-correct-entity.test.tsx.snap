@@ -656,6 +656,18 @@ exports[`Showing correct entity settings > when navigating to local cluster enti
                 </div>
                 <div
                   class="Tab flex gap-2 items-center"
+                  data-testid="remote-host-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Remote host
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
                   data-testid="terminal-tab"
                   role="tab"
                   tabindex="0"
@@ -1101,6 +1113,18 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
                     class="label"
                   >
                     Proxy
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-testid="remote-host-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Remote host
                   </div>
                 </div>
                 <div
