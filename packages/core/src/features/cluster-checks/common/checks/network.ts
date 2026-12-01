@@ -1,0 +1,118 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { fromMatchLabels, matchesSelector } from "../label-selector";
+import { byLabel, byNamespace, labelKey, namesOf, raw } from "./shared";
+
+import type { CheckDefinition } from "../finding";
+import type { LabelSelector } from "../label-selector";
+
+const describeSelector = (selector: Partial<Record<string, string>>) =>
+  Object.entries(selector)
+    .map(([key, value]) => `${key}=${value}`)
+    .join(", ");
+
+/** The Services an Ingress sends to: of every path, and the default backend. */
+const backendServices = (ingress: { spec?: any }): string[] => {
+  const spec = ingress.spec ?? {};
+  const names: unknown[] = (spec.rules ?? []).flatMap((rule: any) =>
+    (rule.http?.paths ?? []).map((path: any) => path.backend?.service?.name ?? path.backend?.serviceName),
+  );
+
+  names.push(spec.defaultBackend?.service?.name ?? spec.backend?.serviceName);
+
+  return [...new Set(names.filter((name): name is string => typeof name === "string"))];
+};
+
+export const networkChecks: CheckDefinition[] = [
+  {
+    id: "service-no-pods",
+    title: "Service selects no pods",
+    severity: "warning",
+    remedy:
+      "No pod has the labels of the Service's selector, so it sends traffic nowhere. Check the selector against the labels of the pods it should reach.",
+    run: ({ services, pods }, finding) => {
+      const podsByLabel = byLabel(pods);
+
+      return services.flatMap((service) => {
+        const spec = raw(service).spec ?? {};
+        const selector = spec.selector as Partial<Record<string, string>> | undefined;
+
+        if (spec.type === "ExternalName" || !selector || Object.keys(selector).length === 0) {
+          return [];
+        }
+
+        // Only the pods of the namespace with the first label of the selector can match: check the rest on those.
+        const [key, value] = Object.entries(selector)[0];
+        const candidates = podsByLabel.get(labelKey(service.metadata.namespace, key, value)) ?? [];
+
+        return candidates.some((pod) => matchesSelector(fromMatchLabels(selector), pod.metadata.labels))
+          ? []
+          : [finding(service, `No pod matches ${describeSelector(selector)}`)];
+      });
+    },
+  },
+  {
+    id: "ingress-missing-service",
+    title: "Ingress sends to a missing Service",
+    severity: "warning",
+    remedy: "A path of the Ingress, or its default backend, names a Service that does not exist: requests to it fail.",
+    run: ({ ingresses, services }, finding) => {
+      const serviceNames = namesOf(services);
+
+      return ingresses.flatMap((ingress) =>
+        backendServices(raw(ingress))
+          .filter((name) => !serviceNames.has(`${ingress.metadata.namespace}/${name}`))
+          .map((name) => finding(ingress, `Service ${name} does not exist`)),
+      );
+    },
+  },
+  {
+    id: "ingress-missing-class",
+    title: "Ingress with an unknown class",
+    severity: "warning",
+    remedy: "The Ingress names an IngressClass that does not exist, so no ingress controller serves it.",
+    run: ({ ingresses, ingressClasses }, finding) => {
+      // Without any IngressClass listed, the user may not be allowed to list them: say nothing.
+      if (ingressClasses.length === 0) {
+        return [];
+      }
+
+      const classNames = new Set(ingressClasses.map((ingressClass) => ingressClass.metadata.name));
+
+      return ingresses.flatMap((ingress) => {
+        const className = raw(ingress).spec?.ingressClassName as string | undefined;
+
+        return className && !classNames.has(className)
+          ? [finding(ingress, `IngressClass ${className} does not exist`)]
+          : [];
+      });
+    },
+  },
+  {
+    id: "networkpolicy-no-pods",
+    title: "NetworkPolicy selects no pods",
+    severity: "info",
+    remedy: "No pod in the namespace has the labels of the policy's pod selector, so the policy has no effect.",
+    run: ({ networkPolicies, pods }, finding) => {
+      const podsByNamespace = byNamespace(pods);
+
+      return networkPolicies.flatMap((policy) => {
+        const selector = raw(policy).spec?.podSelector as LabelSelector | undefined;
+        const isEmpty = !selector || (!selector.matchLabels && !selector.matchExpressions?.length);
+
+        if (isEmpty) {
+          return [];
+        }
+
+        const candidates = podsByNamespace.get(policy.metadata.namespace ?? "") ?? [];
+
+        return candidates.some((pod) => matchesSelector(selector, pod.metadata.labels))
+          ? []
+          : [finding(policy, "Selects no pod of its namespace")];
+      });
+    },
+  },
+];

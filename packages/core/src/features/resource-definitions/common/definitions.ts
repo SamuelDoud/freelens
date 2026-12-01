@@ -27,6 +27,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-cluster-overview": {
     text: "The cluster at a glance: how much CPU, memory and pods its nodes have and use, and what needs attention.",
   },
+  "sidebar-item-checks": {
+    text: "Problems found in the cluster's objects: Pods that cannot start, Services that reach no Pod, references to objects that do not exist.",
+  },
   "sidebar-item-workloads": {
     text: "The objects that run your containers: Pods, and the controllers that create and replace them.",
   },

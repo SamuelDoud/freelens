@@ -1,0 +1,135 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--padding) * 2);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 999px;
+  background: var(--contentColor);
+  color: var(--textColorPrimary);
+  cursor: pointer;
+  font: inherit;
+
+  &.off {
+    opacity: 0.45;
+  }
+}
+
+.note {
+  color: var(--textColorTertiary);
+  margin-left: auto;
+}
+
+.critical {
+  color: var(--colorError);
+}
+
+.warning {
+  color: var(--colorWarning);
+}
+
+.info {
+  color: var(--colorInfo);
+}
+
+.group {
+  background: var(--contentColor);
+  border-radius: 4px;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--padding);
+  width: 100%;
+  padding: var(--padding) calc(var(--padding) * 2);
+  background: none;
+  border: none;
+  color: var(--textColorAccent);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.groupTitle {
+  font-weight: bold;
+}
+
+.count {
+  color: var(--textColorSecondary);
+}
+
+.remedy {
+  padding: 0 calc(var(--padding) * 2) var(--padding);
+  color: var(--textColorSecondary);
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: minmax(120px, 2fr) minmax(160px, 3fr);
+  gap: calc(var(--padding) * 2);
+  padding: 6px calc(var(--padding) * 2);
+  border-top: 1px solid var(--borderFaintColor);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--layoutBackground);
+  }
+
+  &.selected {
+    background: var(--layoutBackground);
+  }
+}
+
+.object {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--textColorAccent);
+}
+
+.objectKind {
+  color: var(--textColorTertiary);
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.more {
+  padding: var(--padding) calc(var(--padding) * 2);
+  border-top: 1px solid var(--borderFaintColor);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--padding);
+  padding: calc(var(--padding) * 6);
+  color: var(--textColorSecondary);
+
+  .emptyTitle {
+    font-size: large;
+    font-weight: bold;
+    color: var(--textColorAccent);
+  }
+}

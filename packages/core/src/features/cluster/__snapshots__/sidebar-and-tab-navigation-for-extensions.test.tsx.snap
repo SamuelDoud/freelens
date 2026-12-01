@@ -95,6 +95,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-9"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
           />
           <div
             aria-describedby="DndDescribedBy-9"
@@ -869,6 +904,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-11"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
           />
           <div
             aria-describedby="DndDescribedBy-11"
@@ -1635,6 +1705,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
           />
+          <div
+            aria-describedby="DndDescribedBy-16"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
           <div
             aria-describedby="DndDescribedBy-16"
             aria-disabled="false"
@@ -2505,6 +2610,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/extension/some-extension-name/some-child-page-id"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-19"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
           />
           <div
             aria-describedby="DndDescribedBy-19"
@@ -3276,6 +3416,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
           />
+          <div
+            aria-describedby="DndDescribedBy-28"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/extension/some-extension-name/some-other-child-page-id"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
           <div
             aria-describedby="DndDescribedBy-28"
             aria-disabled="false"
@@ -4063,6 +4238,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/extension/some-extension-name/some-child-page-id"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-0"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
           />
           <div
             aria-describedby="DndDescribedBy-0"
@@ -4745,6 +4955,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
           />
+          <div
+            aria-describedby="DndDescribedBy-4"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
           <div
             aria-describedby="DndDescribedBy-4"
             aria-disabled="false"
@@ -5615,6 +5860,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-7"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
           />
           <div
             aria-describedby="DndDescribedBy-7"
@@ -6381,6 +6661,41 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
           />
+          <div
+            aria-describedby="DndDescribedBy-32"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-checks"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-checks"
+                href="/extension/some-extension-name/some-child-page-id"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="fact_check"
+                  >
+                    fact_check
+                  </span>
+                </i>
+                <span>
+                  Checks
+                </span>
+              </a>
+            </div>
+          </div>
           <div
             aria-describedby="DndDescribedBy-32"
             aria-disabled="false"

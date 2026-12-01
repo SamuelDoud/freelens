@@ -7,6 +7,7 @@
  */
 
 import { registerInjectables as registerClusterInjectables } from "./cluster/register-injectables";
+import { registerInjectables as registerClusterChecksInjectables } from "./cluster-checks/register-injectables";
 import { registerInjectables as registerExtensionCredentialsInjectables } from "./extension-credentials/register-injectables";
 import { registerInjectables as registerExtensionsInjectables } from "./extensions/register-injectables";
 import { registerInjectables as registerFavoritesInjectables } from "./favorites/register-injectables";
@@ -25,6 +26,11 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     registerClusterInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerClusterChecksInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

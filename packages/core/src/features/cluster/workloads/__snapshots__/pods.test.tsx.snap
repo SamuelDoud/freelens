@@ -96,6 +96,41 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-checks"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-checks"
+                  href="/pods"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="fact_check"
+                    >
+                      fact_check
+                    </span>
+                  </i>
+                  <span>
+                    Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-4"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-4"
@@ -1457,6 +1492,41 @@ exports[`workloads / pods > when navigating to workloads / pods view > given no 
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-checks"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-checks"
+                  href="/pods"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="fact_check"
+                    >
+                      fact_check
+                    </span>
+                  </i>
+                  <span>
+                    Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-2"
@@ -2615,6 +2685,41 @@ exports[`workloads / pods > when navigating to workloads / pods view > given pod
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-checks"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-checks"
+                  href="/pods"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="fact_check"
+                    >
+                      fact_check
+                    </span>
+                  </i>
+                  <span>
+                    Checks
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-0"
               aria-disabled="false"
