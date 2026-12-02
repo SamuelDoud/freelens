@@ -1,6 +1,6 @@
 {
   "name": "freelens",
-  "version": "2.6.1",
+  "version": "2.7.0-rc.1",
   "private": true,
   "description": "Freelens - Free IDE for Kubernetes",
   "keywords": [],

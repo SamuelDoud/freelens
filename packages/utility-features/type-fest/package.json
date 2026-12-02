@@ -1,6 +1,6 @@
 {
   "name": "@freelensapp/type-fest",
-  "version": "2.6.1",
+  "version": "2.7.0-rc.1",
   "private": true,
   "description": "A copy of the types of type-fest that Freelens uses",
   "homepage": "https://freelens.app",
