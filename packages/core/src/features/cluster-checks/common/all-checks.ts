@@ -48,53 +48,97 @@ export interface CheckResults {
 const errorsKept = 5;
 
 /** Runs the checks: their findings most severe first, then by kind, namespace and name, and how each went. */
-export const runChecksDetailed = (
-  inputs: CheckInputs,
-  checks: readonly CheckDefinition[] = builtinChecks,
-): CheckResults => {
-  const stats = new Map<string, CheckRunStats>();
-  const findings = checks.flatMap((check) => {
-    const errors: string[] = [];
-    let errorCount = 0;
-    const started = performance.now();
-    const found = check.run(
-      inputs,
-      (object: KubeObject, message: string, severity: CheckSeverity = check.severity) => ({
-        checkId: check.id,
-        severity,
-        kind: object.kind,
-        name: object.metadata.name,
-        namespace: object.metadata.namespace,
-        uid: object.metadata.uid ?? object.selfLink,
-        selfLink: object.selfLink,
-        message,
-      }),
-      (object, message) => {
-        errorCount++;
+/** Runs one check: its findings, and how it went. */
+const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]; stats: CheckRunStats } => {
+  const errors: string[] = [];
+  let errorCount = 0;
+  const started = performance.now();
+  const found = check.run(
+    inputs,
+    (object: KubeObject, message: string, severity: CheckSeverity = check.severity) => ({
+      checkId: check.id,
+      severity,
+      kind: object.kind,
+      name: object.metadata.name,
+      namespace: object.metadata.namespace,
+      uid: object.metadata.uid ?? object.selfLink,
+      selfLink: object.selfLink,
+      message,
+    }),
+    (object, message) => {
+      errorCount++;
 
-        if (errors.length < errorsKept) {
-          const namespace = object.metadata.namespace ? `${object.metadata.namespace}/` : "";
+      if (errors.length < errorsKept) {
+        const namespace = object.metadata.namespace ? `${object.metadata.namespace}/` : "";
 
-          errors.push(`${object.kind} ${namespace}${object.metadata.name}: ${message}`);
-        }
-      },
-    );
+        errors.push(`${object.kind} ${namespace}${object.metadata.name}: ${message}`);
+      }
+    },
+  );
 
-    stats.set(check.id, { ms: performance.now() - started, errorCount, errors });
+  return { found, stats: { ms: performance.now() - started, errorCount, errors } };
+};
 
-    return found;
-  });
+const sortFindings = (findings: Finding[]) => {
   const rank = (finding: Finding) => checkSeverities.indexOf(finding.severity);
 
-  findings.sort(
+  return findings.sort(
     (left, right) =>
       rank(left) - rank(right) ||
       left.kind.localeCompare(right.kind) ||
       (left.namespace ?? "").localeCompare(right.namespace ?? "") ||
       left.name.localeCompare(right.name),
   );
+};
 
-  return { findings, stats };
+/** Runs the checks: their findings most severe first, then by kind, namespace and name, and how each went. */
+export const runChecksDetailed = (
+  inputs: CheckInputs,
+  checks: readonly CheckDefinition[] = builtinChecks,
+): CheckResults => {
+  const stats = new Map<string, CheckRunStats>();
+  const findings = checks.flatMap((check) => {
+    const result = runOne(inputs, check);
+
+    stats.set(check.id, result.stats);
+
+    return result.found;
+  });
+
+  return { findings: sortFindings(findings), stats };
+};
+
+/** How long the checks run before they give the window a turn, below what a user feels as a freeze. */
+const sliceMs = 8;
+
+/**
+ * Runs the checks as `runChecksDetailed` does, giving the event loop a turn between checks whenever
+ * they have run for a few milliseconds: on a large cluster, a run of every check at once is a freeze.
+ */
+export const runChecksSliced = async (
+  inputs: CheckInputs,
+  checks: readonly CheckDefinition[],
+  yieldToEventLoop: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
+): Promise<CheckResults> => {
+  const stats = new Map<string, CheckRunStats>();
+  const findings: Finding[] = [];
+  let sliceStarted = performance.now();
+
+  for (const check of checks) {
+    if (performance.now() - sliceStarted > sliceMs) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+
+    const result = runOne(inputs, check);
+
+    stats.set(check.id, result.stats);
+    findings.push(...result.found);
+  }
+
+  await yieldToEventLoop();
+
+  return { findings: sortFindings(findings), stats };
 };
 
 /** Runs the checks: their findings, most severe first, then by kind, namespace and name. */

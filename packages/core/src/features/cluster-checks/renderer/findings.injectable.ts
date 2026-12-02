@@ -9,7 +9,7 @@ import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.in
 import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { builtinChecks, runChecksDetailed } from "../common/all-checks";
+import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
 import { groupOf } from "../common/custom/custom-check";
 import { defaultClusterChecksPreferences } from "../common/preferences";
 import checkResultsInjectable from "./check-results.injectable";
@@ -25,8 +25,13 @@ import type { CheckRunStats } from "../common/all-checks";
 import type { ResourceRef } from "../common/custom/custom-check";
 import type { CheckDefinition, CheckInputs, Finding, ListName } from "../common/finding";
 
-/** How often, at most, the checks run again while objects change, and at least, for the ones that depend on time. */
-const intervalMs = 1_000;
+/**
+ * How often, at most, the checks run again while objects change: every second for the Checks page,
+ * every five in the background, where on a busy cluster they would otherwise run without a pause.
+ */
+const pageIntervalMs = 1_000;
+const backgroundIntervalMs = 5_000;
+/** How often, at least, for the checks that depend on time. */
 const clockTickMs = 60_000;
 
 /** Who wants the checks to run: the Checks page loads every list, the background all but the large ones. */
@@ -125,7 +130,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       ...new Set([...lists.get().map((list) => stores[list]), ...customStores.get().values()]),
     ]);
 
-    const runOnce = (checksToRun: readonly CheckDefinition[]) => {
+    const inputsNow = (): CheckInputs => {
       const inputs = Object.fromEntries(
         (Object.keys(stores) as ListName[]).map((list) => [
           list,
@@ -135,16 +140,14 @@ const clusterCheckFindingsInjectable = getInjectable({
       const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
       const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
 
-      return runChecksDetailed(
-        {
-          ...inputs,
-          loaded,
-          objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
-          now: clock.get(),
-        },
-        checksToRun,
-      );
+      return {
+        ...inputs,
+        loaded,
+        objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
+        now: clock.get(),
+      };
     };
+    const runOnce = (checksToRun: readonly CheckDefinition[]) => runChecksDetailed(inputsNow(), checksToRun);
 
     /** Keeps every wanted store subscribed in every namespace while the checks run. */
     const subscribe = () => {
@@ -192,7 +195,51 @@ const clusterCheckFindingsInjectable = getInjectable({
     const start = () => {
       const timer = setInterval(() => clock.set(Date.now()), clockTickMs);
       const unsubscribe = subscribe();
-      const stopRunning = reaction(
+      let stopped = false;
+      let inProgress = false;
+      let changedDuringRun = false;
+      let pending: ReturnType<typeof setTimeout> | undefined;
+      let lastRun = 0;
+
+      // One run at a time, sliced so that it never freezes the window, and no sooner than the
+      // interval after the last one; a change during a run is taken by the next.
+      const schedule = () => {
+        if (stopped || pending) {
+          return;
+        }
+
+        if (inProgress) {
+          changedDuringRun = true;
+
+          return;
+        }
+
+        const interval = withPage.get() ? pageIntervalMs : backgroundIntervalMs;
+
+        pending = setTimeout(() => void run(), Math.max(0, lastRun + interval - Date.now()));
+      };
+      const run = async () => {
+        pending = undefined;
+        inProgress = true;
+        lastRun = Date.now();
+
+        try {
+          const result = await runChecksSliced(inputsNow(), enabledChecks.get());
+
+          if (!stopped) {
+            hasRun = true;
+            runInAction(() => results.set({ ...result, running: true }));
+          }
+        } finally {
+          inProgress = false;
+
+          if (changedDuringRun) {
+            changedDuringRun = false;
+            schedule();
+          }
+        }
+      };
+      const stopFollowing = reaction(
         () => {
           clock.get();
           enabledChecks.get();
@@ -201,18 +248,15 @@ const clusterCheckFindingsInjectable = getInjectable({
 
           return {};
         },
-        () => {
-          const result = runOnce(enabledChecks.get());
-
-          hasRun = true;
-          runInAction(() => results.set({ ...result, running: true }));
-        },
-        { delay: intervalMs, fireImmediately: true },
+        schedule,
+        { fireImmediately: true },
       );
 
       return () => {
+        stopped = true;
+        clearTimeout(pending);
         clearInterval(timer);
-        stopRunning();
+        stopFollowing();
         unsubscribe();
       };
     };

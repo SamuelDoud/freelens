@@ -234,7 +234,7 @@ const NonInjectedStatusChart = observer(
       ],
     };
 
-    const heading = `${title} (${total})`;
+    const heading = `${title} (${total.toLocaleString()})`;
 
     return (
       <section className={cssNames("StatusChart", className)} aria-label={title} data-testid={testId}>
@@ -285,7 +285,7 @@ const NonInjectedStatusChart = observer(
                   data-testid={shown ? partTestId(testId, `status-${toTestId(status.label)}`) : undefined}
                 >
                   <span className="StatusChart-swatch" style={{ backgroundColor: status.color }} aria-hidden="true" />
-                  <span className="StatusChart-label">{`${status.label}: ${status.count}`}</span>
+                  <span className="StatusChart-label">{`${status.label}: ${status.count.toLocaleString()}`}</span>
                 </span>
               </LegendEntry>
             ))}

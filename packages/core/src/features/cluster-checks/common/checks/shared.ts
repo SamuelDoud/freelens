@@ -30,8 +30,27 @@ export const ageMs = (timestamp: string | undefined, now: number): number => {
 
 export const minutes = (count: number) => count * 60_000;
 
-/** The objects of a list by namespace, built once per run of a check. */
-export const byNamespace = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> => {
+/**
+ * An index of a list, kept for as long as the list: the checks of one run get the same array of
+ * each kind, so the checks that index it share one index rather than build one each.
+ */
+const memoized =
+  <T extends KubeObject>(
+    cache: WeakMap<readonly KubeObject[], Map<string, KubeObject[]>>,
+    build: (objects: readonly T[]) => Map<string, T[]>,
+  ) =>
+  (objects: readonly T[]): Map<string, T[]> => {
+    let index = cache.get(objects) as Map<string, T[]> | undefined;
+
+    if (!index) {
+      index = build(objects);
+      cache.set(objects, index as Map<string, KubeObject[]>);
+    }
+
+    return index;
+  };
+
+const buildByNamespace = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> => {
   const index = new Map<string, T[]>();
 
   for (const object of objects) {
@@ -55,8 +74,7 @@ export const namesOf = (objects: readonly KubeObject[]): Set<string> =>
 export const labelKey = (namespace: string | undefined, key: string, value: string | undefined) =>
   `${namespace ?? ""}\0${key}\0${value}`;
 
-/** The objects of a list by each of their labels in their namespace, built once per run of a check. */
-export const byLabel = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> => {
+const buildByLabel = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> => {
   const index = new Map<string, T[]>();
 
   for (const object of objects) {
@@ -74,3 +92,14 @@ export const byLabel = <T extends KubeObject>(objects: readonly T[]): Map<string
 
   return index;
 };
+
+const namespaceIndexes = new WeakMap<readonly KubeObject[], Map<string, KubeObject[]>>();
+const labelIndexes = new WeakMap<readonly KubeObject[], Map<string, KubeObject[]>>();
+
+/** The objects of a list by namespace. */
+export const byNamespace = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> =>
+  memoized<T>(namespaceIndexes, buildByNamespace)(objects);
+
+/** The objects of a list by each of their labels in their namespace. */
+export const byLabel = <T extends KubeObject>(objects: readonly T[]): Map<string, T[]> =>
+  memoized<T>(labelIndexes, buildByLabel)(objects);

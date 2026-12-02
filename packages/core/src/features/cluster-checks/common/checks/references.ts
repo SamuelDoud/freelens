@@ -66,6 +66,12 @@ export const referenceChecks: CheckDefinition[] = [
       "The pod mounts or reads a ConfigMap or Secret that does not exist. A container that needs it cannot start, and one running now fails when it restarts. Create it, or mark the reference optional.",
     run: (inputs, finding) => {
       const known = { ConfigMap: isLoaded(inputs, "configMaps"), Secret: isLoaded(inputs, "secrets") };
+
+      // Neither list loaded, in the background say: nothing can be missing from it.
+      if (!known.ConfigMap && !known.Secret) {
+        return [];
+      }
+
       const names = { ConfigMap: namesOf(inputs.configMaps), Secret: namesOf(inputs.secrets) };
 
       return inputs.pods.flatMap((pod): Finding[] => {

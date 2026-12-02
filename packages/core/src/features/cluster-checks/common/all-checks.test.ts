@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { builtinChecks, runChecks } from "./all-checks";
+import { builtinChecks, runChecks, runChecksDetailed, runChecksSliced } from "./all-checks";
 import { isValidCronSchedule } from "./checks/workloads";
 import { matchesSelector } from "./label-selector";
 
@@ -331,5 +331,26 @@ describe("cron schedules", () => {
 
   it.each(["0 2 * *", "every day", "@sometimes", "* * * * * *"])("refuses %s", (s) => {
     expect(isValidCronSchedule(s)).toBe(false);
+  });
+});
+
+describe("running the checks sliced", () => {
+  it("finds what a run at once finds, and gives the event loop turns", async () => {
+    const given = inputs({
+      pods: [
+        object("Pod", "big", {
+          status: { phase: "Pending", conditions: [{ type: "PodScheduled", status: "False", message: "no room" }] },
+        }),
+      ],
+      services: [object("Service", "api", { spec: { selector: { app: "api" } } })],
+    });
+    let turns = 0;
+    const sliced = await runChecksSliced(given, builtinChecks, async () => {
+      turns++;
+    });
+
+    expect(sliced.findings).toEqual(runChecksDetailed(given, builtinChecks).findings);
+    expect([...sliced.stats.keys()]).toEqual(builtinChecks.map((check) => check.id));
+    expect(turns).toBeGreaterThanOrEqual(1);
   });
 });

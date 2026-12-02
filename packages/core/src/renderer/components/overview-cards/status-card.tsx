@@ -191,11 +191,14 @@ export const StatusCard = ({
 
       <span className="StatusCard-summary">
         <span className="StatusCard-total" data-testid={partTestId(testId, "total")}>
-          {total}
+          {total.toLocaleString()}
         </span>
         {counted > 0 && <span className="StatusCard-health">{`${percentOf(healthy, counted)} healthy`}</span>}
         {failing > 0 && (
-          <span className="StatusCard-failing" data-testid={partTestId(testId, "failing")}>{`${failing} failing`}</span>
+          <span
+            className="StatusCard-failing"
+            data-testid={partTestId(testId, "failing")}
+          >{`${failing.toLocaleString()} failing`}</span>
         )}
       </span>
 
@@ -223,7 +226,7 @@ export const StatusCard = ({
                 >
                   <span className="StatusCard-dot" style={{ backgroundColor: row.status.color }} aria-hidden="true" />
                   <span className="StatusCard-label">{row.status.label}</span>
-                  <span className="StatusCard-count">{row.status.count}</span>
+                  <span className="StatusCard-count">{row.status.count.toLocaleString()}</span>
                   <span className="StatusCard-percent">{row.percent}</span>
                 </span>
               </Collapsible>
