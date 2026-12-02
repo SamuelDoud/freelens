@@ -11,7 +11,11 @@ import { describe, expect, it } from "vitest";
 import { isValidRemoteHost } from "../common/remote-host";
 import { remoteProxyArgs, remoteProxyScript, remoteProxyStdin, shellQuote, tunnelArgs } from "./remote-proxy";
 
-const certificate = { private: "-----BEGIN KEY-----\nsecret key\n-----END KEY-----\n", cert: "-----CERT-----\n" };
+const certificate = {
+  private: "-----BEGIN KEY-----\nsecret key\n-----END KEY-----\n",
+  public: "",
+  cert: "-----CERT-----\n",
+};
 
 describe("remote host destinations", () => {
   it.each(["me@devvm", "devvm", "me@192.168.10.242", "alias-from-ssh-config"])("accepts %s", (host) => {
