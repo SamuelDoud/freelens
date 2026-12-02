@@ -5,6 +5,8 @@
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { CheckSource, CustomCheckSpec, ResourceRef } from "./custom/custom-check";
+
 export type CheckSeverity = "critical" | "warning" | "info";
 
 export const checkSeverities: readonly CheckSeverity[] = ["critical", "warning", "info"];
@@ -38,9 +40,24 @@ export interface CheckInputs {
   readonly networkPolicies: readonly KubeObject[];
   readonly validatingWebhookConfigurations: readonly KubeObject[];
   readonly mutatingWebhookConfigurations: readonly KubeObject[];
+  readonly configMaps: readonly KubeObject[];
+  readonly secrets: readonly KubeObject[];
+  readonly daemonSets: readonly KubeObject[];
+  /**
+   * The lists that loaded; every list when undefined. A check that looks a name up in a list that
+   * did not load, for want of permission say, finds nothing rather than a missing object.
+   */
+  readonly loaded?: ReadonlySet<ListName>;
+  /** The objects of any kind, for the checks of the user; nothing of a kind that is not loaded. */
+  readonly objectsOf?: (ref: ResourceRef) => readonly KubeObject[];
   /** The current time, so that a check of how long something lasted is a pure function. */
   readonly now: number;
 }
+
+export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded">;
+
+/** Whether a list loaded, so that an object missing from it is missing from the cluster. */
+export const isLoaded = (inputs: CheckInputs, list: ListName): boolean => inputs.loaded?.has(list) ?? true;
 
 /** One rule: what it looks for, why it matters, how to fix it, and the findings it gives. */
 export interface CheckDefinition {
@@ -49,9 +66,19 @@ export interface CheckDefinition {
   readonly severity: CheckSeverity;
   /** Why it matters and what usually fixes it, for the user who reads the finding. */
   readonly remedy: string;
-  /** `severity` overrides the check's for one finding, such as a webhook that cannot block anything. */
+  /** Where it comes from; built in when undefined. */
+  readonly source?: CheckSource;
+  /** The check as its YAML declares it, for a check of the user. */
+  readonly spec?: CustomCheckSpec;
+  /** The kinds a check of the user reads, beyond the lists of `CheckInputs`. */
+  readonly reads?: readonly ResourceRef[];
+  /**
+   * `severity` overrides the check's for one finding, such as a webhook that cannot block anything.
+   * `reportError` says that the check could not be evaluated for an object, which is no finding.
+   */
   readonly run: (
     inputs: CheckInputs,
     finding: (object: KubeObject, message: string, severity?: CheckSeverity) => Finding,
+    reportError?: (object: KubeObject, message: string) => void,
   ) => Finding[];
 }

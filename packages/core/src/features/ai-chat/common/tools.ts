@@ -141,6 +141,52 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "list_check_findings",
+    access: "read",
+    description:
+      "What the Freelens checks find in the cluster: objects with a known problem (failing containers, Services without pods, missing references, expiring certificates, and the user's own checks), most severe first, with each check's remedy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        severity: { type: "string", enum: ["critical", "warning", "info"], description: "Only this severity." },
+        namespace: { type: "string", description: "Only objects of this namespace." },
+        check: { type: "string", description: "Only the findings of the check with this id." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_check_guide",
+    access: "read",
+    description:
+      "How to write a Freelens check, a YAML rule with CEL expressions that the Checks page runs over the cluster's objects: the format, the variables, the pitfalls and examples. Read it before writing or fixing a check.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "test_check",
+    access: "read",
+    description:
+      "Validate a Freelens check and run it over the cluster's objects of its kinds, changing nothing: the problems that make it invalid, or the findings it gives and the objects it could not evaluate. Test until it is valid and evaluates without errors.",
+    inputSchema: {
+      type: "object",
+      properties: { yaml: { type: "string", description: "The check, as YAML." } },
+      required: ["yaml"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "propose_check",
+    access: "navigate",
+    description:
+      "Put a tested check in the editor of the Freelens Checks page, where the user reviews it and decides whether to save it or share it in the cluster. Call it once the check is right, instead of asking the user to copy YAML.",
+    inputSchema: {
+      type: "object",
+      properties: { yaml: { type: "string", description: "The check, as YAML." } },
+      required: ["yaml"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "open_view",
     access: "navigate",
     description:

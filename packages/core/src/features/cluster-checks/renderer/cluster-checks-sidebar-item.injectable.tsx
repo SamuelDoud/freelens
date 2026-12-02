@@ -11,6 +11,7 @@ import routeIsActiveInjectable from "../../../renderer/routes/route-is-active.in
 import { getClusterPageMenuOrderInjectable } from "../../user-preferences/common/cluster-page-menu-order.injectable";
 import checksRouteInjectable from "../common/checks-route.injectable";
 import navigateToChecksInjectable from "../common/navigate-to-checks.injectable";
+import { ChecksSidebarTitle } from "./checks-sidebar-title";
 
 const id = SidebarMenuItem.Checks;
 
@@ -23,7 +24,7 @@ const clusterChecksSidebarItemInjectable = getInjectable({
 
     return {
       parentId: null,
-      title: "Checks",
+      title: <ChecksSidebarTitle />,
       getIcon: () => <Icon material="fact_check" />,
       onClick: di.inject(navigateToChecksInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),

@@ -6,14 +6,51 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import aiCheckToolsInjectable from "./ai-check-tools.injectable";
+import catalogChecksColumnInjectable from "./catalog-checks-column.injectable";
+import checkDraftInjectable from "./check-draft.injectable";
+import checkFindingsDetailItemInjectable from "./check-findings-detail-item.injectable";
+import checkResultsInjectable from "./check-results.injectable";
 import checkStoresInjectable from "./check-stores.injectable";
+import clusterCheckSummariesInjectable from "./check-summaries.injectable";
+import clusterCheckSummaryListenerInjectable from "./check-summary-listener.injectable";
 import clusterChecksRouteComponentInjectable from "./cluster-checks-route-component.injectable";
 import clusterChecksSidebarItemInjectable from "./cluster-checks-sidebar-item.injectable";
+import customChecksInjectable from "./custom-checks.injectable";
+import explainFindingInjectable from "./explain-finding.injectable";
+import findingSeverityByUidInjectable from "./finding-severity-by-uid.injectable";
 import clusterCheckFindingsInjectable from "./findings.injectable";
+import startBackgroundChecksInjectable from "./start-background-checks.injectable";
+import testCheckInjectable from "./test-check.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(aiCheckToolsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(catalogChecksColumnInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(checkDraftInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(checkFindingsDetailItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(checkResultsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(checkStoresInjectable);
   } catch (e) {
@@ -25,12 +62,47 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(clusterCheckSummariesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(clusterCheckSummaryListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(clusterChecksRouteComponentInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
     di.register(clusterChecksSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(customChecksInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(explainFindingInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(findingSeverityByUidInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(startBackgroundChecksInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(testCheckInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

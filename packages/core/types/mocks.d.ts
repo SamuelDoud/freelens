@@ -47,6 +47,11 @@ declare module "*.yaml?raw" {
   export default content;
 }
 
+declare module "*.md?raw" {
+  const content: string;
+  export default content;
+}
+
 declare module "*?worker" {
   const workerConstructor: {
     new (options?: { name?: string }): Worker;

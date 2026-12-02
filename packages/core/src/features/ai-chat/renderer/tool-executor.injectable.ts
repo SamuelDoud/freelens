@@ -14,6 +14,7 @@ import namespaceStoreInjectable from "../../../renderer/components/namespaces/st
 import apiKubeInjectable from "../../../renderer/k8s/api-kube.injectable";
 import navigateInjectable from "../../../renderer/navigation/navigate.injectable";
 import advancedSearchStateInjectable from "../../advanced-search/renderer/advanced-search-state.injectable";
+import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
 import { AiToolExecutor } from "./tool-executor";
 
 // The linked search of all views, as the search box keeps it when the persistent search is on.
@@ -72,6 +73,7 @@ const aiToolExecutorInjectable = getInjectable({
           }),
       },
       now: () => Date.now(),
+      checks: di.inject(aiCheckToolsInjectable),
     });
   },
 });

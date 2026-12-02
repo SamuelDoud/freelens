@@ -4,6 +4,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import checkStyles from "../../../features/cluster-checks/renderer/cluster-checks.module.scss";
+import findingSeverityByUidInjectable from "../../../features/cluster-checks/renderer/finding-severity-by-uid.injectable";
+import { ListFindingsCount } from "../../../features/cluster-checks/renderer/list-findings-count";
 import "./kube-object-list-layout.scss";
 
 import { Icon } from "@freelensapp/icon";
@@ -42,6 +45,7 @@ import type { IComputedValue } from "mobx";
 import type { WatchReconnect } from "../../../common/k8s-api/watch-reconnect";
 import type { SearchField } from "../../../features/advanced-search/common/conditions";
 import type { AdvancedSearchView } from "../../../features/advanced-search/renderer/advanced-search-panel";
+import type { CheckSeverity } from "../../../features/cluster-checks/common/finding";
 import type { UserPreferencesState } from "../../../features/user-preferences/common/state.injectable";
 import type { ClusterContext } from "../../cluster-frame-context/cluster-frame-context";
 import type { SubscribableStore, SubscribeStores } from "../../kube-watch-api/kube-watch-api";
@@ -88,6 +92,7 @@ interface Dependencies {
   generalColumns: GeneralKubeObjectListLayoutColumn[];
   preferences: UserPreferencesState;
   watchReconnect: WatchReconnect;
+  findingSeverityByUid: IComputedValue<ReadonlyMap<string, CheckSeverity>>;
 }
 
 const matchesApiFor = (api: SubscribableStore["api"]) => (column: GeneralKubeObjectListLayoutColumn) =>
@@ -333,13 +338,19 @@ class NonInjectedKubeObjectListLayout<
       (v) => -v.priority,
     ).map((col) => col.header);
 
+    const { findingSeverityByUid } = this.props;
     const getTableRowCustomizations = (item: K) => {
       const id = `menu-actions-for-kube-object-menu-for-${item.getId()}`;
       const baseProps = customizeTableRowProps?.(item) ?? {};
+      // A row whose object the checks found a problem with is marked on its edge.
+      const severity = findingSeverityByUid.get().get(item.getId());
+      const findingClass =
+        severity === "critical" ? checkStyles.rowCritical : severity === "warning" ? checkStyles.rowWarning : undefined;
 
       return {
         id,
         ...baseProps,
+        className: cssNames(baseProps.className, findingClass),
         onContextMenu: (evt: React.MouseEvent<HTMLDivElement>) => {
           baseProps.onContextMenu?.(evt);
 
@@ -397,6 +408,7 @@ class NonInjectedKubeObjectListLayout<
             info: (
               <>
                 {info}
+                <ListFindingsCount kind={store.api.kind} />
                 {this.renderLoadErrors()}
                 {renderClusterUnreachable(watchReconnect.isClusterUnreachable)}
               </>
@@ -450,6 +462,7 @@ export const KubeObjectListLayout = withInjectables<
     generalColumns: di.injectMany(kubeObjectListLayoutColumnInjectionToken),
     preferences: di.inject(userPreferencesStateInjectable),
     watchReconnect: di.inject(watchReconnectInjectable),
+    findingSeverityByUid: di.inject(findingSeverityByUidInjectable),
   }),
 }) as <K extends KubeObject, A extends KubeApi<K, D>, D extends KubeJsonApiDataFor<K> = KubeJsonApiDataFor<K>>(
   props: KubeObjectListLayoutProps<K, A, D>,

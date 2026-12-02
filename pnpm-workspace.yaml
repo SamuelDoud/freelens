@@ -109,6 +109,7 @@ catalog:
   http-proxy-3: 2.0.2
   immer: 11.2.10
   joi: 18.3.2
+  "@marcbachmann/cel-js": 8.0.0
   js-yaml: 5.5.0
   logform: 2.7.0
   marked: 18.2.1

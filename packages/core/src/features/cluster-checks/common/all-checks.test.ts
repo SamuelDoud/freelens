@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { allChecks, runChecks } from "./all-checks";
+import { builtinChecks, runChecks } from "./all-checks";
 import { isValidCronSchedule } from "./checks/workloads";
 import { matchesSelector } from "./label-selector";
 
@@ -57,6 +57,9 @@ const inputs = (given: Partial<CheckInputs>): CheckInputs => ({
   networkPolicies: [],
   validatingWebhookConfigurations: [],
   mutatingWebhookConfigurations: [],
+  configMaps: [],
+  secrets: [],
+  daemonSets: [],
   now,
   ...given,
 });
@@ -69,8 +72,8 @@ const runningPod = (name: string, labels: Record<string, string>) =>
 
 describe("cluster checks", () => {
   it("have unique ids and a remedy each", () => {
-    expect(new Set(allChecks.map((check) => check.id)).size).toBe(allChecks.length);
-    expect(allChecks.every((check) => check.remedy.length > 20)).toBe(true);
+    expect(new Set(builtinChecks.map((check) => check.id)).size).toBe(builtinChecks.length);
+    expect(builtinChecks.every((check) => check.remedy.length > 20)).toBe(true);
   });
 
   it("find nothing in a healthy namespace", () => {

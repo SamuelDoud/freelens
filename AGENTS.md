@@ -762,11 +762,11 @@ extension.
 
 ## Skills for Coding Agents
 
-The skills for the coding agents that write Freelens extensions are the
-`freelens` plugin of Claude Code in `plugins/freelens`, one skill in each
+The skills for the coding agents that write Freelens extensions and checks are
+the `freelens` plugin of Claude Code in `plugins/freelens`, one skill in each
 `skills/<name>/SKILL.md`. The marketplace in `.claude-plugin/marketplace.json`
-lists the plugin. They are for work in an extension's repository, not in this
-one, so they are not in `.claude/skills/`.
+lists the plugin. They are for work in an extension's repository, or in a
+user's checks, not in this one, so they are not in `.claude/skills/`.
 
 The documents install the plugin in two steps, the marketplace added with
 `--sparse .claude-plugin plugins` and the plugin installed from it, because a
@@ -782,6 +782,15 @@ a different source until `claude plugin marketplace remove freelens` drops it.
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
 | `create-extension`     | starts a new extension from a copy of freelensapp/freelens-example-extension                     |
 | `port-extension-to-v2` | ports a v1 extension to v2, with the template of the migration issue in `references/` next to it |
+| `write-freelens-check` | writes a check of the Checks page, a YAML rule with CEL expressions, from a description          |
+
+`write-freelens-check` is also the guide of the AI chat in the application:
+`features/cluster-checks/common/check-guide.ts` imports it raw, and the
+chat's `get_check_guide` tool returns it, so the chat and the coding agents
+read the same text. It is self-contained, as the chat has no network. A test
+validates every YAML example in it and runs each over objects that exercise
+it, so an example that stops parsing, or finds the wrong objects, fails the
+unit tests.
 
 The plugin is not in the root of the repository, because Claude Code warns
 about a `CLAUDE.md` in the root of a plugin. It has no `version`, so that
@@ -794,7 +803,7 @@ The front matter has only the fields of the
 [Agent Skills](https://agentskills.io/specification) format, which other agents
 read too: Claude Code ignores a field it does not know, other agents reject it.
 `name` equals the directory name, `description` (at most 1024 characters) says
-what the skill does, when to use it and which of the two skills applies
+what the skill does, when to use it and which of the other skills applies
 otherwise, `license` is `MIT`, and `compatibility` names the network access
 the links need. Keep each `SKILL.md` well under 500 lines. Biome formats them
 with `markdown.parser.frontmatter` of `biome.jsonc`, without which it reads the

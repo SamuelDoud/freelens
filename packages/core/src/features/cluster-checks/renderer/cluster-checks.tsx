@@ -5,34 +5,47 @@
 
 import { Button } from "@freelensapp/button";
 import { Icon } from "@freelensapp/icon";
+import { showErrorNotificationInjectable, showShortInfoNotificationInjectable } from "@freelensapp/notifications";
 import { Spinner } from "@freelensapp/spinner";
 import { cssNames, prevDefault } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { runInAction } from "mobx";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
-import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
-import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
-import { allChecks, checkById } from "../common/all-checks";
+import { Switch } from "../../../renderer/components/switch";
+import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import { describeSource } from "../common/custom/custom-check";
+import { formatCustomCheck } from "../common/custom/parse-custom-checks";
 import { checkSeverities } from "../common/finding";
-import checkStoresInjectable from "./check-stores.injectable";
+import { defaultClusterChecksPreferences } from "../common/preferences";
+import checkDraftInjectable from "./check-draft.injectable";
+import { CheckEditor } from "./check-editor";
 import styles from "./cluster-checks.module.scss";
+import customChecksInjectable from "./custom-checks.injectable";
+import explainFindingInjectable from "./explain-finding.injectable";
 import clusterCheckFindingsInjectable from "./findings.injectable";
 
-import type { ClusterContext } from "../../../renderer/cluster-frame-context/cluster-frame-context";
+import type { IObservableValue } from "mobx";
+
 import type { ToggleKubeDetailsPane } from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
-import type { SubscribeStores } from "../../../renderer/kube-watch-api/kube-watch-api";
 import type { PageParam } from "../../../renderer/navigation/page-param";
+import type { OpenAiChat } from "../../ai-chat/renderer/open-ai-chat.injectable";
+import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
+import type { CheckSource } from "../common/custom/custom-check";
 import type { CheckSeverity, Finding } from "../common/finding";
-import type { CheckStores } from "./check-stores.injectable";
+import type { CheckDraft } from "./check-draft.injectable";
+import type { CustomChecks } from "./custom-checks.injectable";
+import type { ExplainFinding } from "./explain-finding.injectable";
 import type { ClusterCheckFindings } from "./findings.injectable";
 
 /** How many findings of one check show before "Show all". */
 const shownPerCheck = 25;
 
-const severityIcon: Record<CheckSeverity, string> = {
+export const severityIcon: Record<CheckSeverity, string> = {
   critical: "error",
   warning: "warning_amber",
   info: "info",
@@ -44,24 +57,62 @@ const severityLabel: Record<CheckSeverity, string> = {
   info: "Info",
 };
 
+const newCheckTemplate = `apiVersion: freelens.app/v1alpha1
+kind: Check
+metadata:
+  name: my-check
+spec:
+  title: What the problem is
+  severity: warning
+  remedy: Why it matters, and what fixes it.
+  resources: [Deployment]
+  problem: >-
+    object.spec.?replicas.orValue(1) == 1
+  message: Runs a single replica
+`;
+
+/** The first message of a chat that writes a check from what the user describes. */
+export const writeCheckMessage = (description: string) =>
+  `Write a Freelens check for this cluster: ${description}\n\nRead get_check_guide first, look at a few real objects of the kinds involved, test the check with test_check until it is valid and evaluates without errors, then call propose_check. Change nothing in the cluster.`;
+
 interface Dependencies {
-  readonly checkFindings: ClusterCheckFindings;
-  readonly stores: CheckStores;
-  readonly subscribeStores: SubscribeStores;
-  readonly clusterContext: ClusterContext;
+  readonly checks: ClusterCheckFindings;
+  readonly customChecks: CustomChecks;
+  readonly draft: IObservableValue<CheckDraft | undefined>;
+  readonly preferences: UserPreferencesState;
   readonly selectedUrl: PageParam<string>;
   readonly toggleDetails: ToggleKubeDetailsPane;
+  readonly explain: ExplainFinding;
+  readonly openAiChat: OpenAiChat;
+  readonly showError: (message: string) => void;
+  readonly showInfo: (message: string) => void;
 }
+
+const sourceTag = (source?: CheckSource) =>
+  !source || source.type === "builtin" ? undefined : source.type === "local" ? "Yours" : "Shared";
+
+const errorText = (error: unknown) => String(error instanceof Error ? error.message : error);
+
+const setDisabled = (preferences: UserPreferencesState, checkId: string, disabled: boolean) =>
+  runInAction(() => {
+    const current = preferences.clusterChecks ?? defaultClusterChecksPreferences;
+    const ids = new Set(current.disabled);
+
+    if (disabled) ids.add(checkId);
+    else ids.delete(checkId);
+
+    preferences.clusterChecks = { ...current, disabled: [...ids] };
+  });
 
 interface CheckGroupProps {
   readonly checkId: string;
   readonly findings: readonly Finding[];
-  readonly selectedUrl: string;
-  readonly onSelect: (finding: Finding) => void;
+  readonly dependencies: Dependencies;
 }
 
-const CheckGroup = ({ checkId, findings, selectedUrl, onSelect }: CheckGroupProps) => {
-  const check = checkById.get(checkId);
+const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProps) => {
+  const { checks, selectedUrl, toggleDetails, explain, draft, preferences } = dependencies;
+  const check = checks.checkById.get().get(checkId);
   const [open, setOpen] = useState(check?.severity !== "info");
   const [showAll, setShowAll] = useState(false);
 
@@ -72,27 +123,56 @@ const CheckGroup = ({ checkId, findings, selectedUrl, onSelect }: CheckGroupProp
   const shown = showAll ? findings : findings.slice(0, shownPerCheck);
   // The findings come most severe first: one of them may be less severe than the check, never more.
   const severity = findings[0]?.severity ?? check.severity;
+  const tag = sourceTag(check.source);
+  const stats = checks.stats.get().get(checkId);
+  const spec = check.spec;
 
   return (
     <section className={styles.group} data-testid={`check-${checkId}`}>
-      <button type="button" className={styles.groupHeader} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Icon material={open ? "expand_more" : "chevron_right"} small />
-        <Icon material={severityIcon[severity]} className={styles[severity]} small />
-        <span className={styles.groupTitle}>{check.title}</span>
-        <span className={styles.count}>{findings.length}</span>
-      </button>
+      <div className={styles.groupHeaderRow}>
+        <button type="button" className={styles.groupHeader} onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Icon material={open ? "expand_more" : "chevron_right"} small />
+          <Icon material={severityIcon[severity]} className={styles[severity]} small />
+          <span className={styles.groupTitle}>{check.title}</span>
+          <span className={styles.count}>{findings.length}</span>
+          {tag && <span className={styles.tag}>{tag}</span>}
+          {stats?.errorCount ? (
+            <span className={styles.warning} title={stats.errors.join("\n")}>
+              {`${stats.errorCount} could not be evaluated`}
+            </span>
+          ) : null}
+        </button>
+        <span className={styles.groupActions}>
+          {spec && (
+            <Icon
+              material="edit"
+              small
+              tooltip="Edit"
+              onClick={() =>
+                runInAction(() => draft.set({ text: formatCustomCheck(spec), source: check.source, origin: "user" }))
+              }
+            />
+          )}
+          <Icon
+            material="visibility_off"
+            small
+            tooltip="Turn off"
+            onClick={() => setDisabled(preferences, checkId, true)}
+          />
+        </span>
+      </div>
       {open && (
         <>
           <p className={styles.remedy}>{check.remedy}</p>
           {shown.map((finding, index) => (
             <div
               key={`${finding.uid}-${index}`}
-              className={cssNames(styles.finding, { [styles.selected]: finding.selfLink === selectedUrl })}
+              className={cssNames(styles.finding, { [styles.selected]: finding.selfLink === selectedUrl.get() })}
               // Handled here, so that the details drawer does not take it for a click outside it and close.
-              onClick={prevDefault(() => onSelect(finding))}
+              onClick={prevDefault(() => toggleDetails(finding.selfLink))}
               role="button"
               tabIndex={0}
-              onKeyDown={(event) => event.key === "Enter" && onSelect(finding)}
+              onKeyDown={(event) => event.key === "Enter" && toggleDetails(finding.selfLink)}
             >
               <span className={styles.object} title={`${finding.kind} ${finding.namespace ?? ""}/${finding.name}`}>
                 <span className={styles.objectKind}>{finding.kind} </span>
@@ -100,6 +180,14 @@ const CheckGroup = ({ checkId, findings, selectedUrl, onSelect }: CheckGroupProp
                 {finding.name}
               </span>
               <span className={styles.message}>{finding.message}</span>
+              <Icon
+                material="smart_toy"
+                small
+                className={styles.explain}
+                tooltip="Explain with AI"
+                onClick={prevDefault(() => void explain(finding))}
+                data-testid="check-finding-explain"
+              />
             </div>
           ))}
           {findings.length > shown.length && (
@@ -111,113 +199,287 @@ const CheckGroup = ({ checkId, findings, selectedUrl, onSelect }: CheckGroupProp
       )}
     </section>
   );
-};
+});
 
-const NonInjectedClusterChecks = observer(
-  ({ checkFindings, stores, subscribeStores, clusterContext, selectedUrl, toggleDetails }: Dependencies) => {
-    const [hidden, setHidden] = useState<ReadonlySet<CheckSeverity>>(new Set());
+const SourceFiles = observer(({ dependencies }: { dependencies: Dependencies }) => {
+  const { customChecks, draft, showError, showInfo } = dependencies;
+  const files = customChecks.files.get();
 
-    // The checks cover every namespace, whatever the namespace filter selects. A list the user may
-    // not read fails to load, and the checks that need it find nothing in it.
-    const namespaces = clusterContext.allNamespaces.join("\n");
+  if (files.length === 0) {
+    return null;
+  }
 
-    useEffect(
-      () =>
-        subscribeStores(Object.values(stores), {
-          namespaces: clusterContext.allNamespaces.slice(),
-          onLoadFailure: () => {},
-        }),
-      [namespaces],
-    );
-
-    // The checks run only while this page is open.
-    useEffect(() => checkFindings.run(), []);
-
-    const findings = checkFindings.findings.get();
-    const counts = Object.fromEntries(
-      checkSeverities.map((severity) => [severity, findings.filter((finding) => finding.severity === severity).length]),
-    ) as Record<CheckSeverity, number>;
-    const byCheck = new Map<string, Finding[]>();
-
-    for (const finding of findings) {
-      if (!hidden.has(finding.severity)) {
-        byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
-      }
+  const run = async (what: () => Promise<string>) => {
+    try {
+      showInfo(await what());
+    } catch (error) {
+      showError(errorText(error));
     }
+  };
 
-    const toggle = (severity: CheckSeverity) => {
-      const next = new Set(hidden);
+  return (
+    <section className={styles.group} data-testid="check-sources">
+      <div className={styles.groupHeaderRow}>
+        <span className={cssNames(styles.groupHeader, styles.groupTitle)}>
+          Your checks, and the checks shared in this cluster
+        </span>
+      </div>
+      {files.map(({ source, text, checks, problems }) => {
+        const label =
+          source.type === "cluster" ? `${source.namespace}/${source.name}` : source.type === "local" ? source.file : "";
+        const firstName = checks[0]?.spec?.name ?? "shared-check";
 
-      if (next.has(severity)) {
-        next.delete(severity);
-      } else {
-        next.add(severity);
-      }
-      setHidden(next);
-    };
-
-    const renderContent = () => {
-      if (!checkFindings.isLoaded.get() && findings.length === 0) {
-        return <Spinner center />;
-      }
-
-      if (findings.length === 0) {
         return (
-          <div className={styles.empty}>
-            <Icon material="check" big sticker />
-            <p className={styles.emptyTitle}>No issues found</p>
-            <p>{`${allChecks.length} checks found nothing to fix in this cluster.`}</p>
-          </div>
-        );
-      }
+          <div key={label} className={styles.sourceRow} data-testid={`check-source-${label}`}>
+            <span className={styles.object}>
+              <span className={styles.tag}>{sourceTag(source)}</span> {label}
+            </span>
+            <span className={styles.message}>
+              {problems.length ? (
+                <span className={styles.critical} title={problems.join("\n")}>
+                  {`Not valid: ${problems[0].split("\n")[0]}${problems.length > 1 ? ` (and ${problems.length - 1} more)` : ""}`}
+                </span>
+              ) : (
+                `${checks.length} ${checks.length === 1 ? "check" : "checks"}. ${describeSource(source)}`
+              )}
+            </span>
+            <span className={styles.groupActions}>
+              <Icon
+                material="edit"
+                small
+                tooltip="Edit"
+                onClick={() => runInAction(() => draft.set({ text, source, origin: "user" }))}
+              />
+              <Icon
+                material="content_copy"
+                small
+                tooltip="Copy the YAML, to share it"
+                onClick={() =>
+                  run(async () => {
+                    await navigator.clipboard.writeText(text);
 
-      return [...byCheck].map(([checkId, group]) => (
-        <CheckGroup
-          key={checkId}
-          checkId={checkId}
-          findings={group}
-          selectedUrl={selectedUrl.get()}
-          onSelect={(finding) => toggleDetails(finding.selfLink)}
-        />
-      ));
-    };
+                    return "Copied the checks as YAML";
+                  })
+                }
+              />
+              {source.type === "cluster" && (
+                <Icon
+                  material="download"
+                  small
+                  tooltip="Save to my checks"
+                  onClick={() =>
+                    run(async () => `Saved as ${await customChecks.saveLocal(text, firstName)} in your checks folder`)
+                  }
+                />
+              )}
+              {source.type === "cluster" && (
+                <Icon
+                  material="delete"
+                  small
+                  tooltip="Stop sharing: delete the ConfigMap"
+                  onClick={() =>
+                    run(async () => {
+                      await customChecks.unshareFromCluster(source.namespace, source.name);
 
-    return (
-      <TabLayout scrollable>
-        <div className={styles.page} data-testid="cluster-checks">
-          <div className={styles.summary}>
-            {checkSeverities.map((severity) => (
-              <button
-                type="button"
-                key={severity}
-                className={cssNames(styles.chip, { [styles.off]: hidden.has(severity) })}
-                onClick={() => toggle(severity)}
-                aria-pressed={!hidden.has(severity)}
-                data-testid={`checks-${severity}-count`}
-              >
-                <Icon material={severityIcon[severity]} className={styles[severity]} small />
-                {`${severityLabel[severity]} ${counts[severity]}`}
-              </button>
-            ))}
-            <span className={styles.note}>
-              {`${allChecks.length} checks over the objects you can list. Nothing on the cluster is changed.`}
+                      return `Deleted the ConfigMap ${source.namespace}/${source.name}`;
+                    })
+                  }
+                />
+              )}
+              {source.type === "local" && (
+                <Icon
+                  material="delete"
+                  small
+                  tooltip="Delete the file"
+                  onClick={() =>
+                    run(async () => {
+                      await customChecks.deleteLocal(source.file);
+
+                      return `Deleted ${source.file}`;
+                    })
+                  }
+                />
+              )}
             </span>
           </div>
-          {renderContent()}
+        );
+      })}
+    </section>
+  );
+});
+
+const TurnedOff = observer(({ dependencies }: { dependencies: Dependencies }) => {
+  const { checks, preferences } = dependencies;
+  const disabled = (preferences.clusterChecks ?? defaultClusterChecksPreferences).disabled;
+  const known = disabled.filter((id) => checks.checkById.get().has(id));
+
+  if (known.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className={styles.group} data-testid="checks-turned-off">
+      <div className={styles.groupHeaderRow}>
+        <span className={cssNames(styles.groupHeader, styles.groupTitle)}>Turned off</span>
+      </div>
+      {known.map((id) => (
+        <div key={id} className={styles.sourceRow}>
+          <span className={styles.object}>{checks.checkById.get().get(id)?.title}</span>
+          <span className={styles.message}>{id}</span>
+          <span className={styles.groupActions}>
+            <Icon material="visibility" small tooltip="Turn on" onClick={() => setDisabled(preferences, id, false)} />
+          </span>
         </div>
-      </TabLayout>
-    );
-  },
-);
+      ))}
+    </section>
+  );
+});
+
+const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: () => void }) => {
+  const [description, setDescription] = useState("");
+  const send = () => {
+    if (description.trim()) {
+      void openAiChat(undefined, writeCheckMessage(description.trim()));
+      onDone();
+    }
+  };
+
+  return (
+    <div className={styles.aiPrompt} data-testid="check-ai-prompt">
+      <Icon material="smart_toy" />
+      <input
+        autoFocus
+        className={styles.aiInput}
+        placeholder="What should the check look for? For example: deployments with a single replica in namespaces labelled env=prod"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        onKeyDown={(event) => event.key === "Enter" && send()}
+        data-testid="check-ai-input"
+      />
+      <Button primary label="Write it" disabled={!description.trim()} onClick={send} data-testid="check-ai-send" />
+      <Button plain label="Cancel" onClick={onDone} />
+    </div>
+  );
+};
+
+const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
+  const { checks, customChecks, draft, preferences, openAiChat } = dependencies;
+  const [hidden, setHidden] = useState<ReadonlySet<CheckSeverity>>(new Set());
+  const [askingAi, setAskingAi] = useState(false);
+
+  // The checks run, every list of every namespace loaded, while this page is open.
+  useEffect(() => checks.run("page"), []);
+  useEffect(() => void customChecks.reloadLocal(), []);
+
+  const findings = checks.findings.get();
+  const counts = Object.fromEntries(
+    checkSeverities.map((severity) => [severity, findings.filter((finding) => finding.severity === severity).length]),
+  ) as Record<CheckSeverity, number>;
+  const byCheck = new Map<string, Finding[]>();
+
+  for (const finding of findings) {
+    if (!hidden.has(finding.severity)) {
+      byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+    }
+  }
+
+  const toggle = (severity: CheckSeverity) => {
+    const next = new Set(hidden);
+
+    if (next.has(severity)) next.delete(severity);
+    else next.add(severity);
+
+    setHidden(next);
+  };
+  const settings = preferences.clusterChecks ?? defaultClusterChecksPreferences;
+  const enabledCount = checks.checks.get().filter((check) => !settings.disabled.includes(check.id)).length;
+
+  const renderFindings = () => {
+    if (!checks.isLoaded.get() && findings.length === 0) {
+      return <Spinner center />;
+    }
+
+    if (findings.length === 0) {
+      return (
+        <div className={styles.empty}>
+          <Icon material="check" big sticker />
+          <p className={styles.emptyTitle}>No issues found</p>
+          <p>{`${enabledCount} checks found nothing to fix in this cluster.`}</p>
+        </div>
+      );
+    }
+
+    return [...byCheck].map(([checkId, group]) => (
+      <CheckGroup key={checkId} checkId={checkId} findings={group} dependencies={dependencies} />
+    ));
+  };
+
+  return (
+    <TabLayout scrollable>
+      <div className={styles.page} data-testid="cluster-checks">
+        <div className={styles.summary}>
+          {checkSeverities.map((severity) => (
+            <button
+              type="button"
+              key={severity}
+              className={cssNames(styles.chip, { [styles.off]: hidden.has(severity) })}
+              onClick={() => toggle(severity)}
+              aria-pressed={!hidden.has(severity)}
+              data-testid={`checks-${severity}-count`}
+            >
+              <Icon material={severityIcon[severity]} className={styles[severity]} small />
+              {`${severityLabel[severity]} ${counts[severity]}`}
+            </button>
+          ))}
+          <span className={styles.toolbar}>
+            <Button
+              primary
+              label="Write a check with AI"
+              onClick={() => setAskingAi(true)}
+              data-testid="checks-write-with-ai"
+            />
+            <Button
+              label="New check"
+              onClick={() => runInAction(() => draft.set({ text: newCheckTemplate, origin: "user" }))}
+              data-testid="checks-new"
+            />
+            <Button plain label="Open folder" onClick={() => void customChecks.openLocalFolder()} />
+          </span>
+        </div>
+        <div className={styles.settingsRow}>
+          <Switch
+            checked={settings.background}
+            onChange={(background) => runInAction(() => (preferences.clusterChecks = { ...settings, background }))}
+            data-testid="checks-background"
+          >
+            Run in the background, to show findings in the sidebar, the lists, the details and the catalog
+          </Switch>
+          <span className={styles.note}>
+            {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
+          </span>
+        </div>
+        {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
+        <CheckEditor />
+        {renderFindings()}
+        <SourceFiles dependencies={dependencies} />
+        <TurnedOff dependencies={dependencies} />
+      </div>
+    </TabLayout>
+  );
+});
 
 export const ClusterChecks = withInjectables<Dependencies>(NonInjectedClusterChecks, {
   getProps: (di, props) => ({
     ...props,
-    checkFindings: di.inject(clusterCheckFindingsInjectable),
-    stores: di.inject(checkStoresInjectable),
-    subscribeStores: di.inject(subscribeStoresInjectable),
-    clusterContext: di.inject(clusterFrameContextForNamespacedResourcesInjectable),
+    checks: di.inject(clusterCheckFindingsInjectable),
+    customChecks: di.inject(customChecksInjectable),
+    draft: di.inject(checkDraftInjectable),
+    preferences: di.inject(userPreferencesStateInjectable),
     selectedUrl: di.inject(kubeSelectedUrlParamInjectable),
     toggleDetails: di.inject(toggleKubeDetailsPaneInjectable),
+    explain: di.inject(explainFindingInjectable),
+    openAiChat: di.inject(openAiChatInjectable),
+    showError: di.inject(showErrorNotificationInjectable),
+    showInfo: di.inject(showShortInfoNotificationInjectable),
   }),
 });

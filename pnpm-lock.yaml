@@ -200,6 +200,9 @@ catalogs:
     '@kubernetes/client-node':
       specifier: 2.0.2
       version: 2.0.2
+    '@marcbachmann/cel-js':
+      specifier: 8.0.0
+      version: 8.0.0
     '@mui/material':
       specifier: 9.5.0
       version: 9.5.0
@@ -1082,6 +1085,9 @@ importers:
       '@kubernetes/client-node':
         specifier: 'catalog:'
         version: 2.0.2(supports-color@8.1.1)
+      '@marcbachmann/cel-js':
+        specifier: 'catalog:'
+        version: 8.0.0
       '@mui/material':
         specifier: 'catalog:'
         version: 9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3510,6 +3516,11 @@ packages:
   '@malept/flatpak-bundler@0.4.0':
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
+
+  '@marcbachmann/cel-js@8.0.0':
+    resolution: {integrity: sha512-oaTrAziGr3zDLFiMt/yLU3nZuRMawyWQB5X1a0I7s9eGy3JYzX9l8ZXXHyMd64nzbeVFZTewuUShwsZQdK6UCA==}
+    engines: {node: '>=20.19.0'}
+    hasBin: true
 
   '@mui/core-downloads-tracker@9.5.0':
     resolution: {integrity: sha512-PErEpl3Lp+1ZqWYKI7GQU8XSiciAFmLbUAZ7IoaUL598HLy1UAFuEUMEJu8yAS1v8vkXYzWprMVZzky4UwXoOA==}
@@ -8207,6 +8218,8 @@ snapshots:
       tmp-promise: 3.0.3
     transitivePeerDependencies:
       - supports-color
+
+  '@marcbachmann/cel-js@8.0.0': {}
 
   '@mui/core-downloads-tracker@9.5.0': {}
 

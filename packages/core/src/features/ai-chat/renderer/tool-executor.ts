@@ -50,6 +50,16 @@ export interface AiToolExecutorDependencies {
     set: (viewKey: string, conditions: SearchCondition[]) => void;
   };
   now: () => number;
+  /** The Freelens checks; the check tools say they are not available without them. */
+  checks?: AiCheckTools;
+}
+
+/** What the check tools do, in the Checks feature. Each gives the text the model reads. */
+export interface AiCheckTools {
+  findings: (filter: { severity?: string; namespace?: string; check?: string }) => Promise<string>;
+  guide: () => string;
+  test: (yaml: string) => Promise<string>;
+  propose: (yaml: string) => Promise<string>;
 }
 
 /** What a chat decides for each call: whether it may change things, and the user's approval. */
@@ -216,6 +226,32 @@ export class AiToolExecutor {
     const { kube, now } = this.dependencies;
 
     switch (name) {
+      case "list_check_findings":
+      case "get_check_guide":
+      case "test_check":
+      case "propose_check": {
+        const checks = this.dependencies.checks;
+
+        if (!checks) {
+          throw new ToolError("The checks are not available in this window.");
+        }
+
+        if (name === "list_check_findings") {
+          return checks.findings({
+            severity: str(args, "severity"),
+            namespace: str(args, "namespace"),
+            check: str(args, "check"),
+          });
+        }
+
+        if (name === "get_check_guide") {
+          return checks.guide();
+        }
+
+        const yaml = str(args, "yaml", true) as string;
+
+        return name === "test_check" ? checks.test(yaml) : checks.propose(yaml);
+      }
       case "get_current_view": {
         const { pathname, search } = this.dependencies.currentLocation();
         const params = new URLSearchParams(search);

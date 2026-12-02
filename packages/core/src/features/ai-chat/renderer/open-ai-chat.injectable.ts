@@ -12,7 +12,8 @@ import aiChatMirrorInjectable from "./chat-mirror.injectable";
 
 import type { AiChatPlacement } from "../common/preferences";
 
-export type OpenAiChat = (placement?: AiChatPlacement) => Promise<void>;
+/** Opens a chat; with a message, sends it as the user's first. */
+export type OpenAiChat = (placement?: AiChatPlacement, message?: string) => Promise<void>;
 
 /** Opens a new chat about this cluster frame's cluster, where the user last put a chat or where asked. */
 const openAiChatInjectable = getInjectable({
@@ -21,7 +22,7 @@ const openAiChatInjectable = getInjectable({
     const mirror = di.inject(aiChatMirrorInjectable);
     const state = di.inject(userPreferencesStateInjectable);
 
-    return async (placement) => {
+    return async (placement, message) => {
       const cluster = di.inject(hostedClusterInjectable);
 
       if (!cluster) {
@@ -33,7 +34,11 @@ const openAiChatInjectable = getInjectable({
         state.aiChat = { ...(state.aiChat ?? defaultAiChatPreferences), discovered: true };
       });
 
-      await mirror.create({ clusterId: cluster.id, clusterName: cluster.name.get(), placement });
+      const chat = await mirror.create({ clusterId: cluster.id, clusterName: cluster.name.get(), placement });
+
+      if (message) {
+        await mirror.command({ type: "send", chatId: chat.id, text: message });
+      }
     };
   },
 });

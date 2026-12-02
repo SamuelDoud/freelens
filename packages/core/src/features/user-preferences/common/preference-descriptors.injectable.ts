@@ -14,6 +14,7 @@ import isDevelopmentInjectable from "../../../common/vars/is-development.injecta
 import { readSavedSearches } from "../../advanced-search/common/saved-searches";
 import { readAiChatPreferences } from "../../ai-chat/common/preferences";
 import { readAppearance, storeAppearance } from "../../appearance/common/appearance";
+import { readClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import { readMultiViews } from "../../multiview/common/multiview";
 import { defaultZoom, isZoomStep } from "../../zoom/common/zoom-steps";
 import {
@@ -34,6 +35,7 @@ import type { ObservableMap } from "mobx";
 import type { SavedSearch } from "../../advanced-search/common/conditions";
 import type { AiChatPreferences } from "../../ai-chat/common/preferences";
 import type { AppearancePreferences } from "../../appearance/common/appearance";
+import type { ClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import type { MultiView } from "../../multiview/common/multiview";
 import type {
   EditorConfiguration,
@@ -84,6 +86,7 @@ export type PreferenceDescriptors = {
   readonly persistentSearch: PreferenceDescription<boolean>;
   readonly savedSearches: PreferenceDescription<SavedSearch[], SavedSearch[]>;
   readonly aiChat: PreferenceDescription<unknown, AiChatPreferences>;
+  readonly clusterChecks: PreferenceDescription<unknown, ClusterChecksPreferences>;
   readonly logViewerPreferences: PreferenceDescription<Partial<LogViewerPreferences>, LogViewerPreferences>;
   readonly terminalCopyOnSelect: PreferenceDescription<boolean>;
   readonly rowsService: PreferenceDescription<boolean | undefined, boolean>;
@@ -218,6 +221,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       aiChat: getPreferenceDescriptor<unknown, AiChatPreferences>({
         fromStore: (val) => readAiChatPreferences(val),
         toStore: (val) => val,
+      }),
+      clusterChecks: getPreferenceDescriptor<unknown, ClusterChecksPreferences>({
+        fromStore: (val) => readClusterChecksPreferences(val),
+        toStore: (val) => ({ background: val.background, disabled: [...val.disabled] }),
       }),
       logViewerPreferences: getPreferenceDescriptor<Partial<LogViewerPreferences>, LogViewerPreferences>({
         fromStore: (val) => ({

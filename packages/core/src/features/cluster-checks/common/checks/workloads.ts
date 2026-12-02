@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { isLoaded } from "../finding";
 import { conditionOf, namesOf, raw } from "./shared";
 
 import type { CheckDefinition } from "../finding";
@@ -52,7 +53,13 @@ export const workloadChecks: CheckDefinition[] = [
     severity: "warning",
     remedy:
       "The StatefulSet names a governing Service that does not exist, so its pods get no stable network names. Create the headless Service.",
-    run: ({ statefulSets, services }, finding) => {
+    run: (inputs, finding) => {
+      const { statefulSets, services } = inputs;
+
+      if (!isLoaded(inputs, "services")) {
+        return [];
+      }
+
       const serviceNames = namesOf(services);
 
       return statefulSets.flatMap((statefulSet) => {

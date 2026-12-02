@@ -5,79 +5,277 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed, observable, reaction, runInAction } from "mobx";
-import { runChecks } from "../common/all-checks";
-import checkStoresInjectable from "./check-stores.injectable";
+import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
+import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
+import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import { builtinChecks, runChecksDetailed } from "../common/all-checks";
+import { groupOf } from "../common/custom/custom-check";
+import { defaultClusterChecksPreferences } from "../common/preferences";
+import checkResultsInjectable from "./check-results.injectable";
+import checkStoresInjectable, { pageOnlyLists } from "./check-stores.injectable";
+import customChecksInjectable from "./custom-checks.injectable";
+
+import type { KubeObject } from "@freelensapp/kube-object";
 
 import type { IComputedValue } from "mobx";
 
-import type { CheckInputs, Finding } from "../common/finding";
+import type { KubeObjectStore } from "../../../common/k8s-api/kube-object.store";
+import type { CheckRunStats } from "../common/all-checks";
+import type { ResourceRef } from "../common/custom/custom-check";
+import type { CheckDefinition, CheckInputs, Finding, ListName } from "../common/finding";
 
 /** How often, at most, the checks run again while objects change, and at least, for the ones that depend on time. */
 const intervalMs = 1_000;
 const clockTickMs = 60_000;
 
+/** Who wants the checks to run: the Checks page loads every list, the background all but the large ones. */
+export type CheckRunner = "page" | "background";
+
 export interface ClusterCheckFindings {
   readonly findings: IComputedValue<readonly Finding[]>;
-  /** Whether every list the checks read has loaded once. */
+  /** The findings of each object, by its uid. */
+  readonly findingsByUid: IComputedValue<ReadonlyMap<string, readonly Finding[]>>;
+  readonly stats: IComputedValue<ReadonlyMap<string, CheckRunStats>>;
+  /** Every check, built in or the user's, turned off or not. */
+  readonly checks: IComputedValue<readonly CheckDefinition[]>;
+  readonly checkById: IComputedValue<ReadonlyMap<string, CheckDefinition>>;
+  /** Whether the checks have run over every list they read, once loaded. */
   readonly isLoaded: IComputedValue<boolean>;
+  /** Whether the checks run now, for the page or in the background. */
+  readonly isRunning: IComputedValue<boolean>;
   /**
-   * Runs the checks until the returned function is called. Only the Checks page does, because it
-   * also loads every list of every namespace: elsewhere the stores hold the selected namespaces
-   * only, and the checks would find, say, a Service without pods whose pods are not loaded.
+   * Runs the checks until the returned function is called. The page loads Secrets and
+   * ConfigMaps too; the background does not, and the checks that need them find nothing then.
    */
-  readonly run: () => () => void;
+  readonly run: (runner: CheckRunner) => () => void;
+  /** Runs these checks once over what is loaded now, for a check being written. */
+  readonly tryChecks: (checks: readonly CheckDefinition[]) => ReturnType<typeof runChecksDetailed>;
+  /** The store of a kind; undefined for a kind the cluster does not serve. */
+  readonly storeOf: (ref: ResourceRef) => KubeObjectStore<KubeObject, any, any> | undefined;
+  /** Loads these kinds too, for a check being written, until the returned function is called. */
+  readonly watchReads: (refs: readonly ResourceRef[]) => () => void;
 }
 
+const refKey = (ref: ResourceRef) => `${ref.apiVersion ? groupOf(ref.apiVersion) : "*"}/${ref.kind}`;
+
 /**
- * The findings of every check over what the stores hold. While they run, they run again at most
- * once a second while objects change, so that a busy cluster's watch events do not run them for
- * every event, and once a minute without a change, for the checks of how long something lasted.
+ * The findings of every check over what the stores hold, every namespace of them. While they run,
+ * they run again at most once a second while objects change, so that a busy cluster's watch events
+ * do not run them for every event, and once a minute without a change, for the checks of how long
+ * something lasted.
  */
 const clusterCheckFindingsInjectable = getInjectable({
   id: "cluster-check-findings",
   instantiate: (di): ClusterCheckFindings => {
     const stores = di.inject(checkStoresInjectable);
-    const findings = observable.box<readonly Finding[]>([], { deep: false });
-    let runners = 0;
-    let stop: (() => void) | undefined;
+    const custom = di.inject(customChecksInjectable);
+    const apiManager = di.inject(apiManagerInjectable);
+    const subscribeStores = di.inject(subscribeStoresInjectable);
+    const clusterContext = di.inject(clusterFrameContextForNamespacedResourcesInjectable);
+    const preferences = di.inject(userPreferencesStateInjectable);
+    const { results, findingsByUid } = di.inject(checkResultsInjectable);
+    const runners = observable.map<CheckRunner, number>();
+    const clock = observable.box(Date.now());
+    let hasRun = false;
+
+    const disabled = computed(() => new Set((preferences.clusterChecks ?? defaultClusterChecksPreferences).disabled));
+    const checks = computed(() => [...builtinChecks, ...custom.definitions.get()]);
+    const enabledChecks = computed(() => checks.get().filter((check) => !disabled.get().has(check.id)));
+    const withPage = computed(() => (runners.get("page") ?? 0) > 0);
+    const extraReads = observable.map<string, { ref: ResourceRef; count: number }>({}, { deep: false });
+    const lists = computed(() =>
+      (Object.keys(stores) as ListName[]).filter((list) => withPage.get() || !pageOnlyLists.has(list)),
+    );
+
+    /** The store of a kind a check of the user names; undefined for a kind the cluster does not serve. */
+    const storeOf = (ref: ResourceRef): KubeObjectStore<KubeObject, any, any> | undefined => {
+      const group = ref.apiVersion === undefined ? undefined : groupOf(ref.apiVersion);
+      const api = apiManager.getApi(
+        (each) => each.kind === ref.kind && (group === undefined || groupOf(each.apiVersionWithGroup) === group),
+      );
+
+      return api ? (apiManager.getStore(api) as KubeObjectStore<KubeObject, any, any> | undefined) : undefined;
+    };
+    // A check of the user on Secrets or ConfigMaps runs only while the page is open, as the built-in ones do.
+    const pageOnlyStores = new Set<unknown>([...pageOnlyLists].map((list) => stores[list]));
+    const customStores = computed(() => {
+      const byRef = new Map<string, KubeObjectStore<KubeObject, any, any>>();
+
+      for (const ref of enabledChecks.get().flatMap((check) => check.reads ?? [])) {
+        const store = storeOf(ref);
+
+        if (store && (withPage.get() || !pageOnlyStores.has(store))) {
+          byRef.set(refKey(ref), store);
+        }
+      }
+
+      // The kinds of a check being written load whatever they are: the user asked for them.
+      for (const { ref } of extraReads.values()) {
+        const store = storeOf(ref);
+
+        if (store) {
+          byRef.set(refKey(ref), store);
+        }
+      }
+
+      return byRef;
+    });
+    const wantedStores = computed(() => [
+      ...new Set([...lists.get().map((list) => stores[list]), ...customStores.get().values()]),
+    ]);
+
+    const runOnce = (checksToRun: readonly CheckDefinition[]) => {
+      const inputs = Object.fromEntries(
+        (Object.keys(stores) as ListName[]).map((list) => [
+          list,
+          lists.get().includes(list) ? stores[list].items.slice() : [],
+        ]),
+      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded">;
+      const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
+      const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
+
+      return runChecksDetailed(
+        {
+          ...inputs,
+          loaded,
+          objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
+          now: clock.get(),
+        },
+        checksToRun,
+      );
+    };
+
+    /** Keeps every wanted store subscribed in every namespace while the checks run. */
+    const subscribe = () => {
+      const subscriptions = new Map<KubeObjectStore<KubeObject, any, any>, () => void>();
+      const sync = () => {
+        const wanted = new Set(wantedStores.get());
+        // With every namespace selected, the lists open in the window already watch every
+        // namespace: share their watches rather than watch everything twice.
+        const namespaces = clusterContext.hasSelectedAll ? undefined : clusterContext.allNamespaces.slice();
+
+        for (const [store, dispose] of subscriptions) {
+          if (!wanted.has(store)) {
+            dispose();
+            subscriptions.delete(store);
+          }
+        }
+
+        for (const store of wanted) {
+          if (!subscriptions.has(store)) {
+            // A list the user may not read fails to load, and the checks that need it find nothing in it.
+            subscriptions.set(store, subscribeStores([store], { namespaces, onLoadFailure: () => {} }));
+          }
+        }
+      };
+      const resubscribeAll = () => {
+        for (const dispose of subscriptions.values()) dispose();
+        subscriptions.clear();
+        sync();
+      };
+      const stopFollowingStores = reaction(() => wantedStores.get(), sync, { fireImmediately: true });
+      const stopFollowingNamespaces = reaction(
+        () => [clusterContext.hasSelectedAll, clusterContext.allNamespaces.join("\n")],
+        resubscribeAll,
+        { equals: (a, b) => a[0] === b[0] && a[1] === b[1] },
+      );
+
+      return () => {
+        stopFollowingStores();
+        stopFollowingNamespaces();
+        for (const dispose of subscriptions.values()) dispose();
+        subscriptions.clear();
+      };
+    };
 
     const start = () => {
-      const clock = observable.box(Date.now());
       const timer = setInterval(() => clock.set(Date.now()), clockTickMs);
-      const dispose = reaction(
+      const unsubscribe = subscribe();
+      const stopRunning = reaction(
         () => {
           clock.get();
+          enabledChecks.get();
+          lists.get().forEach((list) => stores[list].items.slice());
+          [...customStores.get().values()].forEach((store) => store.items.slice());
 
-          return Object.fromEntries(Object.entries(stores).map(([list, store]) => [list, store.items.slice()]));
+          return {};
         },
-        (lists) => {
-          const result = runChecks({ ...(lists as unknown as Omit<CheckInputs, "now">), now: clock.get() });
+        () => {
+          const result = runOnce(enabledChecks.get());
 
-          runInAction(() => findings.set(result));
+          hasRun = true;
+          runInAction(() => results.set({ ...result, running: true }));
         },
         { delay: intervalMs, fireImmediately: true },
       );
 
       return () => {
         clearInterval(timer);
-        dispose();
+        stopRunning();
+        unsubscribe();
       };
     };
 
-    return {
-      findings: computed(() => findings.get()),
-      isLoaded: computed(() => Object.values(stores).every((store) => store.isLoaded || store.failedLoading)),
-      run: () => {
-        if (runners++ === 0) {
-          stop = start();
-        }
+    let stop: (() => void) | undefined;
+    const running = computed(() => [...runners.values()].some((count) => count > 0));
 
-        return () => {
-          if (--runners === 0) {
-            stop?.();
-            stop = undefined;
+    reaction(
+      () => running.get(),
+      (isRunning) => {
+        if (isRunning && !stop) {
+          stop = start();
+        } else if (!isRunning && stop) {
+          stop();
+          stop = undefined;
+          runInAction(() => results.set({ findings: [], stats: new Map(), running: false }));
+        }
+      },
+    );
+
+    const findings = computed(() => results.get().findings);
+
+    return {
+      findings,
+      findingsByUid,
+      stats: computed(() => results.get().stats),
+      checks,
+      checkById: computed(() => new Map(checks.get().map((check) => [check.id, check]))),
+      isLoaded: computed(() => {
+        results.get();
+
+        return hasRun && wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
+      }),
+      isRunning: running,
+      run: (runner) => {
+        runInAction(() => runners.set(runner, (runners.get(runner) ?? 0) + 1));
+
+        return () => runInAction(() => runners.set(runner, Math.max(0, (runners.get(runner) ?? 1) - 1)));
+      },
+      tryChecks: (checksToRun) => runOnce(checksToRun),
+      storeOf,
+      watchReads: (refs) => {
+        runInAction(() => {
+          for (const ref of refs) {
+            const key = refKey(ref);
+
+            extraReads.set(key, { ref, count: (extraReads.get(key)?.count ?? 0) + 1 });
           }
-        };
+        });
+
+        return () =>
+          runInAction(() => {
+            for (const ref of refs) {
+              const key = refKey(ref);
+              const count = (extraReads.get(key)?.count ?? 1) - 1;
+
+              if (count > 0) {
+                extraReads.set(key, { ref, count });
+              } else {
+                extraReads.delete(key);
+              }
+            }
+          });
       },
     };
   },

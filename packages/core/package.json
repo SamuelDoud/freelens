@@ -91,6 +91,7 @@
     "@hapi/call": "catalog:",
     "@hapi/subtext": "catalog:",
     "@kubernetes/client-node": "catalog:",
+    "@marcbachmann/cel-js": "catalog:",
     "@mui/material": "catalog:",
     "@ogre-tools/injectable": "catalog:",
     "@ogre-tools/injectable-extension-for-mobx": "catalog:",

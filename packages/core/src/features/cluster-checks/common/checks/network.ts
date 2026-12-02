@@ -3,8 +3,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { isLoaded } from "../finding";
 import { fromMatchLabels, matchesSelector } from "../label-selector";
-import { byLabel, byNamespace, labelKey, namesOf, raw } from "./shared";
+import { byLabel, byNamespace, conditionOf, labelKey, namesOf, raw } from "./shared";
 
 import type { CheckDefinition } from "../finding";
 import type { LabelSelector } from "../label-selector";
@@ -33,7 +34,13 @@ export const networkChecks: CheckDefinition[] = [
     severity: "warning",
     remedy:
       "No pod has the labels of the Service's selector, so it sends traffic nowhere. Check the selector against the labels of the pods it should reach.",
-    run: ({ services, pods }, finding) => {
+    run: (inputs, finding) => {
+      const { services, pods } = inputs;
+
+      if (!isLoaded(inputs, "pods")) {
+        return [];
+      }
+
       const podsByLabel = byLabel(pods);
 
       return services.flatMap((service) => {
@@ -55,11 +62,52 @@ export const networkChecks: CheckDefinition[] = [
     },
   },
   {
+    id: "service-no-ready-pods",
+    title: "Service has pods, none of them ready",
+    severity: "warning",
+    remedy:
+      "The Service selects pods, but none is ready, so it sends traffic nowhere. Look at why the pods are not ready: a failing readiness probe, a crash, or a rollout in progress.",
+    run: (inputs, finding) => {
+      if (!isLoaded(inputs, "pods")) {
+        return [];
+      }
+
+      const podsByLabel = byLabel(inputs.pods);
+
+      return inputs.services.flatMap((service) => {
+        const spec = raw(service).spec ?? {};
+        const selector = spec.selector as Partial<Record<string, string>> | undefined;
+
+        if (spec.type === "ExternalName" || !selector || Object.keys(selector).length === 0) {
+          return [];
+        }
+
+        const [key, value] = Object.entries(selector)[0];
+        const selected = (podsByLabel.get(labelKey(service.metadata.namespace, key, value)) ?? []).filter(
+          (pod) =>
+            matchesSelector(fromMatchLabels(selector), pod.metadata.labels) &&
+            !["Succeeded", "Failed"].includes(raw(pod).status?.phase),
+        );
+        const ready = selected.filter((pod) => conditionOf(pod, "Ready")?.status === "True");
+
+        return selected.length > 0 && ready.length === 0
+          ? [finding(service, `${selected.length} pods match ${describeSelector(selector)}, none is ready`)]
+          : [];
+      });
+    },
+  },
+  {
     id: "ingress-missing-service",
     title: "Ingress sends to a missing Service",
     severity: "warning",
     remedy: "A path of the Ingress, or its default backend, names a Service that does not exist: requests to it fail.",
-    run: ({ ingresses, services }, finding) => {
+    run: (inputs, finding) => {
+      const { ingresses, services } = inputs;
+
+      if (!isLoaded(inputs, "services")) {
+        return [];
+      }
+
       const serviceNames = namesOf(services);
 
       return ingresses.flatMap((ingress) =>
@@ -96,7 +144,13 @@ export const networkChecks: CheckDefinition[] = [
     title: "NetworkPolicy selects no pods",
     severity: "info",
     remedy: "No pod in the namespace has the labels of the policy's pod selector, so the policy has no effect.",
-    run: ({ networkPolicies, pods }, finding) => {
+    run: (inputs, finding) => {
+      const { networkPolicies, pods } = inputs;
+
+      if (!isLoaded(inputs, "pods")) {
+        return [];
+      }
+
       const podsByNamespace = byNamespace(pods);
 
       return networkPolicies.flatMap((policy) => {

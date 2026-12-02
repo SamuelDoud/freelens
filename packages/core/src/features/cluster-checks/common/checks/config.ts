@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { isLoaded } from "../finding";
 import { matchesSelector } from "../label-selector";
 import { ageMs, byNamespace, minutes, namesOf, raw } from "./shared";
 
@@ -59,7 +60,13 @@ export const configChecks: CheckDefinition[] = [
     title: "Autoscaler without its target",
     severity: "warning",
     remedy: "The HorizontalPodAutoscaler scales a Deployment or StatefulSet that does not exist, so it does nothing.",
-    run: ({ horizontalPodAutoscalers, deployments, statefulSets }, finding) => {
+    run: (inputs, finding) => {
+      const { horizontalPodAutoscalers, deployments, statefulSets } = inputs;
+
+      if (!isLoaded(inputs, "deployments") || !isLoaded(inputs, "statefulSets")) {
+        return [];
+      }
+
       const targets = { Deployment: namesOf(deployments), StatefulSet: namesOf(statefulSets) } as Record<
         string,
         Set<string>
@@ -81,7 +88,13 @@ export const configChecks: CheckDefinition[] = [
     severity: "warning",
     remedy:
       "No pod matches the PodDisruptionBudget's selector, so it protects nothing. Check the selector against the pods' labels.",
-    run: ({ podDisruptionBudgets, pods }, finding) => {
+    run: (inputs, finding) => {
+      const { podDisruptionBudgets, pods } = inputs;
+
+      if (!isLoaded(inputs, "pods")) {
+        return [];
+      }
+
       const podsByNamespace = byNamespace(pods);
 
       return podDisruptionBudgets.flatMap((budget) => {
@@ -120,7 +133,13 @@ export const configChecks: CheckDefinition[] = [
     severity: "critical",
     remedy:
       "An admission webhook calls a Service that does not exist. With failurePolicy Fail, every API request the webhook matches is refused: delete the webhook configuration or restore its Service.",
-    run: ({ validatingWebhookConfigurations, mutatingWebhookConfigurations, services }, finding) => {
+    run: (inputs, finding) => {
+      const { validatingWebhookConfigurations, mutatingWebhookConfigurations, services } = inputs;
+
+      if (!isLoaded(inputs, "services")) {
+        return [];
+      }
+
       const serviceNames = namesOf(services);
 
       return [...validatingWebhookConfigurations, ...mutatingWebhookConfigurations].flatMap(
