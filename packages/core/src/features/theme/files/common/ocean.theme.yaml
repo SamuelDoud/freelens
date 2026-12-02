@@ -67,7 +67,7 @@ spec:
       helmDescriptionPreColor: "#b4b5b4"
       colorSuccess: "#43a047"
       colorOk: "#4caf50"
-      colorInfo: "#3b8eea"
+      colorInfo: "#579eed"
       colorError: "#ce3933"
       colorSoftError: "#e85555"
       colorWarning: "#ff9800"

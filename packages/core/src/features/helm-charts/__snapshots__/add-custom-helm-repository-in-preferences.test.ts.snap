@@ -224,6 +224,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                     </div>
                   </div>
                 </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </nav>
@@ -686,12 +724,40 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       Synced Items
                        
                     </div>
-                    <div
-                      class="loading-spinner"
-                    >
+                    <div>
                       <div
-                        class="Spinner singleColor"
-                      />
+                        class="item flex gap-2 items-center justify-between mt-3"
+                      >
+                        <i
+                          class="Icon material focusable"
+                        >
+                          <span
+                            class="icon"
+                            data-icon-name="folder"
+                          >
+                            folder
+                          </span>
+                        </i>
+                        <div
+                          class="flex-grow break-all"
+                        >
+                          /some-home-dir/.kube
+                        </div>
+                        <i
+                          class="Icon material interactive focusable"
+                          tabindex="0"
+                        >
+                          <span
+                            class="icon"
+                            data-icon-name="delete"
+                          >
+                            delete
+                          </span>
+                        </i>
+                        <div>
+                          Remove
+                        </div>
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -1172,6 +1238,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -2161,6 +2265,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -3264,6 +3406,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                     </div>
                   </div>
                 </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </nav>
@@ -4258,6 +4438,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -5361,6 +5579,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                     </div>
                   </div>
                 </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </nav>
@@ -6151,7 +6407,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
               data-testid="add-custom-helm-repository-dialog"
             >
               <div
-                class="Input focused"
+                class="Input focused dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -6171,7 +6427,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                 />
               </div>
               <div
-                class="Input"
+                class="Input dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -6239,7 +6495,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -6276,7 +6532,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -6313,7 +6569,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -6640,6 +6896,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -7433,7 +7727,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
               data-testid="add-custom-helm-repository-dialog"
             >
               <div
-                class="Input focused"
+                class="Input focused dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -7453,7 +7747,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                 />
               </div>
               <div
-                class="Input"
+                class="Input dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -7740,6 +8034,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -8533,7 +8865,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
               data-testid="add-custom-helm-repository-dialog"
             >
               <div
-                class="Input focused"
+                class="Input focused dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -8553,7 +8885,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                 />
               </div>
               <div
-                class="Input"
+                class="Input dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -8621,7 +8953,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0 dirty"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -8658,7 +8990,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0 invalid dirty validating validatingLine"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -8695,7 +9027,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   class="flex gap-3 items-center"
                 >
                   <div
-                    class="Input grow shrink-0 basis-0 invalid validating validatingLine"
+                    class="Input grow shrink-0 basis-0 invalid dirty validating validatingLine"
                   >
                     <label
                       class="input-area flex items-center gap-2"
@@ -8735,7 +9067,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                    
                 </div>
                 <div
-                  class="Input"
+                  class="Input dirty"
                 >
                   <label
                     class="input-area flex items-center gap-2"
@@ -8754,7 +9086,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                   />
                 </div>
                 <div
-                  class="Input"
+                  class="Input dirty"
                 >
                   <label
                     class="input-area flex items-center gap-2"
@@ -9022,6 +9354,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -9815,7 +10185,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
               data-testid="add-custom-helm-repository-dialog"
             >
               <div
-                class="Input focused"
+                class="Input focused dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -9835,7 +10205,7 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                 />
               </div>
               <div
-                class="Input"
+                class="Input dirty"
               >
                 <label
                   class="input-area flex items-center gap-2"
@@ -9887,8 +10257,9 @@ exports[`add custom helm repository in preferences > when navigating to preferen
               Cancel
             </button>
             <button
-              class="Button primary"
+              class="Button waiting primary"
               data-testid="custom-helm-repository-submit-button"
+              data-waiting="true"
               type="submit"
             >
               Add
@@ -10122,6 +10493,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>
@@ -11122,6 +11531,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                     </div>
                   </div>
                 </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </nav>
@@ -12106,6 +12553,44 @@ exports[`add custom helm repository in preferences > when navigating to preferen
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="TabSeparator"
+                >
+                  <div
+                    class="HorizontalLine size-sm"
+                  />
+                </div>
+                <div
+                  data-preference-tab-group-test="extensions-tab-group"
+                >
+                  <div
+                    class="header flex items-center"
+                  >
+                    <i
+                      class="Icon mr-3 material focusable smallest"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="extension"
+                      >
+                        extension
+                      </span>
+                    </i>
+                    Extensions
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="marketplace"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Marketplace
                     </div>
                   </div>
                 </div>

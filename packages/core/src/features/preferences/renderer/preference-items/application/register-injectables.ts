@@ -9,7 +9,6 @@
 import { registerInjectables as registerAppearanceInjectables } from "./appearance/register-injectables";
 import applicationPreferencePageInjectable from "./application-preference-page.injectable";
 import applicationPreferenceTabInjectable from "./application-preference-tab.injectable";
-import { registerInjectables as registerExtensionInstallRegistryInjectables } from "./extension-install-registry/register-injectables";
 import { registerInjectables as registerHotbarAutoHideInjectables } from "./hotbar-auto-hide/register-injectables";
 import { registerInjectables as registerMenuBarInjectables } from "./menu-bar/register-injectables";
 import { registerInjectables as registerRowClickInjectables } from "./row-click/register-injectables";
@@ -33,11 +32,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerAppearanceInjectables(di);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    registerExtensionInstallRegistryInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }
