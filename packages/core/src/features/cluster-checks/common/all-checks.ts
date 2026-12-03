@@ -79,16 +79,19 @@ const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]
   return { found, stats: { ms: performance.now() - started, errorCount, errors } };
 };
 
+/**
+ * Most severe first, then by kind, namespace and name. By one key per finding compared as plain
+ * strings: a cluster can have thousands of findings, and localeCompare on every comparison is slow.
+ */
 const sortFindings = (findings: Finding[]) => {
-  const rank = (finding: Finding) => checkSeverities.indexOf(finding.severity);
+  const keyed = findings.map((finding) => ({
+    finding,
+    key: `${checkSeverities.indexOf(finding.severity)}\0${finding.kind}\0${finding.namespace ?? ""}\0${finding.name}`,
+  }));
 
-  return findings.sort(
-    (left, right) =>
-      rank(left) - rank(right) ||
-      left.kind.localeCompare(right.kind) ||
-      (left.namespace ?? "").localeCompare(right.namespace ?? "") ||
-      left.name.localeCompare(right.name),
-  );
+  keyed.sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+
+  return keyed.map(({ finding }) => finding);
 };
 
 /** Runs the checks: their findings most severe first, then by kind, namespace and name, and how each went. */

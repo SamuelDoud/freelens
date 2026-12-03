@@ -27,10 +27,10 @@ import type { CheckDefinition, CheckInputs, Finding, ListName } from "../common/
 
 /**
  * How often, at most, the checks run again while objects change: every second for the Checks page,
- * every five in the background, where on a busy cluster they would otherwise run without a pause.
+ * every thirty in the background, where on a busy cluster they would otherwise run without a pause.
  */
 const pageIntervalMs = 1_000;
-const backgroundIntervalMs = 5_000;
+const backgroundIntervalMs = 30_000;
 /** How often, at least, for the checks that depend on time. */
 const clockTickMs = 60_000;
 
@@ -61,6 +61,13 @@ export interface ClusterCheckFindings {
   /** Loads these kinds too, for a check being written, until the returned function is called. */
   readonly watchReads: (refs: readonly ResourceRef[]) => () => void;
 }
+
+/** What the views show of a run: its findings and how many objects each check could not evaluate. */
+const signatureOf = ({ findings, stats }: ReturnType<typeof runChecksDetailed>) =>
+  [
+    ...findings.map((finding) => `${finding.checkId} ${finding.uid} ${finding.severity} ${finding.message}`),
+    ...[...stats].map(([id, { errorCount }]) => `${id} ${errorCount}`),
+  ].join("\n");
 
 const refKey = (ref: ResourceRef) => `${ref.apiVersion ? groupOf(ref.apiVersion) : "*"}/${ref.kind}`;
 
@@ -200,6 +207,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       let changedDuringRun = false;
       let pending: ReturnType<typeof setTimeout> | undefined;
       let lastRun = 0;
+      let lastSignature = "";
 
       // One run at a time, sliced so that it never freezes the window, and no sooner than the
       // interval after the last one; a change during a run is taken by the next.
@@ -214,7 +222,9 @@ const clusterCheckFindingsInjectable = getInjectable({
           return;
         }
 
-        const interval = withPage.get() ? pageIntervalMs : backgroundIntervalMs;
+        // Quickly until every list has loaded once, so that the first findings come as the lists do.
+        const allLoaded = wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
+        const interval = withPage.get() || !allLoaded ? pageIntervalMs : backgroundIntervalMs;
 
         pending = setTimeout(() => void run(), Math.max(0, lastRun + interval - Date.now()));
       };
@@ -228,7 +238,14 @@ const clusterCheckFindingsInjectable = getInjectable({
 
           if (!stopped) {
             hasRun = true;
-            runInAction(() => results.set({ ...result, running: true }));
+            const signature = signatureOf(result);
+
+            // A run that found what the last one did changes nothing for the views: they are not
+            // told, so the sidebar, the lists and the details do not render again for nothing.
+            if (signature !== lastSignature || !results.get().running) {
+              lastSignature = signature;
+              runInAction(() => results.set({ ...result, running: true }));
+            }
           }
         } finally {
           inProgress = false;
@@ -243,8 +260,10 @@ const clusterCheckFindingsInjectable = getInjectable({
         () => {
           clock.get();
           enabledChecks.get();
-          lists.get().forEach((list) => stores[list].items.slice());
-          [...customStores.get().values()].forEach((store) => store.items.slice());
+          // Reading the length subscribes to every change of an observable array, as a copy would,
+          // without copying ten thousand pods on every watch event of a busy cluster.
+          lists.get().forEach((list) => stores[list].items.length);
+          [...customStores.get().values()].forEach((store) => store.items.length);
 
           return {};
         },
