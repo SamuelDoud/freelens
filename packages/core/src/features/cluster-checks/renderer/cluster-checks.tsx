@@ -21,9 +21,11 @@ import userPreferencesStateInjectable from "../../user-preferences/common/state.
 import { describeSource } from "../common/custom/custom-check";
 import { formatCustomCheck } from "../common/custom/parse-custom-checks";
 import { checkSeverities } from "../common/finding";
+import { newCheckTemplate } from "../common/new-check-template";
 import { defaultClusterChecksPreferences } from "../common/preferences";
 import checkDraftInjectable from "./check-draft.injectable";
 import { CheckEditor } from "./check-editor";
+import checkResultsInjectable from "./check-results.injectable";
 import styles from "./cluster-checks.module.scss";
 import customChecksInjectable from "./custom-checks.injectable";
 import explainFindingInjectable from "./explain-finding.injectable";
@@ -38,6 +40,7 @@ import type { UserPreferencesState } from "../../user-preferences/common/state.i
 import type { CheckSource } from "../common/custom/custom-check";
 import type { CheckSeverity, Finding } from "../common/finding";
 import type { CheckDraft } from "./check-draft.injectable";
+import type { CheckResultsState } from "./check-results.injectable";
 import type { CustomChecks } from "./custom-checks.injectable";
 import type { ExplainFinding } from "./explain-finding.injectable";
 import type { ClusterCheckFindings } from "./findings.injectable";
@@ -57,26 +60,13 @@ const severityLabel: Record<CheckSeverity, string> = {
   info: "Info",
 };
 
-const newCheckTemplate = `apiVersion: freelens.app/v1alpha1
-kind: Check
-metadata:
-  name: my-check
-spec:
-  title: What the problem is
-  severity: warning
-  remedy: Why it matters, and what fixes it.
-  resources: [Deployment]
-  problem: >-
-    object.spec.?replicas.orValue(1) == 1
-  message: Runs a single replica
-`;
-
 /** The first message of a chat that writes a check from what the user describes. */
 export const writeCheckMessage = (description: string) =>
   `Write a Freelens check for this cluster: ${description}\n\nRead get_check_guide first, look at a few real objects of the kinds involved, test the check with test_check until it is valid and evaluates without errors, then call propose_check. Change nothing in the cluster.`;
 
 interface Dependencies {
   readonly checks: ClusterCheckFindings;
+  readonly results: CheckResultsState;
   readonly customChecks: CustomChecks;
   readonly draft: IObservableValue<CheckDraft | undefined>;
   readonly preferences: UserPreferencesState;
@@ -108,10 +98,12 @@ interface CheckGroupProps {
   readonly checkId: string;
   readonly findings: readonly Finding[];
   readonly dependencies: Dependencies;
+  /** Findings the user cleared: shown to restore them. */
+  readonly cleared?: boolean;
 }
 
-const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProps) => {
-  const { checks, selectedUrl, toggleDetails, explain, draft, preferences } = dependencies;
+const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false }: CheckGroupProps) => {
+  const { checks, results, selectedUrl, toggleDetails, explain, draft, preferences } = dependencies;
   const check = checks.checkById.get().get(checkId);
   const [open, setOpen] = useState(check?.severity !== "info");
   const [showAll, setShowAll] = useState(false);
@@ -134,6 +126,7 @@ const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProp
           <Icon material={open ? "expand_more" : "chevron_right"} small />
           <Icon material={severityIcon[severity]} className={styles[severity]} small />
           <span className={styles.groupTitle}>{check.title}</span>
+          <Icon material="info_outline" small className={styles.remedyIcon} tooltip={check.remedy} />
           <span className={styles.count}>{findings.length}</span>
           {tag && <span className={styles.tag}>{tag}</span>}
           {stats?.errorCount ? (
@@ -143,6 +136,17 @@ const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProp
           ) : null}
         </button>
         <span className={styles.groupActions}>
+          {cleared ? (
+            <Icon material="undo" small tooltip="Restore all" onClick={() => results.restore(findings)} />
+          ) : (
+            <Icon
+              material="clear_all"
+              small
+              tooltip={`Clear these ${findings.length}: they show again only if they change`}
+              onClick={() => results.clear(findings)}
+              data-testid="check-group-clear"
+            />
+          )}
           {spec && (
             <Icon
               material="edit"
@@ -163,7 +167,6 @@ const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProp
       </div>
       {open && (
         <>
-          <p className={styles.remedy}>{check.remedy}</p>
           {shown.map((finding, index) => (
             <div
               key={`${finding.uid}-${index}`}
@@ -180,14 +183,31 @@ const CheckGroup = observer(({ checkId, findings, dependencies }: CheckGroupProp
                 {finding.name}
               </span>
               <span className={styles.message}>{finding.message}</span>
-              <Icon
-                material="smart_toy"
-                small
-                className={styles.explain}
-                tooltip="Explain with AI"
-                onClick={prevDefault(() => void explain(finding))}
-                data-testid="check-finding-explain"
-              />
+              <span className={styles.findingActions}>
+                <Icon
+                  material="smart_toy"
+                  small
+                  tooltip="Explain with AI"
+                  onClick={prevDefault(() => void explain(finding))}
+                  data-testid="check-finding-explain"
+                />
+                {cleared ? (
+                  <Icon
+                    material="undo"
+                    small
+                    tooltip="Restore"
+                    onClick={prevDefault(() => results.restore([finding]))}
+                  />
+                ) : (
+                  <Icon
+                    material="done"
+                    small
+                    tooltip="Clear: it shows again only if it changes"
+                    onClick={prevDefault(() => results.clear([finding]))}
+                    data-testid="check-finding-clear"
+                  />
+                )}
+              </span>
             </div>
           ))}
           {findings.length > shown.length && (
@@ -363,8 +383,10 @@ const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: (
 };
 
 const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
-  const { checks, customChecks, draft, preferences, openAiChat } = dependencies;
+  const { checks, results, customChecks, draft, preferences, openAiChat } = dependencies;
   const [hidden, setHidden] = useState<ReadonlySet<CheckSeverity>>(new Set());
+  const [namespace, setNamespace] = useState("");
+  const [showCleared, setShowCleared] = useState(false);
   const [askingAi, setAskingAi] = useState(false);
 
   // The checks run, every list of every namespace loaded, while this page is open.
@@ -375,13 +397,23 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
   const counts = Object.fromEntries(
     checkSeverities.map((severity) => [severity, findings.filter((finding) => finding.severity === severity).length]),
   ) as Record<CheckSeverity, number>;
-  const byCheck = new Map<string, Finding[]>();
+  const namespaces = [...new Set(findings.flatMap((finding) => (finding.namespace ? [finding.namespace] : [])))].sort();
+  const isShown = (finding: Finding) =>
+    !hidden.has(finding.severity) && (!namespace || finding.namespace === namespace);
+  const groupByCheck = (list: readonly Finding[]) => {
+    const byCheck = new Map<string, Finding[]>();
 
-  for (const finding of findings) {
-    if (!hidden.has(finding.severity)) {
-      byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+    for (const finding of list) {
+      if (isShown(finding)) {
+        byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+      }
     }
-  }
+
+    return byCheck;
+  };
+  const byCheck = groupByCheck(findings);
+  const shownFindings = [...byCheck.values()].flat();
+  const cleared = results.cleared.get();
 
   const toggle = (severity: CheckSeverity) => {
     const next = new Set(hidden);
@@ -431,6 +463,36 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
               {`${severityLabel[severity]} ${counts[severity]}`}
             </button>
           ))}
+          <select
+            className={styles.namespaceInput}
+            value={namespace}
+            onChange={(event) => setNamespace(event.target.value)}
+            aria-label="Namespace"
+            data-testid="checks-namespace"
+          >
+            <option value="">All namespaces</option>
+            {namespaces.map((each) => (
+              <option key={each} value={each}>
+                {each}
+              </option>
+            ))}
+          </select>
+          <Button
+            plain
+            label={`Clear ${shownFindings.length} shown`}
+            disabled={shownFindings.length === 0}
+            onClick={() => results.clear(shownFindings)}
+            tooltip="Clear the findings shown: each shows again only if it changes"
+            data-testid="checks-clear-shown"
+          />
+          {cleared.length > 0 && (
+            <Button
+              plain
+              label={`${showCleared ? "Hide" : "Show"} ${cleared.length} cleared`}
+              onClick={() => setShowCleared(!showCleared)}
+              data-testid="checks-show-cleared"
+            />
+          )}
           <span className={styles.toolbar}>
             <Button
               primary
@@ -461,6 +523,23 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
         {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
         <CheckEditor />
         {renderFindings()}
+        {showCleared && cleared.length > 0 && (
+          <>
+            <div className={styles.settingsRow}>
+              <span className={styles.groupTitle}>{`Cleared (${cleared.length})`}</span>
+              <Button plain label="Restore all" onClick={() => results.restore(cleared)} />
+            </div>
+            {[...groupByCheck(cleared)].map(([checkId, group]) => (
+              <CheckGroup
+                key={`cleared-${checkId}`}
+                checkId={checkId}
+                findings={group}
+                dependencies={dependencies}
+                cleared
+              />
+            ))}
+          </>
+        )}
         <SourceFiles dependencies={dependencies} />
         <TurnedOff dependencies={dependencies} />
       </div>
@@ -472,6 +551,7 @@ export const ClusterChecks = withInjectables<Dependencies>(NonInjectedClusterChe
   getProps: (di, props) => ({
     ...props,
     checks: di.inject(clusterCheckFindingsInjectable),
+    results: di.inject(checkResultsInjectable),
     customChecks: di.inject(customChecksInjectable),
     draft: di.inject(checkDraftInjectable),
     preferences: di.inject(userPreferencesStateInjectable),

@@ -30,6 +30,17 @@ export const ageMs = (timestamp: string | undefined, now: number): number => {
 
 export const minutes = (count: number) => count * 60_000;
 
+export const hours = (count: number) => count * 3_600_000;
+
+/** How long ago, for a person: "5 min ago", "3 h ago", "2 days ago". */
+export const formatAgo = (ms: number): string => {
+  if (ms < minutes(1)) return "just now";
+  if (ms < hours(1)) return `${Math.floor(ms / minutes(1))} min ago`;
+  if (ms < hours(48)) return `${Math.floor(ms / hours(1))} h ago`;
+
+  return `${Math.floor(ms / hours(24))} days ago`;
+};
+
 /**
  * An index of a list, kept for as long as the list: the checks of one run get the same array of
  * each kind, so the checks that index it share one index rather than build one each.

@@ -179,7 +179,9 @@
   grid-template-columns: minmax(120px, 2fr) minmax(160px, 3fr) auto;
 }
 
-.explain {
+.findingActions {
+  display: inline-flex;
+  gap: 6px;
   color: var(--textColorTertiary);
   visibility: hidden;
 
@@ -187,6 +189,10 @@
   .finding.selected & {
     visibility: visible;
   }
+}
+
+.remedyIcon {
+  color: var(--textColorTertiary);
 }
 
 .sourceRow {
@@ -340,4 +346,11 @@
   &.critical {
     background: var(--colorError);
   }
+}
+
+.detailsFinding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }

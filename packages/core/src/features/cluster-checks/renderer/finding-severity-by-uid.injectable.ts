@@ -17,13 +17,13 @@ import type { CheckSeverity } from "../common/finding";
 const findingSeverityByUidInjectable = getInjectable({
   id: "check-finding-severity-by-uid",
   instantiate: (di) => {
-    const { results } = di.inject(checkResultsInjectable);
+    const { visible } = di.inject(checkResultsInjectable);
 
     return computed(
       () => {
         const worst = new Map<string, CheckSeverity>();
 
-        for (const finding of results.get().findings) {
+        for (const finding of visible.get()) {
           const current = worst.get(finding.uid);
 
           if (!current || checkSeverities.indexOf(finding.severity) < checkSeverities.indexOf(current)) {

@@ -9,14 +9,16 @@ exist. Checks only read: running them changes nothing in the cluster.
 ## Where findings show
 
 - On the **Checks** page, below **Cluster** in the sidebar, grouped by check,
-  most severe first. Each group says why the problem matters and what usually
-  fixes it, and each finding opens the object's details when clicked.
+  most severe first. The info icon by a check's title says why the problem
+  matters and what usually fixes it; each finding opens the object's details
+  when clicked.
 - Next to **Checks** in the sidebar, as the number of critical and warning
   findings.
 - In the lists: a row whose object has a critical or warning finding is marked
   on its left edge, and the header of the list says how many of the objects it
   shows have one.
-- At the top of an object's details.
+- At the top of an object's details; a workload's also lists the findings of
+  its pods, and a namespace's those of everything in it.
 - In the catalog, in the **Checks** column of each cluster opened since
   Freelens started.
 
@@ -24,6 +26,26 @@ Everywhere but the Checks page, findings show only while the checks run in
 the background, which the switch at the top of the page turns off. In the
 background, the checks do not load ConfigMaps or Secrets, which can be many
 and large: the checks that read them run only while the page is open.
+
+## Clearing findings
+
+A finding that is known, or already dealt with, can be cleared: from its row
+on the Checks page, from the details of its object, or many at once. The
+Checks page clears a whole check, or every finding shown, which the severity
+and namespace filters narrow down. The details of a Deployment, StatefulSet,
+DaemonSet, Job or CronJob clear its findings and those of its pods; the
+details of a namespace clear everything in it.
+
+A cleared finding shows again only when it changes. A container killed for its
+memory once more is a new finding, as the time it was killed is part of what
+identifies it; the same finding with a newer age in its message is not.
+**Show cleared** lists the cleared findings the checks still find, to restore
+them. Clearing is kept by Freelens for its user, not in the cluster, and is
+forgotten after 90 days.
+
+Some findings fade on their own: a container killed for its memory is reported
+for a day after it was killed, as Kubernetes keeps a container's last
+termination until its next one.
 
 A check that is noisy for a cluster can be turned off from its group, and
 turned on again from the **Turned off** list at the end of the page.

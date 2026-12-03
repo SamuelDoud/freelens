@@ -127,17 +127,38 @@ describe("cluster checks", () => {
     ]);
   });
 
-  it("finds a container killed for its memory", () => {
-    const pod = object("Pod", "cache", {
-      status: {
-        phase: "Running",
-        containerStatuses: [{ name: "redis", lastState: { terminated: { reason: "OOMKilled" } } }],
-      },
-    });
+  it("finds a container killed for its memory in the last day, saying when, and not an old one", () => {
+    const pod = (name: string, finishedAt: string) =>
+      object("Pod", name, {
+        status: {
+          phase: "Running",
+          containerStatuses: [{ name: "redis", lastState: { terminated: { reason: "OOMKilled", finishedAt } } }],
+        },
+      });
+    const findings = runChecks(inputs({ pods: [pod("cache", ago(180)), pod("old", ago(14 * 24 * 60))] }));
 
-    expect(found({ pods: [pod] })).toEqual([
-      "pod-oom-killed cache: Container redis was killed for running out of memory",
+    expect(findings.map((f) => `${f.name}: ${f.message}`)).toEqual([
+      "cache: Container redis was killed for running out of memory 3 h ago",
     ]);
+    // The same OOM keeps its evidence as it ages; the next one has other evidence.
+    expect(findings[0].evidence).toBe(`redis ${ago(180)}`);
+  });
+
+  it("names the workload a pod belongs to", () => {
+    const pod = {
+      kind: "Pod",
+      selfLink: "/p/web-7d9f-abcde",
+      metadata: {
+        name: "web-7d9f-abcde",
+        namespace: "default",
+        uid: "p1",
+        labels: { "pod-template-hash": "7d9f" },
+        ownerReferences: [{ kind: "ReplicaSet", name: "web-7d9f", controller: true }],
+      },
+      status: { phase: "Pending", conditions: [{ type: "PodScheduled", status: "False", message: "no room" }] },
+    } as unknown as KubeObject;
+
+    expect(runChecks(inputs({ pods: [pod] }))[0].owner).toEqual({ kind: "Deployment", name: "web" });
   });
 
   it("finds Services that select no pods, but not headless-free ExternalName ones", () => {

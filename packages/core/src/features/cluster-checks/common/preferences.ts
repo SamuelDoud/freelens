@@ -11,9 +11,18 @@ export interface ClusterChecksPreferences {
   readonly background: boolean;
   /** The ids of the checks the user turned off. */
   readonly disabled: readonly string[];
+  /** The findings the user cleared, by `findingKey`, with when, as epoch milliseconds. */
+  readonly cleared: Readonly<Record<string, number>>;
 }
 
-export const defaultClusterChecksPreferences: ClusterChecksPreferences = { background: true, disabled: [] };
+export const defaultClusterChecksPreferences: ClusterChecksPreferences = {
+  background: true,
+  disabled: [],
+  cleared: {},
+};
+
+/** How long a cleared finding is remembered: one that has not come back by then is gone for good. */
+export const clearedForMs = 90 * 24 * 60 * 60 * 1000;
 
 export const readClusterChecksPreferences = (value: unknown): ClusterChecksPreferences => {
   const stored = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
@@ -23,5 +32,18 @@ export const readClusterChecksPreferences = (value: unknown): ClusterChecksPrefe
     disabled: Array.isArray(stored.disabled)
       ? stored.disabled.filter((id): id is string => typeof id === "string")
       : [],
+    cleared: readCleared(stored.cleared, Date.now()),
   };
+};
+
+const readCleared = (value: unknown, now: number): Record<string, number> => {
+  if (typeof value !== "object" || value === null) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] => typeof entry[1] === "number" && now - entry[1] < clearedForMs,
+    ),
+  );
 };

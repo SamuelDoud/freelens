@@ -86,7 +86,7 @@ const clusterCheckFindingsInjectable = getInjectable({
     const subscribeStores = di.inject(subscribeStoresInjectable);
     const clusterContext = di.inject(clusterFrameContextForNamespacedResourcesInjectable);
     const preferences = di.inject(userPreferencesStateInjectable);
-    const { results, findingsByUid } = di.inject(checkResultsInjectable);
+    const { results, visible, findingsByUid } = di.inject(checkResultsInjectable);
     const runners = observable.map<CheckRunner, number>();
     const clock = observable.box(Date.now());
     let hasRun = false;
@@ -303,7 +303,8 @@ const clusterCheckFindingsInjectable = getInjectable({
       },
     );
 
-    const findings = computed(() => results.get().findings);
+    // What the user has not cleared: the page, the catalog and the AI chat see these.
+    const findings = visible;
 
     return {
       findings,
