@@ -10,6 +10,7 @@ import { registerInjectables as registerExtensionsInjectables } from "./extensio
 import { registerInjectables as registerFeaturesFeaturesAiChatMainInjectables } from "./features/ai-chat/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAppearanceMainInjectables } from "./features/appearance/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesApplicationMenuMainInjectables } from "./features/application-menu/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesChangeRecordsMainInjectables } from "./features/change-records/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterActivationMainInjectables } from "./features/cluster/activation/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterConnectionsMainInjectables } from "./features/cluster/connections/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterDeleteDialogMainInjectables } from "./features/cluster/delete-dialog/main/register-injectables";
@@ -75,6 +76,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesAiChatMainInjectables(di);
   registerFeaturesFeaturesAppearanceMainInjectables(di);
   registerFeaturesFeaturesApplicationMenuMainInjectables(di);
+  registerFeaturesFeaturesChangeRecordsMainInjectables(di);
   registerFeaturesFeaturesClusterInjectables(di);
   registerFeaturesFeaturesClusterActivationMainInjectables(di);
   registerFeaturesFeaturesClusterConnectionsMainInjectables(di);

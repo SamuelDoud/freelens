@@ -16,7 +16,7 @@ import { abortFetchWhenClientCloses, isClientGone } from "./abort-when-client-cl
 import { hasAllowedHost, hasAllowedOrigin } from "./allowed-request";
 import { toClusterRoute } from "./cluster-route-redirect";
 import { stripToken, tokenFromHeaders } from "./freelens-proxy-token";
-import { userAgentForCluster } from "./user-agent";
+import { changeTagHeader, userAgentForCluster } from "./user-agent";
 import type http from "node:http";
 
 import type { Logger } from "@freelensapp/logger";
@@ -527,9 +527,15 @@ export class FreelensProxy {
       // The renderer cannot set its `User-Agent`, and the cluster would name
       // the field manager of its writes after the browser's
       const userAgent = req.headers["user-agent"];
+      const changeTag = req.headers[changeTagHeader];
+
+      delete req.headers[changeTagHeader];
 
       if (userAgent !== undefined) {
-        req.headers["user-agent"] = userAgentForCluster(userAgent);
+        req.headers["user-agent"] = userAgentForCluster(
+          userAgent,
+          typeof changeTag === "string" ? changeTag : undefined,
+        );
       }
 
       req.url = req.url.replace(apiKubePrefix, "");

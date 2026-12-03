@@ -14,6 +14,7 @@ import isDevelopmentInjectable from "../../../common/vars/is-development.injecta
 import { readSavedSearches } from "../../advanced-search/common/saved-searches";
 import { readAiChatPreferences } from "../../ai-chat/common/preferences";
 import { readAppearance, storeAppearance } from "../../appearance/common/appearance";
+import { readChangeRecordsPreferences } from "../../change-records/common/preferences";
 import { readClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import { readMultiViews } from "../../multiview/common/multiview";
 import { defaultZoom, isZoomStep } from "../../zoom/common/zoom-steps";
@@ -35,6 +36,7 @@ import type { ObservableMap } from "mobx";
 import type { SavedSearch } from "../../advanced-search/common/conditions";
 import type { AiChatPreferences } from "../../ai-chat/common/preferences";
 import type { AppearancePreferences } from "../../appearance/common/appearance";
+import type { ChangeRecordsPreferences } from "../../change-records/common/preferences";
 import type { ClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import type { MultiView } from "../../multiview/common/multiview";
 import type {
@@ -87,6 +89,7 @@ export type PreferenceDescriptors = {
   readonly savedSearches: PreferenceDescription<SavedSearch[], SavedSearch[]>;
   readonly aiChat: PreferenceDescription<unknown, AiChatPreferences>;
   readonly clusterChecks: PreferenceDescription<unknown, ClusterChecksPreferences>;
+  readonly changeRecords: PreferenceDescription<unknown, ChangeRecordsPreferences>;
   readonly logViewerPreferences: PreferenceDescription<Partial<LogViewerPreferences>, LogViewerPreferences>;
   readonly terminalCopyOnSelect: PreferenceDescription<boolean>;
   readonly rowsService: PreferenceDescription<boolean | undefined, boolean>;
@@ -226,6 +229,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       clusterChecks: getPreferenceDescriptor<unknown, ClusterChecksPreferences>({
         fromStore: (val) => readClusterChecksPreferences(val),
         toStore: (val) => ({ background: val.background, disabled: [...val.disabled] }),
+      }),
+      changeRecords: getPreferenceDescriptor<unknown, ChangeRecordsPreferences>({
+        fromStore: (val) => readChangeRecordsPreferences(val),
+        toStore: (val) => (Object.keys(val.clusters).length ? { clusters: { ...val.clusters } } : undefined),
       }),
       logViewerPreferences: getPreferenceDescriptor<Partial<LogViewerPreferences>, LogViewerPreferences>({
         fromStore: (val) => ({

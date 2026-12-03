@@ -24,6 +24,24 @@ const browserUserAgentPrefix = "Mozilla/";
  * main reach the cluster through the same proxy, and keep their own: helm
  * sends no `fieldManager` either, and its fields must stay `Helm`'s.
  */
-export function userAgentForCluster(userAgent: string): string {
-  return userAgent.startsWith(browserUserAgentPrefix) ? freelensUserAgent : userAgent;
+export function userAgentForCluster(userAgent: string, changeTag?: string): string {
+  const forwarded = userAgent.startsWith(browserUserAgentPrefix) ? freelensUserAgent : userAgent;
+  const tag = changeTag === undefined ? "" : sanitizeChangeTag(changeTag);
+
+  return tag ? `${forwarded} (${tag})` : forwarded;
+}
+
+/**
+ * The request header in which the renderer describes the change a write belongs to, such as
+ * `via=agent; agent=claude; record=<id>`. The renderer cannot set `User-Agent`, so the proxy moves
+ * this into it, where a cluster's audit log shows it next to the request, and drops the header.
+ */
+export const changeTagHeader = "x-freelens-change";
+
+/** Only what a comment of a `User-Agent` may hold, and not much of it. */
+export function sanitizeChangeTag(tag: string): string {
+  return tag
+    .replace(/[^A-Za-z0-9 ;=._:@/+-]+/g, "")
+    .trim()
+    .slice(0, 200);
 }

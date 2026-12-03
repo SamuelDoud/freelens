@@ -776,6 +776,21 @@ describe("Freelens proxy kube api requests", () => {
     expect(userAgentsReceived).toEqual([freelensUserAgent]);
   });
 
+  it("puts the change a write belongs to in the User-Agent, for the audit log, and drops its header", async () => {
+    const response = await getHttp1(
+      port,
+      "/api-kube/apis/apps/v1/namespaces/default/deployments/web/scale",
+      {
+        "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/142.0.0.0 Electron/39.0.0 Safari/537.36",
+        "x-freelens-change": "via=agent; agent=claude-code; record=1234 <b>{x}",
+      },
+      "PATCH",
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(userAgentsReceived).toEqual([`${freelensUserAgent} (via=agent; agent=claude-code; record=1234 bx)`]);
+  });
+
   it.each(["kubectl/v1.34.0 (linux/amd64) kubernetes/abcdef0", "Helm/3.19.0", freelensUserAgent])(
     "keeps a User-Agent that is not a browser's, %s",
     async (userAgent) => {
