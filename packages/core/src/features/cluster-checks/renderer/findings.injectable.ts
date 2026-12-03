@@ -179,10 +179,14 @@ const clusterCheckFindingsInjectable = getInjectable({
           }
         }
       };
+      // The new subscriptions are made before the old ones go, so that no store is left without a
+      // subscriber in between: one would let its items go and load them all again.
       const resubscribeAll = () => {
-        for (const dispose of subscriptions.values()) dispose();
+        const previous = [...subscriptions.values()];
+
         subscriptions.clear();
         sync();
+        for (const dispose of previous) dispose();
       };
       const stopFollowingStores = reaction(() => wantedStores.get(), sync, { fireImmediately: true });
       const stopFollowingNamespaces = reaction(
@@ -208,6 +212,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       let pending: ReturnType<typeof setTimeout> | undefined;
       let lastRun = 0;
       let lastSignature = "";
+      let loadedOnce = false;
 
       // One run at a time, sliced so that it never freezes the window, and no sooner than the
       // interval after the last one; a change during a run is taken by the next.
@@ -222,9 +227,11 @@ const clusterCheckFindingsInjectable = getInjectable({
           return;
         }
 
-        // Quickly until every list has loaded once, so that the first findings come as the lists do.
-        const allLoaded = wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
-        const interval = withPage.get() || !allLoaded ? pageIntervalMs : backgroundIntervalMs;
+        // Quickly until every list has loaded once, so that the first findings come as the lists do;
+        // a list that loads again later, when the namespaces change say, does not make it quick again.
+        loadedOnce ||= wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
+
+        const interval = withPage.get() || !loadedOnce ? pageIntervalMs : backgroundIntervalMs;
 
         pending = setTimeout(() => void run(), Math.max(0, lastRun + interval - Date.now()));
       };
