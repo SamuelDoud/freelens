@@ -1,0 +1,217 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  margin-top: var(--padding);
+  max-width: 720px;
+  text-align: left;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--padding);
+  padding: var(--padding);
+  border-left: 3px solid var(--colorInfo);
+  border-radius: 4px;
+  background: var(--layoutBackground);
+  overflow-wrap: anywhere;
+
+  &.allowed {
+    border-left-color: var(--colorSuccess);
+  }
+
+  &.denied,
+  &.lock {
+    border-left-color: var(--colorError);
+  }
+
+  &.unavailable,
+  &.conflict {
+    border-left-color: var(--colorWarning);
+  }
+}
+
+.diff {
+  max-height: 320px;
+  margin: 0;
+  overflow: auto;
+  padding: var(--padding);
+  border-radius: 4px;
+  background: var(--layoutBackground);
+  font-family: var(--font-monospace, monospace);
+  font-size: smaller;
+  white-space: pre;
+  text-align: left;
+}
+
+.added {
+  color: var(--colorSuccess);
+}
+
+.removed {
+  color: var(--colorError);
+}
+
+.hunk {
+  color: var(--textColorTertiary);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--padding) * 2);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  padding: calc(var(--padding) * 1.5) calc(var(--padding) * 2);
+  border-radius: 4px;
+  background: var(--contentColor);
+}
+
+.sectionTitle {
+  font-weight: bold;
+  color: var(--textColorAccent);
+}
+
+.muted {
+  color: var(--textColorTertiary);
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  background: var(--contentColor);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 130px 150px minmax(160px, 3fr) 100px 90px;
+  gap: var(--padding);
+  align-items: center;
+  padding: 6px calc(var(--padding) * 2);
+  border-top: 1px solid var(--borderFaintColor);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--layoutBackground);
+  }
+
+  &.header {
+    border-top: none;
+    color: var(--textColorSecondary);
+    cursor: default;
+    font-weight: bold;
+
+    &:hover {
+      background: none;
+    }
+  }
+}
+
+.cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  padding: var(--padding) calc(var(--padding) * 2) calc(var(--padding) * 2);
+  border-top: 1px dashed var(--borderFaintColor);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px calc(var(--padding) * 2);
+  overflow-wrap: anywhere;
+
+  dt {
+    color: var(--textColorSecondary);
+  }
+}
+
+.outcome-succeeded {
+  color: var(--colorSuccess);
+}
+
+.outcome-failed,
+.outcome-conflict {
+  color: var(--colorError);
+}
+
+.outcome-cancelled {
+  color: var(--textColorTertiary);
+}
+
+.lockBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+  margin-bottom: var(--padding);
+  padding: var(--padding);
+  border-left: 3px solid var(--colorWarning);
+  border-radius: 4px;
+  background: var(--layoutBackground);
+
+  &.own {
+    border-left-color: var(--colorInfo);
+  }
+}
+
+.lockedRow {
+  box-shadow: inset -3px 0 0 var(--colorWarning);
+}
+
+.lockMarker {
+  margin-left: 4px;
+  color: var(--colorWarning);
+}
+
+.objectChanges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.objectChange {
+  display: flex;
+  gap: var(--padding);
+  overflow-wrap: anywhere;
+}
+
+.yaml {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  min-width: 420px;
+}

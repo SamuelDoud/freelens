@@ -1,0 +1,168 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { describeTarget } from "../common/change-record";
+import { describeDryRun, describeLock } from "../common/describe";
+import { holderVia } from "./change-pipeline";
+
+import type { ChangeActor, ChangeTarget, ChangeVia } from "../common/change-record";
+import type { LockHolder } from "../common/locks";
+import type { ChangePipeline, ChangeRequest, PreparedChange } from "./change-pipeline";
+
+/** What the approval of an agent's change shows the user. */
+export interface AgentChangeDetails {
+  readonly dryRun: PreparedChange["dryRun"];
+  readonly dryRunText: string;
+  readonly diff?: string;
+  readonly locks?: readonly string[];
+  readonly conflict?: string;
+}
+
+export interface AgentApproval {
+  readonly approved: boolean;
+  /** False when the chat allows changes without asking for each one. */
+  readonly asked: boolean;
+  readonly decidedAt?: string;
+}
+
+export interface AgentChangeDependencies {
+  readonly pipeline: Pick<ChangePipeline, "prepare" | "commit" | "cancel" | "recordConflict">;
+  readonly actor: () => Promise<ChangeActor>;
+  readonly host: () => Promise<string>;
+  readonly holdLock: (target: ChangeTarget, holder: LockHolder) => Promise<() => Promise<void>>;
+  /**
+   * Asks the user in the chat. `force` asks even when the chat allows changes without asking:
+   * when the user said to go ahead despite someone else's lock.
+   */
+  readonly approve: (description: string, details: AgentChangeDetails, force: boolean) => Promise<AgentApproval>;
+}
+
+export interface AgentChangeResult {
+  readonly ok: boolean;
+  /** What the model reads. */
+  readonly text: string;
+}
+
+const maxDiffForModel = 4000;
+
+const detailsOf = (prepared: PreparedChange): AgentChangeDetails => ({
+  dryRun: prepared.dryRun,
+  dryRunText: describeDryRun(prepared.dryRun),
+  ...(prepared.diff ? { diff: prepared.diff } : {}),
+  ...(prepared.locks.length ? { locks: prepared.locks.map(describeLock) } : {}),
+  ...(prepared.conflict
+    ? {
+        conflict: `${describeTarget(prepared.request.target)} changed since it was read (version ${
+          prepared.conflict.seenResourceVersion ?? "?"
+        } → ${prepared.conflict.currentResourceVersion ?? "?"})`,
+      }
+    : {}),
+});
+
+const clip = (text: string) =>
+  text.length > maxDiffForModel ? `${text.slice(0, maxDiffForModel)}\n… (the rest of the diff cut)` : text;
+
+/**
+ * An AI agent's change through the change pipeline. The agent never goes past a lock on its own: it
+ * gets the lock back and has to ask the user. A denied dry run goes back to it, so that it can
+ * adjust the change. The user approves the change with its dry run and diff in front of them, and a
+ * change that meets a newer version of the object than the one approved is not made: the agent
+ * gets what changed, and proposes again.
+ */
+export const runAgentChange = async (
+  dependencies: AgentChangeDependencies,
+  request: ChangeRequest & { readonly via: ChangeVia },
+  options: { readonly overrideLock: boolean },
+): Promise<AgentChangeResult> => {
+  const { pipeline } = dependencies;
+  const [actor, host] = await Promise.all([dependencies.actor(), dependencies.host()]);
+  const holder: LockHolder = {
+    user: actor.username,
+    via: holderVia(request.via),
+    host,
+    chatId: request.via.chatId,
+  };
+  // While the agent acts on the object, from its dry run to its write, others see a short lock.
+  const release = request.objectPath
+    ? await dependencies.holdLock(request.target, holder).catch(() => async () => {})
+    : async () => {};
+
+  try {
+    const prepared = await pipeline.prepare(request);
+
+    if (prepared.locks.length > 0 && !options.overrideLock) {
+      await pipeline.cancel(prepared, "Stopped: the object is locked by someone else");
+
+      return {
+        ok: false,
+        text: `Not changed: ${prepared.locks.map(describeLock).join("; ")}. Do not go ahead on your own: tell the user who holds the lock and why, and ask whether to change it anyway. Only if the user agrees, call this tool again with overrideLock: true.`,
+      };
+    }
+
+    if (prepared.dryRun.result === "denied") {
+      await pipeline.commit(prepared);
+
+      return {
+        ok: false,
+        text: `Not changed: the API server denied the change in a dry run: ${prepared.dryRun.message ?? "no reason given"}. Adjust the change to what the cluster's policies allow, or tell the user.`,
+      };
+    }
+
+    const details = detailsOf(prepared);
+    const decision = await dependencies.approve(request.summary, details, prepared.locks.length > 0);
+
+    if (!decision.approved) {
+      await pipeline.cancel(prepared, "Rejected by the user");
+
+      return { ok: false, text: `The user rejected the change: ${request.summary}` };
+    }
+
+    const result = await pipeline.commit(prepared, {
+      approvedBy: actor.username,
+      approvedAt: decision.decidedAt ?? new Date().toISOString(),
+      approval: decision.asked ? "asked" : "allowed-in-chat",
+    });
+
+    if (result.conflict) {
+      const again = await pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);
+
+      await pipeline.recordConflict(prepared, result.conflict.message, {
+        approvedBy: actor.username,
+        approval: decision.asked ? "asked" : "allowed-in-chat",
+      });
+
+      return {
+        ok: false,
+        text: [
+          `Not changed: ${describeTarget(request.target)} changed after the change was approved (version ${
+            prepared.resourceVersion ?? "?"
+          } → ${again.before?.metadata?.resourceVersion ?? "?"}).`,
+          again.conflict?.changedSinceSeen ? `What changed meanwhile:\n${clip(again.conflict.changedSinceSeen)}` : "",
+          "Read the object again, and propose the change again if it is still needed.",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      };
+    }
+
+    if (result.outcome.result !== "succeeded") {
+      return { ok: false, text: `The change failed: ${result.outcome.message ?? result.outcome.result}` };
+    }
+
+    return {
+      ok: true,
+      text: [
+        `Done: ${request.summary}.`,
+        describeDryRun(prepared.dryRun),
+        result.outcome.resourceVersion ? `New resourceVersion: ${result.outcome.resourceVersion}.` : "",
+        `Change record ${result.record.id}.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  } finally {
+    await release();
+  }
+};
