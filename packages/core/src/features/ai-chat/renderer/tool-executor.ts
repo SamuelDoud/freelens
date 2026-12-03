@@ -25,7 +25,11 @@ import { apiVersionOf, collectionPath, namedViewPaths, objectPath, resolveResour
 
 import type { KubeApiResource } from "../../../common/rbac";
 import type { SearchCondition } from "../../advanced-search/common/conditions";
+import type { ChangeTarget, ChangeVia } from "../../change-records/common/change-record";
+import type { RunAgentChange } from "../../change-records/renderer/agent-change.injectable";
+import type { ChangeRequest, PatchType } from "../../change-records/renderer/change-pipeline";
 import type { AiToolResult } from "../common/channels";
+import type { AiChangeDetails } from "../common/chat-state";
 import type { RawObject } from "./format";
 
 // The pod fields whose conditions compare amounts: the restarts, and the resources.
@@ -33,8 +37,6 @@ const quantityFieldIds = new Set(["restarts", "cpuRequest", "cpuLimit", "memoryR
 
 export interface AiKubeClient {
   get: (path: string, query?: Record<string, string | number | boolean>) => Promise<unknown>;
-  patch: (path: string, patch: unknown, contentType: string) => Promise<unknown>;
-  del: (path: string) => Promise<unknown>;
 }
 
 export interface AiToolExecutorDependencies {
@@ -52,6 +54,8 @@ export interface AiToolExecutorDependencies {
   now: () => number;
   /** The Freelens checks; the check tools say they are not available without them. */
   checks?: AiCheckTools;
+  /** Makes a change through the change pipeline: locks, dry run, approval, precondition, record. */
+  changes?: RunAgentChange;
 }
 
 /** What the check tools do, in the Checks feature. Each gives the text the model reads. */
@@ -65,8 +69,14 @@ export interface AiCheckTools {
 /** What a chat decides for each call: whether it may change things, and the user's approval. */
 export interface AiToolCallContext {
   allowChanges: () => boolean;
-  /** Resolves true to go ahead. */
-  approve: (description: string) => Promise<boolean>;
+  /** The chat that makes the change, for its record. */
+  via: ChangeVia;
+  /** Asks the user, with the change's dry run and diff; see `aiChangeApprovalChannel`. */
+  approve: (
+    description: string,
+    details: AiChangeDetails,
+    force: boolean,
+  ) => Promise<{ approved: boolean; asked: boolean; decidedAt?: string }>;
 }
 
 type Args = Record<string, unknown>;
@@ -135,11 +145,7 @@ const listOrders: Record<string, (left: { object: RawObject; columns: Columns },
   status: (left, right) => String(left.columns.status ?? "").localeCompare(String(right.columns.status ?? "")),
 };
 
-const patchContentTypes: Record<string, string> = {
-  merge: "application/merge-patch+json",
-  strategic: "application/strategic-merge-patch+json",
-  json: "application/json-patch+json",
-};
+const patchTypes = new Set(["merge", "strategic", "json"]);
 
 const scalableKinds: Record<string, string> = {
   deployment: "Deployment",
@@ -212,14 +218,32 @@ export class AiToolExecutor {
     };
   }
 
-  private async change(context: AiToolCallContext, description: string, act: () => Promise<unknown>) {
-    if (!(await context.approve(description))) {
-      throw new ToolError(`The user rejected: ${description}`);
+  private async change(context: AiToolCallContext, args: Args, request: Omit<ChangeRequest, "via">) {
+    const changes = this.dependencies.changes;
+
+    if (!changes) {
+      throw new ToolError("Changes are not available in this window.");
     }
 
-    await act();
+    const result = await changes(
+      { ...request, via: context.via },
+      { overrideLock: args.overrideLock === true, approve: context.approve },
+    );
 
-    return `Done: ${description}`;
+    if (!result.ok) {
+      throw new ToolError(result.text);
+    }
+
+    return result.text;
+  }
+
+  private targetOf(ref: ReturnType<AiToolExecutor["objectRef"]>): ChangeTarget {
+    return {
+      apiVersion: apiVersionOf(ref.resource),
+      kind: ref.resource.kind,
+      ...(ref.namespace ? { namespace: ref.namespace } : {}),
+      name: ref.name,
+    };
   }
 
   private async run(name: string, args: Args, context: AiToolCallContext): Promise<string> {
@@ -500,11 +524,15 @@ export class AiToolExecutor {
           throw new ToolError('"replicas" must be a whole number of at least 0.');
         }
 
-        const { path, label } = this.objectRef({ ...args, kind, apiGroup: "apps" });
+        const ref = this.objectRef({ ...args, kind, apiGroup: "apps" });
 
-        return this.change(context, `scale ${label} to ${replicas} replicas`, () =>
-          kube.patch(`${path}/scale`, { spec: { replicas } }, patchContentTypes.merge),
-        );
+        return this.change(context, args, {
+          action: "scale",
+          target: this.targetOf(ref),
+          objectPath: ref.path,
+          summary: `Scale ${ref.label} to ${replicas} replica${replicas === 1 ? "" : "s"}`,
+          writes: [{ method: "PATCH", path: `${ref.path}/scale`, patchType: "merge", body: { spec: { replicas } } }],
+        });
       }
 
       case "restart_workload": {
@@ -512,58 +540,76 @@ export class AiToolExecutor {
 
         if (!kind) throw new ToolError("Only a Deployment, StatefulSet or DaemonSet can be restarted.");
 
-        const { path, label } = this.objectRef({ ...args, kind, apiGroup: "apps" });
+        const ref = this.objectRef({ ...args, kind, apiGroup: "apps" });
 
         // What `kubectl rollout restart` does.
-        return this.change(context, `restart ${label}`, () =>
-          kube.patch(
-            path,
+        return this.change(context, args, {
+          action: "restart",
+          target: this.targetOf(ref),
+          objectPath: ref.path,
+          summary: `Restart ${ref.label}`,
+          writes: [
             {
-              spec: {
-                template: {
-                  metadata: { annotations: { "kubectl.kubernetes.io/restartedAt": new Date(now()).toISOString() } },
+              method: "PATCH",
+              path: ref.path,
+              patchType: "merge",
+              body: {
+                spec: {
+                  template: {
+                    metadata: { annotations: { "kubectl.kubernetes.io/restartedAt": new Date(now()).toISOString() } },
+                  },
                 },
               },
             },
-            patchContentTypes.merge,
-          ),
-        );
+          ],
+        });
       }
 
       case "delete_resource": {
-        const { path, label } = this.objectRef(args);
+        const ref = this.objectRef(args);
 
-        return this.change(context, `delete ${label}`, () => kube.del(path));
+        return this.change(context, args, {
+          action: "delete",
+          target: this.targetOf(ref),
+          objectPath: ref.path,
+          summary: `Delete ${ref.label}`,
+          writes: [{ method: "DELETE", path: ref.path, options: { propagationPolicy: "Background" } }],
+        });
       }
 
       case "patch_resource": {
-        const { path, label } = this.objectRef(args);
+        const ref = this.objectRef(args);
         const patchType = str(args, "patchType", true) as string;
-        const contentType = patchContentTypes[patchType];
 
-        if (!contentType) throw new ToolError('"patchType" must be merge, strategic or json.');
+        if (!patchTypes.has(patchType)) throw new ToolError('"patchType" must be merge, strategic or json.');
         if (patchType === "json" ? !Array.isArray(args.patch) : typeof args.patch !== "object" || args.patch === null) {
           throw new ToolError(
             patchType === "json" ? "A JSON Patch is an array of operations." : "The patch must be an object.",
           );
         }
 
-        return this.change(context, `patch ${label} with ${JSON.stringify(args.patch)}`, () =>
-          kube.patch(path, args.patch, contentType),
-        );
+        return this.change(context, args, {
+          action: "patch",
+          target: this.targetOf(ref),
+          objectPath: ref.path,
+          summary: `Patch ${ref.label} with ${truncate(JSON.stringify(args.patch), 300)}`,
+          writes: [{ method: "PATCH", path: ref.path, patchType: patchType as PatchType, body: args.patch }],
+        });
       }
 
       case "set_node_schedulable": {
         const nodeName = str(args, "name", true) as string;
         const schedulable = args.schedulable === true;
 
-        return this.change(context, `${schedulable ? "uncordon" : "cordon"} node ${nodeName}`, () =>
-          kube.patch(
-            `/api/v1/nodes/${encodeURIComponent(nodeName)}`,
-            { spec: { unschedulable: !schedulable } },
-            patchContentTypes.merge,
-          ),
-        );
+        const path = `/api/v1/nodes/${encodeURIComponent(nodeName)}`;
+
+        return this.change(context, args, {
+          action: schedulable ? "uncordon" : "cordon",
+          target: { apiVersion: "v1", kind: "Node", name: nodeName },
+          objectPath: path,
+          summary: `${schedulable ? "Uncordon" : "Cordon"} node ${nodeName}`,
+          writes: [{ method: "PATCH", path, patchType: "merge", body: { spec: { unschedulable: !schedulable } } }],
+        });
       }
 
       default:

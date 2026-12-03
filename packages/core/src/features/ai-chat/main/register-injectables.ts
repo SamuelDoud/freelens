@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import aiChangeApprovalListenerInjectable from "./change-approval-listener.injectable";
 import aiChatCommandListenerInjectable from "./chat-command-listener.injectable";
 import aiChatHostInjectable from "./chat-host.injectable";
 import aiChatWindowInjectable from "./chat-window.injectable";
@@ -26,6 +27,11 @@ import aiToolResultListenerInjectable from "./tool-result-listener.injectable";
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(aiChangeApprovalListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(aiChatCommandListenerInjectable);
   } catch (e) {

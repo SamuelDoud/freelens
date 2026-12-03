@@ -129,31 +129,63 @@ describe("AiChatHost", () => {
     expect(dependencies.sendToolCall).not.toHaveBeenCalled();
   });
 
-  it("asks for approval of each change when the preferences say so", async () => {
+  it("asks for approval of each change, with its dry run, when the preferences say so", async () => {
     preferences = { ...preferences, askBeforeEachChange: true };
 
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const details = { dryRun: { result: "allowed" as const }, dryRunText: "Allowed by admission in a dry run" };
 
     await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
 
-    const rejected = host.callTool(id, "delete_resource", { kind: "Pod", name: "p", namespace: "a" });
+    const asked = host.approveChange({
+      callId: "c1",
+      chatId: id,
+      description: "Delete Pod a/p",
+      details,
+      force: false,
+    });
     const approval = last().items.find((item) => item.kind === "approval");
+
+    expect(approval).toMatchObject({ description: "Delete Pod a/p", details, state: "pending" });
 
     await host.command({ type: "approval", chatId: id, itemId: approval!.id, approved: false });
 
-    expect((await rejected).ok).toBe(false);
-    expect(dependencies.sendToolCall).not.toHaveBeenCalled();
+    expect(await asked).toMatchObject({ approved: false, asked: true });
 
-    vi.mocked(dependencies.sendToolCall).mockImplementation(({ callId }) =>
-      host.resolveToolResult(callId, { ok: true, text: "Done" }),
-    );
-
-    const approved = host.callTool(id, "delete_resource", { kind: "Pod", name: "p", namespace: "a" });
+    const second = host.approveChange({
+      callId: "c2",
+      chatId: id,
+      description: "Delete Pod a/p",
+      details,
+      force: false,
+    });
     const secondApproval = last().items.filter((item) => item.kind === "approval")[1];
 
     await host.command({ type: "approval", chatId: id, itemId: secondApproval.id, approved: true });
 
-    expect(await approved).toEqual({ ok: true, text: "Done" });
+    expect(await second).toMatchObject({ approved: true, asked: true, decidedAt: expect.any(String) });
+  });
+
+  it("approves a change without asking when the chat allows changes, unless the change needs the user's say", async () => {
+    const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const details = { dryRun: { result: "allowed" as const }, dryRunText: "Allowed" };
+
+    expect(
+      await host.approveChange({ callId: "c1", chatId: id, description: "d", details, force: false }),
+    ).toMatchObject({ approved: false });
+
+    await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+
+    expect(
+      await host.approveChange({ callId: "c1", chatId: id, description: "d", details, force: false }),
+    ).toMatchObject({ approved: true, asked: false });
+
+    const forced = host.approveChange({ callId: "c2", chatId: id, description: "d", details, force: true });
+    const approval = last().items.find((item) => item.kind === "approval");
+
+    await host.command({ type: "approval", chatId: id, itemId: approval!.id, approved: true });
+
+    expect(await forced).toMatchObject({ approved: true, asked: true });
   });
 
   it("moves a chat between placements, one window at a time, and remembers the choice", async () => {

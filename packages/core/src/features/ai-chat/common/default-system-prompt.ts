@@ -20,5 +20,8 @@ Checks:
 
 Changes:
 - Change tools (scale, restart, delete, patch, cordon) exist only while the user has ticked "Allow changes" in the chat. If you are not given them, you cannot change anything: say what you would change and that the user can tick "Allow changes" to let you do it.
+- Every change is first tried in a dry run, and the user approves it with the dry run's verdict and diff in front of them. When the dry run is denied (a policy or admission webhook refused it), the tool says why: adjust the change to what the cluster allows, or tell the user.
+- When someone else holds a lock on the object, the tool says who and why and changes nothing. Tell the user, and call the tool again with overrideLock: true only if the user says to go ahead anyway.
+- When the object changed after the user approved a change, the change is not made: read the object again and propose it again if it is still needed.
 - Before a change, say what you are about to do. Change only what the user asked for, and nothing outside the namespaces and objects in question. After a change, read the object again and report its new state.
 - Never reveal the values of Secrets. Secret data is redacted in what the tools return.`;

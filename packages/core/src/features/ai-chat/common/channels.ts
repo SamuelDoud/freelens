@@ -6,7 +6,7 @@
 import { getMessageChannel, getRequestChannel } from "@freelensapp/messaging";
 
 import type { AiChatStateMessage } from "./chat-delta";
-import type { AiChatSettings, AiChatSnapshot } from "./chat-state";
+import type { AiChangeDetails, AiChatSettings, AiChatSnapshot } from "./chat-state";
 import type { AiDiscovery } from "./discovery";
 import type { AiChatPlacement } from "./preferences";
 
@@ -56,7 +56,7 @@ export const aiChatClosedChannel = getMessageChannel<{ readonly chatId: string }
 
 /**
  * A tool call, for the cluster frame of the chat's cluster to run: the tools read that cluster and
- * drive that frame. The chat host has already checked "Allow changes" and asked for approval.
+ * drive that frame. The chat host has already checked "Allow changes"; a change asks for approval itself.
  */
 export const aiToolCallChannel = getMessageChannel<{
   readonly callId: string;
@@ -65,7 +65,26 @@ export const aiToolCallChannel = getMessageChannel<{
   readonly name: string;
   readonly args: unknown;
   readonly allowChanges: boolean;
+  /** The chat's backend and model, which the records of its changes name. */
+  readonly provider: string;
+  readonly model: string;
 }>("ai-chat-tool-call");
+
+/**
+ * A change tool asks the user to approve its change, after its dry run, with what the dry run said.
+ * The host asks in the chat when the preferences say to ask for each change, or when `force` says
+ * the user has to decide (someone else holds a lock on the object).
+ */
+export const aiChangeApprovalChannel = getRequestChannel<
+  {
+    readonly callId: string;
+    readonly chatId: string;
+    readonly description: string;
+    readonly details: AiChangeDetails;
+    readonly force: boolean;
+  },
+  { readonly approved: boolean; readonly asked: boolean; readonly decidedAt?: string }
+>("ai-chat-change-approval");
 
 export const aiToolResultChannel = getRequestChannel<{ readonly callId: string; readonly result: AiToolResult }, void>(
   "ai-chat-tool-result",

@@ -22,8 +22,19 @@ export type AiChatItem =
       readonly id: string;
       readonly description: string;
       readonly state: "pending" | "approved" | "rejected";
+      /** What the change's dry run said, and its diff. */
+      readonly details?: AiChangeDetails;
     }
   | { readonly kind: "notice"; readonly id: string; readonly text: string; readonly tone: "error" | "info" };
+
+/** What the approval of a change shows: the dry run's verdict, the diff, and who holds a lock on it. */
+export interface AiChangeDetails {
+  readonly dryRun: { readonly result: "allowed" | "denied" | "unavailable" | "skipped"; readonly message?: string };
+  readonly dryRunText: string;
+  readonly diff?: string;
+  readonly locks?: readonly string[];
+  readonly conflict?: string;
+}
 
 /** An item to add: the id is made up when it is not given. */
 export type NewAiChatItem = AiChatItem extends infer Item

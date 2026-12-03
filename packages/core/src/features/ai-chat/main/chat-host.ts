@@ -12,7 +12,7 @@ import { findAiTool, getAvailableAiTools } from "../common/tools";
 
 import type { AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
 import type { AiChatStateMessage } from "../common/chat-delta";
-import type { AiChatItem, AiChatSettings, AiChatSnapshot, NewAiChatItem } from "../common/chat-state";
+import type { AiChangeDetails, AiChatItem, AiChatSettings, AiChatSnapshot, NewAiChatItem } from "../common/chat-state";
 import type { AiCliEvent } from "../common/cli-events";
 import type { OpenAiMessage } from "../common/openai-agent";
 import type { AiChatPlacement, AiChatPreferences } from "../common/preferences";
@@ -41,6 +41,8 @@ export interface AiChatHostDependencies {
     name: string;
     args: unknown;
     allowChanges: boolean;
+    provider: string;
+    model: string;
   }) => void;
   /** Posts to the configured OpenAI-compatible server's chat completions, for a chat's cluster. */
   postOpenAi: (clusterId: string, body: Record<string, unknown>, signal: AbortSignal) => Promise<unknown>;
@@ -257,12 +259,59 @@ export class AiChatHost {
 
     this.publish(chat);
 
-    const result = await this.runTool(chat, tool.access === "change", name, args);
+    const result = await this.runTool(chat, name, args);
 
     this.update(chat, itemId, { status: result.ok ? "done" : "failed", output: result.text });
     this.publish(chat);
 
     return result;
+  }
+
+  /**
+   * A change tool's request for the user's approval, after its dry run. The host asks in the chat
+   * when the preferences say to ask for each change, or when the tool must not go on without the
+   * user's say. The call does not time out while the user decides.
+   */
+  async approveChange({
+    callId,
+    chatId,
+    description,
+    details,
+    force,
+  }: {
+    callId: string;
+    chatId: string;
+    description: string;
+    details: AiChangeDetails;
+    force: boolean;
+  }): Promise<{ approved: boolean; asked: boolean; decidedAt?: string }> {
+    const chat = this.chats.get(chatId);
+
+    if (!chat || !chat.allowChanges) {
+      return { approved: false, asked: false };
+    }
+
+    if (!force && !this.dependencies.preferences().askBeforeEachChange) {
+      return { approved: true, asked: false, decidedAt: new Date().toISOString() };
+    }
+
+    const pending = this.pendingToolCalls.get(callId);
+
+    if (pending) {
+      clearTimeout(pending.timer);
+    }
+
+    const approved = await this.requestApproval(chat, description, details);
+    const decidedAt = new Date().toISOString();
+
+    if (pending && this.pendingToolCalls.get(callId) === pending) {
+      pending.timer = setTimeout(() => {
+        this.pendingToolCalls.delete(callId);
+        pending.resolve({ ok: false, text: `The cluster "${chat.clusterName}" did not answer the tool call in time.` });
+      }, toolCallTimeoutMs);
+    }
+
+    return { approved, asked: true, decidedAt };
   }
 
   resolveToolResult(callId: string, result: AiToolResult) {
@@ -275,20 +324,13 @@ export class AiChatHost {
     }
   }
 
-  private async runTool(chat: ChatRecord, isChange: boolean, name: string, args: unknown): Promise<AiToolResult> {
+  // A change tool asks for its approval itself (`approveChange`), once its dry run says what it does.
+  private async runTool(chat: ChatRecord, name: string, args: unknown): Promise<AiToolResult> {
     if (!this.dependencies.hasClusterFrame(chat.clusterId)) {
       return {
         ok: false,
         text: `The cluster "${chat.clusterName}" is not open in Freelens. Ask the user to open it to let you use it.`,
       };
-    }
-
-    if (isChange && this.dependencies.preferences().askBeforeEachChange) {
-      const approved = await this.requestApproval(chat, `${name} ${JSON.stringify(args)}`);
-
-      if (!approved) {
-        return { ok: false, text: `The user rejected the change: ${name} ${JSON.stringify(args)}` };
-      }
     }
 
     const callId = `${Date.now()}-${this.nextCallId++}`;
@@ -307,6 +349,8 @@ export class AiChatHost {
         name,
         args,
         allowChanges: chat.allowChanges,
+        provider: chat.provider,
+        model: chat.model,
       });
     });
   }
@@ -473,8 +517,8 @@ export class AiChatHost {
     return `AI chat — ${chat.clusterName}`;
   }
 
-  private requestApproval(chat: ChatRecord, description: string): Promise<boolean> {
-    const itemId = this.add(chat, { kind: "approval", description, state: "pending" });
+  private requestApproval(chat: ChatRecord, description: string, details?: AiChangeDetails): Promise<boolean> {
+    const itemId = this.add(chat, { kind: "approval", description, state: "pending", ...(details ? { details } : {}) });
 
     this.publish(chat);
 

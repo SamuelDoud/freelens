@@ -14,6 +14,7 @@ import namespaceStoreInjectable from "../../../renderer/components/namespaces/st
 import apiKubeInjectable from "../../../renderer/k8s/api-kube.injectable";
 import navigateInjectable from "../../../renderer/navigation/navigate.injectable";
 import advancedSearchStateInjectable from "../../advanced-search/renderer/advanced-search-state.injectable";
+import agentChangeInjectable from "../../change-records/renderer/agent-change.injectable";
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
 import { AiToolExecutor } from "./tool-executor";
 
@@ -35,9 +36,6 @@ const aiToolExecutorInjectable = getInjectable({
       knownResources: () => hostedCluster?.knownResources ?? [],
       kube: {
         get: (path, query) => apiKube.get(path, query ? { query } : undefined),
-        patch: (path, patch, contentType) =>
-          apiKube.patch(path, { data: patch as never }, { headers: { "content-type": contentType } }),
-        del: (path) => apiKube.del(path),
       },
       navigate: di.inject(navigateInjectable),
       showDetails: di.inject(showDetailsInjectable),
@@ -74,6 +72,7 @@ const aiToolExecutorInjectable = getInjectable({
       },
       now: () => Date.now(),
       checks: di.inject(aiCheckToolsInjectable),
+      changes: di.inject(agentChangeInjectable),
     });
   },
 });

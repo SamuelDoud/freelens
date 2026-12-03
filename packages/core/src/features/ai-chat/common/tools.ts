@@ -36,6 +36,13 @@ const objectProperties = {
   namespace: { type: "string", description: "The namespace of a namespaced object." },
 };
 
+const overrideLock = {
+  overrideLock: {
+    type: "boolean",
+    description: "Only when the user, told that someone else holds a lock on the object, said to change it anyway.",
+  },
+};
+
 export const aiTools: readonly AiToolSpec[] = [
   {
     name: "get_current_view",
@@ -271,6 +278,7 @@ export const aiTools: readonly AiToolSpec[] = [
         name: { type: "string" },
         namespace: { type: "string" },
         replicas: { type: "number" },
+        ...overrideLock,
       },
       required: ["kind", "name", "namespace", "replicas"],
       additionalProperties: false,
@@ -286,6 +294,7 @@ export const aiTools: readonly AiToolSpec[] = [
         kind: { type: "string", enum: ["Deployment", "StatefulSet", "DaemonSet"] },
         name: { type: "string" },
         namespace: { type: "string" },
+        ...overrideLock,
       },
       required: ["kind", "name", "namespace"],
       additionalProperties: false,
@@ -297,7 +306,7 @@ export const aiTools: readonly AiToolSpec[] = [
     description: "Delete one object.",
     inputSchema: {
       type: "object",
-      properties: objectProperties,
+      properties: { ...objectProperties, ...overrideLock },
       required: ["kind", "name"],
       additionalProperties: false,
     },
@@ -313,6 +322,7 @@ export const aiTools: readonly AiToolSpec[] = [
         ...objectProperties,
         patchType: { type: "string", enum: ["merge", "strategic", "json"] },
         patch: { description: "The patch: an object, or an array for a JSON Patch." },
+        ...overrideLock,
       },
       required: ["kind", "name", "patchType", "patch"],
       additionalProperties: false,
@@ -324,7 +334,7 @@ export const aiTools: readonly AiToolSpec[] = [
     description: "Cordon (schedulable false) or uncordon (schedulable true) a node. It does not drain the node.",
     inputSchema: {
       type: "object",
-      properties: { name: { type: "string" }, schedulable: { type: "boolean" } },
+      properties: { name: { type: "string" }, schedulable: { type: "boolean" }, ...overrideLock },
       required: ["name", "schedulable"],
       additionalProperties: false,
     },

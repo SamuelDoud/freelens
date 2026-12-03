@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../../renderer/components/checkbox";
 import { MarkdownViewer } from "../../../renderer/components/markdown-viewer";
 import { Select } from "../../../renderer/components/select";
+import { DiffView } from "../../change-records/renderer/change-preview";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { modelsFor } from "../common/models";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
@@ -21,7 +22,7 @@ import aiChatMirrorInjectable from "./chat-mirror.injectable";
 import aiDiscoveryMirrorInjectable from "./discovery.injectable";
 
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
-import type { AiChatItem, AiChatSnapshot } from "../common/chat-state";
+import type { AiChangeDetails, AiChatItem, AiChatSnapshot } from "../common/chat-state";
 import type { AiChatPlacement } from "../common/preferences";
 import type { AiProviderId } from "../common/providers";
 import type { AiChatMirror } from "./chat-mirror.injectable";
@@ -64,6 +65,22 @@ const summarizeArgs = (args: unknown) =>
         .join(" ")
     : "";
 
+/** What a change's dry run said, who holds a lock on it, and its diff, below its approval. */
+const ChangeDetailsView = ({ details }: { details: AiChangeDetails }) => (
+  <div className={styles.changeDetails} data-testid="ai-chat-change-details">
+    {details.locks?.map((lock) => (
+      <div key={lock} className={cssNames(styles.changeNotice, styles.denied)}>
+        <Icon small material="lock" /> {lock}
+      </div>
+    ))}
+    {details.conflict && <div className={cssNames(styles.changeNotice, styles.unavailable)}>{details.conflict}</div>}
+    <div className={cssNames(styles.changeNotice, styles[details.dryRun.result])} data-testid="ai-chat-dry-run">
+      {details.dryRunText}
+    </div>
+    {details.diff && <DiffView diff={details.diff} />}
+  </div>
+);
+
 const ChatItemView = ({ item, decide }: { item: AiChatItem; decide: (itemId: string, approved: boolean) => void }) => {
   switch (item.kind) {
     case "user":
@@ -92,12 +109,13 @@ const ChatItemView = ({ item, decide }: { item: AiChatItem; decide: (itemId: str
           </span>
           {item.state === "pending" ? (
             <>
-              <Button primary label="Approve" onClick={() => decide(item.id, true)} />
+              <Button primary label="Approve" onClick={() => decide(item.id, true)} data-testid="ai-chat-approve" />
               <Button outlined label="Reject" onClick={() => decide(item.id, false)} />
             </>
           ) : (
             <span className={styles.approvalState}>{item.state}</span>
           )}
+          {item.details && <ChangeDetailsView details={item.details} />}
         </div>
       );
     case "notice":

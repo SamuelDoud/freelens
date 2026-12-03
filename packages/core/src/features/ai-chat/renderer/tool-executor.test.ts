@@ -26,14 +26,16 @@ describe("AiToolExecutor", () => {
   let dependencies: AiToolExecutorDependencies;
   let executor: AiToolExecutor;
   let advancedSearch: Map<string, SearchCondition[]>;
-  const allowed: AiToolCallContext = { allowChanges: () => true, approve: async () => true };
-  const readOnly: AiToolCallContext = { allowChanges: () => false, approve: async () => true };
+  const via = { kind: "agent", provider: "claude", model: "opus", chatId: "chat-1" } as const;
+  const approve = async () => ({ approved: true, asked: true });
+  const allowed: AiToolCallContext = { allowChanges: () => true, via, approve };
+  const readOnly: AiToolCallContext = { allowChanges: () => false, via, approve };
 
   beforeEach(() => {
     advancedSearch = new Map();
     dependencies = {
       knownResources: () => known,
-      kube: { get: vi.fn(), patch: vi.fn(), del: vi.fn() },
+      kube: { get: vi.fn() },
       navigate: vi.fn(),
       showDetails: vi.fn(),
       currentLocation: () => ({ pathname: "/pods", search: "?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fa%2Fpods%2Fp" }),
@@ -44,6 +46,7 @@ describe("AiToolExecutor", () => {
         set: (key, conditions) => advancedSearch.set(key, conditions),
       },
       now: () => now,
+      changes: vi.fn(async (request) => ({ ok: true, text: `Done: ${request.summary}.` })),
     };
     executor = new AiToolExecutor(dependencies);
   });
@@ -108,32 +111,57 @@ describe("AiToolExecutor", () => {
 
     expect(result.ok).toBe(false);
     expect(result.text).toMatch(/Allow changes/);
-    expect(dependencies.kube.del).not.toHaveBeenCalled();
+    expect(dependencies.changes).not.toHaveBeenCalled();
   });
 
-  it("makes a change only once approved", async () => {
-    const rejecting: AiToolCallContext = { allowChanges: () => true, approve: async () => false };
-
-    expect((await executor.execute("delete_resource", { kind: "Pod", name: "p", namespace: "a" }, rejecting)).ok).toBe(
-      false,
-    );
-    expect(dependencies.kube.del).not.toHaveBeenCalled();
-
+  it("makes a change through the change pipeline, as the chat's", async () => {
     expect(await executor.execute("delete_resource", { kind: "Pod", name: "p", namespace: "a" }, allowed)).toEqual({
       ok: true,
-      text: "Done: delete Pod a/p",
+      text: "Done: Delete Pod a/p.",
     });
-    expect(dependencies.kube.del).toHaveBeenCalledWith("/api/v1/namespaces/a/pods/p");
+    expect(dependencies.changes).toHaveBeenCalledWith(
+      {
+        action: "delete",
+        target: { apiVersion: "v1", kind: "Pod", namespace: "a", name: "p" },
+        objectPath: "/api/v1/namespaces/a/pods/p",
+        summary: "Delete Pod a/p",
+        writes: [
+          { method: "DELETE", path: "/api/v1/namespaces/a/pods/p", options: { propagationPolicy: "Background" } },
+        ],
+        via,
+      },
+      { overrideLock: false, approve },
+    );
+  });
+
+  it("gives the model what stopped a change: a lock, a denied dry run, a rejection", async () => {
+    vi.mocked(dependencies.changes!).mockResolvedValue({ ok: false, text: "Not changed: alex locked namespace a" });
+
+    expect(
+      await executor.execute(
+        "delete_resource",
+        { kind: "Pod", name: "p", namespace: "a", overrideLock: true },
+        allowed,
+      ),
+    ).toEqual({ ok: false, text: "Not changed: alex locked namespace a" });
+    expect(vi.mocked(dependencies.changes!).mock.calls[0][1].overrideLock).toBe(true);
   });
 
   it("scales through the scale subresource with a merge patch", async () => {
     await executor.execute("scale_workload", { kind: "Deployment", name: "web", namespace: "a", replicas: 3 }, allowed);
 
-    expect(dependencies.kube.patch).toHaveBeenCalledWith(
-      "/apis/apps/v1/namespaces/a/deployments/web/scale",
-      { spec: { replicas: 3 } },
-      "application/merge-patch+json",
-    );
+    expect(vi.mocked(dependencies.changes!).mock.calls[0][0]).toMatchObject({
+      action: "scale",
+      target: { apiVersion: "apps/v1", kind: "Deployment", namespace: "a", name: "web" },
+      writes: [
+        {
+          method: "PATCH",
+          path: "/apis/apps/v1/namespaces/a/deployments/web/scale",
+          patchType: "merge",
+          body: { spec: { replicas: 3 } },
+        },
+      ],
+    });
     expect(
       (
         await executor.execute(
@@ -148,11 +176,13 @@ describe("AiToolExecutor", () => {
   it("cordons a node", async () => {
     await executor.execute("set_node_schedulable", { name: "n1", schedulable: false }, allowed);
 
-    expect(dependencies.kube.patch).toHaveBeenCalledWith(
-      "/api/v1/nodes/n1",
-      { spec: { unschedulable: true } },
-      "application/merge-patch+json",
-    );
+    expect(vi.mocked(dependencies.changes!).mock.calls[0][0]).toMatchObject({
+      action: "cordon",
+      target: { kind: "Node", name: "n1" },
+      writes: [
+        { method: "PATCH", path: "/api/v1/nodes/n1", patchType: "merge", body: { spec: { unschedulable: true } } },
+      ],
+    });
   });
 
   it("sets advanced search conditions on the kind's view and opens it", async () => {

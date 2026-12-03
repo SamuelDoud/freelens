@@ -151,11 +151,38 @@
 
 .approval {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--colorWarning);
   border-radius: var(--border-radius);
+}
+
+.changeDetails {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.changeNotice {
+  padding: 4px 8px;
+  border-left: 3px solid var(--colorInfo);
+  overflow-wrap: anywhere;
+
+  &.allowed {
+    border-left-color: var(--colorSuccess);
+  }
+
+  &.denied {
+    border-left-color: var(--colorError);
+  }
+
+  &.unavailable {
+    border-left-color: var(--colorWarning);
+  }
 }
 
 .approvalState {
