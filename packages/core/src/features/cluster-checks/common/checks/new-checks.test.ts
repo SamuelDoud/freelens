@@ -202,3 +202,34 @@ describe("workload hygiene", () => {
     ]);
   });
 });
+
+describe("what charts often default to", () => {
+  const withSpec = (spec: Record<string, unknown>, namespace = "default") =>
+    ({
+      ...object("DaemonSet", "agent", { spec: { template: { spec } } }, namespace),
+    }) as KubeObject;
+  const fine = { resources: { requests: { cpu: "1m", memory: "1Mi" }, limits: { memory: "1Mi" } }, image: "a:1" };
+
+  it("finds privileged containers and host access, outside kube-system", () => {
+    const risky = withSpec({
+      hostNetwork: true,
+      volumes: [{ name: "logs", hostPath: { path: "/var/log" } }],
+      containers: [{ name: "agent", ...fine, securityContext: { privileged: true } }],
+    });
+
+    expect(found({ daemonSets: [risky] })).toEqual([
+      "info workload-privileged agent: Privileged: agent",
+      "info workload-host-access agent: hostNetwork, hostPath /var/log",
+    ]);
+  });
+
+  it("leaves kube-system and unprivileged workloads alone", () => {
+    const system = withSpec(
+      { hostNetwork: true, containers: [{ name: "a", ...fine, securityContext: { privileged: true } }] },
+      "kube-system",
+    );
+    const plain = withSpec({ containers: [{ name: "a", ...fine, securityContext: { privileged: false } }] });
+
+    expect(found({ daemonSets: [system, plain] })).toEqual([]);
+  });
+});
