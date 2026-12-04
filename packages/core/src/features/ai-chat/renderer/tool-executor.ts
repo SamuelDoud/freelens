@@ -83,7 +83,9 @@ type Args = Record<string, unknown>;
 
 class ToolError extends Error {}
 
-const str = (args: Args, key: string, required = false): string | undefined => {
+function str(args: Args, key: string, required: true): string;
+function str(args: Args, key: string): string | undefined;
+function str(args: Args, key: string, required = false): string | undefined {
   const value = args[key];
 
   if (value === undefined || value === null || value === "") {
@@ -95,7 +97,7 @@ const str = (args: Args, key: string, required = false): string | undefined => {
   if (typeof value !== "string") throw new ToolError(`"${key}" must be a string.`);
 
   return value;
-};
+}
 
 const num = (args: Args, key: string, fallback: number, max: number) => {
   const value = args[key];
@@ -115,9 +117,9 @@ const valueSet = (text: string | undefined) => {
 
 type Columns = Record<string, string | number>;
 
-/** Whether a status ("Ready,SchedulingDisabled" counts as both of its parts) is one of the values. */
 // Kinds without a status column of their own (custom resources, APIService, ...) show the
 // conditions that hold, which the status filters match the same way.
+/** Whether a status ("Ready,SchedulingDisabled" counts as both of its parts) is one of the values. */
 const statusIsOneOf = (columns: Columns, values: Set<string>) => {
   const status = String(columns.status ?? columns.conditions ?? "").toLowerCase();
 
@@ -187,7 +189,7 @@ export class AiToolExecutor {
   }
 
   private resource(args: Args): KubeApiResource {
-    const kind = str(args, "kind", true) as string;
+    const kind = str(args, "kind", true);
     const group = str(args, "apiGroup");
     const resource = resolveResource(this.dependencies.knownResources(), kind, group);
 
@@ -202,7 +204,7 @@ export class AiToolExecutor {
 
   private objectRef(args: Args) {
     const resource = this.resource(args);
-    const name = str(args, "name", true) as string;
+    const name = str(args, "name", true);
     const namespace = str(args, "namespace");
 
     if (resource.namespaced && !namespace) {
@@ -272,7 +274,7 @@ export class AiToolExecutor {
           return checks.guide();
         }
 
-        const yaml = str(args, "yaml", true) as string;
+        const yaml = str(args, "yaml", true);
 
         return name === "test_check" ? checks.test(yaml) : checks.propose(yaml);
       }
@@ -444,8 +446,8 @@ export class AiToolExecutor {
       }
 
       case "get_pod_logs": {
-        const podName = str(args, "name", true) as string;
-        const namespace = str(args, "namespace", true) as string;
+        const podName = str(args, "name", true);
+        const namespace = str(args, "namespace", true);
         const container = str(args, "container");
         const log = await kube.get(
           `/api/v1/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(podName)}/log`,
@@ -579,7 +581,7 @@ export class AiToolExecutor {
 
       case "patch_resource": {
         const ref = this.objectRef(args);
-        const patchType = str(args, "patchType", true) as string;
+        const patchType = str(args, "patchType", true);
 
         if (!patchTypes.has(patchType)) throw new ToolError('"patchType" must be merge, strategic or json.');
         if (patchType === "json" ? !Array.isArray(args.patch) : typeof args.patch !== "object" || args.patch === null) {
@@ -598,7 +600,7 @@ export class AiToolExecutor {
       }
 
       case "set_node_schedulable": {
-        const nodeName = str(args, "name", true) as string;
+        const nodeName = str(args, "name", true);
         const schedulable = args.schedulable === true;
 
         const path = `/api/v1/nodes/${encodeURIComponent(nodeName)}`;
