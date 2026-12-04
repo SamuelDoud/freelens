@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { isSecretKind, redactSecretInPlace } from "../common/cluster-data";
+
 /** What the tools read from the API: plain JSON, loosely typed. */
 export type RawObject = Record<string, any>;
 
@@ -180,32 +182,16 @@ export function formatObjectTable(kind: string, objects: readonly RawObject[], n
   ].join("\n");
 }
 
-const lastAppliedAnnotation = "kubectl.kubernetes.io/last-applied-configuration";
-
 /** A copy without managed fields and, for a Secret, without the values of its data. */
-export function sanitizeObject(object: RawObject): RawObject {
+export function sanitizeObject(object: RawObject, kind: string | undefined = object.kind): RawObject {
   const copy: RawObject = structuredClone(object);
 
   if (copy.metadata) {
     delete copy.metadata.managedFields;
   }
 
-  if (copy.kind === "Secret") {
-    for (const field of ["data", "stringData"]) {
-      if (copy[field] && typeof copy[field] === "object") {
-        copy[field] = Object.fromEntries(
-          Object.entries(copy[field] as Record<string, string>).map(([key, value]) => [
-            key,
-            `<redacted, ${String(value).length} characters>`,
-          ]),
-        );
-      }
-    }
-
-    // It holds the data as it was applied.
-    if (copy.metadata?.annotations?.[lastAppliedAnnotation]) {
-      copy.metadata.annotations[lastAppliedAnnotation] = "<redacted>";
-    }
+  if (isSecretKind(kind, copy.apiVersion)) {
+    redactSecretInPlace(copy);
   }
 
   return copy;

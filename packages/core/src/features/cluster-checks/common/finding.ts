@@ -27,6 +27,8 @@ export interface Finding {
    * killed: a finding cleared by the user shows again when it changes. The message when undefined.
    */
   readonly evidence?: string;
+  /** More for the AI that explains the finding than the one line shows, kept short: a summary, never a whole report. */
+  readonly detail?: string;
   /** The workload the object belongs to, such as the Deployment of a pod, to act on all of its findings. */
   readonly owner?: WorkloadRef;
 }
@@ -75,8 +77,16 @@ export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded"
 /** Whether a list loaded, so that an object missing from it is missing from the cluster. */
 export const isLoaded = (inputs: CheckInputs, list: ListName): boolean => inputs.loaded?.has(list) ?? true;
 
+export type FindingFactory = (
+  object: KubeObject,
+  message: string,
+  severity?: CheckSeverity,
+  evidence?: string,
+  detail?: string,
+) => Finding;
+
 /** One rule: what it looks for, why it matters, how to fix it, and the findings it gives. */
-export interface CheckDefinition {
+export interface CheckDefinition<Inputs extends CheckInputs = CheckInputs> {
   readonly id: string;
   readonly title: string;
   readonly severity: CheckSeverity;
@@ -88,13 +98,16 @@ export interface CheckDefinition {
   readonly spec?: CustomCheckSpec;
   /** The kinds a check of the user reads, beyond the lists of `CheckInputs`. */
   readonly reads?: readonly ResourceRef[];
+  /** Whether the kinds it reads load only while the Checks page is open, because they are large. */
+  readonly pageOnly?: boolean;
   /**
-   * `severity` overrides the check's for one finding, such as a webhook that cannot block anything.
+   * `severity` overrides the check's for one finding, such as a webhook that cannot block anything;
+   * `detail` is kept on the finding for the AI that explains it.
    * `reportError` says that the check could not be evaluated for an object, which is no finding.
    */
   readonly run: (
-    inputs: CheckInputs,
-    finding: (object: KubeObject, message: string, severity?: CheckSeverity, evidence?: string) => Finding,
+    inputs: Inputs,
+    finding: FindingFactory,
     reportError?: (object: KubeObject, message: string) => void,
   ) => Finding[];
 }

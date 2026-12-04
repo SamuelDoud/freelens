@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { truncateDiff } from "../common/change-record";
+import { agentLabel, truncateDiff } from "../common/change-record";
 import { blockingLocks, impliedOwners } from "../common/locks";
 import { objectDiff } from "../common/object-diff";
 import { toKubeRequestError } from "./kube-access";
@@ -461,10 +461,16 @@ export class ChangePipeline {
       uid: request.target.uid ?? prepared.current?.metadata?.uid,
     };
 
+    const via = request.via ?? userVia;
+    const finishedAt = nowIso(this.dependencies.now());
+    // A change made in the UI is approved by the user who made it, when they went through with it.
+    const userApproved = via.kind === "user" && outcome.result !== "cancelled" && !approval?.approvedBy;
+
     return {
       id: prepared.id,
       actor,
-      via: request.via ?? userVia,
+      via: via.kind === "agent" ? { ...via, agent: via.agent ?? agentLabel(via.provider) } : via,
+      ...(userApproved ? { approvedBy: actor.username, approvedAt: finishedAt } : {}),
       ...(approval?.approvedBy ? { approvedBy: approval.approvedBy } : {}),
       ...(approval?.approvedAt ? { approvedAt: approval.approvedAt } : {}),
       ...(approval?.approval ? { approval: approval.approval } : {}),
@@ -475,7 +481,7 @@ export class ChangePipeline {
       dryRun: prepared.dryRun,
       outcome,
       startedAt: prepared.startedAt,
-      finishedAt: nowIso(this.dependencies.now()),
+      finishedAt,
     };
   }
 

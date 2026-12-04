@@ -14,7 +14,7 @@ const requestClusterActivationInjectable = getInjectable({
   instantiate: (di) => {
     const getClusterById = di.inject(getClusterByIdInjectable);
 
-    return async ({ clusterId, force = false }) => {
+    return async ({ clusterId, force = false, allowDuplicate = false }) => {
       const cluster = getClusterById(clusterId);
 
       if (!cluster) {
@@ -23,7 +23,7 @@ const requestClusterActivationInjectable = getInjectable({
 
       const connection = di.inject(clusterConnectionInjectable, cluster);
 
-      await connection.activate(force);
+      await connection.activate(force, allowDuplicate);
     };
   },
   injectionToken: requestClusterActivationInjectionToken,

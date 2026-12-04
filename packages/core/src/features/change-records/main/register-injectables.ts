@@ -13,6 +13,7 @@ import handleExportChangeRecordsInjectable from "./handle-export-change-records.
 import handleGetChangeHostInjectable from "./handle-get-change-host.injectable";
 import handleGetKubeconfigUserInjectable from "./handle-get-kubeconfig-user.injectable";
 import handleListChangeRecordsInjectable from "./handle-list-change-records.injectable";
+import handleVerifyChangeRecordsInjectable from "./handle-verify-change-records.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -49,6 +50,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(handleListChangeRecordsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(handleVerifyChangeRecordsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

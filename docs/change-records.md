@@ -21,9 +21,13 @@ A record says:
 - who made the change: the Kubernetes user as the API server sees it (from a
   `SelfSubjectReview`), or, when the API server does not say, the user of the
   kubeconfig's context, marked as such;
-- how: from the Freelens UI, or by an AI agent, with its backend (Claude Code,
-  Codex, Muse, an OpenAI-compatible server), its model and the chat, and who
-  approved the change and when;
+- how: from the Freelens UI, or by an AI agent, with the agent (Claude Code,
+  Codex, Muse, an OpenAI-compatible server), its model, the Freelens tool it
+  called and the chat it proposed the change in;
+- who approved it and when: the Kubernetes user, as above. For a change made
+  in a view that is the user who confirmed it; for an agent's change it is the
+  user who approved it in the chat, or who ticked **Allow changes** without
+  asking for each change, which the record says;
 - what: the object (API version, kind, namespace, name, uid), the action
   (scale, restart, edit, patch, delete, cordon, drain, Helm install, …), a
   sentence that describes it, and a unified diff of the object's YAML;
@@ -52,10 +56,37 @@ cluster, below **Checks** in the sidebar, lists its records newest first, and
 filters them by who made them, kind, namespace and outcome. A record opens
 with its details and diff. The details of an object start with its latest changes.
 
+### The log is tamper-evident
+
+Each record the log of a cluster gains carries `prevHash`, the SHA-256 of the
+line before it in the file, and the first record names `genesis`. Changing,
+removing or inserting a line breaks the chain at the record after it. The
+**Changes** page checks the chain whenever it loads, and says either that the
+log is intact or where it breaks and why.
+
+A log written before records carried hashes keeps its records as they are and
+starts its chain at its end: the first new record hashes the last old line, and
+the page counts the older records as without a chain. A log that is too large
+to read whole is checked from its first whole line within what Freelens reads.
+
+The chain shows that a log was changed by someone who did not rewrite every
+record after the change. It does not stop that: whoever can write the file can
+rebuild the whole chain, and the newest record is vouched for only by the one
+that follows it, so the end of the log can be cut without a trace. For a record
+that outlasts your computer, keep the cluster's copy or export to a collector.
+
 **Export JSON lines** writes the records, as the filters show them, to a file
 you choose. **Export OpenTelemetry** writes them as an OTLP/JSON logs request
 (`ExportLogsServiceRequest`), which an OpenTelemetry collector reads from a
 file or takes at its `/v1/logs` endpoint.
+
+The export carries the `freelens.change.*` attributes, and for a change an agent
+made the OpenTelemetry GenAI semantic conventions beside them:
+`gen_ai.operation.name` (`execute_tool`), `gen_ai.agent.name`,
+`gen_ai.request.model`, `gen_ai.conversation.id` (the chat),
+`gen_ai.tool.name`, and `gen_ai.provider.name` for the agents of Anthropic
+(`anthropic`) and OpenAI (`openai`), which the conventions name. The GenAI
+conventions are still in development, so their names may change.
 
 ## In the cluster
 

@@ -70,6 +70,7 @@ describe("AiChatHost and the spend limiter", () => {
       openWindow: vi.fn(),
       closeWindow: vi.fn(),
       logInfo: () => {},
+      sendRunning: vi.fn(),
       spending: undefined as never,
       musePlanUsage: async () => [],
     };
@@ -244,5 +245,31 @@ describe("AiChatHost and the spend limiter", () => {
     expect(await running).toEqual({ ok: true, text: '{"themes": []}' });
     expect(spending.ledger.at(-1)).toMatchObject({ feature: "check-model", work: "background", costUsd: 0.001 });
     expect(views.size).toBe(0);
+    // It counts among the running agents while it runs, and "Stop all agents" would stop it.
+    expect(vi.mocked(dependencies.sendRunning).mock.calls.map(([count]) => count)).toEqual([1, 0]);
+  });
+
+  it("stops background work with Stop all agents", async () => {
+    setup({});
+
+    const running = host.runBackground({
+      feature: "check-model",
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude",
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      estimate: { input: 100, output: 100 },
+    });
+
+    await flush();
+    await flush();
+    expect(host.stopAll()).toBe(1);
+    expect(cliTurns.stop).toHaveBeenCalledWith(turn()[0].chatId);
+
+    turn()[1]({ kind: "done", error: "Stopped." });
+
+    expect(await running).toMatchObject({ ok: false, reason: "stopped" });
   });
 });

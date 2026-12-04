@@ -59,6 +59,22 @@ const k8sNameAttributes: Record<string, string> = {
   Node: "k8s.node.name",
 };
 
+/** The provider names the GenAI semantic conventions know: only the vendors' own agents say them. */
+const genAiProviderNames: Record<string, string> = { claude: "anthropic", codex: "openai" };
+
+/** The GenAI semantic-convention attributes of a change an agent made: it executed a tool in a conversation. */
+const genAiAttributes = (record: ChangeRecord): OtlpAttribute[] =>
+  record.via.kind === "agent"
+    ? [
+        ...attribute("gen_ai.operation.name", "execute_tool"),
+        ...attribute("gen_ai.agent.name", record.via.agent ?? record.via.provider),
+        ...attribute("gen_ai.provider.name", genAiProviderNames[record.via.provider ?? ""]),
+        ...attribute("gen_ai.request.model", record.via.model),
+        ...attribute("gen_ai.conversation.id", record.via.chatId),
+        ...attribute("gen_ai.tool.name", record.via.tool),
+      ]
+    : [];
+
 export interface OtlpExportContext {
   readonly clusterName: string;
   readonly freelensVersion: string;
@@ -98,6 +114,7 @@ export const toOtlpLogs = (records: readonly ChangeRecord[], context: OtlpExport
               ...attribute("freelens.change.agent.provider", record.via.provider),
               ...attribute("freelens.change.agent.model", record.via.model),
               ...attribute("freelens.change.agent.chat_id", record.via.chatId),
+              ...genAiAttributes(record),
               ...attribute("freelens.change.approved_by", record.approvedBy),
               ...attribute("freelens.change.approved_at", record.approvedAt),
               ...attribute("freelens.change.diff", record.diff),

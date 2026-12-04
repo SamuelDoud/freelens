@@ -12,6 +12,7 @@ import { podChecks } from "./checks/pods";
 import { referenceChecks } from "./checks/references";
 import { workloadChecks } from "./checks/workloads";
 import { checkSeverities } from "./finding";
+import { vulnerabilityChecks } from "./vulnerabilities/image-rows";
 import { workloadOf } from "./workload-of";
 
 import type { KubeObject } from "@freelensapp/kube-object";
@@ -29,6 +30,7 @@ export const builtinChecks: readonly CheckDefinition[] = [
   ...referenceChecks,
   ...certificateChecks,
   ...hygieneChecks,
+  ...vulnerabilityChecks,
 ];
 
 export const builtinCheckById = new Map(builtinChecks.map((check) => [check.id, check]));
@@ -49,7 +51,10 @@ export interface CheckResults {
 const errorsKept = 5;
 
 /** Runs one check: its findings, and how it went. */
-const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]; stats: CheckRunStats } => {
+const runOne = <Inputs extends CheckInputs>(
+  inputs: Inputs,
+  check: CheckDefinition<Inputs>,
+): { found: Finding[]; stats: CheckRunStats } => {
   const errors: string[] = [];
   let errorCount = 0;
   const started = performance.now();
@@ -67,7 +72,13 @@ const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]
   try {
     found = check.run(
       inputs,
-      (object: KubeObject, message: string, severity: CheckSeverity = check.severity, evidence?: string) => ({
+      (
+        object: KubeObject,
+        message: string,
+        severity: CheckSeverity = check.severity,
+        evidence?: string,
+        detail?: string,
+      ) => ({
         checkId: check.id,
         severity,
         kind: object.kind,
@@ -77,6 +88,7 @@ const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]
         selfLink: object.selfLink,
         message,
         evidence,
+        detail,
         owner: workloadOf(object),
       }),
       noteError,
@@ -131,9 +143,9 @@ const sliceMs = 8;
  * Runs the checks as `runChecksDetailed` does, giving the event loop a turn between checks whenever
  * they have run for a few milliseconds: on a large cluster, a run of every check at once is a freeze.
  */
-export const runChecksSliced = async (
-  inputs: CheckInputs,
-  checks: readonly CheckDefinition[],
+export const runChecksSliced = async <Inputs extends CheckInputs>(
+  inputs: Inputs,
+  checks: readonly CheckDefinition<Inputs>[],
   yieldToEventLoop: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
 ): Promise<CheckResults> => {
   const stats = new Map<string, CheckRunStats>();
