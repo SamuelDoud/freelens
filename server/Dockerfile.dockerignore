@@ -1,0 +1,6 @@
+# BuildKit reads this for server/Dockerfile: the context is the repository root, of which the image
+# needs only the two Go modules.
+*
+!freelens/rows-service
+!server
+server/Dockerfile*
