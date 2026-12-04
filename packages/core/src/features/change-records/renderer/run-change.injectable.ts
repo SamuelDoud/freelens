@@ -5,6 +5,7 @@
 
 import { showErrorNotificationInjectable } from "@freelensapp/notifications";
 import { getInjectable } from "@ogre-tools/injectable";
+import { getErrorMessage } from "../../../common/utils/get-error-message";
 import changePipelineInjectable from "./change-pipeline.injectable";
 import confirmChangeInjectable from "./confirm-change.injectable";
 
@@ -36,7 +37,18 @@ const runChangeInjectable = getInjectable({
     const showError = di.inject(showErrorNotificationInjectable);
 
     return async (request, options = {}) => {
-      const result = await pipeline.run(request, options.confirm ? confirmChange(options.confirm) : undefined);
+      let result: ChangeRunResult;
+
+      try {
+        result = await pipeline.run(request, options.confirm ? confirmChange(options.confirm) : undefined);
+      } catch (error) {
+        // The object could not even be read: nothing was changed, and there is nothing to record.
+        result = {
+          outcome: { result: "failed", message: getErrorMessage(error) },
+          record: undefined as never,
+          prepared: undefined as never,
+        };
+      }
 
       if ((options.notify ?? true) && (result.outcome.result === "failed" || result.outcome.result === "conflict")) {
         showError(`${request.summary}: ${result.outcome.message ?? result.outcome.result}`);

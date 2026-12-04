@@ -58,6 +58,8 @@ export interface ChangeRequest {
   readonly seenResourceVersion?: string;
   /** Leaves the first write without a resourceVersion precondition: for writes that must not have one. */
   readonly noPrecondition?: boolean;
+  /** The object as the user or agent saw it, to tell them what changed since when it did. */
+  readonly seen?: unknown;
 }
 
 /** The object changed between when it was seen and the write. */
@@ -160,6 +162,11 @@ export const classifyDryRunError = (error: KubeRequestError): ChangeDryRun => {
     return { result: "unavailable", message };
   }
 
+  // A PodDisruptionBudget refuses an eviction with 429: a denial, not a server out of breath.
+  if (error.code === 429 && /disruption budget/i.test(message)) {
+    return { result: "denied", message };
+  }
+
   if (error.code === undefined || error.code >= 500 || error.code === 429) {
     return { result: "unavailable", message };
   }
@@ -243,6 +250,15 @@ const diffPathOf = (request: ChangeRequest, write: ChangeWrite) => {
 };
 
 const nowIso = (now: number) => new Date(now).toISOString();
+
+/** A KubeObject, or anything else, as the plain JSON the API server would send. */
+const plain = (object: unknown): RawObject => JSON.parse(JSON.stringify(object));
+
+const withoutStatus = (object: RawObject): RawObject => {
+  const { status: _status, ...rest } = object;
+
+  return rest;
+};
 
 /**
  * The one way Freelens changes a cluster. A change is first prepared: the object read, the locks of
@@ -380,15 +396,22 @@ export class ChangePipeline {
     let attempt = await dryRunOnce(seen);
     let conflict: ChangeConflict | undefined;
 
-    // What was seen is not what is there: show the change on top of what is there now.
+    // What was seen is not what is there: show the change on top of what is there now. A change of
+    // the status alone (a rollout's progress, say) is not one the user has to hear about.
     if ("conflict" in attempt && attempt.conflict) {
-      conflict = {
-        message: attempt.conflict.message,
-        seenResourceVersion: seen,
-        currentResourceVersion,
-        changedSinceSeen:
-          previous?.before && before ? truncateDiff(objectDiff(previous.before, before), 4000) : undefined,
-      };
+      const seenObject = request.seen ? plain(request.seen) : previous?.current;
+      const changedSinceSeen =
+        seenObject && current ? objectDiff(withoutStatus(seenObject), withoutStatus(current)) : undefined;
+
+      if (changedSinceSeen !== "") {
+        conflict = {
+          message: attempt.conflict.message,
+          seenResourceVersion: seen,
+          currentResourceVersion,
+          ...(changedSinceSeen ? { changedSinceSeen: truncateDiff(changedSinceSeen, 4000) } : {}),
+        };
+      }
+
       attempt = await dryRunOnce(currentResourceVersion);
     }
 
@@ -580,16 +603,25 @@ export class ChangePipeline {
    */
   async run(request: ChangeRequest, confirm?: ConfirmChange): Promise<ChangeRunResult> {
     let prepared = await this.prepare(request);
+    let approval: ChangeApproval | undefined;
 
     for (let attempt = 0; ; attempt++) {
+      // After a conflict that changed only the object's status, the user's decision stands.
+      const asked = attempt > 0 && !prepared.conflict;
       const needsSay = prepared.locks.length > 0 || prepared.conflict !== undefined;
-      const decision = confirm ? await confirm(prepared) : needsSay ? await this.dependencies.ask(prepared) : true;
+      const decision = asked
+        ? (approval ?? true)
+        : confirm
+          ? await confirm(prepared)
+          : needsSay
+            ? await this.dependencies.ask(prepared)
+            : true;
 
       if (!decision) {
         return this.cancel(prepared);
       }
 
-      const approval = typeof decision === "object" ? decision : undefined;
+      approval = typeof decision === "object" ? decision : undefined;
       const result = await this.commit(prepared, approval);
 
       if (!result.conflict) {

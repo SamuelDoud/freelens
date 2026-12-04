@@ -6,10 +6,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import drainNodeInjectable from "../../../../features/change-records/renderer/drain-node.injectable";
+import runChangeInjectable from "../../../../features/change-records/renderer/run-change.injectable";
 import { getDiForUnitTesting } from "../../../getDiForUnitTesting";
-import openConfirmDialogInjectable from "../../confirm-dialog/open.injectable";
 import createTerminalTabInjectable from "../../dock/terminal/create-terminal-tab.injectable";
-import sendCommandInjectable from "../../dock/terminal/send-command.injectable";
 import hideDetailsInjectable from "../../kube-detail-params/hide-details.injectable";
 import { type DiRender, renderFor } from "../../test-utils/renderFor";
 import { NodeMenu } from "../node-menu";
@@ -30,21 +30,21 @@ describe("pod-node-menu", () => {
   let di: DiContainer;
   let render: DiRender;
   let createTerminalTabMock: Mock;
-  let openConfirmDialogMock: Mock;
-  let sendCommandMock: Mock;
+  let runChangeMock: Mock;
+  let drainNodeMock: Mock;
   let hideDetailsMock: Mock;
 
   beforeEach(() => {
     di = getDiForUnitTesting();
 
     createTerminalTabMock = vi.fn();
-    openConfirmDialogMock = vi.fn((params) => params.ok());
-    sendCommandMock = vi.fn(() => Promise.resolve());
+    runChangeMock = vi.fn(async () => ({ outcome: { result: "succeeded" } }));
+    drainNodeMock = vi.fn(async () => ({ outcome: { result: "succeeded" } }));
     hideDetailsMock = vi.fn();
 
     di.override(createTerminalTabInjectable, () => createTerminalTabMock);
-    di.override(openConfirmDialogInjectable, () => openConfirmDialogMock);
-    di.override(sendCommandInjectable, () => sendCommandMock);
+    di.override(runChangeInjectable, () => runChangeMock);
+    di.override(drainNodeInjectable, () => drainNodeMock);
     di.override(hideDetailsInjectable, () => hideDetailsMock);
 
     render = renderFor(di);
@@ -160,7 +160,7 @@ describe("pod-node-menu", () => {
     expect(hideDetailsMock).toHaveBeenCalledTimes(1);
   });
 
-  it("click on Cordon menu should execute sendCommandMock", async () => {
+  it("click on Cordon menu cordons the node through the change pipeline", async () => {
     // GIVEN
     const nodeName = "nodeName";
     const object = {
@@ -184,16 +184,18 @@ describe("pod-node-menu", () => {
     expect(menuItem[1].querySelectorAll("span")[1]).toHaveTextContent("Cordon");
     fireEvent.click(menuItem[1]);
     await waitFor(() => {
-      expect(sendCommandMock).toHaveBeenCalledWith(`kubectl cordon ${nodeName}`, {
-        enter: true,
-        newTab: true,
-      });
+      expect(runChangeMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "cordon",
+          writes: [expect.objectContaining({ method: "PATCH", body: { spec: { unschedulable: true } } })],
+        }),
+      );
     });
 
     expect(hideDetailsMock).toHaveBeenCalledTimes(1);
   });
 
-  it("click on Uncordon menu should execute sendCommandMock", async () => {
+  it("click on Uncordon menu uncordons the node through the change pipeline", async () => {
     // GIVEN
     const nodeName = "nodeName";
     const object = {
@@ -217,16 +219,18 @@ describe("pod-node-menu", () => {
     expect(menuItem[1].querySelectorAll("span")[1]).toHaveTextContent("Uncordon");
     fireEvent.click(menuItem[1]);
     await waitFor(() => {
-      expect(sendCommandMock).toHaveBeenCalledWith(`kubectl uncordon ${nodeName}`, {
-        enter: true,
-        newTab: true,
-      });
+      expect(runChangeMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "uncordon",
+          writes: [expect.objectContaining({ method: "PATCH", body: { spec: { unschedulable: false } } })],
+        }),
+      );
     });
 
     expect(hideDetailsMock).toHaveBeenCalledTimes(1);
   });
 
-  it("click on Drain menu should execute sendCommandMock", async () => {
+  it("click on Drain menu drains the node through the change pipeline", async () => {
     // GIVEN
     const nodeName = "nodeName";
     const object = {
@@ -251,16 +255,12 @@ describe("pod-node-menu", () => {
     fireEvent.click(menuItem[2]);
 
     await waitFor(() => {
-      expect(sendCommandMock).toHaveBeenCalledWith(
-        `kubectl drain ${nodeName} --delete-emptydir-data --ignore-daemonsets --force`,
-        {
-          enter: true,
-          newTab: true,
-        },
+      expect(drainNodeMock).toHaveBeenCalledWith(
+        expect.objectContaining({ metadata: expect.objectContaining({ name: nodeName }) }),
+        expect.objectContaining({ labelOk: "Drain Node" }),
       );
     });
 
-    expect(openConfirmDialogMock).toHaveBeenCalledTimes(1);
     expect(hideDetailsMock).toHaveBeenCalledTimes(1);
   });
 });

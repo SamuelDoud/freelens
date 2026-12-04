@@ -13,6 +13,54 @@ import { apiBaseServerAddressInjectionToken } from "../../common/k8s-api/api-bas
 import createKubeJsonApiInjectable from "../../common/k8s-api/create-kube-json-api.injectable";
 import { apiKubePrefix } from "../../common/vars";
 import isDevelopmentInjectable from "../../common/vars/is-development.injectable";
+import routeApiWritesInjectable from "../../features/change-records/renderer/route-api-writes.injectable";
+
+import type { KubeJsonApi } from "@freelensapp/kube-api";
+
+import type { RouteApiWrite } from "../../features/change-records/renderer/route-api-writes.injectable";
+
+type WriteMethod = "post" | "put" | "patch" | "del";
+
+/**
+ * Every write of the frame's API goes through the change pipeline: a lock on the object is asked
+ * about, the write is tried in a dry run and made with a precondition, and it is recorded. The
+ * pipeline is found when the first write is made; a frame without one (a test without a cluster)
+ * writes directly.
+ */
+function routeWritesThroughChangePipeline(apiKube: KubeJsonApi, getRoute: () => RouteApiWrite) {
+  let route: RouteApiWrite | null | undefined;
+  const resolve = () => {
+    if (route === undefined) {
+      try {
+        route = getRoute();
+      } catch {
+        route = null;
+      }
+    }
+
+    return route;
+  };
+
+  for (const method of ["post", "put", "patch", "del"] as WriteMethod[]) {
+    const original = apiKube[method].bind(apiKube) as (...args: unknown[]) => Promise<unknown>;
+
+    (apiKube as unknown as Record<WriteMethod, unknown>)[method] = (
+      path: string,
+      params?: { data?: unknown; query?: Record<string, unknown> },
+      reqInit?: { headers?: Record<string, string> },
+    ) => {
+      const routed = resolve()?.({
+        method,
+        path,
+        data: params?.data,
+        query: params?.query,
+        contentType: reqInit?.headers?.["content-type"],
+      });
+
+      return routed ?? original(path, params, reqInit);
+    };
+  }
+}
 
 const apiKubeInjectable = getInjectable({
   id: "api-kube",
@@ -30,6 +78,8 @@ const apiKubeInjectable = getInjectable({
       apiBase: apiKubePrefix,
       debug: isDevelopment,
     });
+
+    routeWritesThroughChangePipeline(apiKube, () => di.inject(routeApiWritesInjectable));
 
     apiKube.onError.addListener((error, res) => {
       switch (res.status) {

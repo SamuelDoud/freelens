@@ -18,11 +18,12 @@ const createResourceRouteInjectable = getRouteInjectable({
       method: "post",
       path: `${apiPrefix}/stack`,
       payloadValidator: Joi.string(),
-    })(async ({ cluster, payload }) => {
+    })(async ({ cluster, payload, query }) => {
       const resourceApplier = di.inject(resourceApplierInjectable, cluster);
 
+      // ?dryRun=All asks the API server what it would do, as the change pipeline does before a change.
       return {
-        response: await resourceApplier.create(payload),
+        response: await resourceApplier.create(payload, { dryRun: query.get("dryRun") === "All" }),
       };
     }),
 });

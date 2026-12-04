@@ -131,6 +131,41 @@ exports[`disable workloads overview details when cluster is not relevant > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-4"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-4"
@@ -899,6 +934,41 @@ exports[`disable workloads overview details when cluster is not relevant > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-2"
@@ -1650,6 +1720,41 @@ exports[`disable workloads overview details when cluster is not relevant > given
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>

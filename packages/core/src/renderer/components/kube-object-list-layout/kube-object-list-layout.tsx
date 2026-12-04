@@ -4,9 +4,12 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import changeStyles from "../../../features/change-records/renderer/change-records.module.scss";
+import lockCoverageInjectable from "../../../features/change-records/renderer/lock-coverage.injectable";
 import checkStyles from "../../../features/cluster-checks/renderer/cluster-checks.module.scss";
 import findingSeverityByUidInjectable from "../../../features/cluster-checks/renderer/finding-severity-by-uid.injectable";
 import { ListFindingsCount } from "../../../features/cluster-checks/renderer/list-findings-count";
+import kubeObjectDeleteServiceInjectable from "../kube-object-menu/kube-object-delete-service.injectable";
 import "./kube-object-list-layout.scss";
 
 import { Icon } from "@freelensapp/icon";
@@ -42,9 +45,11 @@ import type { Disposer } from "@freelensapp/utilities";
 
 import type { IComputedValue } from "mobx";
 
+import type { KubeObjectStore } from "../../../common/k8s-api/kube-object.store";
 import type { WatchReconnect } from "../../../common/k8s-api/watch-reconnect";
 import type { SearchField } from "../../../features/advanced-search/common/conditions";
 import type { AdvancedSearchView } from "../../../features/advanced-search/renderer/advanced-search-panel";
+import type { LockCoverage } from "../../../features/change-records/renderer/lock-coverage.injectable";
 import type { CheckSeverity } from "../../../features/cluster-checks/common/finding";
 import type { UserPreferencesState } from "../../../features/user-preferences/common/state.injectable";
 import type { ClusterContext } from "../../cluster-frame-context/cluster-frame-context";
@@ -52,6 +57,7 @@ import type { SubscribableStore, SubscribeStores } from "../../kube-watch-api/ku
 import type { PageParam } from "../../navigation/page-param";
 import type { ItemListLayoutProps, ItemListStore } from "../item-object-list/list-layout";
 import type { ToggleKubeDetailsPane } from "../kube-detail-params/toggle-details.injectable";
+import type { KubeObjectDeleteService } from "../kube-object-menu/kube-object-delete-service.injectable";
 
 export type KubeItemListStore<K extends KubeObject> = ItemListStore<K, false> &
   SubscribableStore & {
@@ -93,6 +99,8 @@ interface Dependencies {
   preferences: UserPreferencesState;
   watchReconnect: WatchReconnect;
   findingSeverityByUid: IComputedValue<ReadonlyMap<string, CheckSeverity>>;
+  lockCoverage: LockCoverage;
+  kubeObjectDeleteService: KubeObjectDeleteService;
 }
 
 const matchesApiFor = (api: SubscribableStore["api"]) => (column: GeneralKubeObjectListLayoutColumn) =>
@@ -284,6 +292,50 @@ class NonInjectedKubeObjectListLayout<
     return getItems;
   }
 
+  private removalStores = new WeakMap<object, object>();
+
+  /**
+   * The list's store, with its bulk removal going through the change pipeline: one object after
+   * the other, each tried in a dry run, with a precondition, and recorded. The list's own
+   * confirmation asks first; the pipeline asks again only about a lock or a conflict.
+   */
+  private storeForRemoval<S extends object>(store: S): S {
+    const kubeStore = store as Partial<KubeObjectStore<K>>;
+
+    if (typeof kubeStore.remove !== "function" || typeof kubeStore.removeItems !== "function" || !("api" in store)) {
+      return store;
+    }
+
+    let wrapped = this.removalStores.get(store);
+
+    if (!wrapped) {
+      const { kubeObjectDeleteService } = this.props;
+      const removeItems = async (items: K[]) => {
+        for (const item of items) {
+          const result = await kubeObjectDeleteService.delete(item, "delete");
+
+          if (result.outcome.result === "succeeded") {
+            kubeStore.unselect?.(item);
+          }
+        }
+      };
+
+      wrapped = new Proxy(store, {
+        get: (target, property) => {
+          if (property === "removeItems") return removeItems;
+          if (property === "removeSelectedItems") return () => removeItems([...(kubeStore.selectedItems ?? [])]);
+
+          const value = Reflect.get(target, property, target);
+
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      this.removalStores.set(store, wrapped);
+    }
+
+    return wrapped as S;
+  }
+
   render() {
     const {
       className,
@@ -338,7 +390,7 @@ class NonInjectedKubeObjectListLayout<
       (v) => -v.priority,
     ).map((col) => col.header);
 
-    const { findingSeverityByUid } = this.props;
+    const { findingSeverityByUid, lockCoverage } = this.props;
     const getTableRowCustomizations = (item: K) => {
       const id = `menu-actions-for-kube-object-menu-for-${item.getId()}`;
       const baseProps = customizeTableRowProps?.(item) ?? {};
@@ -350,7 +402,10 @@ class NonInjectedKubeObjectListLayout<
       return {
         id,
         ...baseProps,
-        className: cssNames(baseProps.className, findingClass),
+        // A row whose object someone locked is marked on its other edge.
+        className: cssNames(baseProps.className, findingClass, {
+          [changeStyles.lockedRow]: lockCoverage.of(item).length > 0,
+        }),
         onContextMenu: (evt: React.MouseEvent<HTMLDivElement>) => {
           baseProps.onContextMenu?.(evt);
 
@@ -387,7 +442,7 @@ class NonInjectedKubeObjectListLayout<
     return (
       <ItemListLayout<K, false>
         className={cssNames("KubeObjectListLayout", className)}
-        store={store}
+        store={this.storeForRemoval(store)}
         getItems={this.getItemsOf(items, store)}
         preloadStores={false} // loading handled in kubeWatchApi.subscribeStores()
         detailsItem={this.selectedItem}
@@ -463,6 +518,8 @@ export const KubeObjectListLayout = withInjectables<
     preferences: di.inject(userPreferencesStateInjectable),
     watchReconnect: di.inject(watchReconnectInjectable),
     findingSeverityByUid: di.inject(findingSeverityByUidInjectable),
+    lockCoverage: di.inject(lockCoverageInjectable),
+    kubeObjectDeleteService: di.inject(kubeObjectDeleteServiceInjectable),
   }),
 }) as <K extends KubeObject, A extends KubeApi<K, D>, D extends KubeJsonApiDataFor<K> = KubeJsonApiDataFor<K>>(
   props: KubeObjectListLayoutProps<K, A, D>,

@@ -7,10 +7,10 @@ import { Icon } from "@freelensapp/icon";
 import { Node } from "@freelensapp/kube-object";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import React from "react";
-import { App } from "../../../extensions/common-api";
-import openConfirmDialogInjectable, { type OpenConfirmDialog } from "../confirm-dialog/open.injectable";
+import drainNodeInjectable, { type DrainNode } from "../../../features/change-records/renderer/drain-node.injectable";
+import { cordonChange } from "../../../features/change-records/renderer/requests";
+import runChangeInjectable, { type RunChange } from "../../../features/change-records/renderer/run-change.injectable";
 import createTerminalTabInjectable from "../dock/terminal/create-terminal-tab.injectable";
-import sendCommandInjectable, { type SendCommand } from "../dock/terminal/send-command.injectable";
 import hideDetailsInjectable, { type HideDetails } from "../kube-detail-params/hide-details.injectable";
 import { MenuItem } from "../menu";
 
@@ -23,13 +23,13 @@ export interface NodeMenuProps {
 
 interface Dependencies {
   createTerminalTab: (tabParams: DockTabCreateSpecific) => void;
-  sendCommand: SendCommand;
-  openConfirmDialog: OpenConfirmDialog;
+  runChange: () => RunChange;
+  drainNode: () => DrainNode;
   hideDetails: HideDetails;
 }
 
 const NonInjectedNodeMenu: React.FC<NodeMenuProps & Dependencies> = (props) => {
-  const { object, toolbar, createTerminalTab, sendCommand, openConfirmDialog, hideDetails } = props;
+  const { object, toolbar, createTerminalTab, runChange, drainNode, hideDetails } = props;
 
   if (!object) return null;
   let node: Node;
@@ -41,14 +41,6 @@ const NonInjectedNodeMenu: React.FC<NodeMenuProps & Dependencies> = (props) => {
   }
 
   const nodeName = node.getName();
-  const kubectlPath = App.Preferences.getKubectlPath() || "kubectl";
-
-  const sendToTerminal = (command: string) => {
-    sendCommand(command, {
-      enter: true,
-      newTab: true,
-    }).then(hideDetails);
-  };
 
   const shell = () => {
     createTerminalTab({
@@ -58,27 +50,26 @@ const NonInjectedNodeMenu: React.FC<NodeMenuProps & Dependencies> = (props) => {
     hideDetails();
   };
 
+  // Through the change pipeline rather than kubectl in a terminal, so that a lock on the node is
+  // asked about, the change tried in a dry run, and recorded.
   const cordon = () => {
-    sendToTerminal(`${kubectlPath} cordon ${nodeName}`);
+    void runChange()(cordonChange(node, false)).then(hideDetails);
   };
 
   const unCordon = () => {
-    sendToTerminal(`${kubectlPath} uncordon ${nodeName}`);
+    void runChange()(cordonChange(node, true)).then(hideDetails);
   };
 
   const drain = () => {
-    const command = `${kubectlPath} drain ${nodeName} --delete-emptydir-data --ignore-daemonsets --force`;
-
-    openConfirmDialog({
-      ok: () => sendToTerminal(command),
-      labelOk: `Drain Node`,
+    void drainNode()(node, {
+      labelOk: "Drain Node",
       message: (
         <p>
           {"Are you sure you want to drain "}
           <b>{nodeName}</b>?
         </p>
       ),
-    });
+    }).then(hideDetails);
   };
 
   return (
@@ -110,8 +101,8 @@ export const NodeMenu = withInjectables<Dependencies, NodeMenuProps>(NonInjected
   getProps: (di, props) => ({
     ...props,
     createTerminalTab: di.inject(createTerminalTabInjectable),
-    sendCommand: di.inject(sendCommandInjectable),
-    openConfirmDialog: di.inject(openConfirmDialogInjectable),
+    runChange: () => di.inject(runChangeInjectable),
+    drainNode: () => di.inject(drainNodeInjectable),
     hideDetails: di.inject(hideDetailsInjectable),
   }),
 });

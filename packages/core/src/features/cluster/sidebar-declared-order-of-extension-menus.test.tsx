@@ -102,8 +102,9 @@ describe("cluster - the declared order of the sidebar menus of an extension", ()
         const ids = idsOf(getSidebarItems());
         const checks = ids.indexOf("sidebar-item-checks");
 
-        expect(ids.slice(checks, checks + 5)).toEqual([
+        expect(ids.slice(checks, checks + 6)).toEqual([
           "sidebar-item-checks",
+          "sidebar-item-changes",
           "sidebar-item-some-extension-name-first",
           "sidebar-item-some-extension-name-second",
           "sidebar-item-some-extension-name-undeclared",
@@ -130,8 +131,9 @@ describe("cluster - the declared order of the sidebar menus of an extension", ()
       const ids = idsOf(getSidebarItems());
       const checks = ids.indexOf("sidebar-item-checks");
 
-      expect(ids.slice(checks, checks + 5)).toEqual([
+      expect(ids.slice(checks, checks + 6)).toEqual([
         "sidebar-item-checks",
+        "sidebar-item-changes",
         "sidebar-item-some-extension-name-first",
         "sidebar-item-some-extension-name-second",
         "sidebar-item-some-extension-name-undeclared",

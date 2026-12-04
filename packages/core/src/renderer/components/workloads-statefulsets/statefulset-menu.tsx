@@ -5,36 +5,29 @@
  */
 
 import { Icon } from "@freelensapp/icon";
-import { statefulSetApiInjectable } from "@freelensapp/kube-api-specifics";
-import { showCheckedErrorNotificationInjectable } from "@freelensapp/notifications";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import openConfirmDialogInjectable from "../confirm-dialog/open.injectable";
+import { restartChange } from "../../../features/change-records/renderer/requests";
+import runChangeInjectable from "../../../features/change-records/renderer/run-change.injectable";
 import createWorkloadLogsTabInjectable from "../dock/logs/create-workload-logs-tab.injectable";
 import { MenuItem } from "../menu";
 
-import type { StatefulSetApi } from "@freelensapp/kube-api";
 import type { StatefulSet } from "@freelensapp/kube-object";
-import type { ShowCheckedErrorNotification } from "@freelensapp/notifications";
 
-import type { OpenConfirmDialog } from "../confirm-dialog/open.injectable";
+import type { RunChange } from "../../../features/change-records/renderer/run-change.injectable";
 import type { KubeObjectMenuProps } from "../kube-object-menu";
 
 export interface StatefulSetMenuProps extends KubeObjectMenuProps<StatefulSet> {}
 
 interface Dependencies {
-  statefulSetApi: StatefulSetApi;
-  openConfirmDialog: OpenConfirmDialog;
-  showCheckedErrorNotification: ShowCheckedErrorNotification;
+  runChange: () => RunChange;
   createWorkloadLogsTab: ReturnType<typeof createWorkloadLogsTabInjectable.instantiate>;
 }
 
 const NonInjectedStatefulSetMenu = ({
-  statefulSetApi,
   object,
   toolbar,
-  showCheckedErrorNotification,
-  openConfirmDialog,
   createWorkloadLogsTab,
+  runChange,
 }: Dependencies & StatefulSetMenuProps) => (
   <>
     <MenuItem onClick={() => createWorkloadLogsTab({ workload: object })}>
@@ -43,24 +36,16 @@ const NonInjectedStatefulSetMenu = ({
     </MenuItem>
     <MenuItem
       onClick={() =>
-        openConfirmDialog({
-          ok: async () => {
-            try {
-              await statefulSetApi.restart({
-                namespace: object.getNs(),
-                name: object.getName(),
-              });
-            } catch (err) {
-              showCheckedErrorNotification(err, "Unknown error occurred while restarting StatefulSet");
-            }
+        void runChange()(restartChange(object, Date.now()), {
+          confirm: {
+            labelOk: "Restart",
+            message: (
+              <p>
+                {"Are you sure you want to restart StatefulSet "}
+                <b>{object.getName()}</b>?
+              </p>
+            ),
           },
-          labelOk: "Restart",
-          message: (
-            <p>
-              {"Are you sure you want to restart StatefulSet "}
-              <b>{object.getName()}</b>?
-            </p>
-          ),
         })
       }
     >
@@ -73,9 +58,7 @@ const NonInjectedStatefulSetMenu = ({
 export const StatefulSetMenu = withInjectables<Dependencies, StatefulSetMenuProps>(NonInjectedStatefulSetMenu, {
   getProps: (di, props) => ({
     ...props,
-    showCheckedErrorNotification: di.inject(showCheckedErrorNotificationInjectable),
-    statefulSetApi: di.inject(statefulSetApiInjectable),
-    openConfirmDialog: di.inject(openConfirmDialogInjectable),
+    runChange: () => di.inject(runChangeInjectable),
     createWorkloadLogsTab: di.inject(createWorkloadLogsTabInjectable),
   }),
 });

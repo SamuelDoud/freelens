@@ -21,6 +21,8 @@ const withoutNoise = (object: RawObject | undefined): RawObject | undefined => {
     delete copy.metadata.managedFields;
     delete copy.metadata.resourceVersion;
     delete copy.metadata.generation;
+    // Some clients keep it, the API server no longer sends it.
+    delete copy.metadata.selfLink;
   }
 
   return copy;
@@ -78,8 +80,9 @@ export const redactSecretPair = (
   return [redact(before, after, "before"), redact(after, before, "after")];
 };
 
+// Sorted keys: two copies of an object from different sources compare by content, not key order.
 const toLines = (object: RawObject | undefined) =>
-  object === undefined ? [] : dump(object, { lineWidth: -1, noRefs: true, sortKeys: false }).trimEnd().split("\n");
+  object === undefined ? [] : dump(object, { lineWidth: -1, noRefs: true, sortKeys: true }).trimEnd().split("\n");
 
 type Edit = { readonly kind: " " | "-" | "+"; readonly line: string };
 

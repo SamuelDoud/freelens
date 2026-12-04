@@ -90,17 +90,27 @@ export class ResourceApplier {
     throw result.error.stderr || result.error.message;
   }
 
-  async create(resource: string): AsyncResult<string, string> {
-    this.dependencies.emitAppEvent({ name: "resource", action: "apply" });
+  async create(resource: string, { dryRun = false }: { dryRun?: boolean } = {}): AsyncResult<string, string> {
+    if (!dryRun) {
+      this.dependencies.emitAppEvent({ name: "resource", action: "apply" });
+    }
 
-    return this.kubectlApply(this.sanitizeObject(resource));
+    return this.kubectlApply(this.sanitizeObject(resource), dryRun);
   }
 
-  protected async kubectlApply(content: string): AsyncResult<string, string> {
+  protected async kubectlApply(content: string, dryRun = false): AsyncResult<string, string> {
     const kubectlPath = await this.getKubectlPath();
     const proxyKubeconfig = await this.dependencies.proxyKubeconfigManager.ensurePaths();
     const fileName = temporaryFile({ name: "resource.yaml" });
-    const args = ["apply", ...this.getKubeconfigArgs(proxyKubeconfig), "-o", "json", "-f", fileName];
+    const args = [
+      "apply",
+      ...this.getKubeconfigArgs(proxyKubeconfig),
+      ...(dryRun ? ["--dry-run=server"] : []),
+      "-o",
+      "json",
+      "-f",
+      fileName,
+    ];
 
     this.dependencies.logger.debug(`shooting manifests with ${kubectlPath}`, { args });
 

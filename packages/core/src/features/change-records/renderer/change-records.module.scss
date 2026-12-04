@@ -38,6 +38,7 @@
 }
 
 .diff {
+  max-width: min(720px, 70vw);
   max-height: 320px;
   margin: 0;
   overflow: auto;

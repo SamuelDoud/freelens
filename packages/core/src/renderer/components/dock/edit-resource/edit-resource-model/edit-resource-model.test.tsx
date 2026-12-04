@@ -143,10 +143,11 @@ spec:
           ],
         },
       },
-      {
+      expect.objectContaining({
         strategy: "strategic",
         subResource: "resize",
-      },
+        seen: expect.objectContaining({ kind: "Pod" }),
+      }),
     );
   });
 
@@ -216,10 +217,11 @@ spec:
           initContainers: undefined,
         },
       },
-      {
+      expect.objectContaining({
         strategy: "strategic",
         subResource: "resize",
-      },
+        seen: expect.objectContaining({ kind: "Pod" }),
+      }),
     );
   });
 
@@ -254,7 +256,9 @@ spec:
 
     expect(requestPatchKubeResource).toHaveBeenCalledTimes(1);
     expect(requestPatchKubeResource.mock.calls[0][0]).toBe(selfLink);
-    expect(requestPatchKubeResource.mock.calls[0][2]).toEqual({ strategy: "json" });
+    expect(requestPatchKubeResource.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ strategy: "json", seen: expect.objectContaining({ kind: "Pod" }) }),
+    );
     expect(requestPatchKubeResource.mock.calls[0][1]).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

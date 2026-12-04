@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import { registerInjectables as registerChangeRecordsInjectables } from "./change-records/register-injectables";
 import { registerInjectables as registerClusterInjectables } from "./cluster/register-injectables";
 import { registerInjectables as registerClusterChecksInjectables } from "./cluster-checks/register-injectables";
 import { registerInjectables as registerExtensionCredentialsInjectables } from "./extension-credentials/register-injectables";
@@ -24,6 +25,11 @@ import { registerInjectables as registerWeblinksInjectables } from "./weblinks/r
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    registerChangeRecordsInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     registerClusterInjectables(di);
   } catch (e) {

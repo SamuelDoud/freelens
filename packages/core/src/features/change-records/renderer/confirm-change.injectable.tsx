@@ -40,10 +40,7 @@ const confirmChangeInjectable = getInjectable({
             </div>
           ),
           labelOk: asksAboutOthers ? "Proceed anyway" : (confirmation.labelOk ?? "Apply"),
-          okButtonProps: {
-            disabled: prepared.dryRun.result === "denied",
-            "data-testid": "change-confirm-ok",
-          } as never,
+          okButtonProps: { disabled: prepared.dryRun.result === "denied" },
         });
       };
   },

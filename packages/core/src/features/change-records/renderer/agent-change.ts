@@ -119,11 +119,21 @@ export const runAgentChange = async (
       return { ok: false, text: `The user rejected the change: ${request.summary}` };
     }
 
-    const result = await pipeline.commit(prepared, {
+    const approval = {
       approvedBy: actor.username,
       approvedAt: decision.decidedAt ?? new Date().toISOString(),
-      approval: decision.asked ? "asked" : "allowed-in-chat",
-    });
+      approval: decision.asked ? ("asked" as const) : ("allowed-in-chat" as const),
+    };
+    let result = await pipeline.commit(prepared, approval);
+
+    if (result.conflict) {
+      const again = await pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);
+
+      // Only the status changed (a rollout went on, say): what the user approved still holds.
+      if (!again.conflict && again.locks.length === 0 && again.dryRun.result === prepared.dryRun.result) {
+        result = await pipeline.commit(again, approval);
+      }
+    }
 
     if (result.conflict) {
       const again = await pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);

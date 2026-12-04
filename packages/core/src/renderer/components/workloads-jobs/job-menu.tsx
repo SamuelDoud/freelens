@@ -4,37 +4,25 @@
  */
 
 import { Icon } from "@freelensapp/icon";
-import { jobApiInjectable } from "@freelensapp/kube-api-specifics";
-import { showCheckedErrorNotificationInjectable } from "@freelensapp/notifications";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import openConfirmDialogInjectable from "../confirm-dialog/open.injectable";
+import { suspendChange } from "../../../features/change-records/renderer/requests";
+import runChangeInjectable from "../../../features/change-records/renderer/run-change.injectable";
 import createWorkloadLogsTabInjectable from "../dock/logs/create-workload-logs-tab.injectable";
 import { MenuItem } from "../menu";
 
-import type { JobApi } from "@freelensapp/kube-api";
 import type { Job } from "@freelensapp/kube-object";
-import type { ShowCheckedErrorNotification } from "@freelensapp/notifications";
 
-import type { OpenConfirmDialog } from "../confirm-dialog/open.injectable";
+import type { RunChange } from "../../../features/change-records/renderer/run-change.injectable";
 import type { KubeObjectMenuProps } from "../kube-object-menu";
 
 export interface JobMenuProps extends KubeObjectMenuProps<Job> {}
 
 interface Dependencies {
-  openConfirmDialog: OpenConfirmDialog;
-  jobApi: JobApi;
-  showCheckedErrorNotification: ShowCheckedErrorNotification;
+  runChange: () => RunChange;
   createWorkloadLogsTab: ReturnType<typeof createWorkloadLogsTabInjectable.instantiate>;
 }
 
-const NonInjectedJobMenu = ({
-  object,
-  toolbar,
-  openConfirmDialog,
-  jobApi,
-  showCheckedErrorNotification,
-  createWorkloadLogsTab,
-}: Dependencies & JobMenuProps) => (
+const NonInjectedJobMenu = ({ object, toolbar, createWorkloadLogsTab, runChange }: Dependencies & JobMenuProps) => (
   <>
     <MenuItem onClick={() => createWorkloadLogsTab({ workload: object })}>
       <Icon material="subject" tooltip={`${object.kind} Logs`} interactive={toolbar} />
@@ -43,21 +31,16 @@ const NonInjectedJobMenu = ({
     {object.isSuspend() ? (
       <MenuItem
         onClick={() =>
-          openConfirmDialog({
-            ok: async () => {
-              try {
-                await jobApi.resume({ namespace: object.getNs(), name: object.getName() });
-              } catch (err) {
-                showCheckedErrorNotification(err, "Unknown error occurred while resuming Job");
-              }
+          void runChange()(suspendChange(object, false), {
+            confirm: {
+              labelOk: `Resume`,
+              message: (
+                <p>
+                  {"Resume Job "}
+                  <b>{object.getName()}</b>?
+                </p>
+              ),
             },
-            labelOk: `Resume`,
-            message: (
-              <p>
-                {"Resume Job "}
-                <b>{object.getName()}</b>?
-              </p>
-            ),
           })
         }
       >
@@ -67,21 +50,16 @@ const NonInjectedJobMenu = ({
     ) : (
       <MenuItem
         onClick={() =>
-          openConfirmDialog({
-            ok: async () => {
-              try {
-                await jobApi.suspend({ namespace: object.getNs(), name: object.getName() });
-              } catch (err) {
-                showCheckedErrorNotification(err, "Unknown error occurred while suspending Job");
-              }
+          void runChange()(suspendChange(object, true), {
+            confirm: {
+              labelOk: `Suspend`,
+              message: (
+                <p>
+                  {"Suspend Job "}
+                  <b>{object.getName()}</b>?
+                </p>
+              ),
             },
-            labelOk: `Suspend`,
-            message: (
-              <p>
-                {"Suspend Job "}
-                <b>{object.getName()}</b>?
-              </p>
-            ),
           })
         }
       >
@@ -95,9 +73,7 @@ const NonInjectedJobMenu = ({
 export const JobMenu = withInjectables<Dependencies, JobMenuProps>(NonInjectedJobMenu, {
   getProps: (di, props) => ({
     ...props,
-    openConfirmDialog: di.inject(openConfirmDialogInjectable),
-    jobApi: di.inject(jobApiInjectable),
-    showCheckedErrorNotification: di.inject(showCheckedErrorNotificationInjectable),
+    runChange: () => di.inject(runChangeInjectable),
     createWorkloadLogsTab: di.inject(createWorkloadLogsTabInjectable),
   }),
 });

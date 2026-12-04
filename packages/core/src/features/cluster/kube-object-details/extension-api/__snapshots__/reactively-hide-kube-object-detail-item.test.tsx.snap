@@ -41,7 +41,33 @@ exports[`reactively hide kube object detail item > renders 1`] = `
             class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
-          />
+          >
+            <li
+              class="MenuItem"
+              data-testid="menu-action-lock-for-"
+              tabindex="0"
+            >
+              <i
+                class="Icon material interactive focusable"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="lock"
+                >
+                  lock
+                </span>
+              </i>
+              <div>
+                Lock
+              </div>
+              <span
+                class="title"
+              >
+                Lock
+              </span>
+            </li>
+          </ul>
           <i
             class="Icon material interactive focusable"
             tabindex="0"
@@ -232,6 +258,41 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -917,7 +978,33 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
             class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
-          />
+          >
+            <li
+              class="MenuItem"
+              data-testid="menu-action-lock-for-"
+              tabindex="0"
+            >
+              <i
+                class="Icon material interactive focusable"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="lock"
+                >
+                  lock
+                </span>
+              </i>
+              <div>
+                Lock
+              </div>
+              <span
+                class="title"
+              >
+                Lock
+              </span>
+            </li>
+          </ul>
           <i
             class="Icon material interactive focusable"
             tabindex="0"
@@ -1113,6 +1200,41 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>

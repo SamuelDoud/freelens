@@ -11,9 +11,12 @@ import { replicaSetApiInjectable } from "@freelensapp/kube-api-specifics";
 import { showCheckedErrorNotificationInjectable } from "@freelensapp/notifications";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import { computed, observable } from "mobx";
+import { computed, observable, reaction } from "mobx";
 import { observer } from "mobx-react";
 import { Component } from "react";
+import changePipelineInjectable from "../../../../features/change-records/renderer/change-pipeline.injectable";
+import { InlineChange, InlineChangePreview } from "../../../../features/change-records/renderer/inline-change";
+import { scaleChange } from "../../../../features/change-records/renderer/requests";
 import { Dialog } from "../../dialog";
 import { Slider } from "../../slider";
 import { Wizard, WizardStep } from "../../wizard";
@@ -25,6 +28,7 @@ import type { ShowCheckedErrorNotification } from "@freelensapp/notifications";
 
 import type { IObservableValue } from "mobx";
 
+import type { ChangePipeline } from "../../../../features/change-records/renderer/change-pipeline";
 import type { DialogProps } from "../../dialog";
 
 export interface ReplicaSetScaleDialogProps extends Partial<DialogProps> {}
@@ -33,6 +37,7 @@ interface Dependencies {
   replicaSetApi: ReplicaSetApi;
   state: IObservableValue<ReplicaSet | undefined>;
   showCheckedErrorNotification: ShowCheckedErrorNotification;
+  changePipeline: () => ChangePipeline;
 }
 
 @observer
@@ -59,6 +64,7 @@ class NonInjectedReplicaSetScaleDialog extends Component<ReplicaSetScaleDialogPr
   };
 
   onClose = () => {
+    this.change.cancel();
     this.ready = false;
   };
 
@@ -73,20 +79,47 @@ class NonInjectedReplicaSetScaleDialog extends Component<ReplicaSetScaleDialogPr
     return currentReplicas <= defaultMax ? defaultMax * 2 : currentReplicas * 2;
   }
 
-  scale = async (replicaSet: ReplicaSet) => {
+  // The dialog is the change's confirmation: it shows the dry run of the replicas the user chooses.
+  private readonly change = new InlineChange(() => this.props.changePipeline());
+  private disposeChange?: () => void;
+
+  componentDidMount() {
+    const { state } = this.props;
+
+    this.disposeChange = reaction(
+      () => [state.get(), this.ready, this.currentReplicas, this.desiredReplicas] as const,
+      ([replicaSet, ready, current, desired]) =>
+        this.change.set(
+          replicaSet && ready && current !== desired ? scaleChange(replicaSet, desired, current) : undefined,
+        ),
+    );
+  }
+
+  componentWillUnmount() {
+    this.disposeChange?.();
+  }
+
+  scale = async () => {
     const { currentReplicas, desiredReplicas, close } = this;
 
+    if (currentReplicas === desiredReplicas) {
+      close();
+
+      return;
+    }
+
     try {
-      if (currentReplicas !== desiredReplicas) {
-        await this.props.replicaSetApi.scale(
-          {
-            name: replicaSet.getName(),
-            namespace: replicaSet.getNs(),
-          },
-          desiredReplicas,
+      const result = await this.change.commit();
+
+      // No result: the ReplicaSet changed meanwhile, and the dialog shows the change on top of it.
+      if (result?.outcome.result === "succeeded") {
+        close();
+      } else if (result) {
+        this.props.showCheckedErrorNotification(
+          result.outcome.message,
+          "Unknown error occurred while scaling ReplicaSet",
         );
       }
-      close();
     } catch (err) {
       this.props.showCheckedErrorNotification(err, "Unknown error occurred while scaling ReplicaSet");
     }
@@ -118,9 +151,14 @@ class NonInjectedReplicaSetScaleDialog extends Component<ReplicaSetScaleDialogPr
       >
         <WizardStep
           contentClass="flex gap-2 flex-col"
-          next={() => this.scale(replicaSet)}
-          nextLabel="Scale"
-          disabledNext={!this.ready}
+          next={() => {
+            void this.scale();
+
+            return false;
+          }}
+          nextLabel={this.change.needsSay ? "Scale anyway" : "Scale"}
+          disabledNext={!this.ready || this.change.preparing || this.change.committing || this.change.denied}
+          waiting={this.change.committing}
         >
           <div className="current-scale" data-testid="current-scale">
             {`Current replica scale: ${currentReplicas}`}
@@ -147,6 +185,7 @@ class NonInjectedReplicaSetScaleDialog extends Component<ReplicaSetScaleDialogPr
               High number of replicas may cause cluster performance issues
             </div>
           )}
+          <InlineChangePreview change={this.change} />
         </WizardStep>
       </Wizard>
     );
@@ -179,6 +218,7 @@ export const ReplicaSetScaleDialog = withInjectables<Dependencies, ReplicaSetSca
       replicaSetApi: di.inject(replicaSetApiInjectable),
       state: di.inject(replicaSetScaleDialogStateInjectable),
       showCheckedErrorNotification: di.inject(showCheckedErrorNotificationInjectable),
+      changePipeline: () => di.inject(changePipelineInjectable),
     }),
   },
 );

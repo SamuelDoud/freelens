@@ -131,6 +131,41 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/test-route"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-4"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-4"
@@ -484,6 +519,31 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
           >
             Some menu item
           </div>
+          <li
+            class="MenuItem"
+            data-testid="menu-action-lock-for-"
+            tabindex="0"
+          >
+            <i
+              class="Icon material interactive focusable"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="lock"
+              >
+                lock
+              </span>
+            </i>
+            <div>
+              Lock
+            </div>
+            <span
+              class="title"
+            >
+              Lock
+            </span>
+          </li>
         </ul>
       </div>
       <div
@@ -765,6 +825,41 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/test-route"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -1124,7 +1219,33 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
           class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
           data-testid="menu-actions-for-kube-object-menu-for-some-uid"
           id="menu-actions-for-kube-object-menu-for-some-uid"
-        />
+        >
+          <li
+            class="MenuItem"
+            data-testid="menu-action-lock-for-"
+            tabindex="0"
+          >
+            <i
+              class="Icon material interactive focusable"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="lock"
+              >
+                lock
+              </span>
+            </i>
+            <div>
+              Lock
+            </div>
+            <span
+              class="title"
+            >
+              Lock
+            </span>
+          </li>
+        </ul>
       </div>
       <div
         class="footer"
@@ -1405,6 +1526,41 @@ exports[`disable kube object menu items when cluster is not relevant > given not
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/test-route"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -1764,7 +1920,33 @@ exports[`disable kube object menu items when cluster is not relevant > given not
           class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
           data-testid="menu-actions-for-kube-object-menu-for-some-uid"
           id="menu-actions-for-kube-object-menu-for-some-uid"
-        />
+        >
+          <li
+            class="MenuItem"
+            data-testid="menu-action-lock-for-"
+            tabindex="0"
+          >
+            <i
+              class="Icon material interactive focusable"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="lock"
+              >
+                lock
+              </span>
+            </i>
+            <div>
+              Lock
+            </div>
+            <span
+              class="title"
+            >
+              Lock
+            </span>
+          </li>
+        </ul>
       </div>
       <div
         class="footer"

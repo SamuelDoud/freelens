@@ -131,6 +131,41 @@ exports[`opening dock tab for installing helm chart > given application is start
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-0"
@@ -900,6 +935,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -1849,6 +1919,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-3"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -2856,6 +2961,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-8"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -4012,6 +4152,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-11"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -5190,6 +5365,41 @@ exports[`opening dock tab for installing helm chart > given application is start
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-13"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-13"
@@ -6334,6 +6544,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-18"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>
@@ -7506,6 +7751,41 @@ exports[`opening dock tab for installing helm chart > given application is start
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-16"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-16"
@@ -8660,6 +8940,41 @@ exports[`opening dock tab for installing helm chart > given application is start
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-19"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-changes"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-changes"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="history"
+                    >
+                      history
+                    </span>
+                  </i>
+                  <span>
+                    Changes
                   </span>
                 </a>
               </div>

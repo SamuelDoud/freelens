@@ -27,7 +27,8 @@ const aiToolCallListenerInjectable = getMessageChannelListenerInjectable({
 
       const result = await di.inject(aiToolExecutorInjectable).execute(name, args, {
         allowChanges: () => allowChanges,
-        via: { kind: "agent", provider, model, chatId },
+        // No model means the backend's default one.
+        via: { kind: "agent", provider, ...(model ? { model } : {}), chatId },
         approve: (description, details, force) =>
           requestFromChannel(aiChangeApprovalChannel, { callId, chatId, description, details, force }),
       });

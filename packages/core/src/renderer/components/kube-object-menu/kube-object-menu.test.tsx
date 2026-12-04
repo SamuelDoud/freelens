@@ -4,7 +4,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RenderResult } from "@testing-library/react";
@@ -103,8 +103,6 @@ describe("kube-object-menu", () => {
   describe("given kube object", () => {
     let result: RenderResult;
     let kubeObjectDeleteServiceMock: Mocked<KubeObjectDeleteService>;
-    let deletePendingPromise: Promise<void>;
-    let resolveDelete: () => void;
 
     beforeEach(async () => {
       const objectStub = KubeObject.create({
@@ -119,13 +117,8 @@ describe("kube-object-menu", () => {
         },
       });
 
-      // Create a pending promise that can be resolved manually
-      deletePendingPromise = new Promise<void>((resolve) => {
-        resolveDelete = resolve;
-      });
-
       kubeObjectDeleteServiceMock = {
-        delete: vi.fn().mockReturnValue(deletePendingPromise),
+        delete: vi.fn().mockResolvedValue({ outcome: { result: "succeeded" } }),
       };
 
       di.override(kubeObjectDeleteServiceInjectable, () => kubeObjectDeleteServiceMock);
@@ -183,9 +176,12 @@ describe("kube-object-menu", () => {
           );
         });
 
-        it("renders", async () => {
-          await screen.findByTestId("confirmation-dialog");
-          expect(result.baseElement).toMatchSnapshot();
+        it("asks the delete service to delete the new object", () => {
+          expect(kubeObjectDeleteServiceMock.delete).toHaveBeenCalledWith(
+            expect.objectContaining({ metadata: expect.objectContaining({ name: "some-other-name" }) }),
+            "delete",
+            expect.objectContaining({ labelOk: "Delete" }),
+          );
         });
       });
     });
@@ -195,42 +191,19 @@ describe("kube-object-menu", () => {
         await user.click(await screen.findByTestId("menu-action-delete-for-/foo"));
       });
 
-      it("renders", async () => {
-        await screen.findByTestId("confirmation-dialog");
-        expect(result.baseElement).toMatchSnapshot();
-      });
-
-      describe("when remove is confirmed", () => {
-        beforeEach(async () => {
-          const confirmRemovalButton = await screen.findByTestId("confirm");
-
-          await user.click(confirmRemovalButton);
-        });
-
-        it("calls for removal of the kube object", () => {
-          expect(kubeObjectDeleteServiceMock.delete).toHaveBeenCalledWith(
-            expect.objectContaining({
-              metadata: expect.objectContaining({
-                name: "some-name",
-                namespace: "some-namespace",
-                selfLink: "/foo",
-              }),
+      // The change pipeline opens the confirmation, with the deletion's dry run, once it ran.
+      it("asks the delete service to delete it, with its confirmation", () => {
+        expect(kubeObjectDeleteServiceMock.delete).toHaveBeenCalledWith(
+          expect.objectContaining({
+            metadata: expect.objectContaining({
+              name: "some-name",
+              namespace: "some-namespace",
+              selfLink: "/foo",
             }),
-            "delete",
-          );
-        });
-
-        it("does not close the confirmation dialog yet", async () => {
-          await screen.findByTestId("confirmation-dialog");
-        });
-
-        it("when removal resolves, closes the confirmation dialog", async () => {
-          resolveDelete(); // Resolve the pending promise
-
-          await waitFor(() => {
-            expect(screen.queryByTestId("confirmation-dialog")).toBeNull();
-          });
-        });
+          }),
+          "delete",
+          expect.objectContaining({ labelOk: "Delete" }),
+        );
       });
     });
   });

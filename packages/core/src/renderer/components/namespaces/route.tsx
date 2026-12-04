@@ -67,11 +67,12 @@ const NonInjectedNamespacesRoute = ({
         toggleSelection: (...params) => namespaceStore.toggleSelection(...params),
         toggleSelectionAll: (...params) => namespaceStore.toggleSelectionAll(...params),
         pickOnlySelected: (...params) => namespaceStore.pickOnlySelected(...params),
+        // One after the other: each may ask about a lock on it.
         removeItems: async (items) => {
-          await Promise.all(items.map(requestDeleteNamespace));
+          for (const item of items) await requestDeleteNamespace(item);
         },
         removeSelectedItems: async () => {
-          await Promise.all(namespaceStore.selectedItems.map(requestDeleteNamespace));
+          for (const item of [...namespaceStore.selectedItems]) await requestDeleteNamespace(item);
         },
       }}
       sortingCallbacks={{

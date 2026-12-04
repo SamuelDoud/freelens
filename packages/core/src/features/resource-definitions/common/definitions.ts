@@ -30,6 +30,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-checks": {
     text: "Problems found in the cluster's objects: Pods that cannot start, Services that reach no Pod, references to objects that do not exist.",
   },
+  "sidebar-item-changes": {
+    text: "What Freelens changed in the cluster, by you or by an AI agent you approved, and who locked what.",
+  },
   "sidebar-item-workloads": {
     text: "The objects that run your containers: Pods, and the controllers that create and replace them.",
   },

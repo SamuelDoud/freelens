@@ -116,7 +116,10 @@ function getPodResizePatchPayload(object: PodEditResource): PodResizePatchPayloa
 }
 
 function getPatchRequestFor(currentVersion: RawKubeObject, firstVersion: RawKubeObject): PatchRequest {
-  const patch = createPatch(firstVersion, currentVersion);
+  // The version the user saw goes with the write as its precondition, not as an edit.
+  const patch = createPatch(firstVersion, currentVersion).filter(
+    (operation) => operation.path !== "/metadata/resourceVersion",
+  );
 
   if (!isPod(currentVersion)) {
     return {
@@ -443,7 +446,10 @@ export class EditResourceModel {
       return null;
     }
 
-    const result = await this.dependencies.requestPatchKubeResource(selfLink, patchRequest.patch, patchRequest.options);
+    const result = await this.dependencies.requestPatchKubeResource(selfLink, patchRequest.patch, {
+      ...patchRequest.options,
+      seen: firstVersion,
+    });
 
     if (!result.callWasSuccessful) {
       this.dependencies.showErrorNotification(<p>Failed to save resource: {result.error}</p>);
@@ -459,6 +465,11 @@ export class EditResourceModel {
         {" updated."}
       </p>,
     );
+
+    // The next save is checked against the version this one made.
+    if (result.response.resourceVersion) {
+      (currentVersion.metadata as { resourceVersion?: string }).resourceVersion = result.response.resourceVersion;
+    }
 
     runInAction(() => {
       this.editingResource.firstDraft = yaml.dump(currentVersion, defaultYamlDumpOptions);

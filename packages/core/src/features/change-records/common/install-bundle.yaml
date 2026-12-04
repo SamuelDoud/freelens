@@ -1,0 +1,225 @@
+# What Freelens installs in a cluster to record changes there. Applying it needs
+# cluster-admin; afterwards anyone with the built-in view role can read the
+# records, and anyone with the built-in edit role can write them.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: changerecords.freelens.app
+  labels:
+    app.kubernetes.io/part-of: freelens
+spec:
+  group: freelens.app
+  scope: Namespaced
+  names:
+    kind: ChangeRecord
+    listKind: ChangeRecordList
+    plural: changerecords
+    singular: changerecord
+    shortNames: [chrec]
+    categories: [freelens]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Actor
+          type: string
+          jsonPath: .spec.actor.username
+        - name: Via
+          type: string
+          jsonPath: .spec.via.kind
+        - name: Agent
+          type: string
+          jsonPath: .spec.via.provider
+          priority: 1
+        - name: Action
+          type: string
+          jsonPath: .spec.action
+        - name: Kind
+          type: string
+          jsonPath: .spec.target.kind
+        - name: Target
+          type: string
+          jsonPath: .spec.target.name
+        - name: Outcome
+          type: string
+          jsonPath: .spec.outcome.result
+        - name: Summary
+          type: string
+          jsonPath: .spec.summary
+          priority: 1
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: A change that Freelens made to an object of the cluster.
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required: [id, actor, via, target, action, summary, startedAt]
+              properties:
+                id:
+                  type: string
+                  description: The id of the record, the same as in the local log of the computer that made the change.
+                actor:
+                  type: object
+                  description: The Kubernetes identity the change was made with.
+                  required: [username]
+                  properties:
+                    username:
+                      type: string
+                    groups:
+                      type: array
+                      items:
+                        type: string
+                    source:
+                      type: string
+                      description: api-server when the API server named the user, kubeconfig when Freelens took the name from the kubeconfig.
+                via:
+                  type: object
+                  required: [kind]
+                  properties:
+                    kind:
+                      type: string
+                      enum: [user, agent]
+                    provider:
+                      type: string
+                    model:
+                      type: string
+                    chatId:
+                      type: string
+                approvedBy:
+                  type: string
+                approvedAt:
+                  type: string
+                approval:
+                  type: string
+                target:
+                  type: object
+                  required: [kind, name]
+                  properties:
+                    apiVersion:
+                      type: string
+                    kind:
+                      type: string
+                    namespace:
+                      type: string
+                    name:
+                      type: string
+                    uid:
+                      type: string
+                action:
+                  type: string
+                summary:
+                  type: string
+                diff:
+                  type: string
+                  description: A unified diff of the object's YAML, with the values of Secrets redacted.
+                dryRun:
+                  type: object
+                  properties:
+                    result:
+                      type: string
+                      enum: [allowed, denied, unavailable, skipped]
+                    message:
+                      type: string
+                outcome:
+                  type: object
+                  properties:
+                    result:
+                      type: string
+                      enum: [succeeded, failed, conflict, cancelled]
+                    message:
+                      type: string
+                    resourceVersion:
+                      type: string
+                startedAt:
+                  type: string
+                finishedAt:
+                  type: string
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: freelens-change-records-view
+  labels:
+    app.kubernetes.io/part-of: freelens
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+rules:
+  - apiGroups: [freelens.app]
+    resources: [changerecords]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: freelens-change-records-edit
+  labels:
+    app.kubernetes.io/part-of: freelens
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+rules:
+  - apiGroups: [freelens.app]
+    resources: [changerecords]
+    verbs: [create, delete]
+  # The Event that tells everyone looking at the object about the change, and
+  # the Leases that lock objects.
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [create]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, list, watch, create, update, delete]
+---
+# The settings every Freelens client of the cluster shares. Delete it to keep
+# the defaults: records kept for 30 days, cluster-scoped objects' records and
+# locks in the namespace "default".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: freelens-change-records
+  namespace: kube-public
+  labels:
+    app.kubernetes.io/part-of: freelens
+data:
+  retentionDays: "30"
+  clusterScopedNamespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: freelens-change-records-settings
+  namespace: kube-public
+  labels:
+    app.kubernetes.io/part-of: freelens
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [freelens-change-records]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: freelens-change-records-settings
+  namespace: kube-public
+  labels:
+    app.kubernetes.io/part-of: freelens
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: freelens-change-records-settings
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:authenticated

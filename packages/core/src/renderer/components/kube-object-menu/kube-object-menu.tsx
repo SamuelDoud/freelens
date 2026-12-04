@@ -13,8 +13,8 @@ import { observable, reaction, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import lockDialogStateInjectable from "../../../features/change-records/renderer/lock-dialog-state.injectable";
 import navigateInjectable from "../../navigation/navigate.injectable";
-import withConfirmationInjectable from "../confirm-dialog/with-confirm.injectable";
 import createEditResourceTabInjectable from "../dock/edit-resource/edit-resource-tab.injectable";
 import hideDetailsInjectable from "../kube-detail-params/hide-details.injectable";
 import { MenuActions, MenuItem } from "../menu";
@@ -25,12 +25,12 @@ import onKubeObjectContextMenuOpenInjectable from "./on-context-menu-open.inject
 
 import type { KubeObject, Pod } from "@freelensapp/kube-object";
 
-import type { IComputedValue } from "mobx";
+import type { IComputedValue, IObservableValue } from "mobx";
 
 import type { ApiManager } from "../../../common/k8s-api/api-manager";
+import type { LockTarget } from "../../../features/change-records/common/locks";
 import type { KubeObjectContextMenuItem } from "../../kube-object/handler";
 import type { Navigate } from "../../navigation/navigate.injectable";
-import type { WithConfirmation } from "../confirm-dialog/with-confirm.injectable";
 import type { HideDetails } from "../kube-detail-params/hide-details.injectable";
 import type { MenuActionsProps, MenuControls } from "../menu";
 import type { DeleteType, KubeObjectDeleteService } from "./kube-object-delete-service.injectable";
@@ -51,9 +51,9 @@ interface Dependencies {
   hideDetails: HideDetails;
   createEditResourceTab: (kubeObject: KubeObject) => void;
   onContextMenuOpen: OnKubeObjectContextMenuOpen;
-  withConfirmation: WithConfirmation;
   navigate: Navigate;
   kubeObjectDeleteService: KubeObjectDeleteService;
+  lockDialogState: IObservableValue<LockTarget | undefined>;
 }
 
 @observer
@@ -192,13 +192,14 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
       removable,
       hideDetails,
       createEditResourceTab,
-      withConfirmation,
       removeAction,
       onContextMenuOpen,
       navigate,
       updateAction,
       kubeObjectDeleteService,
+      lockDialogState,
     } = this.props;
+    const openLockDialog = (target: LockTarget) => lockDialogState.set(target);
 
     // Get the latest object from the store to ensure we have current state
     const store = apiManager.getStore(object.selfLink);
@@ -253,17 +254,34 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
             id: `delete-kube-object-${deleteMode}`,
             title: config.title,
             icon: config.icon,
-            onClick: withConfirmation({
-              message: this.renderDeleteMessage(latestObject, config.title),
-              labelOk: config.labelOk,
-              ok: async () => {
+            // The confirmation shows the deletion's dry run: the pipeline opens it once it ran.
+            onClick: async () => {
+              const result = await kubeObjectDeleteService.delete(latestObject, deleteMode, {
+                message: this.renderDeleteMessage(latestObject, config.title),
+                labelOk: config.labelOk,
+              });
+
+              if (result?.outcome.result === "succeeded") {
                 hideDetails();
-                await kubeObjectDeleteService.delete(latestObject, deleteMode);
-              },
-            }),
+              }
+            },
           });
         }
       }
+
+      // Tells others who are about to change it that someone is working on it.
+      this.menuItems.push({
+        id: "lock-kube-object",
+        title: "Lock",
+        icon: "lock",
+        onClick: () =>
+          openLockDialog({
+            apiVersion: latestObject.apiVersion,
+            kind: latestObject.kind,
+            ...(latestObject.getNs() ? { namespace: latestObject.getNs() } : {}),
+            name: latestObject.getName(),
+          }),
+      });
 
       if (isEditable) {
         this.menuItems.push({
@@ -353,8 +371,8 @@ export const KubeObjectMenu = withInjectables<Dependencies, KubeObjectMenuProps<
       kubeObjectMenuItems: di.inject(kubeObjectMenuItemsInjectable, props.object),
       onContextMenuOpen: di.inject(onKubeObjectContextMenuOpenInjectable),
       navigate: di.inject(navigateInjectable),
-      withConfirmation: di.inject(withConfirmationInjectable),
       kubeObjectDeleteService: di.inject(kubeObjectDeleteServiceInjectable),
+      lockDialogState: di.inject(lockDialogStateInjectable),
     }),
   },
 ) as <T extends KubeObject>(props: KubeObjectMenuProps<T>) => React.ReactElement;

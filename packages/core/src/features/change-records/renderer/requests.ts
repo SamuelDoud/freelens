@@ -6,7 +6,7 @@
 import { describeTarget } from "../common/change-record";
 
 import type { ChangeAction, ChangeTarget } from "../common/change-record";
-import type { ChangeRequest, PatchType } from "./change-pipeline";
+import type { ChangeRequest, ChangeWrite, PatchType } from "./change-pipeline";
 import type { RawObject } from "./kube-access";
 
 /** A Kubernetes object as the UI has it: a KubeObject, or plain JSON of one. */
@@ -67,6 +67,7 @@ export const deleteChange = (
     target: targetOf(object),
     objectPath: path,
     summary: options.summary ?? `Delete ${describeTarget(targetOf(object))}`,
+    seen: object,
     seenResourceVersion: options.seenResourceVersion ?? object.metadata.resourceVersion,
     writes: [
       {
@@ -166,3 +167,56 @@ export const cordonChange = (node: ObjectLike, schedulable: boolean): ChangeRequ
     action: schedulable ? "uncordon" : "cordon",
     summary: `${schedulable ? "Uncordon" : "Cordon"} node ${node.metadata.name}`,
   });
+
+/** Suspends or resumes a CronJob or a Job. */
+export const suspendChange = (object: ObjectLike, suspend: boolean): ChangeRequest =>
+  patchChange(object, { spec: { suspend } }, "strategic", {
+    action: suspend ? "suspend" : "resume",
+    summary: `${suspend ? "Suspend" : "Resume"} ${describeTarget(targetOf(object))}`,
+  });
+
+const isMirrorPod = (pod: RawObject) => Boolean(pod.metadata?.annotations?.["kubernetes.io/config.mirror"]);
+const isDaemonSetPod = (pod: RawObject) =>
+  ((pod.metadata?.ownerReferences ?? []) as RawObject[]).some((owner) => owner.kind === "DaemonSet");
+const isFinished = (pod: RawObject) => pod.status?.phase === "Succeeded" || pod.status?.phase === "Failed";
+
+/**
+ * The pods a drain evicts, as `kubectl drain --ignore-daemonsets --delete-emptydir-data --force`
+ * does: every pod on the node but those of DaemonSets, mirror pods and pods that already finished.
+ */
+export const podsToEvict = (pods: readonly RawObject[]) =>
+  pods.filter(
+    (pod) => !isMirrorPod(pod) && !isDaemonSetPod(pod) && !isFinished(pod) && !pod.metadata?.deletionTimestamp,
+  );
+
+/** Cordons the node, then evicts its pods through the Eviction API, which respects PodDisruptionBudgets. */
+export const drainChange = (
+  node: ObjectLike & { readonly spec?: RawObject },
+  pods: readonly RawObject[],
+): ChangeRequest => {
+  const path = pathOf(node);
+  const evicted = podsToEvict(pods);
+
+  return {
+    action: "drain",
+    target: targetOf(node),
+    objectPath: path,
+    summary: `Drain node ${node.metadata.name}: cordon it and evict ${evicted.length} pod${evicted.length === 1 ? "" : "s"}`,
+    seen: node,
+    seenResourceVersion: node.metadata.resourceVersion,
+    writes: [
+      { method: "PATCH", path, patchType: "merge", body: { spec: { unschedulable: true } } },
+      ...evicted.map(
+        (pod): ChangeWrite => ({
+          method: "POST",
+          path: `/api/v1/namespaces/${encodeURIComponent(pod.metadata.namespace)}/pods/${encodeURIComponent(pod.metadata.name)}/eviction`,
+          body: {
+            apiVersion: "policy/v1",
+            kind: "Eviction",
+            metadata: { name: pod.metadata.name, namespace: pod.metadata.namespace },
+          },
+        }),
+      ),
+    ],
+  };
+};

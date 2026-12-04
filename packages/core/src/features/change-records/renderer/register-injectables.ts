@@ -10,11 +10,22 @@ import agentChangeInjectable from "./agent-change.injectable";
 import changeIdentityInjectable from "./change-identity.injectable";
 import changePipelineInjectable from "./change-pipeline.injectable";
 import changeSettingsInjectable from "./change-settings.injectable";
+import changesRouteComponentInjectable from "./changes-route-component.injectable";
+import changesSidebarItemInjectable from "./changes-sidebar-item.injectable";
 import confirmChangeInjectable from "./confirm-change.injectable";
+import drainNodeInjectable from "./drain-node.injectable";
 import changeKubeAccessInjectable from "./kube-access.injectable";
 import localChangeLogInjectable from "./local-change-log.injectable";
+import lockBannerDetailItemInjectable from "./lock-banner-detail-item.injectable";
+import lockCoverageInjectable from "./lock-coverage.injectable";
+import lockDialogClusterFrameChildComponentInjectable from "./lock-dialog-cluster-frame-child-component.injectable";
+import lockDialogStateInjectable from "./lock-dialog-state.injectable";
 import lockStoreInjectable from "./lock-store.injectable";
+import objectChangesDetailItemInjectable from "./object-changes-detail-item.injectable";
+import pruneClusterRecordsInjectable from "./prune-cluster-records.injectable";
 import recordChangeInjectable from "./record-change.injectable";
+import routeApiWritesInjectable from "./route-api-writes.injectable";
+import routeMainApiWritesInjectable from "./route-main-api-writes.injectable";
 import runChangeInjectable from "./run-change.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -46,7 +57,22 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(changesRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(changesSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(confirmChangeInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(drainNodeInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -56,12 +82,52 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(lockBannerDetailItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(lockCoverageInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(lockDialogClusterFrameChildComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(lockDialogStateInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(lockStoreInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(objectChangesDetailItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(pruneClusterRecordsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(recordChangeInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(routeApiWritesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(routeMainApiWritesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

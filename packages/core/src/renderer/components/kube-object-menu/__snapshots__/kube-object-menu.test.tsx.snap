@@ -16,7 +16,7 @@ exports[`kube-object-menu > given kube object > renders 1`] = `
         </li>
         <li
           class="MenuItem"
-          data-testid="menu-action-delete-for-/foo"
+          data-testid="menu-action-lock-for-/foo"
           tabindex="0"
         >
           <i
@@ -25,39 +25,19 @@ exports[`kube-object-menu > given kube object > renders 1`] = `
           >
             <span
               class="icon"
-              data-icon-name="delete"
+              data-icon-name="lock"
             >
-              delete
+              lock
             </span>
           </i>
           <div>
-            Delete
+            Lock
           </div>
           <span
             class="title"
           >
-            Delete
+            Lock
           </span>
-        </li>
-      </ul>
-    </div>
-  </div>
-</body>
-`;
-
-exports[`kube-object-menu > given kube object > when removing kube object > renders 1`] = `
-<body>
-  <div>
-    <div
-      style="position: relative;"
-    >
-      <ul
-        class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
-        data-testid="menu-actions-for-kube-object-menu-for-some-uid"
-        id="menu-actions-for-kube-object-menu-for-some-uid"
-      >
-        <li>
-          Some menu item
         </li>
         <li
           class="MenuItem"
@@ -85,59 +65,6 @@ exports[`kube-object-menu > given kube object > when removing kube object > rend
           </span>
         </li>
       </ul>
-    </div>
-  </div>
-  <div
-    class="Dialog flex items-center justify-center ConfirmDialog modal"
-    data-testid="confirmation-dialog"
-  >
-    <div
-      class="dialog-content"
-    >
-      <div
-        class="confirm-content"
-      >
-        <i
-          class="Icon material focusable big"
-        >
-          <span
-            class="icon"
-            data-icon-name="warning"
-          >
-            warning
-          </span>
-        </i>
-         
-        <p>
-          Delete some-kind 
-          <b>
-            some-namespace/some-name
-          </b>
-           from 
-          <b>
-            some-context-name
-          </b>
-          ?
-        </p>
-      </div>
-      <div
-        class="confirm-buttons"
-      >
-        <button
-          class="Button cancel plain"
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          class="Button ok primary"
-          data-testid="confirm"
-          data-waiting="false"
-          type="button"
-        >
-          Delete
-        </button>
-      </div>
     </div>
   </div>
 </body>
@@ -156,7 +83,7 @@ exports[`kube-object-menu > given kube object > when rerendered with different k
       >
         <li
           class="MenuItem"
-          data-testid="menu-action-delete-for-/some-other-api-version/some-other-kind/some-other-namespace/some-other-name"
+          data-testid="menu-action-lock-for-/some-other-api-version/some-other-kind/some-other-namespace/some-other-name"
           tabindex="0"
         >
           <i
@@ -165,37 +92,20 @@ exports[`kube-object-menu > given kube object > when rerendered with different k
           >
             <span
               class="icon"
-              data-icon-name="delete"
+              data-icon-name="lock"
             >
-              delete
+              lock
             </span>
           </i>
           <div>
-            Delete
+            Lock
           </div>
           <span
             class="title"
           >
-            Delete
+            Lock
           </span>
         </li>
-      </ul>
-    </div>
-  </div>
-</body>
-`;
-
-exports[`kube-object-menu > given kube object > when rerendered with different kube object > when removing new kube object > renders 1`] = `
-<body>
-  <div>
-    <div
-      style="position: relative;"
-    >
-      <ul
-        class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
-        data-testid="menu-actions-for-kube-object-menu-for-some-other-uid"
-        id="menu-actions-for-kube-object-menu-for-some-other-uid"
-      >
         <li
           class="MenuItem"
           data-testid="menu-action-delete-for-/some-other-api-version/some-other-kind/some-other-namespace/some-other-name"
@@ -222,59 +132,6 @@ exports[`kube-object-menu > given kube object > when rerendered with different k
           </span>
         </li>
       </ul>
-    </div>
-  </div>
-  <div
-    class="Dialog flex items-center justify-center ConfirmDialog modal"
-    data-testid="confirmation-dialog"
-  >
-    <div
-      class="dialog-content"
-    >
-      <div
-        class="confirm-content"
-      >
-        <i
-          class="Icon material focusable big"
-        >
-          <span
-            class="icon"
-            data-icon-name="warning"
-          >
-            warning
-          </span>
-        </i>
-         
-        <p>
-          Delete some-other-kind 
-          <b>
-            some-other-namespace/some-other-name
-          </b>
-           from 
-          <b>
-            some-context-name
-          </b>
-          ?
-        </p>
-      </div>
-      <div
-        class="confirm-buttons"
-      >
-        <button
-          class="Button cancel plain"
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          class="Button ok primary"
-          data-testid="confirm"
-          data-waiting="false"
-          type="button"
-        >
-          Delete
-        </button>
-      </div>
     </div>
   </div>
 </body>
@@ -296,7 +153,7 @@ exports[`kube-object-menu > given kube object with namespace > when removing kub
         </li>
         <li
           class="MenuItem"
-          data-testid="menu-action-delete-for-/foo"
+          data-testid="menu-action-lock-for-/foo"
           tabindex="0"
         >
           <i
@@ -305,92 +162,19 @@ exports[`kube-object-menu > given kube object with namespace > when removing kub
           >
             <span
               class="icon"
-              data-icon-name="delete"
+              data-icon-name="lock"
             >
-              delete
+              lock
             </span>
           </i>
           <div>
-            Delete
+            Lock
           </div>
           <span
             class="title"
           >
-            Delete
+            Lock
           </span>
-        </li>
-      </ul>
-    </div>
-  </div>
-  <div
-    class="Dialog flex items-center justify-center ConfirmDialog modal"
-    data-testid="confirmation-dialog"
-  >
-    <div
-      class="dialog-content"
-    >
-      <div
-        class="confirm-content"
-      >
-        <i
-          class="Icon material focusable big"
-        >
-          <span
-            class="icon"
-            data-icon-name="warning"
-          >
-            warning
-          </span>
-        </i>
-         
-        <p>
-          Delete some-kind 
-          <b>
-            some-namespace/some-name
-          </b>
-           from 
-          <b>
-            some-context-name
-          </b>
-          ?
-        </p>
-      </div>
-      <div
-        class="confirm-buttons"
-      >
-        <button
-          class="Button cancel plain"
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          class="Button ok primary"
-          data-testid="confirm"
-          data-waiting="false"
-          type="button"
-        >
-          Delete
-        </button>
-      </div>
-    </div>
-  </div>
-</body>
-`;
-
-exports[`kube-object-menu > given kube object without namespace > when removing kube object, renders confirmation dialog without namespace 1`] = `
-<body>
-  <div>
-    <div
-      style="position: relative;"
-    >
-      <ul
-        class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
-        data-testid="menu-actions-for-kube-object-menu-for-some-uid"
-        id="menu-actions-for-kube-object-menu-for-some-uid"
-      >
-        <li>
-          Some menu item
         </li>
         <li
           class="MenuItem"
@@ -420,57 +204,74 @@ exports[`kube-object-menu > given kube object without namespace > when removing 
       </ul>
     </div>
   </div>
-  <div
-    class="Dialog flex items-center justify-center ConfirmDialog modal"
-    data-testid="confirmation-dialog"
-  >
+</body>
+`;
+
+exports[`kube-object-menu > given kube object without namespace > when removing kube object, renders confirmation dialog without namespace 1`] = `
+<body>
+  <div>
     <div
-      class="dialog-content"
+      style="position: relative;"
     >
-      <div
-        class="confirm-content"
+      <ul
+        class="Menu MenuActions flex KubeObjectMenu toolbar right bottom"
+        data-testid="menu-actions-for-kube-object-menu-for-some-uid"
+        id="menu-actions-for-kube-object-menu-for-some-uid"
       >
-        <i
-          class="Icon material focusable big"
+        <li>
+          Some menu item
+        </li>
+        <li
+          class="MenuItem"
+          data-testid="menu-action-lock-for-/foo"
+          tabindex="0"
         >
-          <span
-            class="icon"
-            data-icon-name="warning"
+          <i
+            class="Icon material interactive focusable"
+            tabindex="0"
           >
-            warning
+            <span
+              class="icon"
+              data-icon-name="lock"
+            >
+              lock
+            </span>
+          </i>
+          <div>
+            Lock
+          </div>
+          <span
+            class="title"
+          >
+            Lock
           </span>
-        </i>
-         
-        <p>
-          Delete some-kind 
-          <b>
-            some-name
-          </b>
-           from 
-          <b>
-            some-context-name
-          </b>
-          ?
-        </p>
-      </div>
-      <div
-        class="confirm-buttons"
-      >
-        <button
-          class="Button cancel plain"
-          type="button"
+        </li>
+        <li
+          class="MenuItem"
+          data-testid="menu-action-delete-for-/foo"
+          tabindex="0"
         >
-          Cancel
-        </button>
-        <button
-          class="Button ok primary"
-          data-testid="confirm"
-          data-waiting="false"
-          type="button"
-        >
-          Delete
-        </button>
-      </div>
+          <i
+            class="Icon material interactive focusable"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="delete"
+            >
+              delete
+            </span>
+          </i>
+          <div>
+            Delete
+          </div>
+          <span
+            class="title"
+          >
+            Delete
+          </span>
+        </li>
+      </ul>
     </div>
   </div>
 </body>
