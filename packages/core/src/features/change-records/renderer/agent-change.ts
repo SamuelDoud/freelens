@@ -125,22 +125,28 @@ export const runAgentChange = async (
       approval: decision.asked ? ("asked" as const) : ("allowed-in-chat" as const),
     };
     let result = await pipeline.commit(prepared, approval);
+    let latest: PreparedChange | undefined;
 
     if (result.conflict) {
-      const again = await pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);
+      const prepareAgain = () =>
+        pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);
+
+      latest = await prepareAgain();
 
       // Only the status changed (a rollout went on, say): what the user approved still holds.
-      if (!again.conflict && again.locks.length === 0 && again.dryRun.result === prepared.dryRun.result) {
-        result = await pipeline.commit(again, approval);
+      if (!latest.conflict && latest.locks.length === 0 && latest.dryRun.result === prepared.dryRun.result) {
+        result = await pipeline.commit(latest, approval);
+
+        if (result.conflict) {
+          latest = await prepareAgain();
+        }
       }
     }
 
-    if (result.conflict) {
-      const again = await pipeline.prepare({ ...request, seenResourceVersion: prepared.resourceVersion }, prepared);
-
+    if (result.conflict && latest) {
       await pipeline.recordConflict(prepared, result.conflict.message, {
         approvedBy: actor.username,
-        approval: decision.asked ? "asked" : "allowed-in-chat",
+        approval: approval.approval,
       });
 
       return {
@@ -148,8 +154,8 @@ export const runAgentChange = async (
         text: [
           `Not changed: ${describeTarget(request.target)} changed after the change was approved (version ${
             prepared.resourceVersion ?? "?"
-          } → ${again.before?.metadata?.resourceVersion ?? "?"}).`,
-          again.conflict?.changedSinceSeen ? `What changed meanwhile:\n${clip(again.conflict.changedSinceSeen)}` : "",
+          } → ${latest.before?.metadata?.resourceVersion ?? "?"}).`,
+          latest.conflict?.changedSinceSeen ? `What changed meanwhile:\n${clip(latest.conflict.changedSinceSeen)}` : "",
           "Read the object again, and propose the change again if it is still needed.",
         ]
           .filter(Boolean)
