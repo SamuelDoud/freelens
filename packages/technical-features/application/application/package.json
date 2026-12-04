@@ -1,6 +1,6 @@
 {
   "name": "@freelensapp/application",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "description": "Package for creating Freelens applications",
   "homepage": "https://freelens.app",
