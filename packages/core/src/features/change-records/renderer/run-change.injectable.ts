@@ -22,13 +22,6 @@ export interface RunChangeOptions {
 /** Runs a change of the UI through the change pipeline. */
 export type RunChange = (request: ChangeRequest, options?: RunChangeOptions) => Promise<ChangeRunResult>;
 
-/** The error a failed change throws, for code that expects the write to throw. */
-export class ChangeFailedError extends Error {
-  constructor(readonly result: ChangeRunResult) {
-    super(result.outcome.message ?? `The change ${result.outcome.result === "cancelled" ? "was cancelled" : "failed"}`);
-  }
-}
-
 const runChangeInjectable = getInjectable({
   id: "run-change",
   instantiate: (di): RunChange => {

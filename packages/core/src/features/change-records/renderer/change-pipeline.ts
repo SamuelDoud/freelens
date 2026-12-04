@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describeTarget, truncateDiff } from "../common/change-record";
+import { truncateDiff } from "../common/change-record";
 import { blockingLocks, impliedOwners } from "../common/locks";
 import { objectDiff } from "../common/object-diff";
 import { toKubeRequestError } from "./kube-access";
@@ -637,7 +637,3 @@ export class ChangePipeline {
     }
   }
 }
-
-/** "scaled Deployment a/b to 3 replicas" and the like, for a change's summary. */
-export const summaryOf = (verb: string, target: Pick<ChangeTarget, "kind" | "namespace" | "name">, rest = "") =>
-  `${verb} ${describeTarget(target)}${rest ? ` ${rest}` : ""}`;
