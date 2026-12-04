@@ -14,6 +14,7 @@ import type { Disposer } from "@freelensapp/utilities";
 
 import type { ClusterId } from "../../../common/cluster-types";
 import type { GetClusterById } from "../../../features/cluster/storage/common/get-by-id.injectable";
+import type { ToClusterFrame } from "../../../features/multiview/common/combined-protocol";
 import type { PaneRect } from "../../../features/multiview/common/multiview";
 
 export interface LensView {
@@ -39,6 +40,8 @@ type Shown =
       readonly kind: "many";
       readonly panes: { clusterId: ClusterId; rect: PaneRect }[];
       readonly titleHeight: number;
+      /** Clusters whose frames work for what is shown without being shown themselves */
+      readonly working?: ClusterId[];
     };
 
 export interface HiddenView {
@@ -62,6 +65,28 @@ export class ClusterFrameHandler {
 
   public hasLoadedView(clusterId: string): boolean {
     return Boolean(this.views.get(clusterId)?.isLoaded);
+  }
+
+  /** Sends a message to the frame of a cluster, at the origin it is served from; nothing when it has none. */
+  public postToFrame(clusterId: ClusterId, message: ToClusterFrame): void {
+    this.views
+      .get(clusterId)
+      ?.frame.contentWindow?.postMessage(message, `${location.protocol}${getClusterFrameUrl(clusterId)}`);
+  }
+
+  /** The cluster whose frame a message came from, by the window that sent it. */
+  public clusterIdOfWindow(source: MessageEventSource | null): ClusterId | undefined {
+    if (!source) {
+      return undefined;
+    }
+
+    for (const [clusterId, view] of this.views) {
+      if (view.frame.contentWindow === source) {
+        return clusterId;
+      }
+    }
+
+    return undefined;
   }
 
   @action
@@ -241,7 +266,7 @@ export class ClusterFrameHandler {
       if (this.lastShown.kind === "one") {
         this.setVisibleCluster(this.lastShown.clusterId);
       } else {
-        this.setVisibleClusters(this.lastShown.panes, this.lastShown.titleHeight);
+        this.setVisibleClusters(this.lastShown.panes, this.lastShown.titleHeight, this.lastShown.working);
       }
     }
 
@@ -265,14 +290,23 @@ export class ClusterFrameHandler {
   /**
    * Shows several clusters at once, each in its pane: `panes` gives each
    * cluster's place in percent of the area, below a title bar of
-   * `titleHeight` pixels that the multiview draws itself.
+   * `titleHeight` pixels that the multiview draws itself. The frames of
+   * `working` clusters are kept at work as if shown, without being shown:
+   * a Combined multiview lists what they read.
    */
-  public setVisibleClusters(panes: { clusterId: ClusterId; rect: PaneRect }[], titleHeight: number): void {
+  public setVisibleClusters(
+    panes: { clusterId: ClusterId; rect: PaneRect }[],
+    titleHeight: number,
+    working: ClusterId[] = [],
+  ): void {
     this.prevVisibleClusterChange?.();
     this.resetPanes();
-    this.lastShown = { kind: "many", panes, titleHeight };
-    this.markShown(panes.map(({ clusterId }) => clusterId));
-    this.dependencies.emitShownClusters(panes.map(({ clusterId }) => clusterId));
+    this.lastShown = { kind: "many", panes, titleHeight, working };
+
+    const active = [...new Set([...panes.map(({ clusterId }) => clusterId), ...working])];
+
+    this.markShown(active);
+    this.dependencies.emitShownClusters(active);
     document.getElementById("lens-views")?.classList.add("multiview");
 
     for (const { frame: view } of this.views.values()) {
@@ -296,6 +330,10 @@ export class ClusterFrameHandler {
           view.frame.style.width = `calc(${rect.width}% - ${2 * gap}px)`;
           view.frame.style.height = `calc(${rect.height}% - ${titleHeight + gap}px)`;
           view.frame.classList.remove("hidden");
+
+          if (!working.length) {
+            this.postToFrame(clusterId, { type: "freelens:combined:leave" });
+          }
         },
       );
     });
@@ -338,6 +376,7 @@ export class ClusterFrameHandler {
         },
         (view: LensView) => {
           this.dependencies.logger.info(`[LENS-VIEW]: cluster id=${clusterId} should now be visible`);
+          this.postToFrame(clusterId, { type: "freelens:combined:leave" });
           view.frame.classList.remove("hidden");
           view.frame.focus();
           this.dependencies.emitClusterVisibility(clusterId);

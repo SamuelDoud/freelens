@@ -15,6 +15,7 @@ import catalogCategoryRegistryInjectable from "../../../common/catalog/category-
 import visitEntityContextMenuInjectable from "../../../common/catalog/visit-entity-context-menu.injectable";
 import navigateToCatalogInjectable from "../../../common/front-end-routing/routes/catalog/navigate-to-catalog.injectable";
 import activeHotbarInjectable from "../../../features/hotbar/storage/common/active.injectable";
+import { NewMultiViewButton } from "../../../features/multiview/renderer/entry-points/new-multiview-button";
 import normalizeCatalogEntityContextMenuInjectable from "../../catalog/normalize-menu-item.injectable";
 import navigateInjectable from "../../navigation/navigate.injectable";
 import { ItemListLayout } from "../item-object-list";
@@ -299,6 +300,15 @@ class NonInjectedCatalog extends React.Component<Dependencies> {
         {...getCategoryColumns({ activeCategory })}
         onDetails={this.props.onCatalogEntityListClick}
         renderItemMenu={this.renderItemMenu}
+        customizeHeader={({ filters, ...placeholders }) => ({
+          ...placeholders,
+          filters: (
+            <>
+              {filters}
+              <NewMultiViewButton />
+            </>
+          ),
+        })}
         tableProps={{
           customRowHeights: () => 36, // Entity avatar size + padding
         }}

@@ -8,11 +8,13 @@ import "./namespace-select-filter.scss";
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import { useMemo } from "react";
 import { components } from "react-select";
 import { Select } from "../select";
 import namespaceSelectFilterModelInjectable from "./namespace-select-filter-model/namespace-select-filter-model.injectable";
 import namespaceStoreInjectable from "./store.injectable";
 
+import type { ComponentType } from "react";
 import type { PlaceholderProps } from "react-select";
 
 import type {
@@ -30,33 +32,70 @@ interface Dependencies {
   model: NamespaceSelectFilterModel;
 }
 
-const NonInjectedNamespaceSelectFilter = observer(({ model, id }: Dependencies & NamespaceSelectFilterProps) => (
-  <div
-    onKeyUp={model.onKeyUp}
-    onKeyDown={model.onKeyDown}
-    onClick={model.onClick}
-    className="NamespaceSelectFilterParent"
-    data-testid="namespace-select-filter"
-  >
-    <Select<string | SelectAllNamespaces, NamespaceSelectFilterOption, true>
-      id={id}
-      isMulti={true}
-      isClearable={false}
-      menuIsOpen={model.menu.isOpen.get()}
-      components={{ Placeholder }}
-      closeMenuOnSelect={false}
-      controlShouldRenderValue={false}
-      onChange={model.onChange}
-      onBlur={model.reset}
-      formatOptionLabel={model.formatOptionLabel}
-      options={model.options.get()}
-      className="NamespaceSelect NamespaceSelectFilter"
-      menuClass="NamespaceSelectFilterMenu"
-      isOptionSelected={model.isOptionSelected}
-      hideSelectedOptions={false}
-    />
-  </div>
-));
+interface SelectionFilterViewProps {
+  id: string;
+  model: NamespaceSelectFilterModel;
+  Placeholder: ComponentType<CustomPlaceholderProps>;
+  testId?: string;
+}
+
+const SelectionFilterView = observer(
+  ({ model, id, Placeholder, testId = "namespace-select-filter" }: SelectionFilterViewProps) => (
+    <div
+      onKeyUp={model.onKeyUp}
+      onKeyDown={model.onKeyDown}
+      onClick={model.onClick}
+      className="NamespaceSelectFilterParent"
+      data-testid={testId}
+    >
+      <Select<string | SelectAllNamespaces, NamespaceSelectFilterOption, true>
+        id={id}
+        isMulti={true}
+        isClearable={false}
+        menuIsOpen={model.menu.isOpen.get()}
+        components={{ Placeholder }}
+        closeMenuOnSelect={false}
+        controlShouldRenderValue={false}
+        onChange={model.onChange}
+        onBlur={model.reset}
+        formatOptionLabel={model.formatOptionLabel}
+        options={model.options.get()}
+        className="NamespaceSelect NamespaceSelectFilter"
+        menuClass="NamespaceSelectFilterMenu"
+        isOptionSelected={model.isOptionSelected}
+        hideSelectedOptions={false}
+      />
+    </div>
+  ),
+);
+
+const NonInjectedNamespaceSelectFilter = ({ model, id }: Dependencies & NamespaceSelectFilterProps) => (
+  <SelectionFilterView id={id} model={model} Placeholder={Placeholder} />
+);
+
+export interface SelectionFilterProps {
+  id: string;
+  model: NamespaceSelectFilterModel;
+  /** What the closed filter says it shows. */
+  placeholder: () => string;
+  testId: string;
+}
+
+/**
+ * A filter that works as the namespace filter does, over other names: a model
+ * made with `namespaceSelectFilterModelFor` decides what it offers and selects.
+ */
+export const SelectionFilter = ({ id, model, placeholder, testId }: SelectionFilterProps) => {
+  const Placeholder = useMemo(
+    () =>
+      observer((props: CustomPlaceholderProps) => (
+        <components.Placeholder {...props}>{placeholder()}</components.Placeholder>
+      )),
+    [placeholder],
+  );
+
+  return <SelectionFilterView id={id} model={model} Placeholder={Placeholder} testId={testId} />;
+};
 
 export const NamespaceSelectFilter = withInjectables<Dependencies, NamespaceSelectFilterProps>(
   NonInjectedNamespaceSelectFilter,

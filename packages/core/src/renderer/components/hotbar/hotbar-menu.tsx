@@ -27,6 +27,7 @@ import { createPortal } from "react-dom";
 import { UserPreferencesState } from "../../../extensions/common-api/app";
 import activeHotbarInjectable from "../../../features/hotbar/storage/common/active.injectable";
 import { defaultHotbarCells } from "../../../features/hotbar/storage/common/types";
+import { HotbarAddButton } from "../../../features/multiview/renderer/entry-points/hotbar-add-button";
 import userPreferencesStateInjectable from "../../../features/user-preferences/common/state.injectable";
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import { HotbarCell } from "./hotbar-cell";
@@ -341,6 +342,7 @@ const NonInjectedHotbarMenu = observer((props: Dependencies & HotbarMenuProps) =
           )}
         </DndContext>
       </div>
+      <HotbarAddButton />
       <HotbarSelector />
     </div>
   );
