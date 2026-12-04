@@ -130,6 +130,11 @@ recorded. See [docs/change-records.md](docs/change-records.md).
   server, also on another host over SSH. It answers with Freelens's own tools
   (lists, logs, events, metrics) and changes nothing unless you tick "Allow
   changes" and approve each change.
+- **Skills for the agents:** your own guides (cluster layout, conventions,
+  runbooks) as plain folders in the Agent Skills format, for every cluster, a
+  multiview or one cluster. Agents read one when it helps and propose edits you
+  review as a diff; "Generate skill" writes one from a survey of the cluster.
+  See [Skills](docs/skills.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.
