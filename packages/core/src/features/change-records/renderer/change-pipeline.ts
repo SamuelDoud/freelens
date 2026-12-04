@@ -395,6 +395,8 @@ export class ChangePipeline {
 
     let attempt = await dryRunOnce(seen);
     let conflict: ChangeConflict | undefined;
+    // The version the change is made with: the one that was seen, unless it was out of date.
+    let resourceVersion = seen;
 
     // What was seen is not what is there: show the change on top of what is there now. A change of
     // the status alone (a rollout's progress, say) is not one the user has to hear about.
@@ -412,6 +414,7 @@ export class ChangePipeline {
         };
       }
 
+      resourceVersion = currentResourceVersion;
       attempt = await dryRunOnce(currentResourceVersion);
     }
 
@@ -437,7 +440,7 @@ export class ChangePipeline {
       startedAt: previous?.startedAt ?? nowIso(this.dependencies.now()),
       current,
       before,
-      resourceVersion: usesPrecondition ? (conflict ? currentResourceVersion : seen) : undefined,
+      resourceVersion: usesPrecondition ? resourceVersion : undefined,
       owners,
       locks: blocking,
       dryRun,
@@ -607,9 +610,9 @@ export class ChangePipeline {
 
     for (let attempt = 0; ; attempt++) {
       // After a conflict that changed only the object's status, the user's decision stands.
-      const asked = attempt > 0 && !prepared.conflict;
+      const decisionStands = attempt > 0 && !prepared.conflict;
       const needsSay = prepared.locks.length > 0 || prepared.conflict !== undefined;
-      const decision = asked
+      const decision = decisionStands
         ? (approval ?? true)
         : confirm
           ? await confirm(prepared)

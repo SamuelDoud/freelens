@@ -209,6 +209,20 @@ describe("the change pipeline", () => {
     expect(server.objects.get(deploymentPath)?.spec.replicas).toBe(5);
   });
 
+  it("makes the change with the new version when only the status changed since it was seen", async () => {
+    const confirm = vi.fn().mockImplementationOnce(async () => {
+      server.touch(deploymentPath, (object) => ({ ...object, status: { readyReplicas: 1 } }));
+
+      return true;
+    });
+
+    const result = await pipeline.run(scaleChange(web(), 5, 2), confirm);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(result.outcome.result).toBe("succeeded");
+    expect(server.objects.get(deploymentPath)?.spec.replicas).toBe(5);
+  });
+
   it("records a conflict the user gives up on", async () => {
     const confirm = vi
       .fn()
