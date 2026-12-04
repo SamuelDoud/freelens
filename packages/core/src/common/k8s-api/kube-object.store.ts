@@ -1329,9 +1329,8 @@ export class KubeObjectStore<
     if (!item) {
       item = await this.loadItem(params);
       assert(item, "Failed to load item from kube");
-      const newItems = this.sortItems([...this.items, item]);
-
-      this.items.replace(newItems);
+      // Not appended: a watch flush or a concurrent load may have stored this object while it was fetched.
+      this.putItem(item);
     }
 
     this.noteIndividuallyLoaded(item.getId());
@@ -1366,9 +1365,8 @@ export class KubeObjectStore<
     const newItem = await this.createItem(params, data);
 
     assert(newItem, "Failed to create item from kube");
-    const items = this.sortItems([...this.items, newItem]);
-
-    this.items.replace(items);
+    // The watch may have delivered the new object already.
+    this.putItem(newItem);
 
     return newItem;
   }

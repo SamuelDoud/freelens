@@ -1301,6 +1301,91 @@ describe("KubeObjectStore", () => {
     });
   });
 
+  describe("load and create", () => {
+    const data = (uid: string, name = uid): KubeJsonApiDataFor<KubeObject> => ({
+      apiVersion: "v1",
+      kind: "Test",
+      metadata: { uid, name, resourceVersion: "1", selfLink: `/test/${uid}` },
+    });
+    const ids = (store: FakeKubeObjectStore) => store.items.map((item) => item.getId());
+
+    it("keeps one item when the same object is loaded twice at once", async () => {
+      const store = new FakeKubeObjectStore(() => [], {
+        objectConstructor: KubeObject,
+        get: async () => new KubeObject(data("b")),
+      });
+
+      store.items.replace([new KubeObject(data("a")), new KubeObject(data("c"))]);
+
+      await Promise.all([store.load({ name: "b" }), store.load({ name: "b" })]);
+
+      expect(ids(store)).toEqual(["a", "b", "c"]);
+    });
+
+    it("keeps one item when a watch flush stored the object while it was loaded", async () => {
+      vi.useFakeTimers();
+
+      try {
+        const store = new FakeKubeObjectStore(() => [], {
+          objectConstructor: KubeObject,
+          get: async () => {
+            store["eventsBuffer"].push({ type: "ADDED", object: data("b") });
+            store["updateFromEventsBuffer"]();
+
+            return new KubeObject(data("b"));
+          },
+        });
+
+        store.items.replace([new KubeObject(data("a")), new KubeObject(data("c"))]);
+
+        await store.load({ name: "b" });
+
+        expect(ids(store)).toEqual(["a", "b", "c"]);
+      } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps one item when the watch delivered a created object before the response", async () => {
+      vi.useFakeTimers();
+
+      try {
+        const store = new FakeKubeObjectStore(() => [], {
+          objectConstructor: KubeObject,
+          create: async () => {
+            store["eventsBuffer"].push({ type: "ADDED", object: data("b") });
+            store["updateFromEventsBuffer"]();
+
+            return new KubeObject(data("b"));
+          },
+        });
+
+        store.items.replace([new KubeObject(data("a")), new KubeObject(data("c"))]);
+
+        await store.create({ name: "b" });
+
+        expect(ids(store)).toEqual(["a", "b", "c"]);
+      } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+      }
+    });
+
+    it("sorts a created object into place", async () => {
+      const store = new FakeKubeObjectStore(() => [], {
+        objectConstructor: KubeObject,
+        create: async () => new KubeObject(data("bb")),
+      });
+
+      store.items.replace([new KubeObject(data("a")), new KubeObject(data("c"))]);
+
+      await store.create({ name: "bb" });
+
+      expect(ids(store)).toEqual(["a", "bb", "c"]);
+    });
+  });
+
   describe("resuming a watch from the version the store holds", () => {
     const podNamed = (name: string, resourceVersion: string, namespace?: string) =>
       new KubeObject({
