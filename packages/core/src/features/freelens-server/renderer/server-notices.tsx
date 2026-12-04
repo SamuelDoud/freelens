@@ -28,6 +28,7 @@ export const watchServerNotices = ({
   showErrorNotification,
 }: ServerNoticeDependencies) => {
   let lastMode: FreelensServerMode | undefined;
+  let closeFallbackNotice: (() => void) | undefined;
 
   return reaction(
     () => cluster.freelensServer.get(),
@@ -73,11 +74,13 @@ export const watchServerNotices = ({
       }
 
       if (status.mode === "fallback" && previous !== "fallback") {
-        showErrorNotification(
+        closeFallbackNotice = showErrorNotification(
           `${status.message ?? "The Freelens server failed."} Freelens connected directly to the cluster and tries the server again every minute.`,
           { id: `freelens-server-fallback-${cluster.id}` },
         );
       } else if (status.mode === "server" && previous === "fallback") {
+        closeFallbackNotice?.();
+        closeFallbackNotice = undefined;
         showInfoNotification("The Freelens server answers again: the cluster is connected through it.", {
           id: `freelens-server-back-${cluster.id}`,
         });

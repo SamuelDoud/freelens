@@ -60,6 +60,23 @@ describe("the notices of a cluster's Freelens server", () => {
     stop();
   });
 
+  it("closes the notice of the failure once the server answers again", () => {
+    const { cluster, showErrorNotification, set, stop } = setup();
+    const closeFailure = vi.fn();
+
+    showErrorNotification.mockReturnValueOnce(closeFailure);
+    runInAction(() => {
+      cluster.preferences.useFreelensServer = true;
+    });
+    set(status("server"));
+    set(status("fallback", "The Freelens server at https://server.example stopped answering: timed out"));
+    expect(closeFailure).not.toHaveBeenCalled();
+
+    set(status("server"));
+    expect(closeFailure).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it("describes the status in a sentence", () => {
     expect(describeServerStatus(status("server"), true)).toBe("Connected through the Freelens server.");
     expect(describeServerStatus(status("fallback", "It failed."), true)).toContain("tried again every minute");
