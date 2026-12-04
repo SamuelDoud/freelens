@@ -1,3 +1,6 @@
+// Copyright (c) Freelens Authors. All rights reserved.
+// Licensed under MIT License. See LICENSE in root directory for more information.
+
 package main
 
 import (
@@ -13,182 +16,18 @@ import (
 	"os"
 	"runtime"
 	"runtime/debug"
-	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	authorizationv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
+
+	"freelens-rows/podrows"
 )
-
-type server struct {
-	mu      sync.Mutex
-	rows    map[types.UID]*Row // current
-	sent    map[types.UID]*Row // what subscribers know
-	touched map[types.UID]struct{}
-	nextID  uint32
-	seq     uint64
-	subs    map[*subscriber]struct{}
-	// stats
-	events, noops, bytesPatch, msgs atomic.Int64
-	subMu                           sync.Mutex
-	stash                           map[types.UID]*Row
-	ready                           chan struct{} // closed once the informer has synced
-}
-
-func newServer() *server {
-	return &server{rows: map[types.UID]*Row{}, sent: map[types.UID]*Row{}, touched: map[types.UID]struct{}{}, subs: map[*subscriber]struct{}{}, stash: map[types.UID]*Row{}}
-}
-
-// subscriber is one /rows/watch stream. A reader that falls behind by more than the buffer has
-// its stream ended (overflow closes) rather than losing batches: it then loads the rows again.
-type subscriber struct {
-	ch       chan []byte
-	overflow chan struct{}
-}
-
-func (s *server) upsert(p *corev1.Pod) {
-	var r Row
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if st, ok := s.stash[p.UID]; ok {
-		r = *st
-		delete(s.stash, p.UID)
-	} else {
-		r = computeRow(p)
-	}
-	s.events.Add(1)
-	if old, ok := s.rows[p.UID]; ok {
-		r.ID = old.ID
-	} else {
-		s.nextID++
-		r.ID = s.nextID
-	}
-	s.rows[p.UID] = &r
-	s.touched[p.UID] = struct{}{}
-}
-
-func (s *server) remove(p *corev1.Pod) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.events.Add(1)
-	// The transform also computed a row for the object of the delete event: drop it.
-	delete(s.stash, p.UID)
-	delete(s.rows, p.UID)
-	s.touched[p.UID] = struct{}{}
-}
-
-// flush turns the touched set into one delta message.
-func (s *server) flush() {
-	s.mu.Lock()
-	if len(s.touched) == 0 {
-		s.mu.Unlock()
-		return
-	}
-	var adds, chg, del []byte
-	na, nc, nd := 0, 0, 0
-	for uid := range s.touched {
-		cur, now := s.rows[uid]
-		old, was := s.sent[uid]
-		switch {
-		case now && !was:
-			if na > 0 {
-				adds = append(adds, ',')
-			}
-			adds = cur.JSON(adds)
-			na++
-			s.sent[uid] = cur
-		case !now && was:
-			if nd > 0 {
-				del = append(del, ',')
-			}
-			del = strconv.AppendUint(del, uint64(old.ID), 10)
-			nd++
-			delete(s.sent, uid)
-		case now && was:
-			idx := diffCols(old, cur)
-			if len(idx) == 0 {
-				s.noops.Add(1)
-				continue
-			}
-			if nc > 0 {
-				chg = append(chg, ',')
-			}
-			chg = append(chg, '[')
-			chg = strconv.AppendUint(chg, uint64(cur.ID), 10)
-			for _, i := range idx {
-				chg = append(chg, ',')
-				chg = strconv.AppendInt(chg, int64(i), 10)
-				chg = append(chg, ',')
-				chg = cur.cell(chg, i)
-			}
-			chg = append(chg, ']')
-			nc++
-			s.sent[uid] = cur
-		}
-	}
-	s.touched = map[types.UID]struct{}{}
-	if na+nc+nd == 0 {
-		s.mu.Unlock()
-		return
-	}
-	s.seq++
-	msg := []byte(`{"s":` + strconv.FormatUint(s.seq, 10) + `,"a":[`)
-	msg = append(msg, adds...)
-	msg = append(msg, `],"c":[`...)
-	msg = append(msg, chg...)
-	msg = append(msg, `],"d":[`...)
-	msg = append(msg, del...)
-	msg = append(msg, "]}\n"...)
-	s.mu.Unlock()
-	s.msgs.Add(1)
-	s.bytesPatch.Add(int64(len(msg)))
-	s.subMu.Lock()
-	for sub := range s.subs {
-		select {
-		case sub.ch <- msg:
-		default:
-			delete(s.subs, sub)
-			close(sub.overflow)
-		}
-	}
-	s.subMu.Unlock()
-}
-
-// rowsJSON is the rows as the subscribers know them, at the sequence number of the last batch sent:
-// the current rows could hold a change that no batch has carried yet, and a pod that appeared and
-// went between two flushes would stay in a reader's table, as no batch would delete it.
-func (s *server) rowsJSON() []byte {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	b := make([]byte, 0, len(s.sent)*220)
-	b = append(b, `{"seq":`...)
-	b = strconv.AppendUint(b, s.seq, 10)
-	b = append(b, `,"cols":[`...)
-	for i, c := range columnNames {
-		if i > 0 {
-			b = append(b, ',')
-		}
-		b = appendStr(b, c)
-	}
-	b = append(b, `],"rows":[`...)
-	first := true
-	for _, r := range s.sent {
-		if !first {
-			b = append(b, ',')
-		}
-		first = false
-		b = r.JSON(b)
-	}
-	return append(b, "]}"...)
-}
 
 // authorized checks the per-process token that Freelens's main process adds to every request it
 // forwards, so that another local process cannot read the rows from the loopback port.
@@ -202,38 +41,19 @@ func authorized(token string, next http.Handler) http.Handler {
 	})
 }
 
-func (s *server) serve(ln net.Listener, token string, storeLen func() int) {
+func serve(s *podrows.Stream, ready <-chan struct{}, ln net.Listener, token string, storeLen func() int) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/rows", func(w http.ResponseWriter, r *http.Request) {
 		select {
-		case <-s.ready:
+		case <-ready:
 		case <-r.Context().Done():
 			return
 		}
-		b := s.rowsJSON()
-		w.Header().Set("Content-Type", "application/json")
-		w.Write(b)
+		podrows.ServeSnapshot(w, s, nil)
 	})
 	mux.HandleFunc("/rows/watch", func(w http.ResponseWriter, r *http.Request) {
-		sub := &subscriber{ch: make(chan []byte, 256), overflow: make(chan struct{})}
-		s.subMu.Lock()
-		s.subs[sub] = struct{}{}
-		s.subMu.Unlock()
-		defer func() { s.subMu.Lock(); delete(s.subs, sub); s.subMu.Unlock() }()
-		w.Header().Set("Content-Type", "application/x-ndjson")
-		fl := w.(http.Flusher)
-		fl.Flush()
-		for {
-			select {
-			case m := <-sub.ch:
-				w.Write(m)
-				fl.Flush()
-			case <-sub.overflow:
-				log.Printf("a /rows/watch reader fell behind; ending its stream so that it loads the rows again")
-				return
-			case <-r.Context().Done():
-				return
-			}
+		if podrows.ServeWatch(w, r, s, nil, nil) == podrows.EndedBehind {
+			log.Printf("a /rows/watch reader fell behind; ending its stream so that it loads the rows again")
 		}
 	})
 	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
@@ -243,19 +63,16 @@ func (s *server) serve(ln net.Listener, token string, storeLen func() int) {
 		}
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		s.mu.Lock()
-		n := len(s.rows)
-		s.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{
-			"rows": n, "cached": storeLen(), "heapAlloc": m.HeapAlloc, "heapInuse": m.HeapInuse, "sys": m.Sys,
-			"events": s.events.Load(), "noopEvents": s.noops.Load(), "msgs": s.msgs.Load(),
-			"deltaBytes": s.bytesPatch.Load(),
+			"rows": s.Len(), "cached": storeLen(), "heapAlloc": m.HeapAlloc, "heapInuse": m.HeapInuse, "sys": m.Sys,
+			"events": s.Events.Load(), "noopEvents": s.Noops.Load(), "msgs": s.Msgs.Load(),
+			"deltaBytes": s.DeltaBytes.Load(),
 		})
 	})
 	go func() {
 		t := time.NewTicker(100 * time.Millisecond)
 		for range t.C {
-			s.flush()
+			s.Flush()
 		}
 	}()
 	log.Fatal(http.Serve(ln, authorized(token, mux)))
@@ -300,7 +117,6 @@ func main() {
 	if server == "" {
 		log.Fatal("ROWS_SERVER is not set")
 	}
-	internOn = true
 
 	// The parent keeps our stdin open; when it exits, or closes the pipe, so do we.
 	go func() {
@@ -308,23 +124,7 @@ func main() {
 		os.Exit(0)
 	}()
 
-	s := newServer()
-	// Rows-only cache: the row is computed as the object enters the informer, and only a stub is kept.
-	// A transform must be idempotent, which Generation == -1 marks.
-	transform := func(o any) (any, error) {
-		p, ok := o.(*corev1.Pod)
-		if !ok {
-			return o, nil
-		}
-		if p.Generation == -1 {
-			return p, nil
-		}
-		r := computeRow(p)
-		s.mu.Lock()
-		s.stash[p.UID] = &r
-		s.mu.Unlock()
-		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: p.Name, Namespace: p.Namespace, UID: p.UID, ResourceVersion: p.ResourceVersion, Generation: -1}}, nil
-	}
+	s := podrows.NewStream()
 
 	cfg := &rest.Config{
 		Host:            server,
@@ -346,15 +146,15 @@ func main() {
 	}
 	lw := cache.NewListWatchFromClient(cs.CoreV1().RESTClient(), "pods", metav1.NamespaceAll, fields.Everything())
 	inf := cache.NewSharedIndexInformer(lw, &corev1.Pod{}, 0, cache.Indexers{})
-	inf.SetTransform(transform)
+	inf.SetTransform(s.Transform)
 	inf.AddEventHandler(cache.ResourceEventHandlerFuncs{
-		AddFunc:    func(o any) { s.upsert(o.(*corev1.Pod)) },
-		UpdateFunc: func(_, o any) { s.upsert(o.(*corev1.Pod)) },
+		AddFunc:    func(o any) { s.Upsert(o.(*corev1.Pod)) },
+		UpdateFunc: func(_, o any) { s.Upsert(o.(*corev1.Pod)) },
 		DeleteFunc: func(o any) {
 			if t, ok := o.(cache.DeletedFinalStateUnknown); ok {
 				o = t.Obj
 			}
-			s.remove(o.(*corev1.Pod))
+			s.Remove(o.(*corev1.Pod))
 		},
 	})
 
@@ -364,15 +164,14 @@ func main() {
 		log.Fatal(err)
 	}
 	synced := make(chan struct{})
-	s.ready = synced
 	go func() {
 		go inf.Run(make(chan struct{}))
 		cache.WaitForCacheSync(make(chan struct{}), inf.HasSynced)
 		time.Sleep(300 * time.Millisecond)
-		s.flush()
-		log.Printf("synced: %d pods", len(s.rows))
+		s.Flush()
+		log.Printf("synced: %d pods", s.Len())
 		close(synced)
 	}()
 	fmt.Printf("freelens-rows listening on %s\n", ln.Addr().String())
-	s.serve(ln, token, func() int { return len(inf.GetStore().List()) })
+	serve(s, synced, ln, token, func() int { return len(inf.GetStore().List()) })
 }
