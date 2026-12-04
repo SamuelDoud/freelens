@@ -354,3 +354,56 @@
   align-items: center;
   gap: 4px;
 }
+
+.tabs {
+  display: flex;
+  gap: var(--padding);
+  border-bottom: 1px solid var(--borderFaintColor);
+}
+
+.tab {
+  padding: var(--padding) calc(var(--padding) * 2);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--textColorSecondary);
+  cursor: pointer;
+  font: inherit;
+
+  &.activeTab {
+    border-bottom-color: var(--primary);
+    color: var(--textColorAccent);
+  }
+}
+
+.vulnerabilityRow {
+  display: grid;
+  grid-template-columns: minmax(200px, 3fr) 160px 140px 120px;
+  gap: calc(var(--padding) * 2);
+  padding: 6px calc(var(--padding) * 2);
+  border-top: 1px solid var(--borderFaintColor);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--layoutBackground);
+  }
+}
+
+.linkButton {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.preflightNote {
+  margin: 0;
+}
+
+.page a,
+.empty a {
+  color: var(--primary);
+  cursor: pointer;
+}

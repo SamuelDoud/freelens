@@ -12,6 +12,7 @@ import type { CheckDefinition, CheckInputs } from "../finding";
 interface Container {
   name: string;
   image?: string;
+  securityContext?: { privileged?: boolean };
   resources?: { requests?: Record<string, string>; limits?: Record<string, string> };
 }
 
@@ -75,6 +76,51 @@ export const hygieneChecks: CheckDefinition[] = [
         });
 
         return lacking.length ? [finding(workload, lacking.join("; "))] : [];
+      }),
+  },
+  {
+    id: "workload-privileged",
+    title: "Privileged containers",
+    severity: "info",
+    remedy:
+      "A privileged container has nearly the powers of the node's root user, so a flaw in it is a flaw of the node. Charts often default to it for convenience. Drop it unless the workload manages the node itself, and prefer the specific capabilities it needs.",
+    run: (inputs, finding) =>
+      workloads(inputs).flatMap((workload) => {
+        if (workload.metadata.namespace === "kube-system") {
+          return [];
+        }
+
+        const privileged = containersOf(workload).filter((container) => container.securityContext?.privileged === true);
+
+        return privileged.length
+          ? [finding(workload, `Privileged: ${privileged.map((container) => container.name).join(", ")}`)]
+          : [];
+      }),
+  },
+  {
+    id: "workload-host-access",
+    title: "Host network, PID or paths",
+    severity: "info",
+    remedy:
+      "The pods share the node's network or process namespace, or mount a directory of the node, which exposes the node to whatever runs in them and ties the workload to the node. Charts often default to it. Use a Service, a PersistentVolume or a ConfigMap instead unless the workload needs the node.",
+    run: (inputs, finding) =>
+      workloads(inputs).flatMap((workload) => {
+        const spec = raw(workload).spec?.template?.spec ?? {};
+
+        if (workload.metadata.namespace === "kube-system") {
+          return [];
+        }
+
+        const found = [
+          spec.hostNetwork && "hostNetwork",
+          spec.hostPID && "hostPID",
+          spec.hostIPC && "hostIPC",
+          ...((spec.volumes ?? []) as { name: string; hostPath?: { path: string } }[])
+            .filter((volume) => volume.hostPath)
+            .map((volume) => `hostPath ${volume.hostPath?.path}`),
+        ].filter(Boolean);
+
+        return found.length ? [finding(workload, found.join(", "))] : [];
       }),
   },
 ];

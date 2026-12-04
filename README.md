@@ -60,6 +60,16 @@ the cluster.
 - **With AI:** the AI chat writes a check from a description and explains a
   finding and how to fix it.
 
+- **Before an upgrade:** the **Upgrade preflight** tab of the Checks page
+  takes the version you plan to upgrade to and shows what would break: objects
+  and Helm releases that use API versions that version removes, kubelets too
+  far behind, webhooks and budgets that block a drain, and the add-ons to
+  verify. See [docs/upgrade-preflight.md](docs/upgrade-preflight.md).
+- **Vulnerabilities:** the **Vulnerabilities** tab ranks the images of the
+  cluster by the vulnerabilities that have a fix, from the reports of a scanner
+  running in the cluster, read once per image digest however many pods run it.
+  See [docs/vulnerabilities.md](docs/vulnerabilities.md).
+
 See [docs/checks.md](docs/checks.md).
 
 ### Changes

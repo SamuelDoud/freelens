@@ -20,8 +20,10 @@ import customChecksInjectable from "./custom-checks.injectable";
 import explainFindingInjectable from "./explain-finding.injectable";
 import findingSeverityByUidInjectable from "./finding-severity-by-uid.injectable";
 import clusterCheckFindingsInjectable from "./findings.injectable";
+import preflightInjectable from "./preflight.injectable";
 import startBackgroundChecksInjectable from "./start-background-checks.injectable";
 import testCheckInjectable from "./test-check.injectable";
+import vulnerabilityRowsInjectable from "./vulnerability-rows.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -97,12 +99,22 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(preflightInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(startBackgroundChecksInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
     di.register(testCheckInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(vulnerabilityRowsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
