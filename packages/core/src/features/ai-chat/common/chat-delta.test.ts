@@ -95,6 +95,7 @@ describe("AiChat deltas", () => {
         views.forEach((view) => view.receive(message));
       },
       sendClosed: () => {},
+      sendRunning: () => {},
       sendToolCall: ({ callId }) =>
         host.resolveToolResult(callId, { ok: true, text: "x".repeat(Math.floor(random() * 200)) }),
       postOpenAi: async () => undefined,

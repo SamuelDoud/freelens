@@ -10,7 +10,7 @@ import { runInAction } from "mobx";
 import clusterFramesInjectable from "../../../common/cluster-frames.injectable";
 import k8sRequestInjectable from "../../../main/k8s-request.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { aiChatClosedChannel, aiChatStateChannel, aiToolCallChannel } from "../common/channels";
+import { aiChatClosedChannel, aiChatStateChannel, aiRunningChatsChannel, aiToolCallChannel } from "../common/channels";
 import { defaultAiChatPreferences } from "../common/preferences";
 import { AiChatHost } from "./chat-host";
 import aiChatWindowInjectable from "./chat-window.injectable";
@@ -50,6 +50,7 @@ const aiChatHostInjectable = getInjectable({
       hasClusterFrame: (clusterId) => clusterFrames.has(clusterId),
       sendState: (message) => sendMessageToChannel(aiChatStateChannel, message),
       sendClosed: (chatId) => sendMessageToChannel(aiChatClosedChannel, { chatId }),
+      sendRunning: (count) => sendMessageToChannel(aiRunningChatsChannel, { count }),
       sendToolCall: (call) => sendMessageToChannel(aiToolCallChannel, call),
       postOpenAi: async (clusterId, body, signal) => {
         const endpoint = preferences().openAiEndpoint;

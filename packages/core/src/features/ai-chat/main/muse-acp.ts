@@ -25,7 +25,11 @@ export interface AiMuseSessionsDependencies {
   /** Where the CLIs run now: this computer, or another host over SSH */
   host: () => AiCliHost;
   logWarn: (message: string) => void;
+  /** How long Muse has to end a turn after its cancellation before its process is ended. */
+  cancelGraceMs?: number;
 }
+
+const defaultCancelGraceMs = 5000;
 
 interface JsonRpcMessage {
   jsonrpc?: string;
@@ -222,6 +226,15 @@ export class AiMuseSessions {
 
     if (session?.sessionId) {
       this.notify(session, "session/cancel", { sessionId: session.sessionId });
+
+      // An agent that does not answer the cancellation is ended with its process.
+      const timer = setTimeout(() => {
+        if (this.sessions.get(chatId) === session && session.onEvent) {
+          this.close(chatId);
+        }
+      }, this.dependencies.cancelGraceMs ?? defaultCancelGraceMs);
+
+      timer.unref();
     } else {
       this.stopRequested.add(chatId);
     }

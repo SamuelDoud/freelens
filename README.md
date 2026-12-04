@@ -129,7 +129,9 @@ recorded. See [docs/change-records.md](docs/change-records.md).
   Code, Codex or Muse as installed on your computer, or any OpenAI-compatible
   server, also on another host over SSH. It answers with Freelens's own tools
   (lists, logs, events, metrics) and changes nothing unless you tick "Allow
-  changes" and approve each change.
+  changes" and approve each change. Text from the cluster reaches the model
+  marked as data, Secret values never reach it, and **Stop all agents** in the
+  top bar stops every running agent at once. See [docs/ai-chat.md](docs/ai-chat.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.

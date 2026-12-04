@@ -128,7 +128,9 @@ describe("an agent's change", () => {
 
     expect(result).toEqual({
       ok: false,
-      text: expect.stringContaining("denied the change in a dry run: replicas must be at most 5"),
+      text: expect.stringMatching(
+        /denied the change in a dry run:\n.*\nBEGIN-CLUSTER-DATA-(\w+)\nreplicas must be at most 5\nEND-CLUSTER-DATA-\1\nAdjust/s,
+      ),
     });
     expect(dependencies.approve).not.toHaveBeenCalled();
     expect(records[0].outcome.result).toBe("failed");

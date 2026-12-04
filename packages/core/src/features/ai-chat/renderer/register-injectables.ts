@@ -14,6 +14,8 @@ import createAiChatTabInjectable from "./create-ai-chat-tab.injectable";
 import aiDiscoveryMirrorInjectable from "./discovery.injectable";
 import aiDiscoveryChangedListenerInjectable from "./discovery-changed-listener.injectable";
 import openAiChatInjectable from "./open-ai-chat.injectable";
+import runningAiChatsInjectable from "./running-chats.injectable";
+import runningAiChatsListenerInjectable from "./running-chats-listener.injectable";
 import aiSshPromptListenerInjectable from "./ssh-prompt-listener.injectable";
 import aiSshPromptSettledListenerInjectable from "./ssh-prompt-settled-listener.injectable";
 import aiSshPromptStateInjectable from "./ssh-prompt-state.injectable";
@@ -87,6 +89,16 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(openAiChatInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(runningAiChatsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(runningAiChatsListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
