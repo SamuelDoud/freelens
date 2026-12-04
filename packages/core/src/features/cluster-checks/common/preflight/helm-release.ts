@@ -36,7 +36,7 @@ export const deployedReleases = (holders: readonly KubeObject[]): HelmReleaseRec
     const labels = holder.metadata.labels ?? {};
     const record = {
       holder,
-      release: labels.name,
+      release: labels.name ?? "",
       revision: Number(labels.version) || 0,
       namespace: holder.metadata.namespace ?? "",
     };
@@ -59,7 +59,7 @@ const gunzip = async (bytes: Uint8Array): Promise<string> => {
   const decoder = new TextDecoder();
   let text = "";
 
-  void writer.write(bytes as BufferSource).then(() => writer.close());
+  void writer.write(bytes as never).then(() => writer.close());
 
   const reader = stream.readable.getReader();
 

@@ -356,7 +356,9 @@ export const preflightOwnChecks: readonly PreflightCheck[] = [
           ((raw(configuration) as any).webhooks ?? []).flatMap((webhook: any) => {
             const reference = webhook.clientConfig?.service;
             const service = reference && serviceByName.get(`${reference.namespace}/${reference.name}`);
-            const selector = service && (raw(service).spec?.selector as Partial<Record<string, string>> | undefined);
+            const selector = service
+              ? (raw(service).spec?.selector as Partial<Record<string, string>> | undefined)
+              : undefined;
 
             if (!selector || Object.keys(selector).length === 0) {
               return [];
