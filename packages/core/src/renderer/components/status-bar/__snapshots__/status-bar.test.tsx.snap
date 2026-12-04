@@ -451,6 +451,26 @@ exports[`<StatusBar /> > when StatusBar's status is set to %p > renders 1`] = `
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -957,6 +977,26 @@ exports[`<StatusBar /> > when StatusBar's status is set to %p > renders 2`] = `
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -1461,6 +1501,26 @@ exports[`<StatusBar /> > when an extension is enabled specifying the side the el
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -2011,6 +2071,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -2515,6 +2595,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -3023,6 +3123,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -3527,6 +3647,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -4035,6 +4175,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -4539,6 +4699,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -5047,6 +5227,26 @@ exports[`<StatusBar /> > when an extension is enabled with an invalid data type,
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -5551,6 +5751,26 @@ exports[`<StatusBar /> > when an extension is enabled with no status items > ren
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"

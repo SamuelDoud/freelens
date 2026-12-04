@@ -451,6 +451,26 @@ exports[`opening catalog entity details panel > renders 1`] = `
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -893,6 +913,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -1492,6 +1531,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -1934,6 +1993,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -2533,6 +2611,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -2609,6 +2707,12 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
       tabindex="0"
     >
       Disconnect
+    </li>
+    <li
+      class="MenuItem"
+      tabindex="0"
+    >
+      Add to multiview
     </li>
     <li
       class="MenuItem"
@@ -3007,6 +3111,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -3606,6 +3729,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -3687,6 +3830,12 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
       class="MenuItem"
       tabindex="0"
     >
+      Add to multiview
+    </li>
+    <li
+      class="MenuItem"
+      tabindex="0"
+    >
       Add to Hotbar
     </li>
   </ul>
@@ -3762,6 +3911,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
             </i>
             <div>
               Disconnect
+            </div>
+          </li>
+          <li
+            class="MenuItem"
+            tabindex="0"
+          >
+            <i
+              class="Icon material interactive focusable"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="dashboard_customize"
+              >
+                dashboard_customize
+              </span>
+            </i>
+            <div>
+              Add to multiview
             </div>
           </li>
           <li
@@ -4333,6 +4501,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -4932,6 +5119,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -5056,6 +5263,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
             </i>
             <div>
               Disconnect
+            </div>
+          </li>
+          <li
+            class="MenuItem"
+            tabindex="0"
+          >
+            <i
+              class="Icon material interactive focusable"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="dashboard_customize"
+              >
+                dashboard_customize
+              </span>
+            </i>
+            <div>
+              Add to multiview
             </div>
           </li>
           <li
@@ -5627,6 +5853,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -6226,6 +6471,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -6688,6 +6953,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -7285,6 +7569,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -7921,6 +8225,25 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
                   >
                     3 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -8518,6 +8841,26 @@ exports[`opening catalog entity details panel > when navigated to the catalog > 
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -9216,6 +9559,26 @@ exports[`opening catalog entity details panel > when not navigated to the catalo
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"

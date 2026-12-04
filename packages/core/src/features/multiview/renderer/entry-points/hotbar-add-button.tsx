@@ -37,8 +37,9 @@ const NonInjectedHotbarAddButton = ({ navigateToMultiViewSettings, navigateToAdd
 );
 
 export const HotbarAddButton = withInjectables<Dependencies>(NonInjectedHotbarAddButton, {
+  // Injected on use: the cluster bar renders where navigating is not set up, as in its tests.
   getProps: (di) => ({
-    navigateToMultiViewSettings: di.inject(navigateToMultiViewSettingsInjectable),
-    navigateToAddCluster: di.inject(navigateToAddClusterInjectable),
+    navigateToMultiViewSettings: (...args) => di.inject(navigateToMultiViewSettingsInjectable)(...args),
+    navigateToAddCluster: () => di.inject(navigateToAddClusterInjectable)(),
   }),
 });
