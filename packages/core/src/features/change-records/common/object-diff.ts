@@ -28,7 +28,9 @@ const withoutNoise = (object: RawObject | undefined): RawObject | undefined => {
   return copy;
 };
 
-const isSecret = (object: RawObject | undefined) => object?.kind === "Secret" && object.apiVersion === "v1";
+// An object without an apiVersion (a subresource's answer) counts: redacting too much is harmless.
+const isSecret = (object: RawObject | undefined) =>
+  object?.kind === "Secret" && (object.apiVersion === undefined || object.apiVersion === "v1");
 
 /**
  * Replaces the values of a Secret's data by a mark, before and after alike, so that a diff says

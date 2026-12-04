@@ -221,10 +221,13 @@ export class LeaseLocks {
         return noop;
       }
 
-      let lock = await this.take({ target, holder, durationSeconds, reason: "A change in progress", automatic: true });
+      const take = () =>
+        this.take({ target, holder, durationSeconds, reason: "A change in progress", automatic: true });
+      let lock = await take();
+      let renewing: Promise<unknown> = Promise.resolve();
       const timer = setInterval(
         () => {
-          void this.take({ target, holder, durationSeconds, reason: "A change in progress", automatic: true }).then(
+          renewing = take().then(
             (renewed) => {
               lock = renewed;
             },
@@ -236,6 +239,8 @@ export class LeaseLocks {
 
       return async () => {
         clearInterval(timer);
+        // A renewal in flight changes the lease's resourceVersion: release after it, or the delete is refused.
+        await renewing;
         await this.release(lock).catch(() => {});
       };
     } catch {

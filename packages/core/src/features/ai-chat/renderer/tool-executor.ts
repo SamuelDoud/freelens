@@ -594,7 +594,11 @@ export class AiToolExecutor {
           action: "patch",
           target: this.targetOf(ref),
           objectPath: ref.path,
-          summary: `Patch ${ref.label} with ${truncate(JSON.stringify(args.patch), 300)}`,
+          // The summary is recorded in the log and the cluster: a Secret's values must not reach it.
+          summary:
+            ref.resource.kind === "Secret"
+              ? `Patch ${ref.label}`
+              : `Patch ${ref.label} with ${truncate(JSON.stringify(args.patch), 300)}`,
           writes: [{ method: "PATCH", path: ref.path, patchType: patchType as PatchType, body: args.patch }],
         });
       }

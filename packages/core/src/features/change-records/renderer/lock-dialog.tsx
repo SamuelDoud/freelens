@@ -41,7 +41,7 @@ const durations = [
 const form = observable({ duration: 15 * 60, customMinutes: "30", reason: "", error: "" });
 
 const durationSeconds = () =>
-  form.duration > 0 ? form.duration : Math.max(1, Math.round(Number.parseFloat(form.customMinutes) || 0) * 60);
+  form.duration > 0 ? form.duration : Math.max(0, Math.round(Number.parseFloat(form.customMinutes) || 0)) * 60;
 
 /**
  * Locks an object for a while: a Namespace with everything in it, a workload with what it owns, or
@@ -60,9 +60,9 @@ const NonInjectedLockDialog = observer(({ state, lockStore, identity }: Dependen
   const lock = async () => {
     if (!target) return;
 
-    const [actor, host] = await Promise.all([identity().actor(), identity().host()]);
-
     try {
+      const [actor, host] = await Promise.all([identity().actor(), identity().host()]);
+
       await lockStore().leases.take({
         target,
         holder: { user: actor.username, via: "user", host },

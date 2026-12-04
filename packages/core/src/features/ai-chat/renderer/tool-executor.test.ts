@@ -134,6 +134,19 @@ describe("AiToolExecutor", () => {
     );
   });
 
+  it("keeps the patch of a Secret out of the summary that is recorded", async () => {
+    await executor.execute(
+      "patch_resource",
+      { kind: "Secret", name: "s", namespace: "a", patchType: "merge", patch: { stringData: { password: "hunter2" } } },
+      allowed,
+    );
+
+    const request = vi.mocked(dependencies.changes!).mock.calls[0][0];
+
+    expect(request.summary).toBe("Patch Secret a/s");
+    expect(request.summary).not.toContain("hunter2");
+  });
+
   it("gives the model what stopped a change: a lock, a denied dry run, a rejection", async () => {
     vi.mocked(dependencies.changes!).mockResolvedValue({ ok: false, text: "Not changed: alex locked namespace a" });
 

@@ -4,7 +4,7 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import { observable, runInAction } from "mobx";
+import { computed, observable, runInAction } from "mobx";
 import { isLockLive } from "../common/locks";
 import changeSettingsInjectable from "./change-settings.injectable";
 import changeKubeAccessInjectable from "./kube-access.injectable";
@@ -41,6 +41,8 @@ const lockStoreInjectable = getInjectable({
     const locks = observable.box<readonly Lock[]>([], { deep: false });
     const error = observable.box<string | undefined>(undefined);
     const tick = observable.box(Date.now());
+    // One filtered array for every row that asks, until the locks or the time change.
+    const liveLocks = computed(() => locks.get().filter((lock) => isLockLive(lock, tick.get())));
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const refresh = async () => {
@@ -78,9 +80,7 @@ const lockStoreInjectable = getInjectable({
       live: () => {
         start();
 
-        const now = tick.get();
-
-        return locks.get().filter((lock) => isLockLive(lock, now));
+        return liveLocks.get();
       },
       refresh,
       unavailable: () => error.get(),
