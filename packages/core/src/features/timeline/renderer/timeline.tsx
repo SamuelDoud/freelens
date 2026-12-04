@@ -185,6 +185,8 @@ const NonInjectedTimeline = observer(
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
     const [details, setDetails] = useState<ReadonlyMap<string, string>>(new Map());
     const root = useRef<HTMLDivElement>(null);
+    // Scrolled to once loaded: before, the details above it are still laying out.
+    const scrollPending = useRef(false);
     const helmAbort = useRef<AbortController>(undefined);
     const uid = object.getId();
     const key = timelineKey({ kind: object.kind, namespace: object.getNs(), name: object.getName() });
@@ -201,7 +203,7 @@ const NonInjectedTimeline = observer(
 
             setUntil(wanted.until);
             runInAction(() => focus.set(undefined));
-            root.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+            scrollPending.current = true;
           },
           { fireImmediately: true },
         ),
@@ -235,6 +237,18 @@ const NonInjectedTimeline = observer(
     }, [uid, span, until, refreshed]);
 
     useEffect(() => () => helmAbort.current?.abort(), []);
+
+    useEffect(() => {
+      if (!result || !scrollPending.current) return;
+
+      scrollPending.current = false;
+
+      // Only in the drawer: under a list row, the row's room clips its details, and scrolling
+      // inside it would hide the row's top.
+      if (root.current?.closest(".Drawer")) {
+        requestAnimationFrame(() => root.current?.scrollIntoView({ block: "start" }));
+      }
+    }, [result]);
 
     const condensed = useMemo(() => condenseEntries(result?.entries ?? []), [result]);
     const counts = useMemo(() => {

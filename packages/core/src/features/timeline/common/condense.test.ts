@@ -144,6 +144,8 @@ describe("changesBeforeFirstProblem", () => {
       entry({ id: "failed-change", time: at(-12), kind: "change", severity: "warning" }),
       entry({ id: "old-warning", time: at(-50), kind: "event", severity: "warning" }),
       entry({ id: "hpa-stuck", time: at(-45), kind: "scale", severity: "warning" }),
+      entry({ id: "job:j-1", time: at(-11), kind: "rollout", severity: "info" }),
+      entry({ id: "created:p-1", time: at(-11), kind: "created", severity: "info" }),
     ]);
 
     expect(result?.problem.id).toBe("oom-1");

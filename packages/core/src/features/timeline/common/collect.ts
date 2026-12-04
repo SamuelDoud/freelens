@@ -108,6 +108,7 @@ export const limits = {
   podsOfWorkload: 1000,
   podsOfNamespace: 2000,
   warningEvents: 2000,
+  podsWithOwnEvents: 20,
   eventsOfObject: 500,
   configReferences: 20,
   nodes: 10,
@@ -193,7 +194,7 @@ class Collector {
   readonly sources: TimelineSourceStatus[] = [];
   historySince?: string;
   private readonly limit = pool(limits.concurrency);
-  private namespaceWarnings?: Promise<RawObject[]>;
+  private namespaceWarnings?: Promise<{ items: RawObject[]; truncated: boolean }>;
 
   constructor(
     private readonly dependencies: TimelineCollectDependencies,
@@ -251,13 +252,13 @@ class Collector {
     }
   }
 
-  /** The Events of one object, by its uid. */
-  objectEvents(namespace: string, uid: string | undefined, name: string) {
+  /** The Events of one object, by its uid; only its warnings when `warningsOnly`. */
+  objectEvents(namespace: string, uid: string | undefined, name: string, warningsOnly = false) {
     return this.source(`Events of ${name}`, async () => {
       if (!uid) return;
 
       const { items } = await this.list(namespaced("/api/v1", namespace, "events"), limits.eventsOfObject, {
-        query: { fieldSelector: `involvedObject.uid=${uid}` },
+        query: { fieldSelector: `involvedObject.uid=${uid}${warningsOnly ? ",type=Warning" : ""}` },
       });
 
       this.add(eventEntries(items, this.window));
@@ -282,14 +283,14 @@ class Collector {
         );
       }
 
-      return items;
+      return { items, truncated: result?.truncated === true };
     })();
 
     return this.namespaceWarnings;
   }
 
   async relatedWarnings(namespace: string, isRelated: (involved: RawObject) => boolean) {
-    const events = await this.warnings(namespace);
+    const { items: events } = await this.warnings(namespace);
 
     this.add(
       eventEntries(
@@ -416,6 +417,12 @@ class Collector {
   }
 }
 
+const restartsOf = (pod: RawObject) =>
+  ((pod.status?.containerStatuses ?? []) as RawObject[]).reduce(
+    (sum, status) => sum + Number(status.restartCount ?? 0),
+    0,
+  );
+
 const podPrefixMatcher = (prefixes: readonly string[]) => (name: string) =>
   prefixes.some((prefix) => name.startsWith(prefix));
 
@@ -514,10 +521,23 @@ const collectWorkload = async (
 
   const isPodOf = podPrefixMatcher([podPrefix]);
   const podUids = podsRead.then((pods) => new Set((pods ?? []).map((pod) => pod.metadata?.uid)));
+  // A list stops at its limit in the order of names, not of time: when the namespace has more
+  // warnings than that, the pods' own are asked for, those of pods that restarted first.
+  const podWarnings = Promise.all([podsRead, collector.warnings(namespace)]).then(([pods, warnings]) =>
+    warnings.truncated
+      ? Promise.all(
+          [...(pods ?? [])]
+            .sort((left, right) => restartsOf(right) - restartsOf(left))
+            .slice(0, limits.podsWithOwnEvents)
+            .map((pod) => collector.objectEvents(namespace, pod.metadata?.uid, pod.metadata?.name, true)),
+        )
+      : undefined,
+  );
 
   await Promise.all([
     ...work,
     podsRead,
+    podWarnings,
     collector.configReferences(namespace, workload.spec?.template?.spec),
     collector.relatedWarnings(
       namespace,

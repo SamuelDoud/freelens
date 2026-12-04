@@ -171,7 +171,15 @@ export const changesBeforeFirstProblem = (entries: readonly TimelineEntry[], max
 
   const at = timeOf(problem);
   const candidates = entries
-    .filter((entry) => isChange(entry) && timeOf(entry) <= at && entry.id !== problem.id)
+    // A pod created by its controller, or a Job by its CronJob's schedule, is a consequence, not a cause.
+    .filter(
+      (entry) =>
+        isChange(entry) &&
+        !(entry.kind === "created" && entry.object.kind === "Pod") &&
+        !entry.id.startsWith("job:") &&
+        timeOf(entry) <= at &&
+        entry.id !== problem.id,
+    )
     .sort((left, right) => timeOf(right) - timeOf(left));
   // An Event such as ScalingReplicaSet repeats a rollout or scale that another source describes better.
   const echoes = (entry: TimelineEntry) =>

@@ -6,10 +6,13 @@
 import type { RawObject } from "../raw-object";
 import type { TimelineObjectRef } from "../timeline-entry";
 
-/** The reference of an object, with the apiVersion and kind a list's items lack. */
+/**
+ * The reference of an object of a known kind. The object's own apiVersion and kind are not used: a
+ * list's items lack them, and a metadata-only list calls each item a PartialObjectMetadata.
+ */
 export const refOf = (object: RawObject, apiVersion: string, kind: string): TimelineObjectRef => ({
-  apiVersion: object.apiVersion ?? apiVersion,
-  kind: object.kind ?? kind,
+  apiVersion,
+  kind,
   namespace: object.metadata?.namespace,
   name: object.metadata?.name ?? "",
   uid: object.metadata?.uid,

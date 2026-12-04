@@ -247,7 +247,11 @@ describe("collectTimeline", () => {
   });
 
   it("reads a namespace's revisions as metadata, and the templates only of those in the window", async () => {
-    const metadataOf = (object: RawObject) => ({ metadata: object.metadata });
+    const metadataOf = (object: RawObject) => ({
+      apiVersion: "meta.k8s.io/v1",
+      kind: "PartialObjectMetadata",
+      metadata: object.metadata,
+    });
     const { get, calls } = fakeCluster({
       "/api/v1/namespaces/shop": { metadata: { name: "shop", creationTimestamp: at(-9000) } },
       "/apis/apps/v1/namespaces/shop/replicasets": list(
@@ -290,6 +294,12 @@ describe("collectTimeline", () => {
       "Revision 5: image api: payments:v2.13 → payments:v2.14",
     );
     expect(result.entries.filter((entry) => entry.kind === "event")).toHaveLength(2);
+    // A metadata-only list calls its items PartialObjectMetadata; the entries name the real kind.
+    expect(result.entries.find((entry) => entry.kind === "rollout")?.object).toMatchObject({
+      apiVersion: "apps/v1",
+      kind: "Deployment",
+      name: "payments",
+    });
     expect(calls.some((call) => call.path.endsWith("/replicasets/payments-oldest"))).toBe(false);
     expect(
       calls
@@ -312,6 +322,29 @@ describe("collectTimeline", () => {
 
     expect(result.sources).toContainEqual({ name: "Warning events", error: "not allowed" });
     expect(result.entries.some((entry) => entry.kind === "rollout")).toBe(true);
+  });
+
+  it("asks for the pods' own warnings when the namespace has more than it reads", async () => {
+    const { get, calls } = fakeCluster({
+      ...shop,
+      "/api/v1/namespaces/shop/events?fieldSelector=type=Warning": () => ({
+        items: [warning("e-x", "Pod", "other-abcde", "BackOff", at(-5))],
+        metadata: { continue: "more" },
+      }),
+      "/api/v1/namespaces/shop/events?fieldSelector=involvedObject.uid=p-1,type=Warning": list(
+        warning("e-own", "Pod", "payments-new-x1y2z", "OOMKilling", at(-10)),
+      ),
+    });
+    const result = await collectTimeline(
+      { kind: "Deployment", namespace: "shop", name: "payments" },
+      window,
+      dependencies(get),
+    );
+
+    expect(result.entries.some((entry) => entry.id === "event:e-own")).toBe(true);
+    expect(
+      calls.filter((call) => call.request.query?.fieldSelector?.toString().endsWith(",type=Warning")),
+    ).toHaveLength(1);
   });
 
   it("pages through a list and stops at its limit", async () => {

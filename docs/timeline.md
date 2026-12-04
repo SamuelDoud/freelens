@@ -71,6 +71,12 @@ read in pages and capped, closing the details stops the requests, and the list
 renders only the lines on screen. Secrets are read as metadata: no value, and
 no key, reaches the timeline.
 
+The API server lists Events in the order of their names, not of time, so in a
+namespace with more warnings than the timeline reads, the cut can fall
+anywhere; the line under the list then says it read only the first of them. A
+workload's timeline makes up for it by asking for the warnings of its pods,
+those that restarted first.
+
 ## From a finding
 
 **What changed before this** on a finding, in an object's details or on the
