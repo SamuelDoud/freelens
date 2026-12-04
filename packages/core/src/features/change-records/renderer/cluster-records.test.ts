@@ -55,6 +55,13 @@ describe("records in the cluster", () => {
     });
   });
 
+  it("names the agent rather than its provider in the note when the record has one", () => {
+    const record = testRecord({
+      via: { kind: "agent", provider: "claude", model: "haiku", agent: "Freelens check model", tool: "suggested-fix" },
+    });
+
+    expect(toChangeEvent(record, "shop", "laptop").note).toContain("via Freelens check model;");
+  });
   it("reads the shared settings, with defaults for what is missing or wrong", () => {
     expect(readSharedSettings(undefined)).toEqual({ retentionDays: 30, clusterScopedNamespace: "default" });
     expect(readSharedSettings({ data: { retentionDays: "7", clusterScopedNamespace: "ops" } })).toEqual({

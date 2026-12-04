@@ -5,6 +5,7 @@
 
 import { aiCliProviderIds } from "./providers";
 
+import type { AiBillingHint } from "../../ai-spending/common/sources";
 import type { AiCliProviderId } from "./providers";
 
 /** A model a CLI offers, as it describes it. */
@@ -24,6 +25,8 @@ export interface AiCliStatus {
   readonly version?: string;
   /** Undefined when the CLI cannot tell. */
   readonly signedIn?: boolean;
+  /** How the account it is signed in with is paid for, when the CLI tells. */
+  readonly billing?: AiBillingHint;
   /** The models in the CLI's order; the first is its default. */
   readonly models: readonly AiCliModel[];
   readonly error?: string;

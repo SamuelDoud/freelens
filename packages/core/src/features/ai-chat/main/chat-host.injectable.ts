@@ -9,6 +9,9 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { runInAction } from "mobx";
 import clusterFramesInjectable from "../../../common/cluster-frames.injectable";
 import k8sRequestInjectable from "../../../main/k8s-request.injectable";
+import aiSpendMeterInjectable from "../../ai-spending/main/spend-meter.injectable";
+import { chatSkills } from "../../skills/main/chat-skills";
+import skillsServiceInjectable from "../../skills/main/skills-service.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { aiChatClosedChannel, aiChatStateChannel, aiRunningChatsChannel, aiToolCallChannel } from "../common/channels";
 import { defaultAiChatPreferences } from "../common/preferences";
@@ -95,6 +98,9 @@ const aiChatHostInjectable = getInjectable({
         chatWindow().open(chatId, title, (closedChatId) => host.windowClosed(closedChatId)),
       closeWindow: (chatId) => chatWindow().close(chatId),
       logInfo: (message) => logger.info(message),
+      spending: di.inject(aiSpendMeterInjectable),
+      musePlanUsage: () => di.inject(aiCliDiscoveryInjectable).musePlanUsage(),
+      skills: () => chatSkills(di.inject(skillsServiceInjectable)),
     });
 
     return host;

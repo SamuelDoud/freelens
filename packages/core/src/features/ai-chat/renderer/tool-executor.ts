@@ -59,6 +59,8 @@ export interface AiToolExecutorDependencies {
   nonce?: () => string;
   /** Makes a change through the change pipeline: locks, dry run, approval, precondition, record. */
   changes?: RunAgentChange;
+  /** A bounded summary of the whole cluster, for writing a skill about it. */
+  survey?: () => Promise<string>;
   /** The timeline of what changed; `recent_changes` says it is not available without it. */
   timeline?: AiTimelineTools;
 }
@@ -168,6 +170,7 @@ const clusterTextTools = new Set([
   "list_check_findings",
   "test_check",
   "propose_check",
+  "survey_cluster",
 ]);
 
 const patchTypes = new Set(["merge", "strategic", "json"]);
@@ -310,6 +313,13 @@ export class AiToolExecutor {
         const yaml = str(args, "yaml", true);
 
         return name === "test_check" ? checks.test(yaml) : checks.propose(yaml);
+      }
+      case "survey_cluster": {
+        if (!this.dependencies.survey) {
+          throw new ToolError("The survey is not available in this window.");
+        }
+
+        return this.dependencies.survey();
       }
       case "recent_changes": {
         const timeline = this.dependencies.timeline;

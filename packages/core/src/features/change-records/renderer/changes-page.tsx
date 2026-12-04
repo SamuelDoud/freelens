@@ -90,8 +90,12 @@ const RecordDetail = ({ record }: { record: ChangeRecord }) => (
           <dd data-testid="change-agent">{record.via.agent ?? record.via.provider ?? "unknown"}</dd>
           <dt>Model</dt>
           <dd data-testid="change-model">{record.via.model || "not named"}</dd>
-          <dt>Chat</dt>
-          <dd data-testid="change-chat">{record.via.chatId ?? "unknown"}</dd>
+          {record.via.chatId && (
+            <>
+              <dt>Chat</dt>
+              <dd data-testid="change-chat">{record.via.chatId}</dd>
+            </>
+          )}
           {record.via.tool && (
             <>
               <dt>Tool</dt>

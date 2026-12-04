@@ -7,6 +7,8 @@ import { createInterface } from "node:readline";
 import { findAiTool } from "../common/tools";
 import type { ChildProcess } from "node:child_process";
 
+import type { AiPlanWindow } from "../../ai-spending/common/accounting";
+import type { AiTokenUsage } from "../../ai-spending/common/prices";
 import type { AiCliEvent } from "../common/cli-events";
 import type { AiCliHost } from "./cli-host";
 
@@ -56,6 +58,65 @@ export function parseMuseUpdate(params: unknown): AiCliEvent[] {
   }
 
   return [];
+}
+
+const tokenCount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
+
+/**
+ * The tokens of a turn, from the `usage` of ACP's `session/prompt` response: `inputTokens`
+ * include the cached ones, which are counted apart.
+ */
+export function parseMuseUsage(usage: unknown): AiTokenUsage | undefined {
+  if (typeof usage !== "object" || usage === null) {
+    return undefined;
+  }
+
+  const fields = usage as Record<string, unknown>;
+  const cacheRead = tokenCount(fields.cachedReadTokens);
+  const cacheWrite = tokenCount(fields.cachedWriteTokens);
+
+  return {
+    input: Math.max(0, tokenCount(fields.inputTokens) - cacheRead - cacheWrite),
+    output: tokenCount(fields.outputTokens) + tokenCount(fields.thoughtTokens),
+    cacheRead,
+    cacheWrite,
+  };
+}
+
+/**
+ * The windows of Muse's allowance, from `muse usage --json`: a rolling window and a weekly one,
+ * each with the percentage used and when it resets. Nothing when the service sent no usage.
+ */
+export function parseMuseAllowance(output: string): AiPlanWindow[] {
+  let allowance: unknown;
+
+  try {
+    allowance = (JSON.parse(output) as { allowance?: unknown }).allowance;
+  } catch {
+    return [];
+  }
+
+  if (typeof allowance !== "object" || allowance === null) {
+    return [];
+  }
+
+  const { window, weekly } = allowance as Record<string, Record<string, unknown> | undefined>;
+  const windowOf = (name: string, value: Record<string, unknown> | undefined): AiPlanWindow[] =>
+    value && typeof value.usedPercent === "number"
+      ? [
+          {
+            window: name,
+            utilization: value.usedPercent / 100,
+            ...(typeof value.resetsAtMs === "number" ? { resetsAt: value.resetsAtMs } : {}),
+          },
+        ]
+      : [];
+  const minutes = typeof window?.windowDurationMins === "number" ? window.windowDurationMins : undefined;
+
+  return [
+    ...windowOf(minutes === 300 ? "five_hour" : minutes ? `${minutes}_minute` : "window", window),
+    ...windowOf("seven_day", weekly),
+  ];
 }
 
 /**
@@ -212,6 +273,13 @@ export class AiMuseSessions {
       });
 
       this.flush(session);
+
+      const usage = parseMuseUsage(result?.usage);
+
+      if (usage) {
+        onEvent({ kind: "usage", usage, final: true });
+      }
+
       onEvent(result?.stopReason === "cancelled" ? { kind: "done", error: "Stopped." } : { kind: "done" });
     } catch (error) {
       this.flush(session);

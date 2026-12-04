@@ -135,6 +135,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -836,6 +871,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-1"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts/some-repository/some-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -2049,6 +2119,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -3108,6 +3213,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-39"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -4458,6 +4598,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-40"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -5745,6 +5920,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-46"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -7059,6 +7269,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-66"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -8341,6 +8586,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-54"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -9661,6 +9941,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-50"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -11011,6 +11326,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-51"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -12293,6 +12643,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-12"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -13662,6 +14047,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-16"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -14817,6 +15237,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/releases/default/some-release"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-18"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -15905,6 +16360,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-21"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -17073,6 +17563,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-24"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts/some-repository/some-other-name"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -18600,6 +19125,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-25"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -19711,6 +20271,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-31"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
@@ -21079,6 +21674,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-34"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -22429,6 +23059,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-60"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -23727,6 +24392,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-8"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -25009,6 +25709,41 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-10"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/helm/charts"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>
