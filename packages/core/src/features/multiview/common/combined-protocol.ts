@@ -98,13 +98,15 @@ export const isCombinedMessage = (value: unknown): value is ToClusterFrame | Fro
  * The origin of the root frame, seen from a cluster's frame, whose host is the
  * root's with the cluster id in front: messages are only taken from it and sent to it.
  */
-export const rootOriginOf = (frameLocation: Pick<Location, "protocol" | "host">, clusterId: string) => {
+/** The parts of a page's location the origins are made of. */
+export interface FrameLocation {
+  readonly protocol: string;
+  readonly host: string;
+}
+
+export const rootOriginOf = (frameLocation: FrameLocation, clusterId: string) => {
   const prefix = `${clusterId}.`;
   const host = frameLocation.host.startsWith(prefix) ? frameLocation.host.slice(prefix.length) : frameLocation.host;
 
   return `${frameLocation.protocol}//${host}`;
 };
-
-/** The origin of a cluster's frame, seen from the root frame. */
-export const clusterFrameOriginOf = (rootLocation: Pick<Location, "protocol" | "host">, clusterId: string) =>
-  `${rootLocation.protocol}//${clusterId}.${rootLocation.host}`;

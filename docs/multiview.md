@@ -68,6 +68,18 @@ it is still loading, what failed, or that it is disconnected, with
 **Connect**. A cluster that is slow or disconnected holds up none of the
 others.
 
+## AI chat
+
+The robot in the top bar opens, in a Combined multiview, a chat in a window of
+its own that covers the multiview's clusters, with the multiview's skills.
+Each of its tools takes the cluster it reads or changes as `cluster`, one of
+the multiview's, and runs in that cluster's frame, with that cluster's
+connection and permissions; `list_clusters` names them. A call that names no
+cluster is answered with the question which one. The tools that drive a
+cluster's own view (open a view, show details, select namespaces, search)
+are not offered there, since no cluster's own view is shown. A chat opened in
+the dock of the pane beside the list is that cluster's chat.
+
 ## Duplicates
 
 Two catalog entries for the same cluster and the same user (two kubeconfig
