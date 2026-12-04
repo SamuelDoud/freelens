@@ -10,7 +10,7 @@ import { Spinner } from "@freelensapp/spinner";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MonacoEditor } from "../../../renderer/components/monaco-editor";
 import { parseCustomChecks } from "../common/custom/parse-custom-checks";
 import checkDraftInjectable from "./check-draft.injectable";
@@ -111,6 +111,8 @@ const NonInjectedCheckEditor = observer(({ draft, customChecks, testCheck, showE
     current?.source?.type === "cluster" ? current.source.namespace : "default",
   );
   const [busy, setBusy] = useState(false);
+  // Compiles every expression, so not on each render, such as one for a report arriving.
+  const parsed = useMemo(() => parseCustomChecks(text), [text]);
 
   // A new draft, from the AI say, replaces what the editor shows.
   useEffect(() => {
@@ -148,7 +150,6 @@ const NonInjectedCheckEditor = observer(({ draft, customChecks, testCheck, showE
     return null;
   }
 
-  const parsed = parseCustomChecks(text);
   const valid = parsed.problems.length === 0 && (report?.problems.length ?? 0) === 0;
   const name = parsed.checks[0]?.name ?? "check";
   const close = () => runInAction(() => draft.set(undefined));
