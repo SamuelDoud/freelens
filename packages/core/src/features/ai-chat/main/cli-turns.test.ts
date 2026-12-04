@@ -24,14 +24,17 @@ const turn: CliTurn = {
   mcpToken: "secret",
 };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const setup = () => {
+const setup = ({ ignoresSigterm = false } = {}) => {
   const child = Object.assign(new EventEmitter(), {
     stdout: new PassThrough(),
     stderr: new PassThrough(),
-    kill: vi.fn(() => {
-      child.emit("close", null, "SIGTERM");
+    kill: vi.fn((signal?: string) => {
+      if (!ignoresSigterm || signal === "SIGKILL") {
+        child.emit("close", null, signal);
+      }
 
       return true;
     }),
@@ -53,7 +56,7 @@ const setup = () => {
       return child;
     }),
   } as unknown as AiCliHost;
-  const turns = new AiCliTurns({ host: () => host, logInfo: () => {} });
+  const turns = new AiCliTurns({ host: () => host, logInfo: () => {}, killGraceMs: 50 });
   const events: AiCliEvent[] = [];
 
   return { child, host, turns, events, releaseSpawn };
@@ -83,5 +86,41 @@ describe("AiCliTurns", () => {
     child.emit("close", 0, null);
 
     expect(host.remove).toHaveBeenCalledWith("/w/mcp-chat-1.json");
+  });
+
+  describe("stopping a running turn", () => {
+    const startRunning = async (options?: { ignoresSigterm?: boolean }) => {
+      const context = setup(options);
+
+      context.turns.start(turn, (event) => context.events.push(event));
+      context.releaseSpawn();
+      await flush();
+
+      return context;
+    };
+
+    it("ends a process that obeys SIGTERM without killing it", async () => {
+      const { child, turns } = await startRunning();
+
+      turns.stop(turn.chatId);
+      await sleep(120);
+
+      expect(child.kill).toHaveBeenCalledTimes(1);
+      expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+    });
+
+    it("kills a process that ignores SIGTERM once the grace has passed", async () => {
+      const { child, turns, events } = await startRunning({ ignoresSigterm: true });
+
+      turns.stop(turn.chatId);
+
+      expect(child.kill).toHaveBeenCalledTimes(1);
+      expect(events).toEqual([]);
+
+      await sleep(120);
+
+      expect(child.kill).toHaveBeenLastCalledWith("SIGKILL");
+      expect(events).toEqual([{ kind: "done", error: "Stopped." }]);
+    });
   });
 });

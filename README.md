@@ -139,7 +139,17 @@ recorded. See [docs/change-records.md](docs/change-records.md).
   Code, Codex or Muse as installed on your computer, or any OpenAI-compatible
   server, also on another host over SSH. It answers with Freelens's own tools
   (lists, logs, events, metrics) and changes nothing unless you tick "Allow
-  changes" and approve each change.
+  changes" and approve each change. Text from the cluster reaches the model
+  marked as data, Secret values never reach it, and **Stop all agents** in the
+  top bar stops every running agent at once. See [docs/ai-chat.md](docs/ai-chat.md).
+- **One connection per cluster and user.** Opening a cluster that is already
+  open under another catalog entry, as the same user, does not open a second
+  connection: Freelens names the open entry and offers **Switch to** it, or
+  **Connect anyway**. The same cluster as another user, such as an admin and a
+  viewer, connects as usual. A cluster is told apart by the UID of its
+  `kube-system` namespace and a user by the API server's own answer to who they
+  are, so two kubeconfig entries for the same cluster and credentials match
+  whatever their names.
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.
