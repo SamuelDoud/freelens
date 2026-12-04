@@ -5,6 +5,7 @@
 
 import { getMessageChannel, getRequestChannel } from "@freelensapp/messaging";
 
+import type { AiChatMultiview } from "../../ai-chat/common/chat-state";
 import type { AiFeature, AiLedgerEntry, AiMeter } from "./accounting";
 import type { AiBillingHint, AiSourceId, AiSourceKind } from "./sources";
 
@@ -68,8 +69,11 @@ export interface AiBackgroundRunRequest {
   /** Empty for the backend's default */
   readonly model: string;
   readonly effort?: string;
-  readonly systemPrompt: string;
+  /** The instructions; the chat's own, with the skills that apply, when undefined. */
+  readonly systemPrompt?: string;
   readonly prompt: string;
+  /** The multiview the work is for: its skills apply, and its clusters can be surveyed. */
+  readonly multiview?: AiChatMultiview;
   /**
    * Read-only tools of the chat the model may call on the cluster (`list_resources`,
    * `get_resource`, ...), none when empty. Tools that change or navigate are never given.

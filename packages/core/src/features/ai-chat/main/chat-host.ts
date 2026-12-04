@@ -8,6 +8,7 @@ import { diffAiChat } from "../common/chat-delta";
 import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
+import { aiProviderLabels } from "../common/providers";
 import { aiTools, findAiTool, getAvailableAiTools } from "../common/tools";
 
 import type { AiLedgerEntry, AiPlanWindow, AiWork } from "../../ai-spending/common/accounting";
@@ -15,7 +16,14 @@ import type { AiBackgroundRunRequest, AiBackgroundRunResult } from "../../ai-spe
 import type { AiMeteredRun, AiRunInfo, AiSpendMeter } from "../../ai-spending/main/spend-meter";
 import type { AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
 import type { AiChatStateMessage } from "../common/chat-delta";
-import type { AiChangeDetails, AiChatItem, AiChatSettings, AiChatSnapshot, NewAiChatItem } from "../common/chat-state";
+import type {
+  AiChangeDetails,
+  AiChatItem,
+  AiChatMultiview,
+  AiChatSettings,
+  AiChatSnapshot,
+  NewAiChatItem,
+} from "../common/chat-state";
 import type { AiCliEvent } from "../common/cli-events";
 import type { OpenAiMessage } from "../common/openai-agent";
 import type { AiChatPlacement, AiChatPreferences } from "../common/preferences";
@@ -23,6 +31,32 @@ import type { AiCliProviderId, AiProviderId } from "../common/providers";
 import type { AiToolSpec } from "../common/tools";
 import type { AiCliTurns } from "./cli-turns";
 import type { AiMuseSessions } from "./muse-acp";
+
+export type { AiChatMultiview } from "../common/chat-state";
+
+/** A chat as the skills see it. */
+export interface AiSkillsChat {
+  readonly id: string;
+  readonly clusterId: string;
+  readonly clusterName: string;
+  readonly multiview?: AiChatMultiview;
+  /** The backend and model, e.g. "Claude Code (haiku)", which the records of skill changes name. */
+  readonly agent: string;
+  /** A run without a view, where nobody can approve anything in the chat. */
+  readonly background: boolean;
+  /**
+   * Asks the user in the chat, as a change is asked for; `decided` settles the question when the
+   * user decides elsewhere.
+   */
+  approve: (description: string, details: AiChangeDetails, decided: Promise<boolean>) => Promise<boolean>;
+}
+
+/** The user's skills: what a chat's instructions list, and the tools that run where the skills are. */
+export interface AiChatSkills {
+  handles: (toolName: string) => boolean;
+  instructions: (chat: AiSkillsChat) => Promise<{ text: string; skills: readonly string[] }>;
+  call: (chat: AiSkillsChat, toolName: string, args: unknown) => Promise<AiToolResult>;
+}
 
 export interface AiChatHostDependencies {
   preferences: () => AiChatPreferences;
@@ -54,6 +88,8 @@ export interface AiChatHostDependencies {
   openWindow: (chatId: string, title: string) => void;
   closeWindow: (chatId: string) => void;
   logInfo: (message: string) => void;
+  /** The skills of the chats; without them the chats get none. */
+  skills?: () => AiChatSkills;
   /** The spend limiter, which every model run of Freelens passes. */
   spending: AiSpendMeter;
   /** How much of Muse's allowance is used: Muse does not say so in its stream. */
@@ -101,6 +137,10 @@ interface ChatRecord {
   heldPrompt?: string;
   /** The chat was warned that it is near its spending limit. */
   warned: boolean;
+
+  multiview?: AiChatMultiview;
+  /** The names of the skills the chat's instructions listed last. */
+  skills: readonly string[];
   /** Background work: a chat no view shows, which ends with its first turn. */
   background?: BackgroundWork;
 }
@@ -132,7 +172,8 @@ export class AiChatHost {
 
   constructor(private readonly dependencies: AiChatHostDependencies) {}
 
-  create({ clusterId, clusterName, placement }: CreateAiChat): AiChatSnapshot {
+  /** A new chat on a cluster; opened in a pane of a multiview, it gets the multiview's skills too. */
+  create({ clusterId, clusterName, placement }: CreateAiChat, multiview?: AiChatMultiview): AiChatSnapshot {
     const preferences = this.dependencies.preferences();
     // The OpenAI-compatible backend is a choice only while a server is set up; without one a new chat
     // would fail on its first message.
@@ -158,6 +199,8 @@ export class AiChatHost {
       changesInFlight: 0,
       allowedPastLimit: false,
       warned: false,
+      ...(multiview ? { multiview } : {}),
+      skills: [],
     };
 
     this.chats.set(chat.id, chat);
@@ -472,6 +515,8 @@ export class AiChatHost {
       changesInFlight: 0,
       allowedPastLimit: false,
       warned: false,
+      ...(request.multiview ? { multiview: request.multiview } : {}),
+      skills: [],
       background: {
         request,
         tools: aiTools.filter((tool) => tool.access === "read" && wanted.has(tool.name)),
@@ -651,10 +696,22 @@ export class AiChatHost {
 
   // A change tool asks for its approval itself (`approveChange`), once its dry run says what it does.
   private async runTool(chat: ChatRecord, name: string, args: unknown): Promise<AiToolResult> {
-    if (!this.dependencies.hasClusterFrame(chat.clusterId)) {
+    const skills = this.dependencies.skills?.();
+
+    if (skills?.handles(name)) {
+      return skills.call(this.skillsChat(chat), name, args);
+    }
+
+    const target = this.toolCluster(chat, name, args);
+
+    if ("error" in target) {
+      return { ok: false, text: target.error };
+    }
+
+    if (!this.dependencies.hasClusterFrame(target.id)) {
       return {
         ok: false,
-        text: `The cluster "${chat.clusterName}" is not open in Freelens. Ask the user to open it to let you use it.`,
+        text: `The cluster "${target.name}" is not open in Freelens. Ask the user to open it to let you use it.`,
       };
     }
 
@@ -670,7 +727,7 @@ export class AiChatHost {
       this.dependencies.sendToolCall({
         callId,
         chatId: chat.id,
-        clusterId: chat.clusterId,
+        clusterId: target.id,
         name,
         args,
         allowChanges: chat.allowChanges,
@@ -680,14 +737,75 @@ export class AiChatHost {
     });
   }
 
-  private systemPrompt(chat: ChatRecord) {
-    if (chat.background) {
+  /**
+   * The cluster a tool call reads. The survey of a chat opened in a multiview may name another
+   * cluster of the multiview, whose frame is open in its pane.
+   */
+  private toolCluster(chat: ChatRecord, name: string, args: unknown): { id: string; name: string } | { error: string } {
+    const wanted =
+      name === "survey_cluster" && typeof args === "object" && args !== null
+        ? (args as Record<string, unknown>).cluster
+        : undefined;
+
+    if (typeof wanted !== "string" || !wanted || wanted === chat.clusterName || wanted === chat.clusterId) {
+      return { id: chat.clusterId, name: chat.clusterName };
+    }
+
+    const cluster = chat.multiview?.clusters.find((candidate) => candidate.name === wanted || candidate.id === wanted);
+
+    return (
+      cluster ?? {
+        error: chat.multiview
+          ? `"${wanted}" is not a cluster of the multiview "${chat.multiview.name}": ${chat.multiview.clusters.map((candidate) => candidate.name).join(", ")}.`
+          : `This chat reads only the cluster "${chat.clusterName}".`,
+      }
+    );
+  }
+
+  private skillsChat(chat: ChatRecord): AiSkillsChat {
+    const backend =
+      chat.provider === "openai" ? this.dependencies.preferences().openAiLabel : aiProviderLabels[chat.provider];
+
+    return {
+      id: chat.id,
+      clusterId: chat.clusterId,
+      clusterName: chat.clusterName,
+      ...(chat.multiview ? { multiview: chat.multiview } : {}),
+      agent: chat.model ? `${backend} (${chat.model})` : backend,
+      background: Boolean(chat.background),
+      approve: (description, details, decided) => {
+        const approval = this.requestApproval(chat, description, details);
+        const itemId = chat.items[chat.items.length - 1].id;
+
+        void decided.then((approved) => {
+          this.resolveApproval(chat, itemId, approved);
+          this.publish(chat);
+        });
+
+        return approval;
+      },
+    };
+  }
+
+  private async systemPrompt(chat: ChatRecord) {
+    if (chat.background?.request.systemPrompt) {
       return chat.background.request.systemPrompt;
     }
 
     const custom = this.dependencies.preferences().systemPrompt.trim();
+    const where = chat.multiview
+      ? `The cluster open in Freelens is "${chat.clusterName}", in the multiview "${chat.multiview.name}" with the clusters ${chat.multiview.clusters.map((cluster) => `"${cluster.name}"`).join(", ")}.`
+      : `The cluster open in Freelens is "${chat.clusterName}".`;
+    const skills = await this.dependencies
+      .skills?.()
+      .instructions(this.skillsChat(chat))
+      .catch(() => undefined);
 
-    return `${custom || defaultAiSystemPrompt}\n\n${aiSafetyRules}\n\nThe cluster open in Freelens is "${chat.clusterName}".`;
+    if (skills && skills.skills.join("\0") !== chat.skills.join("\0")) {
+      chat.skills = skills.skills;
+    }
+
+    return [custom || defaultAiSystemPrompt, aiSafetyRules, where, ...(skills ? [skills.text] : [])].join("\n\n");
   }
 
   private async send(chat: ChatRecord, prompt: string) {
@@ -782,7 +900,7 @@ export class AiChatHost {
         prompt: text,
         model: chat.model,
         effort: chat.effort,
-        systemPrompt: this.systemPrompt(chat),
+        systemPrompt: await this.systemPrompt(chat),
         mcpUrl,
         mcpToken: this.dependencies.mcpToken(),
         ...(chat.background ? { ephemeral: true, maxBudgetUsd: this.remainingBackgroundUsd(chat) } : {}),
@@ -825,9 +943,11 @@ export class AiChatHost {
     chat.abortController = abortController;
 
     try {
+      const systemPrompt = await this.systemPrompt(chat);
+
       await runOpenAiTurn(
         {
-          systemPrompt: this.systemPrompt(chat),
+          systemPrompt,
           history: chat.openAiHistory,
           prompt: text,
           model: chat.model,
@@ -979,6 +1099,8 @@ export class AiChatHost {
       running: chat.running,
       items: [...chat.items],
       seq: chat.seq,
+      ...(chat.multiview ? { multiview: chat.multiview.name } : {}),
+      skills: chat.skills,
     };
   }
 

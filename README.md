@@ -181,6 +181,11 @@ opens it at the finding's time, and the AI chat reads it with its
   month on pay per use and 20% of a subscription, local models are unlimited,
   and chats are metered but not limited. Every run is written to a local usage
   ledger you can export. See [AI spending](docs/ai-spending.md).
+- **Skills for the agents:** your own guides (cluster layout, conventions,
+  runbooks) as plain folders in the Agent Skills format, for every cluster, a
+  multiview or one cluster. Agents read one when it helps and propose edits you
+  review as a diff; "Generate skill" writes one from a survey of the cluster.
+  See [Skills](docs/skills.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.

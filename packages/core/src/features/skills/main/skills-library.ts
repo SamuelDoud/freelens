@@ -1,0 +1,481 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, isAbsolute, join, normalize, sep } from "node:path";
+import {
+  isValidSkillName,
+  parseSkill,
+  serializeSkill,
+  skillFileName,
+  skillMetadataKeys,
+  toSkillName,
+  withSkillMetadata,
+} from "../common/skill-document";
+import { readZip } from "./read-zip";
+
+import type { SkillScope } from "../common/scopes";
+
+/** The file that ties a scope's folder to the multiviews or clusters it is for, by their ids. */
+export const scopeMarkerFile = ".freelens-scope.json";
+/** The hidden folder of a skill that holds its versions. */
+export const historyFolder = ".history";
+/** Where deleted skills go, in the skills folder, so that a deletion can be undone by hand. */
+export const trashFolder = ".trash";
+
+const maxVersions = 100;
+const maxReferenceBytes = 256 * 1024;
+const maxListedFiles = 200;
+const importLimits = { maxEntries: 500, maxTotalBytes: 10 * 1024 * 1024 };
+
+export interface LocalSkill {
+  readonly name: string;
+  readonly path: string;
+  readonly text: string;
+}
+
+export interface SkillChange {
+  readonly author: string;
+  readonly reason: string;
+}
+
+/** One change of a skill's SKILL.md, in its history. */
+export interface SkillVersion extends SkillChange {
+  readonly id: string;
+  readonly time: string;
+  /** The text before the change; undefined when the change created the skill. */
+  readonly before?: string;
+  /** The text after it; undefined when the change deleted the skill. */
+  readonly after?: string;
+}
+
+const isHidden = (name: string) => name.startsWith(".");
+
+const readText = (path: string) => readFile(path, "utf8").catch(() => undefined);
+
+const directories = async (path: string) =>
+  (await readdir(path, { withFileTypes: true }).catch(() => []))
+    .filter((entry) => entry.isDirectory() && !isHidden(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+
+const checkedName = (name: string) => {
+  if (!isValidSkillName(name)) {
+    throw new Error(`"${name}" is not a valid skill name: lowercase letters, digits and single hyphens.`);
+  }
+
+  return name;
+};
+
+/**
+ * The user's skills as plain folders: `global/`, `multiview/<name>/` and `cluster/<name>/` under the
+ * skills folder, one folder per skill in the Agent Skills format. A scope's folder is found by the
+ * ids in its marker file, so that it survives the renaming of either the folder or what it is for,
+ * and else by its name, so that a folder written by hand or shared through Git is found too.
+ */
+export class SkillsLibrary {
+  constructor(
+    private readonly root: () => string,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  get directory() {
+    return this.root();
+  }
+
+  /** The folder of a scope; with `create`, made (and marked) when it does not exist. */
+  async scopeDirectory(scope: SkillScope, create = false): Promise<string | undefined> {
+    if (scope.kind === "global") {
+      const path = join(this.root(), "global");
+
+      if (create) await mkdir(path, { recursive: true });
+
+      return path;
+    }
+
+    const base = join(this.root(), scope.kind);
+    const folders = await directories(base);
+    let byName: string | undefined;
+    const wanted = toSkillName(scope.name) || scope.id;
+
+    for (const folder of folders) {
+      const marker = await this.readMarker(join(base, folder));
+
+      if (marker.includes(scope.id)) {
+        return join(base, folder);
+      }
+
+      if (folder === wanted) {
+        byName = folder;
+      }
+    }
+
+    if (byName) {
+      const path = join(base, byName);
+
+      if (create) await this.writeMarker(path, [...(await this.readMarker(path)), scope.id]);
+
+      return path;
+    }
+
+    if (!create) {
+      return undefined;
+    }
+
+    const path = join(base, wanted);
+
+    await mkdir(path, { recursive: true });
+    await this.writeMarker(path, [scope.id]);
+
+    return path;
+  }
+
+  async list(scope: SkillScope): Promise<LocalSkill[]> {
+    const directory = await this.scopeDirectory(scope);
+
+    if (!directory) {
+      return [];
+    }
+
+    const skills = await Promise.all(
+      (await directories(directory)).map(async (name) => {
+        const path = join(directory, name);
+        const text = await readText(join(path, skillFileName));
+
+        return text === undefined ? undefined : { name, path, text };
+      }),
+    );
+
+    return skills.filter((skill) => skill !== undefined);
+  }
+
+  async read(scope: SkillScope, name: string): Promise<LocalSkill | undefined> {
+    const path = await this.skillDirectory(scope, name);
+    const text = path && (await readText(join(path, skillFileName)));
+
+    return path && text !== undefined ? { name, path, text } : undefined;
+  }
+
+  /** The other files of a skill (its references, scripts, assets), relative to its folder. */
+  async files(scope: SkillScope, name: string): Promise<string[]> {
+    const path = await this.skillDirectory(scope, name);
+    const found: string[] = [];
+
+    const walk = async (directory: string, prefix: string, depth: number) => {
+      for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+        if (found.length >= maxListedFiles || isHidden(entry.name)) continue;
+
+        const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+
+        if (entry.isDirectory() && depth < 3) {
+          await walk(join(directory, entry.name), relative, depth + 1);
+        } else if (entry.isFile() && relative !== skillFileName) {
+          found.push(relative);
+        }
+      }
+    };
+
+    if (path) await walk(path, "", 0);
+
+    return found.sort();
+  }
+
+  /** A file of a skill other than SKILL.md, by its path relative to the skill's folder. */
+  async readSkillFile(scope: SkillScope, name: string, file: string): Promise<string> {
+    const path = await this.skillDirectory(scope, name);
+    const relative = normalize(file).replace(/^[/\\]+/, "");
+
+    if (
+      !path ||
+      isAbsolute(file) ||
+      relative.split(/[/\\]/).some((part) => part === ".." || isHidden(part)) ||
+      relative === skillFileName
+    ) {
+      throw new Error(`There is no file ${file} in the skill ${name}.`);
+    }
+
+    const info = await stat(join(path, relative)).catch(() => undefined);
+
+    if (!info?.isFile()) {
+      throw new Error(`There is no file ${file} in the skill ${name}.`);
+    }
+
+    if (info.size > maxReferenceBytes) {
+      throw new Error(`The file ${file} is larger than ${maxReferenceBytes / 1024} KiB.`);
+    }
+
+    return readFile(join(path, relative), "utf8");
+  }
+
+  /**
+   * Saves a skill's SKILL.md and records the change in its history. An edit made outside Freelens
+   * since the last recorded version is recorded first, so that every state can be gone back to.
+   */
+  async write(scope: SkillScope, name: string, text: string, change: SkillChange): Promise<void> {
+    const directory = await this.scopeDirectory(scope, true);
+    const path = join(directory as string, checkedName(name));
+    const current = await readText(join(path, skillFileName));
+
+    await mkdir(path, { recursive: true });
+    await this.recordOutsideEdit(path, current);
+    await writeFile(join(path, skillFileName), text, "utf8");
+    await this.record(path, { ...change, before: current, after: text });
+  }
+
+  /** Moves a skill to the trash folder, recording the deletion in the history it takes along. */
+  async remove(scope: SkillScope, name: string, change: SkillChange): Promise<void> {
+    const path = await this.skillDirectory(scope, name);
+
+    if (!path) return;
+
+    const current = await readText(join(path, skillFileName));
+
+    await this.recordOutsideEdit(path, current);
+    await this.record(path, { ...change, before: current, after: undefined });
+
+    const stamp = this.now().toISOString().replace(/[:.]/g, "-");
+    const target = join(
+      this.root(),
+      trashFolder,
+      scope.kind === "global" ? "global" : `${scope.kind}-${scope.id}`,
+      `${name}-${stamp}`,
+    );
+
+    await mkdir(dirname(target), { recursive: true });
+    await rename(path, target);
+  }
+
+  /** The changes of a skill, newest first. */
+  async history(scope: SkillScope, name: string): Promise<SkillVersion[]> {
+    const path = await this.skillDirectory(scope, name);
+
+    return path ? (await this.versions(path)).reverse() : [];
+  }
+
+  /** Saves the text a version left the skill with, as a change of its own. */
+  async restore(scope: SkillScope, name: string, versionId: string, author: string): Promise<void> {
+    const version = (await this.history(scope, name)).find((candidate) => candidate.id === versionId);
+
+    if (version?.after === undefined) {
+      throw new Error("There is no such version to restore.");
+    }
+
+    await this.write(scope, name, version.after, { author, reason: `Restored the version of ${version.time}` });
+  }
+
+  /** Undoes the last change: the skill goes back to the text before it. */
+  async undo(scope: SkillScope, name: string, author: string): Promise<void> {
+    const [last] = await this.history(scope, name);
+
+    if (!last) {
+      throw new Error("The skill has no change to undo.");
+    }
+
+    if (last.before === undefined) {
+      await this.remove(scope, name, { author, reason: `Undid: ${last.reason}` });
+    } else {
+      await this.write(scope, name, last.before, { author, reason: `Undid: ${last.reason}` });
+    }
+  }
+
+  /**
+   * Imports a skill: a folder with a SKILL.md, a SKILL.md file, or a zip archive of a skill folder.
+   * The skill keeps where it came from in its metadata. Returns its name.
+   */
+  async importFrom(scope: SkillScope, source: string, author: string): Promise<string> {
+    const info = await stat(source).catch(() => undefined);
+
+    if (!info) {
+      throw new Error(`${source} does not exist.`);
+    }
+
+    const origin = `imported from ${basename(source)} on ${this.now().toISOString().slice(0, 10)}`;
+    const named = (text: string, fallback: string) => {
+      const { frontMatter } = parseSkill(text);
+      const name = isValidSkillName(frontMatter.name) ? frontMatter.name : toSkillName(fallback);
+
+      if (!name) throw new Error("The skill has no valid name.");
+
+      return name;
+    };
+    const save = async (name: string, text: string, files: { path: string; data: Buffer }[]) => {
+      const directory = (await this.scopeDirectory(scope, true)) as string;
+      const path = join(directory, checkedName(name));
+
+      for (const file of files) {
+        const relative = normalize(file.path);
+
+        if (isAbsolute(relative) || relative.split(sep).some((part) => part === ".." || part === historyFolder)) {
+          continue;
+        }
+
+        await mkdir(dirname(join(path, relative)), { recursive: true });
+        await writeFile(join(path, relative), file.data);
+      }
+
+      const parsed = parseSkill(text);
+      const withName =
+        parsed.frontMatter.name === name ? text : serializeSkill({ ...parsed.frontMatter.fields, name }, parsed.body);
+
+      await this.write(scope, name, withSkillMetadata(withName, { [skillMetadataKeys.source]: origin }), {
+        author,
+        reason: `Imported from ${source}`,
+      });
+
+      return name;
+    };
+
+    if (info.isDirectory()) {
+      const text = await readText(join(source, skillFileName));
+
+      if (text === undefined) {
+        throw new Error(`${source} has no ${skillFileName}: a skill is a folder with a ${skillFileName} in it.`);
+      }
+
+      const name = named(text, basename(source));
+      const directory = (await this.scopeDirectory(scope, true)) as string;
+
+      await cp(source, join(directory, checkedName(name)), {
+        recursive: true,
+        filter: (path) =>
+          !basename(path).startsWith(".git") && basename(path) !== historyFolder && basename(path) !== skillFileName,
+      });
+
+      return save(name, text, []);
+    }
+
+    if (extname(source).toLowerCase() === ".zip") {
+      const entries = readZip(await readFile(source), importLimits);
+      const skillFile = entries
+        .filter((entry) => entry.path.split("/").pop() === skillFileName && entry.path.split("/").length <= 2)
+        .sort((a, b) => a.path.length - b.path.length)[0];
+
+      if (!skillFile) {
+        throw new Error(`The archive has no ${skillFileName} at its top or in a folder at its top.`);
+      }
+
+      const prefix = skillFile.path.slice(0, -skillFileName.length);
+      const text = skillFile.data.toString("utf8");
+      const name = named(text, prefix.replace(/\/$/, "") || basename(source, extname(source)));
+
+      return save(
+        name,
+        text,
+        entries
+          .filter((entry) => entry !== skillFile && entry.path.startsWith(prefix))
+          .map((entry) => ({ path: entry.path.slice(prefix.length), data: entry.data })),
+      );
+    }
+
+    const text = await readFile(source, "utf8");
+
+    return save(named(text, basename(dirname(source))), text, []);
+  }
+
+  /**
+   * What the folder holds now, cheaply: the path, size and time of every skill file and folder.
+   * Equal signatures mean nothing a chat reads has changed. Hidden folders are left out.
+   */
+  async signature(maxEntries = 5000): Promise<string> {
+    const parts: string[] = [];
+
+    const walk = async (directory: string, depth: number) => {
+      for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+        if (parts.length >= maxEntries || (isHidden(entry.name) && entry.name !== scopeMarkerFile)) continue;
+
+        const path = join(directory, entry.name);
+        const info = await stat(path).catch(() => undefined);
+
+        if (!info) continue;
+
+        parts.push(`${path}:${info.size}:${info.mtimeMs}`);
+
+        if (entry.isDirectory() && depth < 4) {
+          await walk(path, depth + 1);
+        }
+      }
+    };
+
+    await walk(this.root(), 0);
+
+    return parts.join("\n");
+  }
+
+  private async skillDirectory(scope: SkillScope, name: string) {
+    if (!isValidSkillName(name)) return undefined;
+
+    const directory = await this.scopeDirectory(scope);
+
+    return directory && join(directory, name);
+  }
+
+  private async readMarker(directory: string): Promise<string[]> {
+    try {
+      const value = JSON.parse((await readText(join(directory, scopeMarkerFile))) ?? "{}") as { ids?: unknown };
+
+      return Array.isArray(value.ids) ? value.ids.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private async writeMarker(directory: string, ids: string[]) {
+    await writeFile(
+      join(directory, scopeMarkerFile),
+      `${JSON.stringify({ ids: [...new Set(ids)] }, null, 2)}\n`,
+      "utf8",
+    );
+  }
+
+  private async versions(path: string): Promise<SkillVersion[]> {
+    const directory = join(path, historyFolder);
+    const files = (await readdir(directory).catch(() => [])).filter((file) => /^\d+\.json$/.test(file)).sort();
+    const versions = await Promise.all(
+      files.map(async (file) => {
+        try {
+          return {
+            ...(JSON.parse(await readFile(join(directory, file), "utf8")) as Omit<SkillVersion, "id">),
+            id: file.slice(0, -5),
+          };
+        } catch {
+          return undefined;
+        }
+      }),
+    );
+
+    return versions.filter((version) => version !== undefined);
+  }
+
+  private async recordOutsideEdit(path: string, current: string | undefined) {
+    const versions = await this.versions(path);
+    const last = versions[versions.length - 1];
+
+    if (current !== undefined && last && last.after !== current) {
+      await this.record(path, {
+        author: "outside Freelens",
+        reason: "Edited outside Freelens",
+        before: last.after,
+        after: current,
+      });
+    }
+  }
+
+  private async record(path: string, version: Omit<SkillVersion, "id" | "time">) {
+    const directory = join(path, historyFolder);
+    const versions = await this.versions(path);
+    const next = versions.length > 0 ? Number(versions[versions.length - 1].id) + 1 : 1;
+
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, `${String(next).padStart(6, "0")}.json`),
+      JSON.stringify({ time: this.now().toISOString(), ...version }),
+      "utf8",
+    );
+
+    for (const old of versions.slice(0, Math.max(0, versions.length + 1 - maxVersions))) {
+      await rm(join(directory, `${old.id}.json`), { force: true });
+    }
+  }
+}

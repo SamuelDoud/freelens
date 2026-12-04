@@ -134,6 +134,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             <div
               class="SidebarItem"
               data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-9"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
               data-testid="sidebar-item-changes"
             >
               <a
@@ -969,6 +1004,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             <div
               class="SidebarItem"
               data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-11"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
               data-testid="sidebar-item-changes"
             >
               <a
@@ -1788,6 +1858,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 </i>
                 <span>
                   Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-14"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
                 </span>
               </a>
             </div>
@@ -2685,6 +2790,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             <div
               class="SidebarItem"
               data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/some-child-page"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-17"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
               data-testid="sidebar-item-changes"
             >
               <a
@@ -3442,6 +3582,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             <div
               class="SidebarItem"
               data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/some-child-page"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-0"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
               data-testid="sidebar-item-changes"
             >
               <a
@@ -4136,6 +4311,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 </i>
                 <span>
                   Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-4"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
                 </span>
               </a>
             </div>
@@ -5017,6 +5227,41 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 </i>
                 <span>
                   Checks
+                </span>
+              </a>
+            </div>
+          </div>
+          <div
+            aria-describedby="DndDescribedBy-7"
+            aria-disabled="false"
+            aria-roledescription="sortable"
+            class="OrderableItem"
+            role="button"
+            style="pointer-events: auto; opacity: 1;"
+            tabindex="0"
+          >
+            <div
+              class="SidebarItem"
+              data-is-active-test="false"
+              data-testid="sidebar-item-skills"
+            >
+              <a
+                class="navItem"
+                data-testid="link-for-sidebar-item-skills"
+                href="/workloads"
+              >
+                <i
+                  class="Icon material focusable"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="auto_stories"
+                  >
+                    auto_stories
+                  </span>
+                </i>
+                <span>
+                  Skills
                 </span>
               </a>
             </div>

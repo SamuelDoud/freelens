@@ -274,6 +274,41 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-changes"
               >
                 <a
@@ -1200,6 +1235,41 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                   </i>
                   <span>
                     Checks
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-skills"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-skills"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="auto_stories"
+                    >
+                      auto_stories
+                    </span>
+                  </i>
+                  <span>
+                    Skills
                   </span>
                 </a>
               </div>

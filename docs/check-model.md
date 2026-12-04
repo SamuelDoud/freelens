@@ -12,7 +12,8 @@ the cluster. The **AI digest** tab of the Checks page chooses the model: any
 source of Preferences → AI (Claude Code, Codex, Muse or an OpenAI-compatible
 server) and any of its models. A small, cheap model is enough, and the tab
 offers one of the source's when it has one. The choice is the same for every
-cluster.
+cluster, and is also the model of the background refreshes of generated
+[skills](skills.md).
 
 Once on, it runs:
 

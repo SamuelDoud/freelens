@@ -12,9 +12,11 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../../renderer/components/checkbox";
 import { MarkdownViewer } from "../../../renderer/components/markdown-viewer";
 import { Select } from "../../../renderer/components/select";
+import currentlyInClusterFrameInjectable from "../../../renderer/routes/currently-in-cluster-frame.injectable";
 import { metersOf, SpendMeter } from "../../ai-spending/renderer/spend-meter-view";
 import aiSpendingMirrorInjectable from "../../ai-spending/renderer/spending-mirror.injectable";
 import { DiffView } from "../../change-records/renderer/change-preview";
+import navigateToSkillsInjectable from "../../skills/common/navigate-to-skills.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { modelsFor } from "../common/models";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
@@ -40,6 +42,8 @@ interface Dependencies {
   discovery: AiDiscoveryMirror;
   preferencesState: UserPreferencesState;
   spending: AiSpendingMirror;
+  /** Opens the Skills page, where a chat in a cluster frame can. */
+  openSkills?: () => void;
 }
 
 const defaultOption = "";
@@ -157,7 +161,7 @@ const ChatItemView = memo(
 );
 
 const NonInjectedAiChatView = observer(
-  ({ chatId, mirror, discovery, preferencesState, spending }: AiChatViewProps & Dependencies) => {
+  ({ chatId, mirror, discovery, preferencesState, spending, openSkills }: AiChatViewProps & Dependencies) => {
     const chat: AiChatSnapshot | undefined = mirror.get(chatId);
     const preferences = preferencesState.aiChat ?? defaultAiChatPreferences;
     const discovered = discovery.get();
@@ -217,8 +221,28 @@ const NonInjectedAiChatView = observer(
           <span className={styles.cluster} title="The cluster this chat reads and drives">
             {chat.clusterName}
           </span>
+          {chat.multiview && (
+            <span className={styles.multiview} title="Opened in this multiview: its skills apply too">
+              {chat.multiview}
+            </span>
+          )}
           <div className={styles.spacer} />
           <SpendMeter meters={metersOf(spending.get(), chat.provider, "chat")} testId="ai-chat-spend-meter" />
+          <button
+            type="button"
+            className={styles.skills}
+            data-testid="ai-chat-skills"
+            title={
+              chat.skills?.length
+                ? `Skills the agent reads when it helps: ${chat.skills.join(", ")}`
+                : "Skills: guides you keep for the agents"
+            }
+            onClick={openSkills}
+            disabled={!openSkills}
+          >
+            <Icon small material="auto_stories" />
+            Skills{chat.skills?.length ? ` · ${chat.skills.length}` : ""}
+          </button>
           {placements.map(({ placement, icon, tooltip }) => (
             <Icon
               key={placement}
@@ -367,5 +391,6 @@ export const AiChatView = withInjectables<Dependencies, AiChatViewProps>(NonInje
     discovery: di.inject(aiDiscoveryMirrorInjectable),
     preferencesState: di.inject(userPreferencesStateInjectable),
     spending: di.inject(aiSpendingMirrorInjectable),
+    ...(di.inject(currentlyInClusterFrameInjectable) ? { openSkills: di.inject(navigateToSkillsInjectable) } : {}),
   }),
 });

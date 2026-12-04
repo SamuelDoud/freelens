@@ -745,6 +745,18 @@ exports[`Showing correct entity settings > when navigating to local cluster enti
                 </div>
                 <div
                   class="Tab flex gap-2 items-center"
+                  data-testid="skills-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Skills
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
                   data-testid="performance-tab"
                   role="tab"
                   tabindex="0"
@@ -1202,6 +1214,18 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
                     class="label"
                   >
                     Node Shell and Debug
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-testid="skills-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Skills
                   </div>
                 </div>
                 <div
