@@ -8,6 +8,10 @@ import { Icon } from "@freelensapp/icon";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import openTimelineInjectable, {
+  findingTime,
+  timelineObjectOf,
+} from "../../timeline/renderer/open-timeline.injectable";
 import navigateToChecksInjectable from "../common/navigate-to-checks.injectable";
 import { relatedFindings } from "../common/related-findings";
 import checkResultsInjectable from "./check-results.injectable";
@@ -18,6 +22,7 @@ import clusterCheckFindingsInjectable from "./findings.injectable";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { OpenTimeline } from "../../timeline/renderer/open-timeline.injectable";
 import type { CheckResultsState } from "./check-results.injectable";
 import type { ExplainFinding } from "./explain-finding.injectable";
 import type { ClusterCheckFindings } from "./findings.injectable";
@@ -27,6 +32,7 @@ interface Dependencies {
   readonly results: CheckResultsState;
   readonly explain: ExplainFinding;
   readonly navigateToChecks: () => void;
+  readonly openTimeline: OpenTimeline;
 }
 
 /** The objects a namespace's details list findings of at most, the rest counted. */
@@ -37,7 +43,7 @@ const shownInNamespace = 10;
  * pods of a workload, or those of everything in a namespace, each to clear.
  */
 const NonInjectedObjectFindings = observer(
-  ({ object, checks, results, explain, navigateToChecks }: Dependencies & { object: KubeObject }) => {
+  ({ object, checks, results, explain, navigateToChecks, openTimeline }: Dependencies & { object: KubeObject }) => {
     const target = {
       kind: object.kind,
       name: object.getName(),
@@ -51,6 +57,8 @@ const NonInjectedObjectFindings = observer(
     }
 
     const shown = object.kind === "Namespace" ? findings.slice(0, shownInNamespace) : findings;
+    // The timeline in these details, when the object has one, or the namespace's.
+    const timeline = timelineObjectOf({ ...target, selfLink: object.selfLink });
 
     return (
       <div
@@ -93,6 +101,21 @@ const NonInjectedObjectFindings = observer(
           onClick={() => void explain(findings[0])}
           data-testid="object-findings-explain"
         />
+        {timeline && (
+          <Button
+            plain
+            label="What changed before this"
+            onClick={() =>
+              openTimeline({
+                ...timeline,
+                // The details of the object are open already; a namespace's are not.
+                selfLink: timeline.object.kind === object.kind ? undefined : timeline.selfLink,
+                at: findingTime(findings[0], Date.now()),
+              })
+            }
+            data-testid="object-findings-timeline"
+          />
+        )}
         <Button plain label="All findings" onClick={navigateToChecks} />
       </div>
     );
@@ -105,6 +128,7 @@ export const ObjectFindings = withInjectables<Dependencies, { object: KubeObject
     checks: di.inject(clusterCheckFindingsInjectable),
     results: di.inject(checkResultsInjectable),
     explain: di.inject(explainFindingInjectable),
+    openTimeline: di.inject(openTimelineInjectable),
     // Resolved on click: a details panel renders in tests without routing.
     navigateToChecks: () => di.inject(navigateToChecksInjectable)(),
   }),

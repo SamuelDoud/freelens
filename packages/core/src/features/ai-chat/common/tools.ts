@@ -163,6 +163,26 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "recent_changes",
+    access: "read",
+    description:
+      "What changed and what went wrong about a workload, a pod or a whole namespace in the last minutes, oldest first: rollouts with their image, env, resource and command changes, scaling, Helm release revisions, Freelens change records, writes to the ConfigMaps and Secrets it uses (never their values), container restarts and OOM kills, Warning events, node trouble. It names the changes that came just before the first problem. Call it first when something broke or started failing: what changed shortly before trouble began is the likeliest cause. Omit name for the whole namespace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: {
+          type: "string",
+          description:
+            'The kind: "Deployment", "StatefulSet", "DaemonSet", "CronJob", "Pod"; other kinds get their Events and change records.',
+        },
+        namespace: { type: "string" },
+        name: { type: "string", description: "Omit for everything in the namespace." },
+        windowMinutes: { type: "number", description: "How far back, in minutes (default 60, at most 10080, 7 days)." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "get_check_guide",
     access: "read",
     description:
