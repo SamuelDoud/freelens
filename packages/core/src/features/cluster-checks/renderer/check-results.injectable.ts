@@ -55,7 +55,10 @@ const checkResultsInjectable = getInjectable({
       const byUid = new Map<string, Finding[]>();
 
       for (const finding of visible.get()) {
-        byUid.set(finding.uid, [...(byUid.get(finding.uid) ?? []), finding]);
+        const found = byUid.get(finding.uid);
+
+        if (found) found.push(finding);
+        else byUid.set(finding.uid, [finding]);
       }
 
       return byUid;

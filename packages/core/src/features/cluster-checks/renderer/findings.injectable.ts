@@ -254,6 +254,8 @@ const clusterCheckFindingsInjectable = getInjectable({
               runInAction(() => results.set({ ...result, running: true }));
             }
           }
+        } catch (error) {
+          console.error("[cluster-checks] a run of the checks failed", error);
         } finally {
           inProgress = false;
 
@@ -298,6 +300,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         } else if (!isRunning && stop) {
           stop();
           stop = undefined;
+          hasRun = false;
           runInAction(() => results.set({ findings: [], stats: new Map(), running: false }));
         }
       },
