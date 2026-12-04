@@ -349,9 +349,10 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
     void localLog.reload().catch(() => {});
   }, []);
   useEffect(loadClusterRecords, [installed, local.length]);
-  useEffect(() => {
+  const verifyChain = () =>
     requestFromChannel(verifyChangeRecordsChannel, { clusterId }).then(setChain, () => setChain(undefined));
-  }, [local.length]);
+
+  useEffect(() => void verifyChain(), [local.length]);
 
   const { records, sources } = useMemo(() => {
     const merged = new Map<string, ChangeRecord>();
@@ -457,7 +458,11 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
                 placeholder="Search"
                 onChange={(text) => setFilter({ ...filter, text })}
               />
-              <Button plain label="Reload" onClick={() => void localLog.reload().then(loadClusterRecords)} />
+              <Button
+                plain
+                label="Reload"
+                onClick={() => void Promise.all([localLog.reload().then(loadClusterRecords), verifyChain()])}
+              />
             </div>
             <ChainStatus report={chain} />
             <ChangesTable records={shown} sources={sources} />
