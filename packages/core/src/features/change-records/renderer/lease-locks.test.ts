@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LeaseLocks, LockHeldError } from "./lease-locks";
 import { fakeApiServer } from "./test-utils/fake-api-server";
 
@@ -129,5 +129,51 @@ describe("locks as leases", () => {
     await locks.take({ target: web, holder: alex, durationSeconds: 900, reason: "Mine" });
     await (await locks.hold(web, sam))();
     expect((await locks.list())[0].holder.user).toBe("alex");
+  });
+
+  it("releases the lock after a renewal in flight, not with the version the renewal replaced", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const web = { apiVersion: "apps/v1", kind: "Deployment", namespace: "shop", name: "web" };
+      let holdBack: Promise<void> | undefined;
+      let renewalStarted!: () => void;
+      const started = new Promise<void>((resolve) => {
+        renewalStarted = resolve;
+      });
+      const slowLocks = new LeaseLocks({
+        // The renewal is written, but its answer comes late.
+        kube: async (request) => {
+          const answer = await server.kube(request);
+
+          if (request.method === "PUT" && holdBack) {
+            renewalStarted();
+            await holdBack;
+          }
+
+          return answer;
+        },
+        now: () => now,
+        clusterScopedNamespace: () => "default",
+      });
+      const release = await slowLocks.hold(web, sam, 120);
+      let letRenewalGo!: () => void;
+
+      holdBack = new Promise<void>((resolve) => {
+        letRenewalGo = resolve;
+      });
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      await started;
+
+      const releasing = release();
+
+      letRenewalGo();
+      await releasing;
+
+      expect(await slowLocks.list()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
