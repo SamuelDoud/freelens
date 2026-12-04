@@ -9,6 +9,8 @@ import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import navigateToChecksInjectable from "../common/navigate-to-checks.injectable";
+import { relatedFindings } from "../common/related-findings";
+import checkResultsInjectable from "./check-results.injectable";
 import { severityIcon } from "./cluster-checks";
 import styles from "./cluster-checks.module.scss";
 import explainFindingInjectable from "./explain-finding.injectable";
@@ -16,42 +18,75 @@ import clusterCheckFindingsInjectable from "./findings.injectable";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { CheckResultsState } from "./check-results.injectable";
 import type { ExplainFinding } from "./explain-finding.injectable";
 import type { ClusterCheckFindings } from "./findings.injectable";
 
 interface Dependencies {
   readonly checks: ClusterCheckFindings;
+  readonly results: CheckResultsState;
   readonly explain: ExplainFinding;
   readonly navigateToChecks: () => void;
 }
 
-/** What the checks found about one object, at the top of its details. */
+/** The objects a namespace's details list findings of at most, the rest counted. */
+const shownInNamespace = 10;
+
+/**
+ * What the checks found about an object, at the top of its details: its own findings, those of the
+ * pods of a workload, or those of everything in a namespace, each to clear.
+ */
 const NonInjectedObjectFindings = observer(
-  ({ object, checks, explain, navigateToChecks }: Dependencies & { object: KubeObject }) => {
-    const findings = checks.findingsByUid.get().get(object.getId()) ?? [];
+  ({ object, checks, results, explain, navigateToChecks }: Dependencies & { object: KubeObject }) => {
+    const target = {
+      kind: object.kind,
+      name: object.getName(),
+      namespace: object.getNs(),
+      uid: object.getId(),
+    };
+    const findings = relatedFindings(target, results.visible.get());
 
     if (findings.length === 0) {
       return null;
     }
 
+    const shown = object.kind === "Namespace" ? findings.slice(0, shownInNamespace) : findings;
+
     return (
       <div
-        className={cssNames(styles.detailsFindings, { [styles.critical]: findings[0].severity === "critical" })}
+        className={cssNames(styles.detailsFindings, {
+          [styles.critical]: findings.some((f) => f.severity === "critical"),
+        })}
         data-testid="object-check-findings"
       >
-        {findings.map((finding, index) => {
+        {shown.map((finding, index) => {
           const check = checks.checkById.get().get(finding.checkId);
+          const about = finding.uid === target.uid ? "" : `${finding.kind} ${finding.name}: `;
 
           return (
-            <div key={`${finding.checkId}-${index}`}>
-              <p>
-                <Icon material={severityIcon[finding.severity]} className={styles[finding.severity]} small />{" "}
-                <b>{check?.title ?? finding.checkId}</b>: {finding.message}
-              </p>
-              {check && <p className={styles.remedy}>{check.remedy}</p>}
-            </div>
+            <p key={`${finding.checkId}-${finding.uid}-${index}`} className={styles.detailsFinding}>
+              <Icon material={severityIcon[finding.severity]} className={styles[finding.severity]} small />{" "}
+              <b>{check?.title ?? finding.checkId}</b>
+              {check && <Icon material="info_outline" small className={styles.remedyIcon} tooltip={check.remedy} />}
+              {`: ${about}${finding.message}`}
+              <Icon
+                material="done"
+                small
+                className={styles.remedyIcon}
+                tooltip="Clear: it shows again only if it changes"
+                onClick={() => results.clear([finding])}
+                data-testid="object-finding-clear"
+              />
+            </p>
           );
         })}
+        {findings.length > shown.length && <p>{`and ${findings.length - shown.length} more`}</p>}
+        <Button
+          plain
+          label={findings.length === 1 ? "Clear" : `Clear all ${findings.length}`}
+          onClick={() => results.clear(findings)}
+          data-testid="object-findings-clear-all"
+        />
         <Button
           plain
           label="Explain with AI"
@@ -68,8 +103,9 @@ export const ObjectFindings = withInjectables<Dependencies, { object: KubeObject
   getProps: (di, props) => ({
     ...props,
     checks: di.inject(clusterCheckFindingsInjectable),
+    results: di.inject(checkResultsInjectable),
     explain: di.inject(explainFindingInjectable),
-    // Resolved on click: a list or a details panel renders in tests without routing.
+    // Resolved on click: a details panel renders in tests without routing.
     navigateToChecks: () => di.inject(navigateToChecksInjectable)(),
   }),
 });

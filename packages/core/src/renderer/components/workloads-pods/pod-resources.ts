@@ -3,9 +3,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { Pod } from "@freelensapp/kube-object";
 import { parseQuantity } from "../../../common/utils/k8s-quantity";
 
-import type { Container, Pod } from "@freelensapp/kube-object";
+import type { Container, KubeObject } from "@freelensapp/kube-object";
 
 export type ResourceName = "cpu" | "memory";
 
@@ -135,4 +136,13 @@ export function getPodResources(pod: Pod): ResourceAmounts {
   }
 
   return resources;
+}
+
+/**
+ * The request and limit lines of the usage charts in an object's details: a Pod's. The charts of a
+ * workload (Deployment, StatefulSet, DaemonSet, Job, ReplicaSet) sum its pods, where one pod's request
+ * and limit would mislead, and the workload has no containers of its own to read them from.
+ */
+export function referenceResources(object: KubeObject): ResourceAmounts {
+  return object instanceof Pod ? getPodResources(object) : {};
 }

@@ -11,26 +11,26 @@ import navigateToChecksInjectable from "../common/navigate-to-checks.injectable"
 import checkResultsInjectable from "./check-results.injectable";
 import styles from "./cluster-checks.module.scss";
 
-import type { IObservableValue } from "mobx";
+import type { IComputedValue } from "mobx";
 
 import type { ClusterContext } from "../../../renderer/cluster-frame-context/cluster-frame-context";
-import type { CheckResults } from "./check-results.injectable";
+import type { Finding } from "../common/finding";
 
 interface Dependencies {
-  readonly results: IObservableValue<CheckResults>;
+  readonly visible: IComputedValue<readonly Finding[]>;
   readonly navigateToChecks: () => void;
   readonly clusterContext: ClusterContext;
 }
 
 /** In the header of a list: how many of the objects it shows the checks found a problem with. */
 const NonInjectedListFindingsCount = observer(
-  ({ kind, results, navigateToChecks, clusterContext }: Dependencies & { kind: string }) => {
+  ({ kind, visible, navigateToChecks, clusterContext }: Dependencies & { kind: string }) => {
     // Only the namespaces the list shows: a finding elsewhere would point at a row that is not there.
     const shown = clusterContext.hasSelectedAll ? undefined : new Set(clusterContext.contextNamespaces);
     const objects = new Set(
-      results
+      visible
         .get()
-        .findings.filter(
+        .filter(
           (finding) =>
             finding.kind === kind &&
             finding.severity !== "info" &&
@@ -60,7 +60,7 @@ const NonInjectedListFindingsCount = observer(
 export const ListFindingsCount = withInjectables<Dependencies, { kind: string }>(NonInjectedListFindingsCount, {
   getProps: (di, props) => ({
     ...props,
-    results: di.inject(checkResultsInjectable).results,
+    visible: di.inject(checkResultsInjectable).visible,
     // Resolved on click: a list or a details panel renders in tests without routing.
     navigateToChecks: () => di.inject(navigateToChecksInjectable)(),
     clusterContext: di.inject(clusterFrameContextForNamespacedResourcesInjectable),

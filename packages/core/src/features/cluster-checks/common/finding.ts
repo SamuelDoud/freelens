@@ -22,7 +22,23 @@ export interface Finding {
   readonly selfLink: string;
   /** What is wrong, about this object. */
   readonly message: string;
+  /**
+   * What tells this occurrence from the next one of the same problem, such as when a container was
+   * killed: a finding cleared by the user shows again when it changes. The message when undefined.
+   */
+  readonly evidence?: string;
+  /** The workload the object belongs to, such as the Deployment of a pod, to act on all of its findings. */
+  readonly owner?: WorkloadRef;
 }
+
+export interface WorkloadRef {
+  readonly kind: string;
+  readonly name: string;
+}
+
+/** What identifies a finding when the user clears it: its check, its object and its evidence. */
+export const findingKey = (finding: Finding): string =>
+  `${finding.checkId}\n${finding.uid}\n${finding.evidence ?? finding.message}`;
 
 /** The objects the checks read: whatever the cluster frame's stores hold. */
 export interface CheckInputs {
@@ -78,7 +94,7 @@ export interface CheckDefinition {
    */
   readonly run: (
     inputs: CheckInputs,
-    finding: (object: KubeObject, message: string, severity?: CheckSeverity) => Finding,
+    finding: (object: KubeObject, message: string, severity?: CheckSeverity, evidence?: string) => Finding,
     reportError?: (object: KubeObject, message: string) => void,
   ) => Finding[];
 }

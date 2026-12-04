@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { ageMs, conditionOf, minutes, raw } from "./shared";
+import { ageMs, conditionOf, formatAgo, hours, minutes, raw } from "./shared";
 
 import type { CheckDefinition, Finding } from "../finding";
 
@@ -22,7 +22,7 @@ interface ContainerStatus {
   name: string;
   ready?: boolean;
   state?: { waiting?: { reason?: string; message?: string } };
-  lastState?: { terminated?: { reason?: string; exitCode?: number } };
+  lastState?: { terminated?: { reason?: string; exitCode?: number; finishedAt?: string } };
 }
 
 const containerStatusesOf = (status: any): ContainerStatus[] => [
@@ -100,13 +100,30 @@ export const podChecks: CheckDefinition[] = [
     severity: "warning",
     remedy:
       "The kernel killed the container for using more memory than its limit. Raise the memory limit, or find what makes it grow.",
-    run: ({ pods }, finding) =>
+    // Kubernetes keeps a container's last termination until its next one, so an old OOM would show
+    // for weeks: only one of the last day counts, which also lets a raised limit prove itself.
+    run: ({ pods, now }, finding) =>
       pods.flatMap((pod) =>
-        containerStatusesOf(raw(pod).status).flatMap(({ name, lastState }): Finding[] =>
-          lastState?.terminated?.reason === "OOMKilled"
-            ? [finding(pod, `Container ${name} was killed for running out of memory`)]
-            : [],
-        ),
+        containerStatusesOf(raw(pod).status).flatMap(({ name, lastState }): Finding[] => {
+          const terminated = lastState?.terminated;
+
+          if (terminated?.reason !== "OOMKilled") {
+            return [];
+          }
+
+          const age = ageMs(terminated.finishedAt, now);
+
+          return terminated.finishedAt && age <= hours(24)
+            ? [
+                finding(
+                  pod,
+                  `Container ${name} was killed for running out of memory ${formatAgo(age)}`,
+                  undefined,
+                  `${name} ${terminated.finishedAt}`,
+                ),
+              ]
+            : [];
+        }),
       ),
   },
 ];

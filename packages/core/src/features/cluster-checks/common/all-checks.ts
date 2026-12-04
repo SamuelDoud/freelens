@@ -12,6 +12,7 @@ import { podChecks } from "./checks/pods";
 import { referenceChecks } from "./checks/references";
 import { workloadChecks } from "./checks/workloads";
 import { checkSeverities } from "./finding";
+import { workloadOf } from "./workload-of";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
@@ -55,7 +56,7 @@ const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]
   const started = performance.now();
   const found = check.run(
     inputs,
-    (object: KubeObject, message: string, severity: CheckSeverity = check.severity) => ({
+    (object: KubeObject, message: string, severity: CheckSeverity = check.severity, evidence?: string) => ({
       checkId: check.id,
       severity,
       kind: object.kind,
@@ -64,6 +65,8 @@ const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]
       uid: object.metadata.uid ?? object.selfLink,
       selfLink: object.selfLink,
       message,
+      evidence,
+      owner: workloadOf(object),
     }),
     (object, message) => {
       errorCount++;

@@ -15,10 +15,8 @@ import selectedMetricsTimeRangeInjectable from "../cluster/overview/selected-met
 import { ResourceMetricsContext } from "../resource-metrics";
 import { NoMetrics } from "../resource-metrics/no-metrics";
 import { MetricStatsTable } from "./metric-stats-table";
-import { getPodResources } from "./pod-resources";
+import { referenceResources } from "./pod-resources";
 import { resourceReferenceLines } from "./resource-reference-lines";
-
-import type { Pod } from "@freelensapp/kube-object";
 
 import type { ChartDataSets } from "../chart";
 import type { MetricsTab } from "../chart/options";
@@ -43,7 +41,7 @@ const NonInjectedPodCharts = observer(({ selectedMetricsTimeRange }: Dependencie
   if (isMetricsEmpty(metrics)) return <NoMetrics />;
 
   const id = object.getId();
-  const resources = getPodResources(object as Pod);
+  const resources = referenceResources(object);
   const { cpuUsage, memoryUsage, fsUsage, fsWrites, fsReads, networkReceive, networkTransmit } = mapValues(
     metrics,
     (metric) => normalizeMetrics(metric).data.result[0].values,

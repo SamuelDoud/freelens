@@ -9,13 +9,12 @@ import { observer } from "mobx-react";
 import checkResultsInjectable from "./check-results.injectable";
 import styles from "./cluster-checks.module.scss";
 
-import type { IObservableValue } from "mobx";
-
-import type { CheckResults } from "./check-results.injectable";
+import type { CheckResultsState } from "./check-results.injectable";
 
 /** "Checks", with how many critical and warning findings there are while the checks run. */
-const NonInjectedChecksSidebarTitle = observer(({ results }: { results: IObservableValue<CheckResults> }) => {
-  const { findings, running } = results.get();
+const NonInjectedChecksSidebarTitle = observer(({ state }: { state: CheckResultsState }) => {
+  const { running } = state.results.get();
+  const findings = state.visible.get();
   const critical = findings.filter((finding) => finding.severity === "critical").length;
   const warning = findings.filter((finding) => finding.severity === "warning").length;
   const count = critical + warning;
@@ -36,9 +35,6 @@ const NonInjectedChecksSidebarTitle = observer(({ results }: { results: IObserva
   );
 });
 
-export const ChecksSidebarTitle = withInjectables<{ results: IObservableValue<CheckResults> }>(
-  NonInjectedChecksSidebarTitle,
-  {
-    getProps: (di, props) => ({ ...props, results: di.inject(checkResultsInjectable).results }),
-  },
-);
+export const ChecksSidebarTitle = withInjectables<{ state: CheckResultsState }>(NonInjectedChecksSidebarTitle, {
+  getProps: (di, props) => ({ ...props, state: di.inject(checkResultsInjectable) }),
+});

@@ -228,7 +228,7 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       }),
       clusterChecks: getPreferenceDescriptor<unknown, ClusterChecksPreferences>({
         fromStore: (val) => readClusterChecksPreferences(val),
-        toStore: (val) => ({ background: val.background, disabled: [...val.disabled] }),
+        toStore: (val) => ({ background: val.background, disabled: [...val.disabled], cleared: { ...val.cleared } }),
       }),
       changeRecords: getPreferenceDescriptor<unknown, ChangeRecordsPreferences>({
         fromStore: (val) => readChangeRecordsPreferences(val),

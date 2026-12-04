@@ -3,10 +3,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { Pod } from "@freelensapp/kube-object";
+import { Deployment, Pod } from "@freelensapp/kube-object";
 import { describe, expect, it } from "vitest";
 import { parseQuantity } from "../../../common/utils/k8s-quantity";
-import { getPodResources } from "./pod-resources";
+import { getPodResources, referenceResources } from "./pod-resources";
 
 import type { Container } from "@freelensapp/kube-object";
 
@@ -149,5 +149,40 @@ describe("getPodResources", () => {
         memoryLimit: referenceAmount(typed(containers), typed(initContainers), overhead, "limits", "memory"),
       });
     }
+  });
+});
+
+describe("the request and limit lines of the usage charts in the details", () => {
+  it("are a pod's own", () => {
+    const resources = referenceResources(
+      pod({ containers: [{ name: "a", resources: { requests: { cpu: "250m" }, limits: { memory: "64Mi" } } }] }),
+    );
+
+    expect(resources.cpuRequest).toBe(0.25);
+    expect(resources.memoryLimit).toBe(64 * Mi);
+  });
+
+  it("are none for a workload, whose charts sum its pods (it used to throw: no getContainers)", () => {
+    const deployment = new Deployment({
+      apiVersion: "apps/v1",
+      kind: "Deployment",
+      metadata: {
+        name: "web",
+        namespace: "default",
+        uid: "d",
+        resourceVersion: "1",
+        selfLink: "/apis/apps/v1/namespaces/default/deployments/web",
+      },
+      spec: {
+        replicas: 2,
+        selector: { matchLabels: { app: "web" } },
+        template: {
+          metadata: {},
+          spec: { containers: [{ name: "a", image: "web", resources: { limits: { memory: "64Mi" } } }] },
+        },
+      },
+    } as never);
+
+    expect(referenceResources(deployment)).toEqual({});
   });
 });
