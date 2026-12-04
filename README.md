@@ -158,8 +158,9 @@ opens it at the finding's time, and the AI chat reads it with its
 - **One connection per cluster and user.** Opening a cluster that is already
   open under another catalog entry, as the same user, does not open a second
   connection: Freelens names the open entry and offers **Switch to** it, or
-  **Connect anyway**. The same cluster as another user, such as an admin and a
-  viewer, connects as usual. A cluster is told apart by the UID of its
+  **Disconnect** it **and connect this one** in one click. A multiview connects
+  only one of two such entries and asks which. The same cluster as another
+  user, such as an admin and a viewer, connects as usual. A cluster is told apart by the UID of its
   `kube-system` namespace and a user by the API server's own answer to who they
   are, so two kubeconfig entries for the same cluster and credentials match
   whatever their names.
@@ -168,7 +169,13 @@ opens it at the finding's time, and the AI chat reads it with its
   the default again in Preferences → App.
 - **Advanced search** by any column, with conditions as chips (age,
   quantities, restarts, the kind of controller, …), and saved searches.
-- **Multiviews:** several clusters side by side in one window.
+- **Multiviews:** several clusters in one view. **Combined**, the default,
+  lists the pods, workloads, nodes, namespaces, events and check findings of
+  all of them together, with a Cluster column and a Cluster filter that works
+  like the namespace filter; an object's details and actions open in its own
+  cluster. Side by side, stacked and grid show each cluster's own view. Create
+  one with **New multiview** in the Catalog or the **+** of the cluster bar, or
+  **Add to multiview** on a cluster's menu. See [docs/multiview.md](docs/multiview.md).
 - **Back and forward** through what you looked at, including inside a page.
 - **Definitions:** hold Option (macOS) or Alt and hover a menu item, a tab or
   a list title to see what that kind of resource is.
