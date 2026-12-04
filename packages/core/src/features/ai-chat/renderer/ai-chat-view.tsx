@@ -8,7 +8,7 @@ import { Icon } from "@freelensapp/icon";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../../renderer/components/checkbox";
 import { MarkdownViewer } from "../../../renderer/components/markdown-viewer";
 import { Select } from "../../../renderer/components/select";
@@ -81,47 +81,51 @@ const ChangeDetailsView = ({ details }: { details: AiChangeDetails }) => (
   </div>
 );
 
-const ChatItemView = ({ item, decide }: { item: AiChatItem; decide: (itemId: string, approved: boolean) => void }) => {
-  switch (item.kind) {
-    case "user":
-      return <div className={cssNames(styles.message, styles.user)}>{item.text}</div>;
-    case "assistant":
-      return <MarkdownViewer className={cssNames(styles.message, styles.assistant)} markdown={item.text} />;
-    case "tool":
-      return (
-        <details className={cssNames(styles.tool, styles[item.status])} data-testid="ai-chat-tool">
-          <summary>
-            <Icon
-              small
-              material={item.status === "running" ? "hourglass_empty" : item.status === "done" ? "check" : "error"}
-            />
-            <code>{item.name}</code> <span className={styles.args}>{summarizeArgs(item.args)}</span>
-          </summary>
-          {item.output && <pre>{item.output}</pre>}
-        </details>
-      );
-    case "approval":
-      return (
-        <div className={styles.approval} data-testid="ai-chat-approval">
-          <Icon small material="gpp_maybe" />
-          <span>
-            Change: <strong>{item.description}</strong>
-          </span>
-          {item.state === "pending" ? (
-            <>
-              <Button primary label="Approve" onClick={() => decide(item.id, true)} data-testid="ai-chat-approve" />
-              <Button outlined label="Reject" onClick={() => decide(item.id, false)} />
-            </>
-          ) : (
-            <span className={styles.approvalState}>{item.state}</span>
-          )}
-          {item.details && <ChangeDetailsView details={item.details} />}
-        </div>
-      );
-    case "notice":
-      return <div className={cssNames(styles.notice, styles[item.tone])}>{item.text}</div>;
-  }
-};
+// Memoized: items are never changed in place, so a new message leaves the others, whose markdown is
+// costly to render, as they are.
+const ChatItemView = memo(
+  ({ item, decide }: { item: AiChatItem; decide: (itemId: string, approved: boolean) => void }) => {
+    switch (item.kind) {
+      case "user":
+        return <div className={cssNames(styles.message, styles.user)}>{item.text}</div>;
+      case "assistant":
+        return <MarkdownViewer className={cssNames(styles.message, styles.assistant)} markdown={item.text} />;
+      case "tool":
+        return (
+          <details className={cssNames(styles.tool, styles[item.status])} data-testid="ai-chat-tool">
+            <summary>
+              <Icon
+                small
+                material={item.status === "running" ? "hourglass_empty" : item.status === "done" ? "check" : "error"}
+              />
+              <code>{item.name}</code> <span className={styles.args}>{summarizeArgs(item.args)}</span>
+            </summary>
+            {item.output && <pre>{item.output}</pre>}
+          </details>
+        );
+      case "approval":
+        return (
+          <div className={styles.approval} data-testid="ai-chat-approval">
+            <Icon small material="gpp_maybe" />
+            <span>
+              Change: <strong>{item.description}</strong>
+            </span>
+            {item.state === "pending" ? (
+              <>
+                <Button primary label="Approve" onClick={() => decide(item.id, true)} data-testid="ai-chat-approve" />
+                <Button outlined label="Reject" onClick={() => decide(item.id, false)} />
+              </>
+            ) : (
+              <span className={styles.approvalState}>{item.state}</span>
+            )}
+            {item.details && <ChangeDetailsView details={item.details} />}
+          </div>
+        );
+      case "notice":
+        return <div className={cssNames(styles.notice, styles[item.tone])}>{item.text}</div>;
+    }
+  },
+);
 
 const NonInjectedAiChatView = observer(
   ({ chatId, mirror, discovery, preferencesState }: AiChatViewProps & Dependencies) => {
@@ -134,6 +138,12 @@ const NonInjectedAiChatView = observer(
     useEffect(() => {
       messagesEnd.current?.scrollIntoView?.({ block: "end" });
     }, [chat?.items.length]);
+
+    // Stable between renders, so that the memoized items stay as they are.
+    const decide = useCallback(
+      (itemId: string, approved: boolean) => void mirror.command({ type: "approval", chatId, itemId, approved }),
+      [mirror, chatId],
+    );
 
     if (!chat) {
       return <div className={styles.aiChat}>This chat was closed.</div>;
@@ -275,11 +285,7 @@ const NonInjectedAiChatView = observer(
             </div>
           )}
           {chat.items.map((item) => (
-            <ChatItemView
-              key={item.id}
-              item={item}
-              decide={(itemId, approved) => command({ type: "approval", chatId, itemId, approved })}
-            />
+            <ChatItemView key={item.id} item={item} decide={decide} />
           ))}
           {chat.running && (
             <div className={styles.thinking}>
