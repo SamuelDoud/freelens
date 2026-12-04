@@ -369,12 +369,6 @@ export class KubeObjectStore<
       }
     | undefined;
 
-  // Lookups by id and self link run once per row of a list (its menu), once
-  // per warning of the cluster overview, and from details and logs. Kept
-  // alive, so that the index is built once per change of the items, and only
-  // for a store that is looked up in at all: a computed nobody reads is never
-  // evaluated.
-
   constructor(
     protected readonly dependencies: KubeObjectStoreDependencies,
     public readonly api: A,
@@ -393,9 +387,10 @@ export class KubeObjectStore<
     this.bindWatchEventsUpdater();
   }
 
-  // Kept alive because getById and getByPath are also called outside
-  // reactions, where a plain computed would start over on every call. It is
-  // replaced whenever `items` changes in any way, so readers re-run as before.
+  // Lookups by id and self link run once per row of a list (its menu), once per warning of the cluster
+  // overview, and from details and logs. Kept alive because they are also called outside reactions, where
+  // a plain computed would start over on every call. It is replaced whenever `items` changes in any way,
+  // so readers re-run as before, and it is only evaluated for a store that is looked up in at all.
   private readonly itemLookups = computed(() => new ItemLookups<K>(this.items.slice(), this.lookupIndexes), {
     keepAlive: true,
   });
@@ -553,41 +548,32 @@ export class KubeObjectStore<
           this.query,
         );
 
-        if (onLoadFailure) {
-          try {
-            const listed = (await res) ?? [];
+        try {
+          const listed = (await res) ?? [];
 
-            this.holdVersion("", tracker.streamVersion(""));
-            this.holdNamespaceVersions(watchNamespaces, namespaces, tracker.streamVersion(""));
+          this.holdVersion("", tracker.streamVersion(""));
+          this.holdNamespaceVersions(watchNamespaces, namespaces, tracker.streamVersion(""));
 
-            return listed;
-          } catch (error) {
-            // An aborted request (e.g. the view unmounted before the list
-            // arrived) is not a real failure -- let it propagate so the
-            // abort-aware catch in `loadAll` can no-op on it instead of
-            // surfacing a spurious "Failed to load" error and blanking the list.
-            // The signal is checked too, for an error raised after the abort
-            // that does not carry the AbortError name.
-            if (isAbortError(error) || reqInit?.signal?.aborted) {
-              throw error;
-            }
-
-            onLoadFailure(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
-
-            // reset the store because we are loading all, so that nothing is displayed
-            this.items.clear();
-            this.selectedItemsIds.clear();
-
-            return [];
+          return listed;
+        } catch (error) {
+          // An aborted request (e.g. the view unmounted before the list
+          // arrived) is not a real failure -- let it propagate so the
+          // abort-aware catch in `loadAll` can no-op on it instead of
+          // surfacing a spurious "Failed to load" error and blanking the list.
+          // The signal is checked too, for an error raised after the abort
+          // that does not carry the AbortError name.
+          if (!onLoadFailure || isAbortError(error) || reqInit?.signal?.aborted) {
+            throw error;
           }
+
+          onLoadFailure(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+
+          // reset the store because we are loading all, so that nothing is displayed
+          this.items.clear();
+          this.selectedItemsIds.clear();
+
+          return [];
         }
-
-        const listed = (await res) ?? [];
-
-        this.holdVersion("", tracker.streamVersion(""));
-        this.holdNamespaceVersions(watchNamespaces, namespaces, tracker.streamVersion(""));
-
-        return listed;
       }
 
       // Keep the all-namespaces marker empty so that subscribe() stays on
@@ -1329,9 +1315,8 @@ export class KubeObjectStore<
     if (!item) {
       item = await this.loadItem(params);
       assert(item, "Failed to load item from kube");
-      const newItems = this.sortItems([...this.items, item]);
-
-      this.items.replace(newItems);
+      // Not appended: a watch flush or a concurrent load may have stored this object while it was fetched.
+      this.putItem(item);
     }
 
     this.noteIndividuallyLoaded(item.getId());
@@ -1366,9 +1351,8 @@ export class KubeObjectStore<
     const newItem = await this.createItem(params, data);
 
     assert(newItem, "Failed to create item from kube");
-    const items = this.sortItems([...this.items, newItem]);
-
-    this.items.replace(items);
+    // The watch may have delivered the new object already.
+    this.putItem(newItem);
 
     return newItem;
   }
