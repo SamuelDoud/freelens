@@ -361,8 +361,71 @@ export const aiTools: readonly AiToolSpec[] = [
   },
 ];
 
-export const findAiTool = (name: string) => aiTools.find((tool) => tool.name === name);
+/** The tool of a chat of several clusters that names them. */
+export const listClustersTool: AiToolSpec = {
+  name: "list_clusters",
+  access: "read",
+  description:
+    "The clusters this chat covers, by the names the other tools take as `cluster`, and whether each is connected.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
+export const findAiTool = (name: string) =>
+  name === listClustersTool.name ? listClustersTool : aiTools.find((tool) => tool.name === name);
 
 /** The tools the model is given: the change tools only while the chat allows changes. */
 export const getAvailableAiTools = (allowChanges: boolean) =>
   aiTools.filter((tool) => allowChanges || tool.access !== "change");
+
+/**
+ * The tools of a chat: for a chat of several clusters, each takes the cluster it reads or changes
+ * as `cluster`, and `list_clusters` names them. The tools that drive the window are left out there:
+ * the clusters' own views are not shown in a Combined multiview.
+ */
+export const getChatAiTools = (allowChanges: boolean, clusterNames?: readonly string[]): AiToolSpec[] => {
+  const tools = getAvailableAiTools(allowChanges);
+
+  if (!clusterNames) {
+    return [...tools];
+  }
+
+  const cluster = {
+    type: "string",
+    enum: [...clusterNames],
+    description: `The cluster to use, one of: ${clusterNames.join(", ")}. Without it the tool asks which.`,
+  };
+
+  return [
+    listClustersTool,
+    ...tools
+      .filter((tool) => tool.access !== "navigate")
+      .map((tool) => ({
+        ...tool,
+        inputSchema: { ...tool.inputSchema, properties: { cluster, ...tool.inputSchema.properties } },
+      })),
+  ];
+};
+
+/**
+ * The cluster a tool call of a chat of several clusters names, by name or id, and the call's
+ * arguments without it; or what to answer when it names none of them.
+ */
+export const resolveToolCluster = (
+  clusters: readonly { readonly id: string; readonly name: string }[],
+  args: unknown,
+): { clusterId: string; args: Record<string, unknown> } | { error: string } => {
+  const { cluster, ...rest } = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
+  const names = clusters.map(({ name }) => `"${name}"`).join(", ");
+
+  if (typeof cluster !== "string" || !cluster) {
+    return {
+      error: `Which cluster? This chat covers ${names}: call the tool again with \`cluster\` set to one of them.`,
+    };
+  }
+
+  const match = clusters.find(({ id, name }) => name === cluster || id === cluster);
+
+  return match
+    ? { clusterId: match.id, args: rest }
+    : { error: `There is no cluster "${cluster}" in this chat. It covers ${names}.` };
+};

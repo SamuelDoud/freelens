@@ -18,6 +18,7 @@ const aiMcpServerInjectable = getInjectable({
 
     return new AiMcpServer({
       allowsChanges: (chatId) => host().allowsChanges(chatId),
+      toolsOf: (chatId) => host().toolsOf(chatId),
       callTool: (chatId, name, args) => host().callTool(chatId, name, args),
       logError: (message, error) => logger.error(message, error),
     });

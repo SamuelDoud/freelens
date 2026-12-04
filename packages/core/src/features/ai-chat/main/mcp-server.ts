@@ -9,10 +9,13 @@ import { findAiTool, getAvailableAiTools } from "../common/tools";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
 import type { AiToolResult } from "../common/channels";
+import type { AiToolSpec } from "../common/tools";
 
 export interface AiMcpServerDependencies {
   /** Whether a chat allows changes: the change tools are listed only then. */
   allowsChanges: (chatId: string) => boolean;
+  /** The tools of a chat; those of every chat of one cluster when undefined. */
+  toolsOf?: (chatId: string) => readonly AiToolSpec[];
   /** Runs a tool for a chat: the chat host checks the call, asks for approval and runs it in the cluster frame. */
   callTool: (chatId: string, name: string, args: unknown) => Promise<AiToolResult>;
   logError: (message: string, error?: unknown) => void;
@@ -161,11 +164,13 @@ export class AiMcpServer {
         return respond({});
       case "tools/list":
         return respond({
-          tools: getAvailableAiTools(allowChanges).map(({ name, description, inputSchema }) => ({
-            name,
-            description,
-            inputSchema,
-          })),
+          tools: (this.dependencies.toolsOf?.(chatId) ?? getAvailableAiTools(allowChanges)).map(
+            ({ name, description, inputSchema }) => ({
+              name,
+              description,
+              inputSchema,
+            }),
+          ),
         });
       case "tools/call": {
         const name = String(request.params?.name ?? "");

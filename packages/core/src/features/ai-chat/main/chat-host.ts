@@ -8,9 +8,9 @@ import { diffAiChat } from "../common/chat-delta";
 import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
-import { findAiTool, getAvailableAiTools } from "../common/tools";
+import { findAiTool, getChatAiTools, listClustersTool, resolveToolCluster } from "../common/tools";
 
-import type { AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
+import type { AiChatCluster, AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
 import type { AiChatStateMessage } from "../common/chat-delta";
 import type { AiChangeDetails, AiChatItem, AiChatSettings, AiChatSnapshot, NewAiChatItem } from "../common/chat-state";
 import type { AiCliEvent } from "../common/cli-events";
@@ -56,6 +56,8 @@ interface ChatRecord {
   id: string;
   clusterId: string;
   clusterName: string;
+  /** The clusters of a chat of several clusters, which its tools pick from. */
+  clusters?: readonly AiChatCluster[];
   placement: AiChatPlacement;
   provider: AiProviderId;
   model: string;
@@ -94,7 +96,7 @@ export class AiChatHost {
 
   constructor(private readonly dependencies: AiChatHostDependencies) {}
 
-  create({ clusterId, clusterName, placement }: CreateAiChat): AiChatSnapshot {
+  create({ clusterId, clusterName, clusters, placement }: CreateAiChat): AiChatSnapshot {
     const preferences = this.dependencies.preferences();
     // The OpenAI-compatible backend is a choice only while a server is set up; without one a new chat
     // would fail on its first message.
@@ -106,7 +108,9 @@ export class AiChatHost {
       id: randomUUID(),
       clusterId,
       clusterName,
-      placement: placement ?? preferences.placement,
+      ...(clusters?.length ? { clusters } : {}),
+      // A chat of several clusters shows in no cluster's frame.
+      placement: clusters?.length ? "window" : (placement ?? preferences.placement),
       provider,
       model: preferences.providers[provider].defaultModel,
       effort: preferences.providers[provider].defaultEffort,
@@ -134,6 +138,16 @@ export class AiChatHost {
     return [...this.chats.values()]
       .filter((chat) => clusterId === undefined || chat.clusterId === clusterId)
       .map((chat) => this.snapshot(chat));
+  }
+
+  /** The tools a chat's model is given now. */
+  toolsOf(chatId: string) {
+    const chat = this.chats.get(chatId);
+
+    return getChatAiTools(
+      chat?.allowChanges ?? false,
+      chat?.clusters?.map(({ name }) => name),
+    );
   }
 
   get(chatId: string): AiChatSnapshot | undefined {
@@ -281,6 +295,10 @@ export class AiChatHost {
       return { ok: false, text: 'Changes are not allowed in this chat: the user has to tick "Allow changes".' };
     }
 
+    if (chat.clusters && tool.access === "navigate") {
+      return { ok: false, text: `${name} drives a cluster's own view, which a chat of several clusters does not.` };
+    }
+
     const itemId = this.add(chat, { kind: "tool", name, args, status: "running" });
 
     this.publish(chat);
@@ -352,10 +370,34 @@ export class AiChatHost {
 
   // A change tool asks for its approval itself (`approveChange`), once its dry run says what it does.
   private async runTool(chat: ChatRecord, name: string, args: unknown): Promise<AiToolResult> {
-    if (!this.dependencies.hasClusterFrame(chat.clusterId)) {
+    const clusters = chat.clusters ?? [{ id: chat.clusterId, name: chat.clusterName }];
+
+    if (name === listClustersTool.name) {
+      return {
+        ok: true,
+        text: clusters
+          .map(
+            ({ id, name: clusterName }) =>
+              `${clusterName}: ${this.dependencies.hasClusterFrame(id) ? "connected" : "not open in Freelens"}`,
+          )
+          .join("\n"),
+      };
+    }
+
+    // A chat of several clusters runs each call in the frame of the cluster it names, and only there.
+    const target = chat.clusters ? resolveToolCluster(chat.clusters, args) : { clusterId: chat.clusterId, args };
+
+    if ("error" in target) {
+      return { ok: false, text: target.error };
+    }
+
+    const cluster = clusters.find(({ id }) => id === target.clusterId);
+    const clusterName = cluster?.name ?? chat.clusterName;
+
+    if (!this.dependencies.hasClusterFrame(target.clusterId)) {
       return {
         ok: false,
-        text: `The cluster "${chat.clusterName}" is not open in Freelens. Ask the user to open it to let you use it.`,
+        text: `The cluster "${clusterName}" is not open in Freelens. Ask the user to open it to let you use it.`,
       };
     }
 
@@ -364,16 +406,16 @@ export class AiChatHost {
     return new Promise<AiToolResult>((resolve) => {
       const timer = setTimeout(() => {
         this.pendingToolCalls.delete(callId);
-        resolve({ ok: false, text: `The cluster "${chat.clusterName}" did not answer the tool call in time.` });
+        resolve({ ok: false, text: `The cluster "${clusterName}" did not answer the tool call in time.` });
       }, toolCallTimeoutMs);
 
       this.pendingToolCalls.set(callId, { resolve, timer });
       this.dependencies.sendToolCall({
         callId,
         chatId: chat.id,
-        clusterId: chat.clusterId,
+        clusterId: target.clusterId,
         name,
-        args,
+        args: target.args,
         allowChanges: chat.allowChanges,
         provider: chat.provider,
         model: chat.model,
@@ -384,7 +426,11 @@ export class AiChatHost {
   private systemPrompt(chat: ChatRecord) {
     const custom = this.dependencies.preferences().systemPrompt.trim();
 
-    return `${custom || defaultAiSystemPrompt}\n\n${aiSafetyRules}\n\nThe cluster open in Freelens is "${chat.clusterName}".`;
+    const scope = chat.clusters
+      ? `This chat covers the clusters of the multiview "${chat.clusterName}": ${chat.clusters.map(({ name }) => `"${name}"`).join(", ")}. Every tool takes the cluster it reads or changes as \`cluster\`; each cluster is reached with its own connection and permissions. Name the cluster of everything you report.`
+      : `The cluster open in Freelens is "${chat.clusterName}".`;
+
+    return `${custom || defaultAiSystemPrompt}\n\n${aiSafetyRules}\n\n${scope}`;
   }
 
   private async send(chat: ChatRecord, prompt: string) {
@@ -465,9 +511,10 @@ export class AiChatHost {
           effort: chat.effort,
         },
         {
-          post: (body) => this.dependencies.postOpenAi(chat.clusterId, body, abortController.signal),
+          post: (body) =>
+            this.dependencies.postOpenAi(chat.clusters?.[0]?.id ?? chat.clusterId, body, abortController.signal),
           execute: (name, args) => this.callTool(chat.id, name, args),
-          tools: () => getAvailableAiTools(chat.allowChanges),
+          tools: () => this.toolsOf(chat.id),
           onText: (answer) => {
             this.add(chat, { kind: "assistant", text: answer });
             this.publish(chat);
@@ -598,6 +645,7 @@ export class AiChatHost {
       id: chat.id,
       clusterId: chat.clusterId,
       clusterName: chat.clusterName,
+      ...(chat.clusters ? { clusters: chat.clusters } : {}),
       placement: chat.placement,
       provider: chat.provider,
       model: chat.model,
