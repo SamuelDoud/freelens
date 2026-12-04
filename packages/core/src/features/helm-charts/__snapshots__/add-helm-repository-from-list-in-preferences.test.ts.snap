@@ -223,6 +223,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -1238,6 +1250,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -2265,6 +2289,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -3352,6 +3388,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -4377,6 +4425,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -5406,6 +5466,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -6421,6 +6493,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -7482,6 +7566,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -8613,6 +8709,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -9672,6 +9780,18 @@ exports[`add helm repository from list in preferences > when navigating to prefe
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>

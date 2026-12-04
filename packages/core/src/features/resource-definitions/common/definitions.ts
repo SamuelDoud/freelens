@@ -33,6 +33,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-changes": {
     text: "What Freelens changed in the cluster, by you or by an AI agent you approved, and who locked what.",
   },
+  "sidebar-item-skills": {
+    text: "Your instructions and notes for the AI agents: for every cluster, this multiview or this cluster. Agents read them when they help.",
+  },
   "sidebar-item-workloads": {
     text: "The objects that run your containers: Pods, and the controllers that create and replace them.",
   },
