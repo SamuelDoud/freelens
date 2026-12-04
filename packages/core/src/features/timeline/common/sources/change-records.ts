@@ -30,7 +30,11 @@ export const changeRecordEntry = (record: ChangeRecord): TimelineEntry => {
     detail: [
       `dry run: ${record.dryRun.result}${record.dryRun.message ? ` (${oneLine(record.dryRun.message, 300)})` : ""}`,
       `outcome: ${record.outcome.result}${record.outcome.message ? ` (${oneLine(record.outcome.message, 300)})` : ""}`,
-      agent ? `via ${describeVia(record.via)}${record.approvedBy ? `, approved by ${record.approvedBy}` : ""}` : "",
+      agent
+        ? `via ${describeVia(record.via)}${record.via.tool ? `, tool ${record.via.tool}` : ""}${
+            record.approvedBy ? `, approved by ${record.approvedBy}` : ""
+          }`
+        : "",
       record.diff ?? "",
     ]
       .filter(Boolean)

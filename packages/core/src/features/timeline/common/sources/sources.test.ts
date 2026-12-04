@@ -430,7 +430,7 @@ describe("change records", () => {
     const record: ChangeRecord = {
       id: "01abc",
       actor: { username: "sam", source: "api-server" },
-      via: { kind: "agent", provider: "claude", model: "opus" },
+      via: { kind: "agent", provider: "claude", model: "opus", agent: "Claude Code", tool: "scale_workload" },
       approvedBy: "sam",
       target: { apiVersion: "apps/v1", kind: "Deployment", namespace: "shop", name: "payments", uid: "d-1" },
       action: "scale",
@@ -449,8 +449,9 @@ describe("change records", () => {
         severity: "warning",
         object: { apiVersion: "apps/v1", kind: "Deployment", namespace: "shop", name: "payments", uid: "d-1" },
         summary: "Scale Deployment shop/payments to 2 replicas — failed",
-        detail: "dry run: allowed\noutcome: failed (conflict)\nvia claude (opus), approved by sam",
-        actor: "sam via claude (opus)",
+        detail:
+          "dry run: allowed\noutcome: failed (conflict)\nvia Claude Code (opus), tool scale_workload, approved by sam",
+        actor: "sam via Claude Code (opus)",
         source: "freelens",
       },
     ]);

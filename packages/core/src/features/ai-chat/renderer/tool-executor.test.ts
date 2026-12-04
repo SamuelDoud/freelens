@@ -81,7 +81,11 @@ describe("AiToolExecutor", () => {
         { kind: "deployment", namespace: "a", name: "web", windowMinutes: 30 },
         readOnly,
       ),
-    ).toEqual({ ok: true, text: "What changed: ..." });
+    ).toEqual({
+      ok: true,
+      // Events, summaries and actors are written by whoever runs things in the cluster.
+      text: expect.stringMatching(/BEGIN-CLUSTER-DATA-n0nce[\s\S]*What changed: \.\.\.[\s\S]*END-CLUSTER-DATA-n0nce/),
+    });
     expect(recentChanges).toHaveBeenLastCalledWith({ kind: "Deployment", namespace: "a", name: "web" }, 30);
 
     await executor.execute("recent_changes", { namespace: "a", windowMinutes: 1e9 }, readOnly);

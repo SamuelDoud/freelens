@@ -164,6 +164,7 @@ const clusterTextTools = new Set([
   "get_resource",
   "get_events",
   "get_pod_logs",
+  "recent_changes",
   "list_check_findings",
   "test_check",
   "propose_check",
