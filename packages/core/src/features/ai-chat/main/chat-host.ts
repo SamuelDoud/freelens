@@ -5,7 +5,7 @@
 
 import { randomUUID } from "node:crypto";
 import { diffAiChat } from "../common/chat-delta";
-import { defaultAiSystemPrompt } from "../common/default-system-prompt";
+import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
 import { aiProviderLabels } from "../common/providers";
@@ -66,6 +66,8 @@ export interface AiChatHostDependencies {
   hasClusterFrame: (clusterId: string) => boolean;
   sendState: (message: AiChatStateMessage) => void;
   sendClosed: (chatId: string) => void;
+  /** Tells every window how many turns are running, whenever that changes. */
+  sendRunning: (count: number) => void;
   sendToolCall: (call: {
     callId: string;
     chatId: string;
@@ -128,6 +130,7 @@ export class AiChatHost {
     { resolve: (result: AiToolResult) => void; timer: ReturnType<typeof setTimeout> }
   >();
   private nextCallId = 0;
+  private reportedRunning = 0;
 
   constructor(private readonly dependencies: AiChatHostDependencies) {}
 
@@ -280,6 +283,23 @@ export class AiChatHost {
     this.add(chat, { kind: "notice", tone: "error", text: `Wait for the answer or stop it to ${what}.` });
 
     return true;
+  }
+
+  /** The turns running now, in all chats. */
+  runningCount(): number {
+    return [...this.chats.values()].filter((chat) => chat.running).length;
+  }
+
+  /** Stops every running turn of every chat. Returns how many it stopped. */
+  stopAll(): number {
+    const running = [...this.chats.values()].filter((chat) => chat.running);
+
+    for (const chat of running) {
+      this.stop(chat);
+      this.publish(chat);
+    }
+
+    return running.length;
   }
 
   /** Ends every chat: stops its turn and its agent process. For the quit of the application. */
@@ -539,7 +559,7 @@ export class AiChatHost {
       chat.skills = skills.skills;
     }
 
-    return [custom || defaultAiSystemPrompt, where, ...(skills ? [skills.text] : [])].join("\n\n");
+    return [custom || defaultAiSystemPrompt, aiSafetyRules, where, ...(skills ? [skills.text] : [])].join("\n\n");
   }
 
   private async send(chat: ChatRecord, prompt: string) {
@@ -655,6 +675,15 @@ export class AiChatHost {
     }
   }
 
+  private reportRunning() {
+    const count = this.runningCount();
+
+    if (count !== this.reportedRunning) {
+      this.reportedRunning = count;
+      this.dependencies.sendRunning(count);
+    }
+  }
+
   private move(chat: ChatRecord, placement: AiChatPlacement) {
     const previous = chat.placement;
 
@@ -701,6 +730,8 @@ export class AiChatHost {
     if (!chat.background) {
       this.dependencies.sendClosed(chat.id);
     }
+
+    this.reportRunning();
   }
 
   private windowTitle(chat: ChatRecord) {
@@ -767,6 +798,8 @@ export class AiChatHost {
    * missed one asks for the whole chat (`get`).
    */
   private publish(chat: ChatRecord) {
+    this.reportRunning();
+
     // A tool call or an OpenAI turn can end after its chat was closed; the views must not get it back.
     if (this.chats.get(chat.id) !== chat || chat.background) {
       return;

@@ -17,7 +17,7 @@ import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import { Select } from "../../../renderer/components/select";
 import { Switch } from "../../../renderer/components/switch";
 import { byNewestFirst, describeTarget, describeVia, matchesChangeRecordFilter } from "../common/change-record";
-import { exportChangeRecordsChannel } from "../common/channels";
+import { exportChangeRecordsChannel, verifyChangeRecordsChannel } from "../common/channels";
 import { describeDryRun, describeLockScope } from "../common/describe";
 import { isOwnLock } from "../common/locks";
 import changeIdentityInjectable from "./change-identity.injectable";
@@ -35,6 +35,7 @@ import type { RequestChannel } from "@freelensapp/messaging";
 
 import type { ChangeOutcomeKind, ChangeRecord, ChangeRecordFilter } from "../common/change-record";
 import type { ChangeExportFormat } from "../common/export";
+import type { ChainReport } from "../common/log-chain";
 import type { ChangeIdentity } from "./change-identity.injectable";
 import type { ChangePipeline } from "./change-pipeline";
 import type { ChangeSettings } from "./change-settings.injectable";
@@ -82,11 +83,23 @@ const RecordDetail = ({ record }: { record: ChangeRecord }) => (
         {record.actor.source === "kubeconfig" ? " (from the kubeconfig: the API server did not say)" : ""}
       </dd>
       <dt>Via</dt>
-      <dd>
-        {record.via.kind === "agent"
-          ? `AI agent: ${describeVia(record.via)}${record.via.chatId ? `, chat ${record.via.chatId}` : ""}`
-          : "Freelens UI"}
-      </dd>
+      <dd>{record.via.kind === "agent" ? `AI agent: ${describeVia(record.via)}` : "Freelens UI"}</dd>
+      {record.via.kind === "agent" && (
+        <>
+          <dt>Agent</dt>
+          <dd data-testid="change-agent">{record.via.agent ?? record.via.provider ?? "unknown"}</dd>
+          <dt>Model</dt>
+          <dd data-testid="change-model">{record.via.model || "not named"}</dd>
+          <dt>Chat</dt>
+          <dd data-testid="change-chat">{record.via.chatId ?? "unknown"}</dd>
+          {record.via.tool && (
+            <>
+              <dt>Tool</dt>
+              <dd>{record.via.tool}</dd>
+            </>
+          )}
+        </>
+      )}
       {record.approvedBy && (
         <>
           <dt>Approved</dt>
@@ -115,6 +128,35 @@ const RecordDetail = ({ record }: { record: ChangeRecord }) => (
     {record.diff && <DiffView diff={record.diff} />}
   </div>
 );
+
+const ChainStatus = ({ report }: { report: ChainReport | undefined }) => {
+  if (!report) {
+    return null;
+  }
+
+  if (report.intact) {
+    return (
+      <p className={styles.muted} data-testid="change-chain-intact">
+        <Icon small material="verified" />
+        {` The log on this computer is intact: ${report.chained} record${report.chained === 1 ? "" : "s"} chained${
+          report.unchained ? `, ${report.unchained} older without a chain` : ""
+        }.`}
+      </p>
+    );
+  }
+
+  return (
+    <div className={styles.chainBroken} data-testid="change-chain-broken">
+      <Icon small material="gpp_bad" />
+      <span>
+        {`The log on this computer was changed after it was written. The chain breaks at ${report.breaks
+          .slice(0, 3)
+          .map((broken) => `${broken.id}${broken.startedAt ? ` (${time(broken.startedAt)})` : ""}: ${broken.reason}`)
+          .join("; ")}${report.breaks.length > 3 ? `, and ${report.breaks.length - 3} more` : ""}.`}
+      </span>
+    </div>
+  );
+};
 
 /** Whether this computer's records or the cluster's say more. */
 type Source = "local" | "cluster";
@@ -293,6 +335,7 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
   const [tab, setTab] = useState<"changes" | "locks">("changes");
   const [filter, setFilter] = useState<ChangeRecordFilter>({});
   const [clusterRecords, setClusterRecords] = useState<ChangeRecord[]>([]);
+  const [chain, setChain] = useState<ChainReport>();
   const installed = settings.installed();
   const local = localLog.records();
 
@@ -306,6 +349,10 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
     void localLog.reload().catch(() => {});
   }, []);
   useEffect(loadClusterRecords, [installed, local.length]);
+  const verifyChain = () =>
+    requestFromChannel(verifyChangeRecordsChannel, { clusterId }).then(setChain, () => setChain(undefined));
+
+  useEffect(() => void verifyChain(), [local.length]);
 
   const { records, sources } = useMemo(() => {
     const merged = new Map<string, ChangeRecord>();
@@ -411,8 +458,13 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
                 placeholder="Search"
                 onChange={(text) => setFilter({ ...filter, text })}
               />
-              <Button plain label="Reload" onClick={() => void localLog.reload().then(loadClusterRecords)} />
+              <Button
+                plain
+                label="Reload"
+                onClick={() => void Promise.all([localLog.reload().then(loadClusterRecords), verifyChain()])}
+              />
             </div>
+            <ChainStatus report={chain} />
             <ChangesTable records={shown} sources={sources} />
             <p className={styles.muted}>
               Freelens records what it changes: from its views, its editor and its AI chat. Commands typed in its

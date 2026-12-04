@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { findingMessageForModel } from "../../ai-chat/common/cluster-data";
+
 import type { CheckRunStats } from "./all-checks";
 import type { CheckDefinition, Finding } from "./finding";
 
@@ -32,7 +34,7 @@ export const describeCheckTest = (report: CheckTestReport, findingsShown = 15): 
           .slice(0, findingsShown)
           .map(
             (finding) =>
-              `- ${finding.kind} ${finding.namespace ? `${finding.namespace}/` : ""}${finding.name}: ${finding.message}`,
+              `- ${finding.kind} ${finding.namespace ? `${finding.namespace}/` : ""}${finding.name}: ${findingMessageForModel(finding.kind, finding.message)}`,
           ),
       ];
 

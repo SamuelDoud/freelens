@@ -19,6 +19,45 @@ describe("exporting change records", () => {
     expect(toJsonLines([])).toBe("");
   });
 
+  it("names an agent's change with the GenAI semantic conventions beside the Freelens attributes", () => {
+    const [agentRecord, userRecord] = toOtlpLogs(
+      [
+        testRecord({
+          via: {
+            kind: "agent",
+            provider: "claude",
+            agent: "Claude Code",
+            model: "haiku",
+            chatId: "chat-1",
+            tool: "scale_workload",
+          },
+        }),
+        testRecord(),
+      ],
+      { clusterName: "prod", freelensVersion: "2.9.0" },
+    ).resourceLogs[0].scopeLogs[0].logRecords;
+
+    expect(attributesOf(agentRecord)).toMatchObject({
+      "gen_ai.operation.name": { stringValue: "execute_tool" },
+      "gen_ai.agent.name": { stringValue: "Claude Code" },
+      "gen_ai.provider.name": { stringValue: "anthropic" },
+      "gen_ai.request.model": { stringValue: "haiku" },
+      "gen_ai.conversation.id": { stringValue: "chat-1" },
+      "gen_ai.tool.name": { stringValue: "scale_workload" },
+      "freelens.change.agent.model": { stringValue: "haiku" },
+    });
+    expect(Object.keys(attributesOf(userRecord)).filter((key) => key.startsWith("gen_ai."))).toEqual([]);
+  });
+
+  it("leaves out the provider of an agent the conventions do not name", () => {
+    const [record] = toOtlpLogs([testRecord({ via: { kind: "agent", provider: "muse", agent: "Muse" } })], {
+      clusterName: "prod",
+      freelensVersion: "2.9.0",
+    }).resourceLogs[0].scopeLogs[0].logRecords;
+
+    expect(attributesOf(record)).not.toHaveProperty("gen_ai.provider.name");
+  });
+
   it("writes an OTLP/JSON logs request", () => {
     const record = testRecord({
       via: { kind: "agent", provider: "claude", model: "opus", chatId: "chat-1" },

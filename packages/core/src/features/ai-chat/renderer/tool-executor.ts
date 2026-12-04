@@ -11,6 +11,7 @@ import {
   textSearchOperators,
   timeSearchOperators,
 } from "../../advanced-search/common/conditions";
+import { isSecretKind, redactSecretInPlace, wrapClusterData } from "../common/cluster-data";
 import { findAiTool } from "../common/tools";
 import {
   describeApiError,
@@ -54,6 +55,8 @@ export interface AiToolExecutorDependencies {
   now: () => number;
   /** The Freelens checks; the check tools say they are not available without them. */
   checks?: AiCheckTools;
+  /** A nonce for the markers around cluster text, which differs for every result; random unless a test sets it. */
+  nonce?: () => string;
   /** Makes a change through the change pipeline: locks, dry run, approval, precondition, record. */
   changes?: RunAgentChange;
   /** A bounded summary of the whole cluster, for writing a skill about it. */
@@ -149,6 +152,19 @@ const listOrders: Record<string, (left: { object: RawObject; columns: Columns },
   status: (left, right) => String(left.columns.status ?? "").localeCompare(String(right.columns.status ?? "")),
 };
 
+/** The tools whose results carry text that someone with access to the cluster wrote. */
+const clusterTextTools = new Set([
+  "list_resource_kinds",
+  "list_resources",
+  "get_resource",
+  "get_events",
+  "get_pod_logs",
+  "list_check_findings",
+  "test_check",
+  "propose_check",
+  "survey_cluster",
+]);
+
 const patchTypes = new Set(["merge", "strategic", "json"]);
 
 const scalableKinds: Record<string, string> = {
@@ -181,13 +197,23 @@ export class AiToolExecutor {
     const args: Args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? (rawArgs as Args) : {};
 
     try {
-      const text = await this.run(name, args, context);
+      const text = await this.run(name, args, { ...context, via: { ...context.via, tool: name } });
 
       // A log's newest lines are the ones that matter, so a long log loses its beginning.
-      return { ok: true, text: name === "get_pod_logs" ? truncateKeepingEnd(text) : truncate(text) };
+      const cut = name === "get_pod_logs" ? truncateKeepingEnd(text) : truncate(text);
+
+      return { ok: true, text: clusterTextTools.has(name) ? this.asClusterData(cut, name) : cut };
     } catch (error) {
-      return { ok: false, text: error instanceof ToolError ? error.message : describeApiError(error) };
+      // An API error quotes the cluster: an admission webhook's message is written by whoever runs it.
+      return {
+        ok: false,
+        text: error instanceof ToolError ? error.message : this.asClusterData(describeApiError(error), `${name} error`),
+      };
     }
+  }
+
+  private asClusterData(text: string, source: string) {
+    return wrapClusterData(text, source, this.dependencies.nonce?.());
   }
 
   private resource(args: Args): KubeApiResource {
@@ -337,6 +363,14 @@ export class AiToolExecutor {
         if (fieldSelector) query.fieldSelector = fieldSelector;
 
         const list = (await kube.get(collectionPath(resource, namespace), query)) as RawObject;
+
+        // The rows show no values, but nothing past this point may be able to.
+        if (isSecretKind(resource.kind)) {
+          for (const item of list?.items ?? []) {
+            redactSecretInPlace(item);
+          }
+        }
+
         const items: RawObject[] = (list?.items ?? []).filter(
           (item: RawObject) =>
             !nameContains ||
@@ -410,9 +444,12 @@ export class AiToolExecutor {
       }
 
       case "get_resource": {
-        const { path } = this.objectRef(args);
+        const { path, resource } = this.objectRef(args);
 
-        return dump(sanitizeObject((await kube.get(path)) as RawObject), { lineWidth: 160, noRefs: true });
+        return dump(sanitizeObject((await kube.get(path)) as RawObject, resource.kind), {
+          lineWidth: 160,
+          noRefs: true,
+        });
       }
 
       case "get_events": {

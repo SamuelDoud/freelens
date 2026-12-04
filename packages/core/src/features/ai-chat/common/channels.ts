@@ -52,6 +52,14 @@ export const getAiChatChannel = getRequestChannel<{ readonly chatId: string }, A
 export const aiChatStateChannel = getMessageChannel<AiChatStateMessage>("ai-chat-state");
 
 /** A chat was closed. */
+/** How many turns run in all chats; sent whenever the number changes. */
+export const aiRunningChatsChannel = getMessageChannel<{ readonly count: number }>("ai-chat-running");
+
+export const getAiRunningChatsChannel = getRequestChannel<void, number>("ai-chat-get-running");
+
+/** Stops every running turn in every chat; answers with how many it stopped. */
+export const stopAllAiChatsChannel = getRequestChannel<void, number>("ai-chat-stop-all");
+
 export const aiChatClosedChannel = getMessageChannel<{ readonly chatId: string }>("ai-chat-closed");
 
 /**

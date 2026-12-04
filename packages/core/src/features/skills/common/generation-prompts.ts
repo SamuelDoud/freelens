@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { wrapClusterData } from "../../ai-chat/common/cluster-data";
 import { generateSkillName } from "./built-in-skills";
 import { scopeLabel } from "./scopes";
 
@@ -32,6 +33,9 @@ export const refreshPrompt = (scope: SkillScope, skill: SkillSummary): string =>
   [
     `Refresh the skill ${skill.name} of the scope ${scope.kind} (${scopeLabel(scope)}).`,
     `Read the built-in skill ${generateSkillName} and the skill ${skill.name} with read_skill, survey again, and propose with propose_skill_edit only the generated sections that changed.`,
-    skill.drift ? `What changed since it was written: ${skill.drift}.` : "It has not been refreshed for a while.",
+    // The names in the drift are the cluster's: anyone who can create a namespace chooses them.
+    skill.drift
+      ? `What changed since it was written:\n${wrapClusterData(skill.drift, "changes of the cluster")}\n`
+      : "It has not been refreshed for a while.",
     "If nothing it says is out of date, propose nothing and say so.",
   ].join(" ");

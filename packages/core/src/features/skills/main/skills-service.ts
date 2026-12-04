@@ -4,6 +4,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { wrapClusterData } from "../../ai-chat/common/cluster-data";
 import { unifiedLineDiff } from "../../change-records/common/object-diff";
 import { builtInSkills } from "../common/built-in-skills";
 import { describeDrift } from "../common/drift";
@@ -157,7 +158,12 @@ export class SkillsService {
     if (skill.origin === "shared") {
       if (file) throw new Error(`The shared skill ${name} has no other files.`);
 
-      return this.sharedText(context.cluster.id, skill as SharedSkillOverview);
+      const shared = skill as SharedSkillOverview;
+
+      return wrapClusterData(
+        await this.sharedText(context.cluster.id, shared),
+        `the skill ${name}, shared in the ConfigMap ${shared.namespace}/${shared.configMap}`,
+      );
     }
 
     const scope = scopesOf(context).find((candidate) => candidate.kind === skill.origin) ?? globalScope;

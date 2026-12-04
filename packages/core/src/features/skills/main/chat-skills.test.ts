@@ -75,6 +75,7 @@ describe("the skills of the AI chats", () => {
         else views.set(message.delta.chatId, { ...views.get(message.delta.chatId)!, ...message.delta.settings });
       },
       sendClosed: vi.fn(),
+      sendRunning: vi.fn(),
       sendToolCall,
       postOpenAi: vi.fn(),
       openWindow: vi.fn(),
@@ -225,8 +226,14 @@ describe("the skills of the AI chats", () => {
     ).toMatchObject({ ok: true, text: expect.stringMatching(/waits for the user/) });
     expect(service.pending([cluster])[0].author).toMatch(/^scheduled refresh by Claude Code/);
 
-    host.applyCliEvent(chatId, { kind: "done" });
+    // "Stop all agents" stops it like any other turn.
+    expect(host.runningCount()).toBe(1);
+    expect(host.stopAll()).toBe(1);
+    expect(cliTurns.stop).toHaveBeenCalledWith(chatId);
+
+    host.applyCliEvent(chatId, { kind: "done", error: "Stopped." });
     await run;
+    expect(host.runningCount()).toBe(0);
     expect(host.get(chatId)).toBeUndefined();
   });
 });

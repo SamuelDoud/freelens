@@ -5,6 +5,7 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { runInAction, when } from "mobx";
+import { findingMessageForModel } from "../../ai-chat/common/cluster-data";
 import { checkAuthoringGuide } from "../common/check-guide";
 import { describeCheckTest } from "../common/describe-check-test";
 import navigateToChecksInjectable from "../common/navigate-to-checks.injectable";
@@ -62,7 +63,7 @@ const aiCheckToolsInjectable = getInjectable({
               `${definition?.title ?? checkId} (check ${checkId}, ${findings[0].severity}). ${definition?.remedy ?? ""}`,
               ...findings.map(
                 (finding) =>
-                  `- ${finding.kind} ${finding.namespace ? `${finding.namespace}/` : ""}${finding.name}: ${finding.message}`,
+                  `- ${finding.kind} ${finding.namespace ? `${finding.namespace}/` : ""}${finding.name}: ${findingMessageForModel(finding.kind, finding.message)}`,
               ),
             ].join("\n");
           });
