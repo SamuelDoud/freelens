@@ -1,0 +1,104 @@
+{{- if .Values.recorder.enabled }}
+{{- $name := include "freelens-server.recorder.fullname" . }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+  {{- with .Values.recorder.serviceAccount.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+---
+# Read only: the recorder lists and watches what the timeline records, and writes nothing to the
+# cluster but its own Lease.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets, replicasets, controllerrevisions]
+    verbs: [list, watch]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [list, watch]
+  - apiGroups: [""]
+    resources: [services, configmaps, nodes, pods, events]
+    verbs: [list, watch]
+  # RBAC has no verb for the metadata of Secrets alone. With recorder.secretData false the recorder
+  # asks for their metadata only (PartialObjectMetadata), so their values never leave the API server.
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [list, watch]
+  - apiGroups: [freelens.app]
+    resources: [changerecords]
+    verbs: [list, watch]
+  # Checks the tokens of the gateways that read the history.
+  - apiGroups: [authentication.k8s.io]
+    resources: [tokenreviews]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+# The Lease of the leader election, so that only one replica records.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [create]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    resourceNames: [{{ $name }}]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
