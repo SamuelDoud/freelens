@@ -17,6 +17,10 @@ import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-d
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import openTimelineInjectable, {
+  findingTime,
+  timelineObjectOf,
+} from "../../timeline/renderer/open-timeline.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { describeSource } from "../common/custom/custom-check";
 import { formatCustomCheck } from "../common/custom/parse-custom-checks";
@@ -36,6 +40,7 @@ import type { IObservableValue } from "mobx";
 import type { ToggleKubeDetailsPane } from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import type { PageParam } from "../../../renderer/navigation/page-param";
 import type { OpenAiChat } from "../../ai-chat/renderer/open-ai-chat.injectable";
+import type { OpenTimeline } from "../../timeline/renderer/open-timeline.injectable";
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { CheckSource } from "../common/custom/custom-check";
 import type { CheckSeverity, Finding } from "../common/finding";
@@ -74,6 +79,7 @@ interface Dependencies {
   readonly toggleDetails: ToggleKubeDetailsPane;
   readonly explain: ExplainFinding;
   readonly openAiChat: OpenAiChat;
+  readonly openTimeline: OpenTimeline;
   readonly showError: (message: string) => void;
   readonly showInfo: (message: string) => void;
 }
@@ -103,7 +109,7 @@ interface CheckGroupProps {
 }
 
 const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false }: CheckGroupProps) => {
-  const { checks, results, selectedUrl, toggleDetails, explain, draft, preferences } = dependencies;
+  const { checks, results, selectedUrl, toggleDetails, explain, draft, preferences, openTimeline } = dependencies;
   const check = checks.checkById.get().get(checkId);
   const [open, setOpen] = useState(check?.severity !== "info");
   const [showAll, setShowAll] = useState(false);
@@ -184,6 +190,7 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
               </span>
               <span className={styles.message}>{finding.message}</span>
               <span className={styles.findingActions}>
+                <TimelineIcon finding={finding} openTimeline={openTimeline} />
                 <Icon
                   material="smart_toy"
                   small
@@ -220,6 +227,21 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
     </section>
   );
 });
+
+/** Opens the timeline of the finding's object, or of its namespace, ending at the finding's time. */
+const TimelineIcon = ({ finding, openTimeline }: { finding: Finding; openTimeline: OpenTimeline }) => {
+  const timeline = timelineObjectOf(finding);
+
+  return timeline ? (
+    <Icon
+      material="history"
+      small
+      tooltip="What changed before this"
+      onClick={prevDefault(() => openTimeline({ ...timeline, at: findingTime(finding, Date.now()) }))}
+      data-testid="check-finding-timeline"
+    />
+  ) : null;
+};
 
 const SourceFiles = observer(({ dependencies }: { dependencies: Dependencies }) => {
   const { customChecks, draft, showError, showInfo } = dependencies;
@@ -562,6 +584,7 @@ export const ClusterChecks = withInjectables<Dependencies>(NonInjectedClusterChe
     toggleDetails: di.inject(toggleKubeDetailsPaneInjectable),
     explain: di.inject(explainFindingInjectable),
     openAiChat: di.inject(openAiChatInjectable),
+    openTimeline: di.inject(openTimelineInjectable),
     showError: di.inject(showErrorNotificationInjectable),
     showInfo: di.inject(showShortInfoNotificationInjectable),
   }),
