@@ -386,8 +386,8 @@ describe("ClusterConnection activation", () => {
   describe("when another connected entry is the same cluster and user", () => {
     let other: Cluster;
 
-    const activate = async (connection: ClusterConnection, allowDuplicate = false) => {
-      const activation = connection.activate(false, allowDuplicate);
+    const activate = async (connection: ClusterConnection, replaceDuplicate = false) => {
+      const activation = connection.activate(false, replaceDuplicate);
 
       await vi.advanceTimersByTimeAsync(0);
       await settleAllRestarts();
@@ -417,16 +417,36 @@ describe("ClusterConnection activation", () => {
       expect(notices).toEqual([
         {
           channel: "cluster:test-cluster-id:duplicate-connection",
-          notice: { otherClusterId: "other-cluster-id", otherClusterName: other.name.get() },
+          notice: { otherClusterId: "other-cluster-id", otherClusterName: other.name.get(), reason: "refused" },
         },
       ]);
     });
 
-    it("connects the second entry when asked to connect anyway", async () => {
+    it("disconnects the first entry and connects the second when asked to replace it", async () => {
       await activate(clusterConnection, true);
 
       expect(cluster.disconnected.get()).toBe(false);
-      expect(notices).toEqual([]);
+      expect(other.disconnected.get()).toBe(true);
+      expect(notices).toEqual([
+        {
+          channel: "cluster:other-cluster-id:duplicate-connection",
+          notice: { otherClusterId: "test-cluster-id", otherClusterName: cluster.name.get(), reason: "replaced" },
+        },
+      ]);
+    });
+
+    it("refuses the first entry once the second has replaced it", async () => {
+      await activate(clusterConnection, true);
+      await activate(di.inject(clusterConnectionInjectable, other));
+
+      expect(other.disconnected.get()).toBe(true);
+      expect(cluster.disconnected.get()).toBe(false);
+    });
+
+    it("keeps the fingerprint with the cluster, for the views to warn before connecting", async () => {
+      await activate(clusterConnection);
+
+      expect(cluster.metadata.connectionFingerprint).toEqual({ cluster: "uid:1", user: "review:a" });
     });
 
     it("connects the second entry once the first has disconnected", async () => {

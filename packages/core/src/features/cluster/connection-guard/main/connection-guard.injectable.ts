@@ -16,35 +16,62 @@ export interface ConnectedEntry {
 
 export interface ConnectionGuard {
   /**
-   * Records the connection under its fingerprint. Returns the other connected
-   * cluster entry with the same fingerprint instead, when there is one, and
-   * records nothing then.
+   * Records the connection under its fingerprint, with what disconnects it.
+   * Returns the other connected cluster entry with the same fingerprint
+   * instead, when there is one, and records nothing then.
    */
-  claim(entry: ConnectedEntry, fingerprint: ConnectionFingerprint): ConnectedEntry | undefined;
-  /** Records the connection without looking for another, for a user who chose to connect anyway. */
-  claimAnyway(entry: ConnectedEntry, fingerprint: ConnectionFingerprint): void;
+  claim(entry: ConnectedEntry, fingerprint: ConnectionFingerprint, disconnect: () => void): ConnectedEntry | undefined;
+  /**
+   * Records the connection under its fingerprint after disconnecting the
+   * other connected entry with the same fingerprint, which it returns: the
+   * user chose this entry over that one.
+   */
+  replace(
+    entry: ConnectedEntry,
+    fingerprint: ConnectionFingerprint,
+    disconnect: () => void,
+  ): ConnectedEntry | undefined;
   release(clusterId: ClusterId): void;
+}
+
+interface Claim extends ConnectedEntry {
+  readonly fingerprint: ConnectionFingerprint;
+  readonly disconnect: () => void;
 }
 
 const connectionGuardInjectable = getInjectable({
   id: "connection-guard",
   instantiate: (): ConnectionGuard => {
-    const connected = new Map<ClusterId, ConnectedEntry & { fingerprint: ConnectionFingerprint }>();
+    const connected = new Map<ClusterId, Claim>();
+
+    const otherWith = (clusterId: ClusterId, fingerprint: ConnectionFingerprint) =>
+      [...connected.values()].find(
+        (other) => other.clusterId !== clusterId && fingerprintsMatch(other.fingerprint, fingerprint),
+      );
 
     return {
-      claim: (entry, fingerprint) => {
-        for (const other of connected.values()) {
-          if (other.clusterId !== entry.clusterId && fingerprintsMatch(other.fingerprint, fingerprint)) {
-            return { clusterId: other.clusterId, clusterName: other.clusterName };
-          }
+      claim: (entry, fingerprint, disconnect) => {
+        const other = otherWith(entry.clusterId, fingerprint);
+
+        if (other) {
+          return { clusterId: other.clusterId, clusterName: other.clusterName };
         }
 
-        connected.set(entry.clusterId, { ...entry, fingerprint });
+        connected.set(entry.clusterId, { ...entry, fingerprint, disconnect });
 
         return undefined;
       },
-      claimAnyway: (entry, fingerprint) => {
-        connected.set(entry.clusterId, { ...entry, fingerprint });
+      replace: (entry, fingerprint, disconnect) => {
+        const other = otherWith(entry.clusterId, fingerprint);
+
+        if (other) {
+          connected.delete(other.clusterId);
+          other.disconnect();
+        }
+
+        connected.set(entry.clusterId, { ...entry, fingerprint, disconnect });
+
+        return other && { clusterId: other.clusterId, clusterName: other.clusterName };
       },
       release: (clusterId) => {
         connected.delete(clusterId);

@@ -102,7 +102,7 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
     }
   }
 
-  reconnect = async (allowDuplicate = false) => {
+  reconnect = async (replaceDuplicate = false) => {
     this.authOutput = [];
     this.duplicate = undefined;
     this.isReconnecting = true;
@@ -111,7 +111,7 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
       await this.props.requestClusterActivation({
         clusterId: this.cluster.id,
         force: true,
-        allowDuplicate,
+        replaceDuplicate,
       });
     } catch (error) {
       this.authOutput.push({
@@ -179,21 +179,36 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
   }
 
   renderDuplicate(duplicate: DuplicateConnectionNotice) {
+    const other = duplicate.otherClusterName;
+
     return (
       <>
         <Icon material="content_copy" className={styles.duplicateIcon} />
-        <p className={styles.duplicateMessage}>
-          This is the same cluster and user as <b>{duplicate.otherClusterName}</b>, which is already connected.
+        <p className={styles.duplicateMessage} data-testid="duplicate-connection-message">
+          {duplicate.reason === "replaced" ? (
+            <>
+              Disconnected: <b>{other}</b> is the same cluster and user, and was connected in its place.
+            </>
+          ) : (
+            <>
+              This is the same cluster and user as <b>{other}</b>, which is already connected.
+            </>
+          )}
         </p>
         <Button
           primary
-          label={`Switch to ${duplicate.otherClusterName}`}
+          label={`Switch to ${other}`}
           className="m-auto"
           onClick={() => this.props.navigateToClusterView(duplicate.otherClusterId)}
+          data-testid="duplicate-connection-switch"
         />
-        <a className="m-auto interactive" onClick={() => this.reconnect(true)}>
-          Connect anyway
-        </a>
+        <Button
+          outlined
+          label={`Disconnect ${other} and connect this one`}
+          className="m-auto"
+          onClick={() => this.reconnect(true)}
+          data-testid="duplicate-connection-replace"
+        />
       </>
     );
   }
