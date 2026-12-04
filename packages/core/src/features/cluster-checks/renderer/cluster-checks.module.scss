@@ -401,3 +401,9 @@
 .preflightNote {
   margin: 0;
 }
+
+.page a,
+.empty a {
+  color: var(--primary);
+  cursor: pointer;
+}
