@@ -117,6 +117,11 @@ func (r *Recorder) emit(rec timeline.Record) {
 	if rec.Entry.Source == "" {
 		rec.Entry.Source = "server"
 	}
+	// What the cluster still shows from before the retention (a pod's last termination, an old Helm
+	// revision) is not recorded again only to be pruned.
+	if r.cfg.Retention > 0 && time.Since(rec.Entry.Time) > r.cfg.Retention {
+		return
+	}
 	select {
 	case r.queue <- op{record: &rec, queued: time.Now()}:
 	default:

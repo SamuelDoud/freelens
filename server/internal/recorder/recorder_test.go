@@ -336,3 +336,13 @@ func TestAnHPAScaleIsRecordedWithItsReplicas(t *testing.T) {
 		t.Fatalf("got %+v", records)
 	}
 }
+
+func TestWhatIsOlderThanTheRetentionIsNotRecorded(t *testing.T) {
+	r := newTestRecorder(t)
+	r.cfg.Retention = 24 * time.Hour
+	r.emit(timeline.Record{Entry: timeline.Entry{ID: "old", Time: time.Now().Add(-48 * time.Hour)}})
+	r.emit(timeline.Record{Entry: timeline.Entry{ID: "new", Time: time.Now()}})
+	if records, _ := drain(t, r); len(records) != 1 || records[0].Entry.ID != "new" {
+		t.Fatalf("got %+v", records)
+	}
+}
