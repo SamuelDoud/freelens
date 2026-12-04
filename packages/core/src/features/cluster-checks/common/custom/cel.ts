@@ -51,6 +51,9 @@ export const checkCelEnvironment = new Environment({
   description: "A Kubernetes quantity as a number: quantity('500m') is 0.5, quantity('1Gi') is 1073741824.",
 });
 
+/** The first line of an error: what is wrong, without the line of CEL and the caret that follow. */
+export const firstLine = (error: unknown) => String(error instanceof Error ? error.message : error).split("\n")[0];
+
 export type CompiledExpression = (context: Record<string, unknown>) => unknown;
 
 /** Parses an expression; throws with what is wrong and where. */

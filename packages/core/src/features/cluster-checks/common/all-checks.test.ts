@@ -375,3 +375,24 @@ describe("running the checks sliced", () => {
     expect(turns).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("a check that throws", () => {
+  it("is reported as an error and costs no finding of the others", () => {
+    const throwing = {
+      id: "throws",
+      title: "Throws",
+      severity: "info" as const,
+      remedy: "",
+      run: () => {
+        throw new Error("boom");
+      },
+    };
+    const given = inputs({
+      nodes: [object("Node", "n1", { status: { conditions: [{ type: "Ready", status: "False" }] } })],
+    });
+    const { findings, stats } = runChecksDetailed(given, [throwing, ...builtinChecks]);
+
+    expect(findings.some((finding) => finding.checkId === "node-not-ready")).toBe(true);
+    expect(stats.get("throws")).toMatchObject({ errorCount: 1, errors: ["boom"] });
+  });
+});

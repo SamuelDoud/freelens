@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { workloadKinds } from "./workload-of";
+
 import type { Finding } from "./finding";
 
 /** The object as the details panel knows it. */
@@ -12,8 +14,6 @@ export interface DetailsTarget {
   readonly namespace?: string;
   readonly uid: string;
 }
-
-const workloadKinds = new Set(["Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "ReplicaSet"]);
 
 /**
  * The findings an object's details show: its own; for a workload, also those of what it owns, such

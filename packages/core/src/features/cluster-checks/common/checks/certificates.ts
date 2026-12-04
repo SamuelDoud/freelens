@@ -6,6 +6,8 @@
 import { certificateNotAfter } from "./certificate-expiry";
 import { raw } from "./shared";
 
+import type { KubeObject } from "@freelensapp/kube-object";
+
 import type { CheckDefinition } from "../finding";
 
 const day = 24 * 60 * 60 * 1000;
@@ -17,6 +19,17 @@ const decode = (value: string | undefined): string => {
   } catch {
     return "";
   }
+};
+
+/** Decoded once per Secret: a store replaces a Secret that changed, and a run reads every one. */
+const notAfterBySecret = new WeakMap<object, Date | undefined>();
+
+const notAfterOf = (secret: KubeObject): Date | undefined => {
+  if (!notAfterBySecret.has(secret)) {
+    notAfterBySecret.set(secret, certificateNotAfter(decode((raw(secret) as any).data?.["tls.crt"])));
+  }
+
+  return notAfterBySecret.get(secret);
 };
 
 export const certificateChecks: CheckDefinition[] = [
@@ -32,7 +45,7 @@ export const certificateChecks: CheckDefinition[] = [
           return [];
         }
 
-        const notAfter = certificateNotAfter(decode((raw(secret) as any).data?.["tls.crt"]));
+        const notAfter = notAfterOf(secret);
 
         if (!notAfter) {
           return [];

@@ -4,7 +4,7 @@
  */
 
 import { byNamespace } from "../checks/shared";
-import { compileExpression, plainView } from "./cel";
+import { compileExpression, firstLine, plainView } from "./cel";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
@@ -22,8 +22,6 @@ export const customCheckId = (source: CheckSource, name: string): string => {
       return `cluster/${source.namespace}/${source.name}/${name}`;
   }
 };
-
-const firstLine = (error: unknown) => String(error instanceof Error ? error.message : error).split("\n")[0];
 
 const describeValue = (value: unknown) =>
   Array.isArray(value)
