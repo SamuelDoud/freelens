@@ -242,7 +242,7 @@ describe("AiChatHost and the spend limiter", () => {
     });
     onEvent({ kind: "done" });
 
-    expect(await running).toEqual({ ok: true, text: '{"themes": []}' });
+    expect(await running).toMatchObject({ ok: true, text: '{"themes": []}', entry: { costUsd: 0.001 } });
     expect(spending.ledger.at(-1)).toMatchObject({ feature: "check-model", work: "background", costUsd: 0.001 });
     expect(views.size).toBe(0);
     // It counts among the running agents while it runs, and "Stop all agents" would stop it.

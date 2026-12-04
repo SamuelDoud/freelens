@@ -150,6 +150,13 @@ recorded. See [docs/change-records.md](docs/change-records.md).
   `kube-system` namespace and a user by the API server's own answer to who they
   are, so two kubeconfig entries for the same cluster and credentials match
   whatever their names.
+- **AI check model** (Checks page): a model you choose reads the cluster's
+  findings and Warning Events grouped into themes, so that thousands of
+  events cost no more than a few themes, and writes a digest of the cluster
+  and a suggested fix per theme. A fix is made only when you approve it,
+  after its dry run and diff, through the change pipeline. **Suggest checks**
+  proposes new checks for the cluster, tested before you keep them. Off until
+  you turn it on for a cluster. See [AI check model](docs/check-model.md).
 - **AI spending limits** in Preferences → AI spending, one setting for every
   cluster. Freelens lists the model sources it can use and sorts each into pay
   per use (an API key), subscription (a CLI signed in to a plan) or local; you

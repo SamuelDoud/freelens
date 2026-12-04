@@ -4,9 +4,11 @@
  */
 
 import { defaultAiSpendingPreferences, readAiSpendingPreferences } from "../../ai-spending/common/preferences";
+import { defaultAiCheckModelPreferences, readAiCheckModelPreferences } from "../../check-model/common/preferences";
 import { aiProviderIds, isAiProviderId } from "./providers";
 
 import type { AiSpendingPreferences } from "../../ai-spending/common/preferences";
+import type { AiCheckModelPreferences } from "../../check-model/common/preferences";
 import type { AiProviderId } from "./providers";
 
 /** Where the OpenAI-compatible server is: nowhere until the user sets it, a Service, or a URL. */
@@ -77,6 +79,8 @@ export interface AiChatPreferences {
   readonly remoteHost: AiRemoteHost;
   /** What Freelens may spend on models, for every cluster: Preferences → AI spending. */
   readonly spending: AiSpendingPreferences;
+  /** The AI check model: its model, the clusters it is on for, and its caps. */
+  readonly checkModel: AiCheckModelPreferences;
 }
 
 const emptyProvider: AiProviderPreferences = { defaultModel: "", defaultEffort: "", extraModels: [] };
@@ -101,6 +105,7 @@ export const defaultAiChatPreferences: AiChatPreferences = {
   rightPanelWidth: 420,
   remoteHost: defaultAiRemoteHost,
   spending: defaultAiSpendingPreferences,
+  checkModel: defaultAiCheckModelPreferences,
 };
 
 /** Whether the OpenAI-compatible backend is set up, and so offered in the chat. */
@@ -195,6 +200,7 @@ export function readAiChatPreferences(value: unknown): AiChatPreferences {
     rightPanelWidth: readNumber(value.rightPanelWidth, defaultAiChatPreferences.rightPanelWidth, 280, 1600),
     remoteHost: readRemoteHost(value.remoteHost),
     spending: readAiSpendingPreferences(value.spending),
+    checkModel: readAiCheckModelPreferences(value.checkModel),
   };
 }
 

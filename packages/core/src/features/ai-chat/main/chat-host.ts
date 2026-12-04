@@ -10,7 +10,7 @@ import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
 import { aiTools, findAiTool, getAvailableAiTools } from "../common/tools";
 
-import type { AiPlanWindow, AiWork } from "../../ai-spending/common/accounting";
+import type { AiLedgerEntry, AiPlanWindow, AiWork } from "../../ai-spending/common/accounting";
 import type { AiBackgroundRunRequest, AiBackgroundRunResult } from "../../ai-spending/common/state";
 import type { AiMeteredRun, AiRunInfo, AiSpendMeter } from "../../ai-spending/main/spend-meter";
 import type { AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
@@ -325,6 +325,8 @@ export class AiChatHost {
     const run = chat.run;
     const budgetStop = chat.budgetStop;
 
+    let entry: AiLedgerEntry | undefined;
+
     chat.run = undefined;
     chat.budgetStop = undefined;
     this.rejectApprovals(chat);
@@ -341,11 +343,11 @@ export class AiChatHost {
         );
       }
 
-      run.finish(budgetStop ? { event: "stopped", note: budgetStop } : {});
+      entry = run.finish(budgetStop ? { event: "stopped", note: budgetStop } : {});
     }
 
     if (chat.background) {
-      this.finishBackground(chat, budgetStop, error);
+      this.finishBackground(chat, budgetStop, error, entry);
 
       return;
     }
@@ -491,7 +493,12 @@ export class AiChatHost {
     });
   }
 
-  private finishBackground(chat: ChatRecord, stopReason: string | undefined, error: string | undefined) {
+  private finishBackground(
+    chat: ChatRecord,
+    stopReason: string | undefined,
+    error: string | undefined,
+    entry: AiLedgerEntry | undefined,
+  ) {
     const background = chat.background as BackgroundWork;
     const text = background.texts.join("\n\n").trim();
 
@@ -507,7 +514,7 @@ export class AiChatHost {
     } else if (error) {
       background.resolve?.({ ok: false, reason: error === "Stopped." ? "stopped" : "error", message: error });
     } else {
-      background.resolve?.({ ok: true, text });
+      background.resolve?.({ ok: true, text, ...(entry ? { entry } : {}) });
     }
   }
 

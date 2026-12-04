@@ -17,6 +17,7 @@ import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-d
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import { CheckModelStrip, CheckModelView } from "../../check-model/renderer/check-model-view";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { describeSource } from "../common/custom/custom-check";
 import { formatCustomCheck } from "../common/custom/parse-custom-checks";
@@ -384,10 +385,11 @@ const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: (
   );
 };
 
-type ChecksTab = "findings" | "preflight" | "vulnerabilities";
+type ChecksTab = "findings" | "ai" | "preflight" | "vulnerabilities";
 
 const tabTitles: Record<ChecksTab, string> = {
   findings: "Findings",
+  ai: "AI digest",
   preflight: "Upgrade preflight",
   vulnerabilities: "Vulnerabilities",
 };
@@ -478,10 +480,12 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
             </button>
           ))}
         </div>
+        {tab === "ai" && <CheckModelView />}
         {tab === "preflight" && <PreflightView />}
         {tab === "vulnerabilities" && <VulnerabilitiesView />}
         {tab === "findings" && (
           <>
+            <CheckModelStrip onOpen={() => setTab("ai")} />
             <div className={styles.summary}>
               {checkSeverities.map((severity) => (
                 <button
