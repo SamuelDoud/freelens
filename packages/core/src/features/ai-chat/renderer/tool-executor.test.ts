@@ -147,7 +147,7 @@ describe("AiToolExecutor", () => {
         writes: [
           { method: "DELETE", path: "/api/v1/namespaces/a/pods/p", options: { propagationPolicy: "Background" } },
         ],
-        via,
+        via: { ...via, tool: "delete_resource" },
       },
       { overrideLock: false, approve },
     );

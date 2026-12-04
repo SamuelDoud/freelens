@@ -194,7 +194,7 @@ export class AiToolExecutor {
     const args: Args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? (rawArgs as Args) : {};
 
     try {
-      const text = await this.run(name, args, context);
+      const text = await this.run(name, args, { ...context, via: { ...context.via, tool: name } });
 
       // A log's newest lines are the ones that matter, so a long log loses its beginning.
       const cut = name === "get_pod_logs" ? truncateKeepingEnd(text) : truncate(text);

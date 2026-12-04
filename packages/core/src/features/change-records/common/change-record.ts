@@ -3,6 +3,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { aiProviderLabels } from "../../ai-chat/common/providers";
+
+import type { AiProviderId } from "../../ai-chat/common/providers";
+
 /** What a change did to its target. */
 export type ChangeAction =
   | "create"
@@ -38,7 +42,12 @@ export interface ChangeVia {
   /** The backend of the chat: claude, codex, muse, openai. */
   readonly provider?: string;
   readonly model?: string;
+  /** The chat the agent proposed the change in; the session of its conversation. */
   readonly chatId?: string;
+  /** The agent as a person reads it, "Claude Code". */
+  readonly agent?: string;
+  /** The Freelens tool the agent called, "scale_workload". */
+  readonly tool?: string;
 }
 
 /** The Kubernetes identity the change was made with, as the API server sees it when it could say. */
@@ -84,6 +93,11 @@ export interface ChangeRecord {
   readonly outcome: ChangeOutcome;
   readonly startedAt: string;
   readonly finishedAt: string;
+  /**
+   * The hash of the line before this record in the log on this computer, which makes the log
+   * tamper-evident. Set when the record is written there; see `log-chain.ts`.
+   */
+  readonly prevHash?: string;
 }
 
 /** The most characters of a diff that a record keeps. */
@@ -142,6 +156,8 @@ export const readChangeRecord = (value: unknown): ChangeRecord | undefined => {
       provider: optionalString(via.provider),
       model: optionalString(via.model),
       chatId: optionalString(via.chatId),
+      agent: optionalString(via.agent),
+      tool: optionalString(via.tool),
     },
     approvedBy: optionalString(value.approvedBy),
     approvedAt: optionalString(value.approvedAt),
@@ -164,6 +180,7 @@ export const readChangeRecord = (value: unknown): ChangeRecord | undefined => {
     },
     startedAt: optionalString(value.startedAt) ?? "",
     finishedAt: optionalString(value.finishedAt) ?? optionalString(value.startedAt) ?? "",
+    prevHash: optionalString(value.prevHash),
   };
 };
 
@@ -172,12 +189,16 @@ export const describeTarget = (target: Pick<ChangeTarget, "kind" | "namespace" |
   `${target.kind} ${target.namespace ? `${target.namespace}/` : ""}${target.name}`;
 
 /** "Claude Code (opus)" for an agent, "the user" otherwise. */
+/** The agent of a backend as a person reads it. */
+export const agentLabel = (provider: string | undefined): string | undefined =>
+  provider === undefined ? undefined : (aiProviderLabels[provider as AiProviderId] ?? provider);
+
 export const describeVia = (via: ChangeVia): string => {
   if (via.kind === "user") {
     return "user";
   }
 
-  return [via.provider ?? "agent", via.model ? `(${via.model})` : ""].filter(Boolean).join(" ");
+  return [via.agent ?? via.provider ?? "agent", via.model ? `(${via.model})` : ""].filter(Boolean).join(" ");
 };
 
 /** Whether a record is about this object: by uid when both have one, by kind, namespace and name otherwise. */

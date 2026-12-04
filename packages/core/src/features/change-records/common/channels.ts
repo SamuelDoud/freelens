@@ -7,6 +7,7 @@ import { getRequestChannel } from "@freelensapp/messaging";
 
 import type { ChangeRecord, ChangeRecordFilter } from "./change-record";
 import type { ChangeExportFormat } from "./export";
+import type { ChainReport } from "./log-chain";
 
 // The log of a cluster's changes is a file of the main process; a frame asks for what it needs.
 
@@ -20,6 +21,11 @@ export const listChangeRecordsChannel = getRequestChannel<
   { readonly clusterId: string; readonly limit?: number },
   ChangeRecord[]
 >("change-records:list");
+
+/** Whether the hash chain of a cluster's log holds, and where it breaks. */
+export const verifyChangeRecordsChannel = getRequestChannel<{ readonly clusterId: string }, ChainReport>(
+  "change-records:verify",
+);
 
 /** Asks the user for a file and writes the records there; resolves with the file, or nothing when cancelled. */
 export const exportChangeRecordsChannel = getRequestChannel<

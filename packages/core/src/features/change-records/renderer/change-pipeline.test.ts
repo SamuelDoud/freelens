@@ -100,6 +100,7 @@ describe("the change pipeline", () => {
         id: "record-1",
         actor: { username: "sam", source: "api-server" },
         via: { kind: "user" },
+        approvedBy: "sam",
         target: expect.objectContaining({ kind: "Deployment", name: "web", uid: "uid-web" }),
         action: "scale",
         dryRun: { result: "allowed" },
@@ -107,6 +108,32 @@ describe("the change pipeline", () => {
       }),
     ]);
     expect(released).toBe(1);
+  });
+
+  it("names the agent, model, chat and tool of an agent's change in its record", async () => {
+    await pipeline.run({
+      ...scaleChange(web(), 5, 2),
+      via: { kind: "agent", provider: "claude", model: "haiku", chatId: "chat-9", tool: "scale_workload" },
+    });
+
+    expect(records[0].via).toEqual({
+      kind: "agent",
+      provider: "claude",
+      model: "haiku",
+      chatId: "chat-9",
+      tool: "scale_workload",
+      agent: "Claude Code",
+    });
+  });
+
+  it("does not name an approver for a change the user cancelled", async () => {
+    locks.push(lockOn({}));
+    dependencies = { ...dependencies, ask: vi.fn(async () => false) };
+    pipeline = new ChangePipeline(dependencies);
+    await pipeline.run(scaleChange(web(), 5, 2));
+
+    expect(records[0]).toMatchObject({ outcome: { result: "cancelled" } });
+    expect(records[0].approvedBy).toBeUndefined();
   });
 
   it("puts the precondition into a JSON patch and a delete", async () => {

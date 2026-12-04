@@ -6,6 +6,7 @@
 import { byNewestFirst, matchesChangeRecordFilter, readChangeRecord } from "../common/change-record";
 import { isLogClusterId } from "../common/channels";
 import { toJsonLines, toOtlpLogs } from "../common/export";
+import { nextPrevHash, verifyChangeLog } from "./log-chain";
 
 import type { ChangeRecord, ChangeRecordFilter } from "../common/change-record";
 import type { ChangeExportFormat } from "../common/export";
@@ -27,6 +28,8 @@ export interface ChangeLogDependencies {
 const listTailBytes = 16 * 1024 * 1024;
 const exportTailBytes = 256 * 1024 * 1024;
 const defaultListLimit = 2000;
+// A record's line is far shorter: the end of the file holds its last line whole.
+const lastLineBytes = 1024 * 1024;
 
 const logFileName = (clusterId: string) => {
   if (!isLogClusterId(clusterId)) {
@@ -61,6 +64,8 @@ export const parseChangeLog = (text: string): ChangeRecord[] =>
  */
 export const changeLogHandlers = (dependencies: ChangeLogDependencies) => {
   const pathOf = (clusterId: string) => dependencies.join(dependencies.directory, logFileName(clusterId));
+  // Appends to one log follow each other: each carries the hash of the line before it.
+  const appending = new Map<string, Promise<unknown>>();
 
   return {
     append: async ({ clusterId, record }: { readonly clusterId: string; readonly record: ChangeRecord }) => {
@@ -71,8 +76,34 @@ export const changeLogHandlers = (dependencies: ChangeLogDependencies) => {
         throw new Error("Not a change record");
       }
 
-      await dependencies.ensureDirectory(dependencies.directory);
-      await dependencies.appendFile(path, `${JSON.stringify(checked)}\n`);
+      const append = async () => {
+        await dependencies.ensureDirectory(dependencies.directory);
+
+        const tail = await dependencies.readTail(path, lastLineBytes);
+        // A line cut by a crash has no newline: the record must not join it.
+        const lineBreak = tail !== "" && !tail.endsWith("\n") ? "\n" : "";
+
+        await dependencies.appendFile(
+          path,
+          `${lineBreak}${JSON.stringify({ ...checked, prevHash: nextPrevHash(tail) })}\n`,
+        );
+      };
+      const done = (appending.get(path) ?? Promise.resolve()).then(append, append);
+
+      appending.set(path, done);
+
+      try {
+        await done;
+      } finally {
+        if (appending.get(path) === done) {
+          appending.delete(path);
+        }
+      }
+    },
+    verify: async ({ clusterId }: { readonly clusterId: string }) => {
+      const text = await dependencies.readTail(pathOf(clusterId), listTailBytes);
+
+      return verifyChangeLog(text, { partial: Buffer.byteLength(text) >= listTailBytes });
     },
     list: async ({ clusterId, limit }: { readonly clusterId: string; readonly limit?: number }) => {
       const text = await dependencies.readTail(pathOf(clusterId), listTailBytes);
