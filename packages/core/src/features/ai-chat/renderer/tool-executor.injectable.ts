@@ -16,6 +16,7 @@ import navigateInjectable from "../../../renderer/navigation/navigate.injectable
 import advancedSearchStateInjectable from "../../advanced-search/renderer/advanced-search-state.injectable";
 import agentChangeInjectable from "../../change-records/renderer/agent-change.injectable";
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
+import clusterSurveyInjectable from "../../skills/renderer/cluster-survey.injectable";
 import aiTimelineToolsInjectable from "../../timeline/renderer/ai-timeline-tools.injectable";
 import { AiToolExecutor } from "./tool-executor";
 
@@ -74,6 +75,7 @@ const aiToolExecutorInjectable = getInjectable({
       now: () => Date.now(),
       checks: di.inject(aiCheckToolsInjectable),
       changes: di.inject(agentChangeInjectable),
+      survey: di.inject(clusterSurveyInjectable),
       timeline: di.inject(aiTimelineToolsInjectable),
     });
   },

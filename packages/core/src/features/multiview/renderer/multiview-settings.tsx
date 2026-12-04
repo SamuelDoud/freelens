@@ -16,6 +16,7 @@ import { SubTitle } from "../../../renderer/components/layout/sub-title";
 import navigateInjectable from "../../../renderer/navigation/navigate.injectable";
 import routePathParametersInjectable from "../../../renderer/routes/route-path-parameters.injectable";
 import clustersInjectable from "../../cluster/storage/common/clusters.injectable";
+import { SkillsPanel } from "../../skills/renderer/skills-panel";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { multiViewLayouts, multiViewPath, newMultiViewId, removedClusterIds } from "../common/multiview";
 import multiViewSettingsRouteInjectable from "../common/multiview-settings-route.injectable";
@@ -216,6 +217,16 @@ const NonInjectedMultiViewSettings = observer(
           onSave={save}
           onDelete={existing ? remove : undefined}
         />
+        {existing && (
+          <section className="mt-6" data-testid="multiview-skills">
+            <SubTitle title="Skills" />
+            <small className="hint">
+              For every chat opened in a pane of this multiview. &quot;Generate skill&quot; is on the Skills page of a
+              pane&apos;s cluster.
+            </small>
+            <SkillsPanel context={{ multiviewId: existing.id, only: "multiview" }} />
+          </section>
+        )}
       </SettingLayout>
     );
   },

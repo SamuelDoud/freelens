@@ -60,6 +60,10 @@ export interface AiChatSnapshot extends AiChatSettings {
   readonly allowChanges: boolean;
   readonly running: boolean;
   readonly items: readonly AiChatItem[];
+  /** The multiview the chat was opened in, by name: its skills apply too. */
+  readonly multiview?: string;
+  /** The names of the skills the chat's instructions list. */
+  readonly skills?: readonly string[];
   /**
    * How many changes the chat has been through: every change the host publishes is a delta that
    * brings a view from `seq - 1` to `seq` (see `chat-delta.ts`).

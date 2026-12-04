@@ -1,0 +1,182 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { deflateRawSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseSkill, skillMetadataKeys } from "../common/skill-document";
+import { SkillsFolderWatcher } from "./skills-folder-watcher";
+import { SkillsLibrary, scopeMarkerFile } from "./skills-library";
+
+import type { SkillScope } from "../common/scopes";
+
+const text = (name: string, body = "Body\n") => `---\nname: ${name}\ndescription: About ${name}.\n---\n\n${body}`;
+const you = { author: "you", reason: "test" };
+
+/** A zip archive with stored and deflated entries, as common tools write it (no checksums checked). */
+const zip = (files: Record<string, string>) => {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+
+  for (const [index, [path, content]] of Object.entries(files).entries()) {
+    const name = Buffer.from(path);
+    const raw = Buffer.from(content);
+    const deflate = index % 2 === 0;
+    const data = deflate ? deflateRawSync(raw) : raw;
+    const local = Buffer.alloc(30);
+
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(deflate ? 8 : 0, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(name.length, 26);
+
+    const central = Buffer.alloc(46);
+
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(deflate ? 8 : 0, 10);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, name, data);
+    centrals.push(central, name);
+    offset += local.length + name.length + data.length;
+  }
+
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(files).length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+
+  return Buffer.concat([...locals, directory, end]);
+};
+
+describe("SkillsLibrary", () => {
+  let root: string;
+  let library: SkillsLibrary;
+  let clock: number;
+  const cluster: SkillScope = { kind: "cluster", id: "abc123", name: "Prod EU" };
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "skills-"));
+    clock = Date.parse("2026-12-04T10:00:00Z");
+    library = new SkillsLibrary(
+      () => join(root, "skills"),
+      () => new Date((clock += 1000)),
+    );
+  });
+
+  afterEach(() => rm(root, { recursive: true, force: true }));
+
+  it("keeps each scope in its own plain folder, a cluster's named after it and marked with its id", async () => {
+    await library.write({ kind: "global" }, "naming", text("naming"), you);
+    await library.write(cluster, "runbook", text("runbook"), you);
+
+    expect(await readFile(join(root, "skills/global/naming/SKILL.md"), "utf8")).toBe(text("naming"));
+    expect(await readFile(join(root, "skills/cluster/prod-eu/runbook/SKILL.md"), "utf8")).toBe(text("runbook"));
+    expect(JSON.parse(await readFile(join(root, "skills/cluster/prod-eu", scopeMarkerFile), "utf8"))).toEqual({
+      ids: ["abc123"],
+    });
+  });
+
+  it("finds a cluster's folder by its id after the folder or the cluster is renamed", async () => {
+    await library.write(cluster, "runbook", text("runbook"), you);
+    await rename(join(root, "skills/cluster/prod-eu"), join(root, "skills/cluster/production"));
+
+    expect((await library.list({ ...cluster, name: "renamed" })).map((skill) => skill.name)).toEqual(["runbook"]);
+  });
+
+  it("adopts a folder written by hand, or cloned from Git, by the cluster's name", async () => {
+    await mkdir(join(root, "skills/cluster/prod-eu/team-map"), { recursive: true });
+    await writeFile(join(root, "skills/cluster/prod-eu/team-map/SKILL.md"), text("team-map"));
+
+    expect((await library.list(cluster)).map((skill) => skill.name)).toEqual(["team-map"]);
+    expect(await library.list({ kind: "cluster", id: "other", name: "staging" })).toEqual([]);
+  });
+
+  it("records every change, an edit outside Freelens included, and undoes and restores them", async () => {
+    await library.write(cluster, "runbook", text("runbook", "one\n"), you);
+    await library.write(cluster, "runbook", text("runbook", "two\n"), { author: "agent", reason: "learned" });
+    await writeFile(join(root, "skills/cluster/prod-eu/runbook/SKILL.md"), text("runbook", "three\n"));
+    await library.write(cluster, "runbook", text("runbook", "four\n"), you);
+
+    const history = await library.history(cluster, "runbook");
+
+    expect(history.map((version) => version.author)).toEqual(["you", "outside Freelens", "agent", "you"]);
+    expect(history[1]).toMatchObject({ before: text("runbook", "two\n"), after: text("runbook", "three\n") });
+
+    await library.undo(cluster, "runbook", "you");
+    expect((await library.read(cluster, "runbook"))?.text).toBe(text("runbook", "three\n"));
+
+    await library.restore(cluster, "runbook", history[3].id, "you");
+    expect((await library.read(cluster, "runbook"))?.text).toBe(text("runbook", "one\n"));
+  });
+
+  it("moves a deleted skill to the trash, and undoing its creation deletes it", async () => {
+    await library.write({ kind: "global" }, "naming", text("naming"), you);
+    await library.undo({ kind: "global" }, "naming", "you");
+
+    expect(await library.read({ kind: "global" }, "naming")).toBeUndefined();
+    expect(await readdir(join(root, "skills/.trash/global"))).toHaveLength(1);
+  });
+
+  it("reads a skill's other files, never outside its folder", async () => {
+    await library.write(cluster, "runbook", text("runbook"), you);
+    await mkdir(join(root, "skills/cluster/prod-eu/runbook/references"));
+    await writeFile(join(root, "skills/cluster/prod-eu/runbook/references/restart.md"), "Restart steps");
+
+    expect(await library.files(cluster, "runbook")).toEqual(["references/restart.md"]);
+    expect(await library.readSkillFile(cluster, "runbook", "references/restart.md")).toBe("Restart steps");
+    await expect(library.readSkillFile(cluster, "runbook", "../../../global/x")).rejects.toThrow(/no file/);
+    await expect(library.readSkillFile(cluster, "runbook", ".history/000001.json")).rejects.toThrow(/no file/);
+    await expect(library.readSkillFile(cluster, "runbook", "/etc/passwd")).rejects.toThrow(/no file/);
+  });
+
+  it("imports a folder, a SKILL.md and a zip archive, recording where each came from", async () => {
+    const source = join(root, "source");
+
+    await mkdir(join(source, "pdf/references"), { recursive: true });
+    await writeFile(join(source, "pdf/SKILL.md"), text("pdf"));
+    await writeFile(join(source, "pdf/references/forms.md"), "Forms");
+    await writeFile(join(source, "SKILL.md"), text("loose"));
+    await writeFile(
+      join(source, "archive.zip"),
+      zip({ "zipped/SKILL.md": text("zipped"), "zipped/references/a.md": "A" }),
+    );
+
+    expect(await library.importFrom({ kind: "global" }, join(source, "pdf"), "you")).toBe("pdf");
+    expect(await library.importFrom({ kind: "global" }, join(source, "SKILL.md"), "you")).toBe("loose");
+    expect(await library.importFrom({ kind: "global" }, join(source, "archive.zip"), "you")).toBe("zipped");
+
+    expect(await library.files({ kind: "global" }, "pdf")).toEqual(["references/forms.md"]);
+    expect(await library.readSkillFile({ kind: "global" }, "zipped", "references/a.md")).toBe("A");
+
+    const imported = parseSkill((await library.read({ kind: "global" }, "pdf"))!.text);
+
+    expect(imported.frontMatter.metadata[skillMetadataKeys.source]).toMatch(/^imported from pdf on /);
+  });
+
+  it("changes its signature when a skill changes, so that the poller notices", async () => {
+    await library.write({ kind: "global" }, "naming", text("naming"), you);
+
+    const changes = vi.fn();
+    const watcher = new SkillsFolderWatcher(() => library.signature(), changes, 60_000);
+
+    await watcher.check();
+    await watcher.check();
+    expect(changes).not.toHaveBeenCalled();
+
+    await writeFile(join(root, "skills/global/naming/SKILL.md"), text("naming", "A longer body than before\n"));
+    await watcher.check();
+    expect(changes).toHaveBeenCalledTimes(1);
+  });
+});

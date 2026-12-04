@@ -1,0 +1,179 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--padding) * 2);
+}
+
+.active {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--textColorSecondary);
+}
+
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  padding: calc(var(--padding) * 1.5);
+  border-radius: 4px;
+  background: var(--contentColor);
+}
+
+.scopeHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+
+  h3 {
+    margin: 0;
+    font-size: 1.1em;
+    color: var(--textColorAccent);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.grow {
+  flex: 1;
+  min-width: 200px;
+}
+
+.muted {
+  color: var(--textColorTertiary);
+  font-size: smaller;
+}
+
+.skill {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--borderFaintColor);
+}
+
+.skillHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--padding);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--textColorPrimary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.description {
+  overflow: hidden;
+  color: var(--textColorSecondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.badge {
+  padding: 0 6px;
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 999px;
+  font-size: smaller;
+  color: var(--textColorSecondary);
+  white-space: nowrap;
+
+  &.warning {
+    border-color: var(--colorWarning);
+    color: var(--colorWarning);
+  }
+}
+
+.problem {
+  color: var(--colorError);
+}
+
+.drift {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--colorWarning);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  padding-left: 22px;
+}
+
+.text {
+  width: 100%;
+  padding: var(--padding);
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 4px;
+  background: var(--mainBackground);
+  color: var(--textColorPrimary);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-small);
+  resize: vertical;
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtitle {
+  font-weight: bold;
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--padding);
+  border: 1px solid var(--colorInfo);
+  border-radius: 4px;
+}
+
+.proposalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+.preview {
+  max-height: 400px;
+  overflow: auto;
+  padding: var(--padding);
+  background: var(--mainBackground);
+  white-space: pre-wrap;
+}

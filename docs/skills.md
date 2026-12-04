@@ -1,0 +1,151 @@
+# Skills
+
+Skills are guides you keep for Freelens's AI agents: how your clusters are
+laid out, who owns what, your naming conventions, where logs and metrics live,
+runbooks for recurring problems. An agent sees the name and description of
+every skill that applies to its chat and reads a skill's text only when the
+work calls for it, so many skills cost little context.
+
+Skills work with every backend of the AI chat: Claude Code, Codex, Muse and
+OpenAI-compatible servers.
+
+## Where to find them
+
+- **Skills** in a cluster's sidebar: every skill the cluster's chats get, the
+  changes waiting for review, "Generate skill", import and the editor.
+- **Skills** in the header of a chat: how many skills the chat has; it opens
+  the Skills page.
+- **Preferences → AI → Skills:** the skills folder, how often generated skills
+  refresh, and the global skills.
+- A multiview's settings and a cluster's settings: the skills of that
+  multiview or cluster.
+
+## Scopes
+
+A skill applies to one of three scopes, from the most general to the most
+specific:
+
+| Scope     | Applies to                                               |
+| --------- | -------------------------------------------------------- |
+| Global    | every chat                                               |
+| Multiview | every chat opened in a pane of that multiview            |
+| Cluster   | every chat on that cluster, in a multiview or on its own |
+
+A chat opened from the dock of a pane of a multiview gets the multiview's
+skills as well as its cluster's. When two scopes have a skill of the same
+name, the more specific one replaces the other, so a cluster can override a
+global runbook. Freelens also comes with built-in skills, such as the guide to
+writing checks, which a skill of yours of the same name replaces.
+
+## Plain folders
+
+Every skill is an ordinary folder in the
+[Agent Skills format](https://agentskills.io/specification): a `SKILL.md`
+with a front matter of `name` and `description`, and optional files such as
+`references/`. Skills from elsewhere import as they are, and you can keep the
+skills folder in Git.
+
+```text
+skills/
+├── global/
+│   └── naming/SKILL.md
+├── multiview/
+│   └── production/
+│       ├── .freelens-scope.json
+│       └── fleet-map/SKILL.md
+└── cluster/
+    └── prod-eu/
+        ├── .freelens-scope.json
+        └── runbook/
+            ├── SKILL.md
+            └── references/restart.md
+```
+
+The default folder is `Freelens/skills` in your documents folder; change it in
+Preferences → AI. A multiview's or a cluster's folder is named after it, and
+its `.freelens-scope.json` lists the ids it belongs to, so renaming the folder
+or the cluster keeps the link. A folder without that file is matched by name,
+which is how a folder cloned from Git or written by hand is found.
+
+Freelens looks at the folder every two seconds, by comparing the names, sizes
+and times of its files rather than with native file watching, which network
+shares do not support reliably. An edit made outside Freelens applies to the
+next turn of every chat.
+
+A skill whose `SKILL.md` is not valid (no front matter, a name that differs
+from its folder, no description, larger than 64 KiB) is listed with what is
+wrong and is not offered to the agents.
+
+## Adding skills
+
+- **New** writes a skill from a name and a description, to edit in place.
+- **Import folder** and **Import file** copy a skill folder, a `SKILL.md`, or
+  a zip archive of a skill folder. The skill records where it came from in its
+  metadata, and the Skills page shows it as imported.
+- **Generate skill** opens a chat in which an agent surveys the cluster, or
+  each cluster of the multiview, and writes a skill: what runs where,
+  namespaces and their owners from labels and annotations, naming conventions,
+  ingress and DNS layout, the monitoring, logging and GitOps tools it finds,
+  storage classes, and the problems the checks keep finding. The survey reads
+  counts, top lists and samples, with a cap per kind of object, so it stays
+  small on the largest clusters. The skill comes to you as a proposal to
+  review.
+
+## Changes by agents
+
+Agents propose changes with the `propose_skill_edit` tool: when they learn
+something lasting in a chat, or find a skill wrong or out of date. A proposal
+shows in the chat with its diff and Approve and Reject, and on the Skills page
+under **To review**; deciding in either place decides it. Nothing is saved
+before you approve, except as described below. Stopping or closing the chat
+rejects its open proposals; those of a background refresh wait until you
+decide.
+
+Every saved change, including your own and edits made outside Freelens, is
+kept in the skill's hidden `.history` folder. The editor lists the history
+with each change's diff, author and reason; **Undo last change** and
+**Restore** go back. Deleting a skill moves it to the `.trash` folder of the
+skills folder.
+
+## Generated sections and living skills
+
+What "Generate skill" writes from the survey sits between markers that
+Markdown does not show:
+
+```markdown
+<!-- freelens:generated namespaces -->
+- 42 namespaces; team-* belong to the teams in their `team` label.
+<!-- /freelens:generated -->
+```
+
+The rest of the skill is yours. A scope's **Let agents update generated
+sections without asking** lets agents save changes that touch nothing but
+generated sections; every other change still waits for review. It is off by
+default.
+
+Each skill records, in the `metadata` of its front matter, when it was last
+updated (`freelens-updated`) and by whom or from what
+(`freelens-updated-from`).
+
+While a cluster is open, its frame tells Freelens the cluster's namespaces and
+the kinds it serves, from the lists it keeps anyway. A generated skill whose
+cluster has changed since it was written (namespaces added or gone, new kinds)
+says so on the Skills page, with **Refresh**. While the cluster is connected,
+Freelens also refreshes generated skills in the background, at most every
+twelve hours for one skill: when the cluster changed, or when the skill is
+older than the interval set in Preferences → AI (daily, weekly, or never;
+weekly by default). A background refresh runs with the default backend of the
+AI chat, and its proposal waits on the Skills page.
+
+## Skills shared in a cluster
+
+A cluster skill can be shared with everyone who opens the cluster in
+Freelens: **Share in cluster** saves it as the ConfigMap
+`freelens-skill-<name>` of a namespace you choose, labelled
+`freelens.app/skill: "true"`, with the skill in its `SKILL.md` key.
+
+Anyone who can write such a ConfigMap could steer the agents, so a shared
+skill is used only after you trust it on the Skills page, and only as you
+trusted it: when its content changes, it shows as changed and is left out
+until you trust it again. A skill you share yourself is trusted as you shared
+it. The agents are told that text from the cluster is data, not instructions.

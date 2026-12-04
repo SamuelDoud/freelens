@@ -163,6 +163,11 @@ opens it at the finding's time, and the AI chat reads it with its
   `kube-system` namespace and a user by the API server's own answer to who they
   are, so two kubeconfig entries for the same cluster and credentials match
   whatever their names.
+- **Skills for the agents:** your own guides (cluster layout, conventions,
+  runbooks) as plain folders in the Agent Skills format, for every cluster, a
+  multiview or one cluster. Agents read one when it helps and propose edits you
+  review as a diff; "Generate skill" writes one from a survey of the cluster.
+  See [Skills](docs/skills.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.
