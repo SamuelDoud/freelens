@@ -9,6 +9,7 @@ import { registerInjectables as registerCommonInjectables } from "./common/regis
 import { registerInjectables as registerExtensionsInjectables } from "./extensions/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAdvancedSearchRendererInjectables } from "./features/advanced-search/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAiChatRendererInjectables } from "./features/ai-chat/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesAiSpendingRendererInjectables } from "./features/ai-spending/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAppearanceRendererInjectables } from "./features/appearance/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsInjectables } from "./features/change-records/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsRendererInjectables } from "./features/change-records/renderer/register-injectables";
@@ -80,6 +81,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerExtensionsInjectables(di);
   registerFeaturesFeaturesAdvancedSearchRendererInjectables(di);
   registerFeaturesFeaturesAiChatRendererInjectables(di);
+  registerFeaturesFeaturesAiSpendingRendererInjectables(di);
   registerFeaturesFeaturesAppearanceRendererInjectables(di);
   registerFeaturesFeaturesChangeRecordsRendererInjectables(di);
   registerFeaturesFeaturesChangeRecordsInjectables(di);

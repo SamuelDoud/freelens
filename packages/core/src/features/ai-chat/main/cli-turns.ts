@@ -23,6 +23,10 @@ export interface CliTurn {
   readonly resumeSessionId?: string;
   readonly mcpUrl: string;
   readonly mcpToken: string;
+  /** Background work: no session is kept for it. */
+  readonly ephemeral?: boolean;
+  /** What Claude Code may spend in the turn, in US dollars: it stops itself there. */
+  readonly maxBudgetUsd?: number;
 }
 
 export interface AiCliTurnsDependencies {

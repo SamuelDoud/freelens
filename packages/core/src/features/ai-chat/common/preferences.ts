@@ -3,8 +3,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { defaultAiSpendingPreferences, readAiSpendingPreferences } from "../../ai-spending/common/preferences";
 import { aiProviderIds, isAiProviderId } from "./providers";
 
+import type { AiSpendingPreferences } from "../../ai-spending/common/preferences";
 import type { AiProviderId } from "./providers";
 
 /** Where the OpenAI-compatible server is: nowhere until the user sets it, a Service, or a URL. */
@@ -73,6 +75,8 @@ export interface AiChatPreferences {
   readonly discovered: boolean;
   readonly rightPanelWidth: number;
   readonly remoteHost: AiRemoteHost;
+  /** What Freelens may spend on models, for every cluster: Preferences → AI spending. */
+  readonly spending: AiSpendingPreferences;
 }
 
 const emptyProvider: AiProviderPreferences = { defaultModel: "", defaultEffort: "", extraModels: [] };
@@ -96,6 +100,7 @@ export const defaultAiChatPreferences: AiChatPreferences = {
   discovered: false,
   rightPanelWidth: 420,
   remoteHost: defaultAiRemoteHost,
+  spending: defaultAiSpendingPreferences,
 };
 
 /** Whether the OpenAI-compatible backend is set up, and so offered in the chat. */
@@ -189,6 +194,7 @@ export function readAiChatPreferences(value: unknown): AiChatPreferences {
     discovered: value.discovered === true,
     rightPanelWidth: readNumber(value.rightPanelWidth, defaultAiChatPreferences.rightPanelWidth, 280, 1600),
     remoteHost: readRemoteHost(value.remoteHost),
+    spending: readAiSpendingPreferences(value.spending),
   };
 }
 

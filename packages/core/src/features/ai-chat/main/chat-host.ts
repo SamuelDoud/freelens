@@ -8,8 +8,11 @@ import { diffAiChat } from "../common/chat-delta";
 import { defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
-import { findAiTool, getAvailableAiTools } from "../common/tools";
+import { aiTools, findAiTool, getAvailableAiTools } from "../common/tools";
 
+import type { AiPlanWindow, AiWork } from "../../ai-spending/common/accounting";
+import type { AiBackgroundRunRequest, AiBackgroundRunResult } from "../../ai-spending/common/state";
+import type { AiMeteredRun, AiRunInfo, AiSpendMeter } from "../../ai-spending/main/spend-meter";
 import type { AiChatCommand, AiToolResult, CreateAiChat } from "../common/channels";
 import type { AiChatStateMessage } from "../common/chat-delta";
 import type { AiChangeDetails, AiChatItem, AiChatSettings, AiChatSnapshot, NewAiChatItem } from "../common/chat-state";
@@ -17,6 +20,7 @@ import type { AiCliEvent } from "../common/cli-events";
 import type { OpenAiMessage } from "../common/openai-agent";
 import type { AiChatPlacement, AiChatPreferences } from "../common/preferences";
 import type { AiCliProviderId, AiProviderId } from "../common/providers";
+import type { AiToolSpec } from "../common/tools";
 import type { AiCliTurns } from "./cli-turns";
 import type { AiMuseSessions } from "./muse-acp";
 
@@ -48,6 +52,21 @@ export interface AiChatHostDependencies {
   openWindow: (chatId: string, title: string) => void;
   closeWindow: (chatId: string) => void;
   logInfo: (message: string) => void;
+  /** The spend limiter, which every model run of Freelens passes. */
+  spending: AiSpendMeter;
+  /** How much of Muse's allowance is used: Muse does not say so in its stream. */
+  musePlanUsage: () => Promise<readonly AiPlanWindow[]>;
+}
+
+/** What a chat that runs background work, rather than a chat of the user, carries. */
+interface BackgroundWork {
+  readonly request: AiBackgroundRunRequest;
+  readonly tools: readonly AiToolSpec[];
+  toolCalls: number;
+  readonly texts: string[];
+  timedOut?: boolean;
+  resolve?: (result: AiBackgroundRunResult) => void;
+  timer?: ReturnType<typeof setTimeout>;
 }
 
 interface ChatRecord {
@@ -68,10 +87,29 @@ interface ChatRecord {
   openAiHistory: OpenAiMessage[];
   abortController?: AbortController;
   approvals: Map<string, (approved: boolean) => void>;
+  /** The metered model run of the turn that runs now */
+  run?: AiMeteredRun;
+  /** Why the spend limiter stopped the turn that runs now */
+  budgetStop?: string;
+  /** Change tools being applied now: the limiter never stops a turn in the middle of one. */
+  changesInFlight: number;
+  /** The user let this chat go on past its spending limit. */
+  allowedPastLimit: boolean;
+  /** The message the spending limit held back, sent when the user lets the chat go on */
+  heldPrompt?: string;
+  /** The chat was warned that it is near its spending limit. */
+  warned: boolean;
+  /** Background work: a chat no view shows, which ends with its first turn. */
+  background?: BackgroundWork;
 }
 
 // A tool runs in the cluster frame in a few seconds; this only catches a frame that never answers.
 const toolCallTimeoutMs = 60_000;
+const defaultBackgroundTimeoutMs = 5 * 60_000;
+const musePlanTimeoutMs = 10_000;
+
+const withTimeout = <T>(promise: Promise<T>, ms: number, fallback: T) =>
+  Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
 let nextItemId = 0;
 const newItemId = () => `item-${Date.now()}-${nextItemId++}`;
@@ -114,6 +152,9 @@ export class AiChatHost {
       sessions: new Map(),
       openAiHistory: [],
       approvals: new Map(),
+      changesInFlight: 0,
+      allowedPastLimit: false,
+      warned: false,
     };
 
     this.chats.set(chat.id, chat);
@@ -129,24 +170,29 @@ export class AiChatHost {
 
   list(clusterId?: string): AiChatSnapshot[] {
     return [...this.chats.values()]
-      .filter((chat) => clusterId === undefined || chat.clusterId === clusterId)
+      .filter((chat) => !chat.background && (clusterId === undefined || chat.clusterId === clusterId))
       .map((chat) => this.snapshot(chat));
   }
 
   get(chatId: string): AiChatSnapshot | undefined {
     const chat = this.chats.get(chatId);
 
-    return chat && this.snapshot(chat);
+    return chat && !chat.background ? this.snapshot(chat) : undefined;
   }
 
   allowsChanges(chatId: string): boolean {
     return this.chats.get(chatId)?.allowChanges ?? false;
   }
 
+  /** The tools a chat is given: background work gets only the read tools it asked for. */
+  toolsFor(chatId: string): readonly AiToolSpec[] | undefined {
+    return this.chats.get(chatId)?.background?.tools;
+  }
+
   async command(command: AiChatCommand): Promise<void> {
     const chat = this.chats.get(command.chatId);
 
-    if (!chat) {
+    if (!chat || chat.background) {
       return;
     }
 
@@ -166,6 +212,8 @@ export class AiChatHost {
       case "approval":
         this.resolveApproval(chat, command.itemId, command.approved);
         break;
+      case "allow-spending":
+        return this.allowSpending(chat, command.itemId);
       case "move":
         return this.move(chat, command.placement);
       case "clear":
@@ -173,6 +221,7 @@ export class AiChatHost {
 
         this.rejectApprovals(chat);
         chat.items = [];
+        chat.heldPrompt = undefined;
         chat.sessions.clear();
         chat.openAiHistory = [];
         this.dependencies.muse.close(chat.id);
@@ -223,22 +272,222 @@ export class AiChatHost {
         chat.sessions.set(chat.provider, event.sessionId);
         break;
       case "text":
-        this.add(chat, { kind: "assistant", text: event.text });
-        break;
-      case "done":
-        this.rejectApprovals(chat);
-        chat.running = false;
-
-        if (event.error) {
-          this.add(chat, { kind: "notice", tone: "error", text: event.error });
+        if (chat.background) {
+          chat.background.texts.push(event.text);
+        } else {
+          this.add(chat, { kind: "assistant", text: event.text });
         }
         break;
+      case "usage":
+        chat.run?.usage(event.usage, event);
+        this.checkRunningSpend(chat);
+
+        return;
+      case "plan-usage":
+        chat.run?.plan(event.windows);
+        this.checkRunningSpend(chat);
+
+        return;
+      case "done":
+        void this.endTurn(chat, event.error);
+
+        return;
       // Tool calls show as they are run, by callTool.
       default:
         break;
     }
 
     this.publish(chat);
+  }
+
+  /** The end of a turn: its usage goes to the ledger, and a background run gives its result. */
+  private async endTurn(chat: ChatRecord, error?: string) {
+    const run = chat.run;
+    const budgetStop = chat.budgetStop;
+
+    chat.run = undefined;
+    chat.budgetStop = undefined;
+    this.rejectApprovals(chat);
+    chat.running = false;
+
+    if (run) {
+      if (run.info.source === "muse" && this.dependencies.spending.kindOf("muse") === "subscription") {
+        run.plan(
+          await withTimeout(
+            this.dependencies.musePlanUsage().catch(() => []),
+            musePlanTimeoutMs,
+            [],
+          ),
+        );
+      }
+
+      run.finish(budgetStop ? { event: "stopped", note: budgetStop } : {});
+    }
+
+    if (chat.background) {
+      this.finishBackground(chat, budgetStop, error);
+
+      return;
+    }
+
+    if (budgetStop) {
+      this.add(chat, { kind: "spend-limit", text: budgetStop, state: "pending" });
+    } else if (error) {
+      this.add(chat, { kind: "notice", tone: "error", text: error });
+    }
+
+    this.publish(chat);
+  }
+
+  /** What a run of a chat is, for the spend limiter. */
+  private runInfo(chat: ChatRecord): AiRunInfo {
+    const work: AiWork = chat.background ? "background" : "chat";
+
+    return {
+      source: chat.provider,
+      model: chat.model,
+      work,
+      feature: chat.background?.request.feature ?? "chat",
+      clusterId: chat.clusterId,
+      clusterName: chat.clusterName,
+      ...(chat.background ? {} : { chatId: chat.id }),
+    };
+  }
+
+  /** Stops a turn that went past a limit, before its next model call. */
+  private checkRunningSpend(chat: ChatRecord) {
+    const decision = chat.run?.check(chat.allowedPastLimit);
+
+    if (decision && !decision.allowed) {
+      this.stopForBudget(chat, decision.reason ?? "The spending limit is reached.");
+    }
+  }
+
+  private stopForBudget(chat: ChatRecord, reason: string) {
+    if (chat.budgetStop || !chat.running) {
+      return;
+    }
+
+    chat.budgetStop = reason;
+
+    // A change being applied finishes first; the turn stops when it has.
+    if (chat.changesInFlight === 0) {
+      this.stop(chat);
+    }
+  }
+
+  private allowSpending(chat: ChatRecord, itemId: string) {
+    const item = chat.items.find((each) => each.id === itemId);
+
+    if (item?.kind !== "spend-limit" || item.state !== "pending") {
+      return;
+    }
+
+    chat.allowedPastLimit = true;
+    this.update(chat, itemId, { state: "allowed" });
+    this.dependencies.spending.allowPastLimit(this.runInfo(chat), item.text);
+
+    const prompt = chat.heldPrompt;
+
+    chat.heldPrompt = undefined;
+
+    if (prompt && !chat.running) {
+      void this.startTurn(chat, prompt);
+    } else {
+      this.publish(chat);
+    }
+  }
+
+  /**
+   * Runs one turn of background work, such as the check model's: the model answers a prompt with
+   * the read tools it asked for, on the cluster of the request, metered and limited as background
+   * work. It does not start when the limiter says its estimate would go past a limit, and stops
+   * when it goes past one. No view shows it.
+   */
+  async runBackground(request: AiBackgroundRunRequest): Promise<AiBackgroundRunResult> {
+    const { spending } = this.dependencies;
+
+    await spending.ready();
+
+    const info: AiRunInfo = {
+      source: request.provider,
+      model: request.model,
+      work: "background",
+      feature: request.feature,
+      clusterId: request.clusterId,
+      clusterName: request.clusterName,
+    };
+    const decision = spending.decide(info, { estimate: { ...request.estimate, cacheRead: 0, cacheWrite: 0 } });
+
+    if (!decision.allowed) {
+      const message = decision.reason ?? "The spending limit for background work is reached.";
+
+      spending.logEvent(info, "skipped", message);
+
+      return { ok: false, reason: "budget", message };
+    }
+
+    if (request.provider === "openai" && !isOpenAiConfigured(this.dependencies.preferences())) {
+      return { ok: false, reason: "error", message: "No OpenAI-compatible server is set up." };
+    }
+
+    const wanted = new Set(request.tools ?? []);
+    const chat: ChatRecord = {
+      id: randomUUID(),
+      clusterId: request.clusterId,
+      clusterName: request.clusterName,
+      placement: "bottom",
+      provider: request.provider,
+      model: request.model,
+      effort: request.effort ?? "",
+      allowChanges: false,
+      running: false,
+      items: [],
+      seq: 0,
+      sessions: new Map(),
+      openAiHistory: [],
+      approvals: new Map(),
+      changesInFlight: 0,
+      allowedPastLimit: false,
+      warned: false,
+      background: {
+        request,
+        tools: aiTools.filter((tool) => tool.access === "read" && wanted.has(tool.name)),
+        toolCalls: 0,
+        texts: [],
+      },
+    };
+    const background = chat.background as BackgroundWork;
+
+    this.chats.set(chat.id, chat);
+
+    return new Promise<AiBackgroundRunResult>((resolve) => {
+      background.resolve = resolve;
+      background.timer = setTimeout(() => {
+        background.timedOut = true;
+        this.stop(chat);
+      }, request.timeoutMs ?? defaultBackgroundTimeoutMs);
+      void this.startTurn(chat, request.prompt);
+    });
+  }
+
+  private finishBackground(chat: ChatRecord, stopReason: string | undefined, error: string | undefined) {
+    const background = chat.background as BackgroundWork;
+    const text = background.texts.join("\n\n").trim();
+
+    clearTimeout(background.timer);
+    this.chats.delete(chat.id);
+    this.dependencies.muse.close(chat.id);
+
+    if (stopReason) {
+      background.resolve?.({ ok: false, reason: "budget", message: stopReason, ...(text ? { text } : {}) });
+    } else if (background.timedOut) {
+      background.resolve?.({ ok: false, reason: "stopped", message: "The run took too long and was stopped." });
+    } else if (error) {
+      background.resolve?.({ ok: false, reason: error === "Stopped." ? "stopped" : "error", message: error });
+    } else {
+      background.resolve?.({ ok: true, text });
+    }
   }
 
   /**
@@ -261,16 +510,58 @@ export class AiChatHost {
       return { ok: false, text: 'Changes are not allowed in this chat: the user has to tick "Allow changes".' };
     }
 
+    if (chat.budgetStop) {
+      return { ok: false, text: `Stopped by the spending limit: ${chat.budgetStop}` };
+    }
+
+    if (chat.background) {
+      return this.callBackgroundTool(chat, chat.background, name, args);
+    }
+
     const itemId = this.add(chat, { kind: "tool", name, args, status: "running" });
 
     this.publish(chat);
 
-    const result = await this.runTool(chat, name, args);
+    const isChange = tool.access === "change";
+
+    if (isChange) chat.changesInFlight++;
+
+    let result: AiToolResult;
+
+    try {
+      result = await this.runTool(chat, name, args);
+    } finally {
+      if (isChange) chat.changesInFlight--;
+    }
 
     this.update(chat, itemId, { status: result.ok ? "done" : "failed", output: result.text });
     this.publish(chat);
 
+    // The limit was reached while the change was applied: the turn stops now that it is done.
+    if (chat.budgetStop && chat.changesInFlight === 0) {
+      this.stop(chat);
+    }
+
     return result;
+  }
+
+  private async callBackgroundTool(chat: ChatRecord, background: BackgroundWork, name: string, args: unknown) {
+    if (!background.tools.some((tool) => tool.name === name)) {
+      return { ok: false, text: `The tool ${name} is not offered here.` };
+    }
+
+    const maxToolCalls = background.request.maxToolCalls ?? 0;
+
+    if (background.toolCalls >= maxToolCalls) {
+      return {
+        ok: false,
+        text: `No more tool calls: this run may make ${maxToolCalls}. Answer with what you have.`,
+      };
+    }
+
+    background.toolCalls++;
+
+    return this.runTool(chat, name, args);
   }
 
   /**
@@ -362,6 +653,10 @@ export class AiChatHost {
   }
 
   private systemPrompt(chat: ChatRecord) {
+    if (chat.background) {
+      return chat.background.request.systemPrompt;
+    }
+
     const custom = this.dependencies.preferences().systemPrompt.trim();
 
     return `${custom || defaultAiSystemPrompt}\n\nThe cluster open in Freelens is "${chat.clusterName}".`;
@@ -375,8 +670,56 @@ export class AiChatHost {
     }
 
     this.add(chat, { kind: "user", text });
+    this.publish(chat);
+    await this.startTurn(chat, text);
+  }
+
+  /** Starts a turn when the spend limiter lets it: a chat over its limit waits for the user's say. */
+  private async startTurn(chat: ChatRecord, text: string) {
+    const { spending } = this.dependencies;
+
     chat.running = true;
     this.publish(chat);
+
+    if (!chat.background) {
+      await spending.ready();
+
+      const info = this.runInfo(chat);
+      const decision = spending.decide(info, { allowedPastLimit: chat.allowedPastLimit });
+
+      if (!decision.allowed) {
+        chat.running = false;
+        chat.heldPrompt = text;
+        spending.logEvent(info, "skipped", decision.reason ?? "The spending limit for chats is reached.");
+        this.add(chat, {
+          kind: "spend-limit",
+          text: decision.reason ?? "The spending limit for chats is reached.",
+          state: "pending",
+        });
+        this.publish(chat);
+
+        return;
+      }
+
+      if (decision.level === "warn" && !chat.warned) {
+        chat.warned = true;
+        this.add(chat, { kind: "notice", tone: "info", text: `AI spending: ${decision.reason}` });
+        this.publish(chat);
+      }
+    }
+
+    if (chat.provider === "muse" && spending.kindOf("muse") === "subscription") {
+      spending.observePlan(
+        "muse",
+        await withTimeout(
+          this.dependencies.musePlanUsage().catch(() => []),
+          musePlanTimeoutMs,
+          [],
+        ),
+      );
+    }
+
+    chat.run = spending.start(this.runInfo(chat));
 
     if (chat.provider === "openai") {
       return this.sendToOpenAi(chat, text);
@@ -414,6 +757,7 @@ export class AiChatHost {
         systemPrompt: this.systemPrompt(chat),
         mcpUrl,
         mcpToken: this.dependencies.mcpToken(),
+        ...(chat.background ? { ephemeral: true, maxBudgetUsd: this.remainingBackgroundUsd(chat) } : {}),
       };
 
       if (chat.provider === "muse") {
@@ -428,6 +772,23 @@ export class AiChatHost {
       // Without this the chat would stay "running" for good, with nothing said.
       onEvent({ kind: "done", error: error instanceof Error ? error.message : String(error) });
     }
+  }
+
+  /**
+   * What background work may still spend in money, for a pay-per-use Claude Code to stop itself
+   * at: the limiter stops a run only between model calls, Claude Code within one.
+   */
+  private remainingBackgroundUsd(chat: ChatRecord): number | undefined {
+    if (this.dependencies.spending.kindOf(chat.provider) !== "pay-per-use") {
+      return undefined;
+    }
+
+    const remaining = this.dependencies.spending
+      .decide(this.runInfo(chat))
+      .meters.filter((meter) => meter.unit === "usd" && meter.limit !== null)
+      .map((meter) => (meter.limit as number) - meter.used);
+
+    return remaining.length ? Math.max(0, Math.min(...remaining)) : undefined;
   }
 
   private async sendToOpenAi(chat: ChatRecord, text: string) {
@@ -447,12 +808,10 @@ export class AiChatHost {
         {
           post: (body) => this.dependencies.postOpenAi(chat.clusterId, body, abortController.signal),
           execute: (name, args) => this.callTool(chat.id, name, args),
-          tools: () => getAvailableAiTools(chat.allowChanges),
-          onText: (answer) => {
-            this.add(chat, { kind: "assistant", text: answer });
-            this.publish(chat);
-          },
-          isStopped: () => abortController.signal.aborted,
+          tools: () => chat.background?.tools ?? getAvailableAiTools(chat.allowChanges),
+          onText: (answer) => this.applyCliEvent(chat.id, { kind: "text", text: answer }),
+          onUsage: (usage) => this.applyCliEvent(chat.id, { kind: "usage", usage, final: false }),
+          isStopped: () => abortController.signal.aborted || chat.budgetStop !== undefined,
         },
       );
       this.applyCliEvent(chat.id, { kind: "done" });
@@ -520,7 +879,13 @@ export class AiChatHost {
     }
 
     this.chats.delete(chat.id);
-    this.dependencies.sendClosed(chat.id);
+
+    if (chat.background) {
+      clearTimeout(chat.background.timer);
+      chat.background.resolve?.({ ok: false, reason: "stopped", message: "Freelens is closing." });
+    } else {
+      this.dependencies.sendClosed(chat.id);
+    }
   }
 
   private windowTitle(chat: ChatRecord) {
@@ -586,7 +951,7 @@ export class AiChatHost {
    */
   private publish(chat: ChatRecord) {
     // A tool call or an OpenAI turn can end after its chat was closed; the views must not get it back.
-    if (this.chats.get(chat.id) !== chat) {
+    if (this.chats.get(chat.id) !== chat || chat.background) {
       return;
     }
 

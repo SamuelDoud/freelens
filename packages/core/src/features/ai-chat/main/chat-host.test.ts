@@ -4,6 +4,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { memorySpendMeter } from "../../ai-spending/main/test-utils/memory-spend-meter";
 import { applyAiChatDelta } from "../common/chat-delta";
 import { defaultAiChatPreferences } from "../common/preferences";
 import { AiChatHost } from "./chat-host";
@@ -66,6 +67,8 @@ describe("AiChatHost", () => {
       openWindow: vi.fn(),
       closeWindow: vi.fn(),
       logInfo: () => {},
+      spending: memorySpendMeter().meter,
+      musePlanUsage: async () => [],
     };
     host = new AiChatHost(dependencies);
   });

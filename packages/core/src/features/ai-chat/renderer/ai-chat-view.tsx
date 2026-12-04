@@ -12,6 +12,8 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../../renderer/components/checkbox";
 import { MarkdownViewer } from "../../../renderer/components/markdown-viewer";
 import { Select } from "../../../renderer/components/select";
+import { metersOf, SpendMeter } from "../../ai-spending/renderer/spend-meter-view";
+import aiSpendingMirrorInjectable from "../../ai-spending/renderer/spending-mirror.injectable";
 import { DiffView } from "../../change-records/renderer/change-preview";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { modelsFor } from "../common/models";
@@ -21,6 +23,7 @@ import styles from "./ai-chat-view.module.scss";
 import aiChatMirrorInjectable from "./chat-mirror.injectable";
 import aiDiscoveryMirrorInjectable from "./discovery.injectable";
 
+import type { AiSpendingMirror } from "../../ai-spending/renderer/spending-mirror.injectable";
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { AiChangeDetails, AiChatItem, AiChatSnapshot } from "../common/chat-state";
 import type { AiChatPlacement } from "../common/preferences";
@@ -36,6 +39,7 @@ interface Dependencies {
   mirror: AiChatMirror;
   discovery: AiDiscoveryMirror;
   preferencesState: UserPreferencesState;
+  spending: AiSpendingMirror;
 }
 
 const defaultOption = "";
@@ -84,7 +88,15 @@ const ChangeDetailsView = ({ details }: { details: AiChangeDetails }) => (
 // Memoized: items are never changed in place, so a new message leaves the others, whose markdown is
 // costly to render, as they are.
 const ChatItemView = memo(
-  ({ item, decide }: { item: AiChatItem; decide: (itemId: string, approved: boolean) => void }) => {
+  ({
+    item,
+    decide,
+    allowSpending,
+  }: {
+    item: AiChatItem;
+    decide: (itemId: string, approved: boolean) => void;
+    allowSpending: (itemId: string) => void;
+  }) => {
     switch (item.kind) {
       case "user":
         return <div className={cssNames(styles.message, styles.user)}>{item.text}</div>;
@@ -123,12 +135,29 @@ const ChatItemView = memo(
         );
       case "notice":
         return <div className={cssNames(styles.notice, styles[item.tone])}>{item.text}</div>;
+      case "spend-limit":
+        return (
+          <div className={styles.approval} data-testid="ai-chat-spend-limit">
+            <Icon small material="savings" />
+            <span>{item.text}</span>
+            {item.state === "pending" ? (
+              <Button
+                outlined
+                label="Allow this chat to continue"
+                onClick={() => allowSpending(item.id)}
+                data-testid="ai-chat-allow-spending"
+              />
+            ) : (
+              <span className={styles.approvalState}>allowed to continue</span>
+            )}
+          </div>
+        );
     }
   },
 );
 
 const NonInjectedAiChatView = observer(
-  ({ chatId, mirror, discovery, preferencesState }: AiChatViewProps & Dependencies) => {
+  ({ chatId, mirror, discovery, preferencesState, spending }: AiChatViewProps & Dependencies) => {
     const chat: AiChatSnapshot | undefined = mirror.get(chatId);
     const preferences = preferencesState.aiChat ?? defaultAiChatPreferences;
     const discovered = discovery.get();
@@ -142,6 +171,10 @@ const NonInjectedAiChatView = observer(
     // Stable between renders, so that the memoized items stay as they are.
     const decide = useCallback(
       (itemId: string, approved: boolean) => void mirror.command({ type: "approval", chatId, itemId, approved }),
+      [mirror, chatId],
+    );
+    const allowSpending = useCallback(
+      (itemId: string) => void mirror.command({ type: "allow-spending", chatId, itemId }),
       [mirror, chatId],
     );
 
@@ -185,6 +218,7 @@ const NonInjectedAiChatView = observer(
             {chat.clusterName}
           </span>
           <div className={styles.spacer} />
+          <SpendMeter meters={metersOf(spending.get(), chat.provider, "chat")} testId="ai-chat-spend-meter" />
           {placements.map(({ placement, icon, tooltip }) => (
             <Icon
               key={placement}
@@ -285,7 +319,7 @@ const NonInjectedAiChatView = observer(
             </div>
           )}
           {chat.items.map((item) => (
-            <ChatItemView key={item.id} item={item} decide={decide} />
+            <ChatItemView key={item.id} item={item} decide={decide} allowSpending={allowSpending} />
           ))}
           {chat.running && (
             <div className={styles.thinking}>
@@ -332,5 +366,6 @@ export const AiChatView = withInjectables<Dependencies, AiChatViewProps>(NonInje
     mirror: di.inject(aiChatMirrorInjectable),
     discovery: di.inject(aiDiscoveryMirrorInjectable),
     preferencesState: di.inject(userPreferencesStateInjectable),
+    spending: di.inject(aiSpendingMirrorInjectable),
   }),
 });

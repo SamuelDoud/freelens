@@ -130,6 +130,17 @@ recorded. See [docs/change-records.md](docs/change-records.md).
   server, also on another host over SSH. It answers with Freelens's own tools
   (lists, logs, events, metrics) and changes nothing unless you tick "Allow
   changes" and approve each change.
+- **AI spending limits** in Preferences → AI spending, one setting for every
+  cluster. Freelens lists the model sources it can use and sorts each into pay
+  per use (an API key), subscription (a CLI signed in to a plan) or local; you
+  can change the kind. Pay per use is limited in dollars a month, a
+  subscription to a percentage of each usage window of its plan, a local model
+  in tokens an hour. Background AI work stops first, at its own limit, and does
+  not start a run that would go past it; chats are warned at 80% and stop at
+  100% until you let them go on. By default background work may spend $10 a
+  month on pay per use and 20% of a subscription, local models are unlimited,
+  and chats are metered but not limited. Every run is written to a local usage
+  ledger you can export. See [AI spending](docs/ai-spending.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.

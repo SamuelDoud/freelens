@@ -1,0 +1,111 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.spending {
+  section {
+    margin-bottom: 24px;
+  }
+}
+
+.intro {
+  color: var(--textColorSecondary);
+  line-height: 1.5;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.source {
+  display: grid;
+  grid-template-columns: 150px minmax(200px, 260px) 1fr;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borderFaintColor);
+}
+
+.sourceName {
+  font-weight: bold;
+}
+
+.sourceMeters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sourceNote {
+  grid-column: 2 / -1;
+  color: var(--textColorTertiary);
+}
+
+.inline {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--textColorSecondary);
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: 200px 140px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+
+  label {
+    color: var(--textColorSecondary);
+  }
+}
+
+.amount {
+  max-width: 140px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: var(--font-size-small);
+
+  th {
+    text-align: left;
+    color: var(--textColorSecondary);
+    font-weight: normal;
+    padding: 4px;
+  }
+
+  td {
+    padding: 2px 4px;
+    border-top: 1px solid var(--borderFaintColor);
+  }
+}
+
+.model {
+  font-family: var(--font-monospace);
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--borderFaintColor);
+  font-family: var(--font-main);
+}
