@@ -16,6 +16,7 @@ import navigateInjectable from "../../../renderer/navigation/navigate.injectable
 import advancedSearchStateInjectable from "../../advanced-search/renderer/advanced-search-state.injectable";
 import agentChangeInjectable from "../../change-records/renderer/agent-change.injectable";
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
+import aiTimelineToolsInjectable from "../../timeline/renderer/ai-timeline-tools.injectable";
 import { AiToolExecutor } from "./tool-executor";
 
 // The linked search of all views, as the search box keeps it when the persistent search is on.
@@ -73,6 +74,7 @@ const aiToolExecutorInjectable = getInjectable({
       now: () => Date.now(),
       checks: di.inject(aiCheckToolsInjectable),
       changes: di.inject(agentChangeInjectable),
+      timeline: di.inject(aiTimelineToolsInjectable),
     });
   },
 });

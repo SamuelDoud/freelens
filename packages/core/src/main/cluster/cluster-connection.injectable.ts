@@ -16,6 +16,9 @@ import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injec
 import { clusterListNamespaceForbiddenChannel } from "../../common/ipc/cluster";
 import { replaceObservableObject } from "../../common/utils/replace-observable-object";
 import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
+import { duplicateConnectionChannelFor } from "../../features/cluster/connection-guard/common/duplicate-connection";
+import connectionGuardInjectable from "../../features/cluster/connection-guard/main/connection-guard.injectable";
+import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shell-environment-ready.injectable";
 import clusterVersionDetectorInjectable from "../cluster-detectors/cluster-version-detector.injectable";
 import detectClusterMetadataInjectable from "../cluster-detectors/detect-cluster-metadata.injectable";
@@ -40,6 +43,8 @@ import type { LoadKubeconfig } from "../../common/cluster/load-kubeconfig.inject
 import type { BroadcastMessage } from "../../common/ipc/broadcast-message.injectable";
 import type { KubeApiResource } from "../../common/rbac";
 import type { FreelensServerConnection } from "../../features/freelens-server/main/freelens-server-connection";
+import type { ConnectionGuard } from "../../features/cluster/connection-guard/main/connection-guard.injectable";
+import type { RequestConnectionFingerprint } from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import type { DetectClusterMetadata } from "../cluster-detectors/detect-cluster-metadata.injectable";
 import type { FallibleOnlyClusterMetadataDetector } from "../cluster-detectors/token";
 import type { Accessibility, AccessibilityCache, AccessibilityIdentity } from "./accessibility-cache.injectable";
@@ -82,6 +87,8 @@ interface Dependencies {
   removeProxyKubeconfig: RemoveProxyKubeconfig;
   loadKubeconfig: LoadKubeconfig;
   accessibilityCache: AccessibilityCache;
+  connectionGuard: ConnectionGuard;
+  requestConnectionFingerprint: RequestConnectionFingerprint;
 }
 
 /**
@@ -291,8 +298,9 @@ class ClusterConnection {
 
   /**
    * @param force force activation
+   * @param allowDuplicate connect even when another connected entry is the same cluster and user
    */
-  activate(force = false): Promise<void> {
+  activate(force = false, allowDuplicate = false): Promise<void> {
     if (this.activated && !force) {
       return Promise.resolve();
     }
@@ -307,7 +315,7 @@ class ClusterConnection {
     // reconnect would otherwise restart the proxy the other one waits for.
     const activation = (async () => {
       await inFlight?.catch(() => {});
-      await this.runActivation();
+      await this.runActivation(allowDuplicate);
     })();
     const clear = () => {
       if (this.activation === activation) {
@@ -321,7 +329,7 @@ class ClusterConnection {
     return activation;
   }
 
-  private async runActivation() {
+  private async runActivation(allowDuplicate: boolean) {
     this.dependencies.logger.info(`[CLUSTER]: activate`, this.cluster.getMeta());
     // The proxy and the credential plugins of a kubeconfig are found on the
     // login shell's PATH, which may still be syncing.
@@ -368,6 +376,10 @@ class ClusterConnection {
       return;
     }
 
+    if (this.cluster.accessible.get() && (await this.refusesDuplicate(allowDuplicate))) {
+      return;
+    }
+
     if (this.cluster.accessible.get()) {
       await this.dependencies.freelensServer.connected();
 
@@ -392,6 +404,57 @@ class ClusterConnection {
     }
 
     this.activated = true;
+  }
+
+  /**
+   * Two connected entries that reach the same cluster as the same user show the
+   * same data twice and double the load on the API server, so the second one is
+   * disconnected and its view told which entry to switch to.
+   */
+  private async refusesDuplicate(allowDuplicate: boolean): Promise<boolean> {
+    const disconnects = this.disconnects;
+    const entry = { clusterId: this.cluster.id, clusterName: this.cluster.name.get() };
+
+    try {
+      const kubeConfig = await this.dependencies.loadKubeconfig();
+      const proxyConfig = await this.dependencies.loadProxyKubeconfig();
+      const fingerprint = await this.dependencies.requestConnectionFingerprint({
+        proxyConfig,
+        kubeConfig,
+        contextName: this.cluster.contextName.get(),
+      });
+
+      if (this.disconnects !== disconnects) {
+        return false;
+      }
+
+      if (allowDuplicate) {
+        this.dependencies.connectionGuard.claimAnyway(entry, fingerprint);
+
+        return false;
+      }
+
+      const other = this.dependencies.connectionGuard.claim(entry, fingerprint);
+
+      if (!other) {
+        return false;
+      }
+
+      this.dependencies.logger.info(
+        `[CLUSTER]: "${entry.clusterName}" duplicates the connection "${other.clusterName}"`,
+      );
+      this.dependencies.broadcastMessage(duplicateConnectionChannelFor(this.cluster.id), {
+        otherClusterId: other.clusterId,
+        otherClusterName: other.clusterName,
+      });
+      this.disconnect();
+
+      return true;
+    } catch (error) {
+      this.dependencies.logger.warn(`[CLUSTER]: the duplicate connection check failed, connecting anyway`, error);
+
+      return false;
+    }
   }
 
   async reconnect() {
@@ -427,6 +490,7 @@ class ClusterConnection {
       this.cluster.ready.set(false);
       this.activated = false;
       this.disconnects += 1;
+      this.dependencies.connectionGuard.release(this.cluster.id);
       this.cluster.allowedNamespaces.clear();
       this.dependencies.logger.info(`[CLUSTER]: disconnected`, { id: this.cluster.id });
     });
@@ -854,6 +918,8 @@ const clusterConnectionInjectable = getInjectable({
         loadProxyKubeconfig: di.inject(loadProxyKubeconfigInjectable, cluster),
         loadKubeconfig: di.inject(loadKubeconfigInjectable, cluster),
         accessibilityCache: di.inject(accessibilityCacheInjectable, cluster),
+        connectionGuard: di.inject(connectionGuardInjectable),
+        requestConnectionFingerprint: di.inject(requestConnectionFingerprintInjectable),
         removeProxyKubeconfig: di.inject(removeProxyKubeconfigInjectable, cluster),
         requestApiResources: di.inject(requestApiResourcesInjectable),
         createAuthorizationApi: di.inject(createAuthorizationApiInjectable),

@@ -29,7 +29,11 @@ export interface AiCliTurnsDependencies {
   /** Where the CLIs run now: this computer, or another host over SSH */
   host: () => AiCliHost;
   logInfo: (message: string) => void;
+  /** How long a process has to end after SIGTERM before it is killed; see `terminate`. */
+  killGraceMs?: number;
 }
+
+const defaultKillGraceMs = 3000;
 
 const stderrTailBytes = 4000;
 
@@ -40,6 +44,7 @@ export class AiCliTurns {
   private readonly stopped = new Set<string>();
   /** Processes stopped by the user */
   private readonly killed = new WeakSet<ChildProcess>();
+  private readonly closed = new WeakSet<ChildProcess>();
 
   constructor(private readonly dependencies: AiCliTurnsDependencies) {}
 
@@ -128,6 +133,7 @@ export class AiCliTurns {
     });
 
     child.on("close", (code, signal) => {
+      this.closed.add(child);
       this.running.delete(turn.chatId);
       removeConfig();
 
@@ -143,17 +149,30 @@ export class AiCliTurns {
 
     // Stopped while connecting to the host or starting the process: stop() found nothing to kill.
     if (this.stopped.delete(turn.chatId)) {
-      this.killed.add(child);
-      child.kill("SIGTERM");
+      this.terminate(child);
     }
+  }
+
+  /** SIGTERM, then SIGKILL when the process is still there after the grace: an agent can ignore the first. */
+  private terminate(child: ChildProcess) {
+    this.killed.add(child);
+
+    const timer = setTimeout(() => {
+      if (!this.closed.has(child)) {
+        this.dependencies.logInfo("[AI-CHAT]: an agent process ignored SIGTERM, killing it");
+        child.kill("SIGKILL");
+      }
+    }, this.dependencies.killGraceMs ?? defaultKillGraceMs);
+
+    timer.unref();
+    child.kill("SIGTERM");
   }
 
   stop(chatId: string) {
     const child = this.running.get(chatId);
 
     if (child) {
-      this.killed.add(child);
-      child.kill("SIGTERM");
+      this.terminate(child);
     } else {
       this.stopped.add(chatId);
     }

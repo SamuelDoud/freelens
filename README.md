@@ -60,6 +60,16 @@ the cluster.
 - **With AI:** the AI chat writes a check from a description and explains a
   finding and how to fix it.
 
+- **Before an upgrade:** the **Upgrade preflight** tab of the Checks page
+  takes the version you plan to upgrade to and shows what would break: objects
+  and Helm releases that use API versions that version removes, kubelets too
+  far behind, webhooks and budgets that block a drain, and the add-ons to
+  verify. See [docs/upgrade-preflight.md](docs/upgrade-preflight.md).
+- **Vulnerabilities:** the **Vulnerabilities** tab ranks the images of the
+  cluster by the vulnerabilities that have a fix, from the reports of a scanner
+  running in the cluster, read once per image digest however many pods run it.
+  See [docs/vulnerabilities.md](docs/vulnerabilities.md).
+
 See [docs/checks.md](docs/checks.md).
 
 ### Changes
@@ -96,6 +106,19 @@ Helm views and AI chat, goes the same way:
 
 Commands typed in the terminal and anything done with other tools are not
 recorded. See [docs/change-records.md](docs/change-records.md).
+
+### Timeline
+
+The details of a workload, a pod or a namespace have a **Timeline** of what
+changed and what went wrong around it, newest first: rollouts with what
+changed in the pod template (images, env, resources), scaling, Helm revisions,
+Freelens change records, writes to the ConfigMaps and Secrets it uses, OOM
+kills and restarts, Warning events and node trouble. A line above the list
+names the first problem and the change that came just before it. It works from
+what the cluster keeps, and merges the in-cluster Freelens server's history
+when the cluster uses it. **What changed before this** on a check finding
+opens it at the finding's time, and the AI chat reads it with its
+`recent_changes` tool. See [docs/timeline.md](docs/timeline.md).
 
 ### Freelens server (optional)
 
@@ -140,7 +163,17 @@ See [docs/server.md](docs/server.md).
   Code, Codex or Muse as installed on your computer, or any OpenAI-compatible
   server, also on another host over SSH. It answers with Freelens's own tools
   (lists, logs, events, metrics) and changes nothing unless you tick "Allow
-  changes" and approve each change.
+  changes" and approve each change. Text from the cluster reaches the model
+  marked as data, Secret values never reach it, and **Stop all agents** in the
+  top bar stops every running agent at once. See [docs/ai-chat.md](docs/ai-chat.md).
+- **One connection per cluster and user.** Opening a cluster that is already
+  open under another catalog entry, as the same user, does not open a second
+  connection: Freelens names the open entry and offers **Switch to** it, or
+  **Connect anyway**. The same cluster as another user, such as an admin and a
+  viewer, connects as usual. A cluster is told apart by the UID of its
+  `kube-system` namespace and a user by the API server's own answer to who they
+  are, so two kubeconfig entries for the same cluster and credentials match
+  whatever their names.
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or
   the default again in Preferences → App.

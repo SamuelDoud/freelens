@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { wrapClusterData } from "../../ai-chat/common/cluster-data";
 import { describeTarget } from "../common/change-record";
 import { describeDryRun, describeLock } from "../common/describe";
 import { holderVia } from "./change-pipeline";
@@ -61,6 +62,9 @@ const detailsOf = (prepared: PreparedChange): AgentChangeDetails => ({
     : {}),
 });
 
+// What the model reads of a lock, a denial or a newer version quotes people and webhooks, not Freelens.
+const asData = (text: string, source: string) => wrapClusterData(text, source);
+
 const clip = (text: string) =>
   text.length > maxDiffForModel ? `${text.slice(0, maxDiffForModel)}\n… (the rest of the diff cut)` : text;
 
@@ -97,7 +101,7 @@ export const runAgentChange = async (
 
       return {
         ok: false,
-        text: `Not changed: ${prepared.locks.map(describeLock).join("; ")}. Do not go ahead on your own: tell the user who holds the lock and why, and ask whether to change it anyway. Only if the user agrees, call this tool again with overrideLock: true.`,
+        text: `Not changed, the object is locked:\n${asData(prepared.locks.map(describeLock).join("; "), "lock")}\nDo not go ahead on your own: tell the user who holds the lock and why, and ask whether to change it anyway. Only if the user agrees, call this tool again with overrideLock: true.`,
       };
     }
 
@@ -106,7 +110,7 @@ export const runAgentChange = async (
 
       return {
         ok: false,
-        text: `Not changed: the API server denied the change in a dry run: ${prepared.dryRun.message ?? "no reason given"}. Adjust the change to what the cluster's policies allow, or tell the user.`,
+        text: `Not changed: the API server denied the change in a dry run:\n${asData(prepared.dryRun.message ?? "no reason given", "dry run denial")}\nAdjust the change to what the cluster's policies allow, or tell the user.`,
       };
     }
 
@@ -155,7 +159,9 @@ export const runAgentChange = async (
           `Not changed: ${describeTarget(request.target)} changed after the change was approved (version ${
             prepared.resourceVersion ?? "?"
           } → ${latest.before?.metadata?.resourceVersion ?? "?"}).`,
-          latest.conflict?.changedSinceSeen ? `What changed meanwhile:\n${clip(latest.conflict.changedSinceSeen)}` : "",
+          latest.conflict?.changedSinceSeen
+            ? `What changed meanwhile:\n${asData(clip(latest.conflict.changedSinceSeen), "diff")}`
+            : "",
           "Read the object again, and propose the change again if it is still needed.",
         ]
           .filter(Boolean)
@@ -164,7 +170,10 @@ export const runAgentChange = async (
     }
 
     if (result.outcome.result !== "succeeded") {
-      return { ok: false, text: `The change failed: ${result.outcome.message ?? result.outcome.result}` };
+      return {
+        ok: false,
+        text: `The change failed:\n${asData(result.outcome.message ?? result.outcome.result, "API error")}`,
+      };
     }
 
     return {

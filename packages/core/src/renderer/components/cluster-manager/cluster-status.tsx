@@ -12,9 +12,11 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { computed, observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import navigateToClusterViewInjectable from "../../../common/front-end-routing/routes/cluster-view/navigate-to-cluster-view.injectable";
 import navigateToEntitySettingsInjectable from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import { ipcRendererOn } from "../../../common/ipc";
 import requestClusterActivationInjectable from "../../../features/cluster/activation/renderer/request-activation.injectable";
+import { duplicateConnectionChannelFor } from "../../../features/cluster/connection-guard/common/duplicate-connection";
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import styles from "./cluster-status.module.scss";
 
@@ -22,8 +24,10 @@ import type { IClassName } from "@freelensapp/utilities";
 
 import type { Cluster } from "../../../common/cluster/cluster";
 import type { KubeAuthUpdate } from "../../../common/cluster-types";
+import type { NavigateToClusterView } from "../../../common/front-end-routing/routes/cluster-view/navigate-to-cluster-view.injectable";
 import type { NavigateToEntitySettings } from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import type { RequestClusterActivation } from "../../../features/cluster/activation/common/request-token";
+import type { DuplicateConnectionNotice } from "../../../features/cluster/connection-guard/common/duplicate-connection";
 import type { CatalogEntityRegistry } from "../../api/catalog/entity/registry";
 
 export interface ClusterStatusProps {
@@ -33,6 +37,7 @@ export interface ClusterStatusProps {
 
 interface Dependencies {
   navigateToEntitySettings: NavigateToEntitySettings;
+  navigateToClusterView: NavigateToClusterView;
   entityRegistry: CatalogEntityRegistry;
   requestClusterActivation: RequestClusterActivation;
 }
@@ -43,6 +48,7 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
 
   @observable accessor authOutput: KubeAuthUpdate[] = [];
   @observable accessor isReconnecting = false;
+  @observable accessor duplicate: DuplicateConnectionNotice | undefined = undefined;
 
   constructor(props: ClusterStatusProps & Dependencies) {
     super(props);
@@ -65,6 +71,9 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
 
   componentDidMount() {
     this.disposers.push(
+      ipcRendererOn(duplicateConnectionChannelFor(this.cluster.id), (evt, notice: DuplicateConnectionNotice) => {
+        this.duplicate = notice;
+      }),
       ipcRendererOn(`cluster:${this.cluster.id}:connection-update`, (evt, res: unknown) => {
         if (
           isObject(res) &&
@@ -89,17 +98,20 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
     if (prevProps.cluster.id !== this.props.cluster.id) {
       this.isReconnecting = false;
       this.authOutput = [];
+      this.duplicate = undefined;
     }
   }
 
-  reconnect = async () => {
+  reconnect = async (allowDuplicate = false) => {
     this.authOutput = [];
+    this.duplicate = undefined;
     this.isReconnecting = true;
 
     try {
       await this.props.requestClusterActivation({
         clusterId: this.cluster.id,
         force: true,
+        allowDuplicate,
       });
     } catch (error) {
       this.authOutput.push({
@@ -149,7 +161,13 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
     if (this.hasErrorsOrWarnings && !this.isReconnecting) {
       return (
         <>
-          <Button primary label="Reconnect" className="m-auto" onClick={this.reconnect} waiting={this.isReconnecting} />
+          <Button
+            primary
+            label="Reconnect"
+            className="m-auto"
+            onClick={() => this.reconnect()}
+            waiting={this.isReconnecting}
+          />
           <a className="m-auto interactive" onClick={this.manageProxySettings}>
             Manage Proxy Settings
           </a>
@@ -160,16 +178,44 @@ class NonInjectedClusterStatus extends React.Component<ClusterStatusProps & Depe
     return undefined;
   }
 
+  renderDuplicate(duplicate: DuplicateConnectionNotice) {
+    return (
+      <>
+        <Icon material="content_copy" className={styles.duplicateIcon} />
+        <p className={styles.duplicateMessage}>
+          This is the same cluster and user as <b>{duplicate.otherClusterName}</b>, which is already connected.
+        </p>
+        <Button
+          primary
+          label={`Switch to ${duplicate.otherClusterName}`}
+          className="m-auto"
+          onClick={() => this.props.navigateToClusterView(duplicate.otherClusterId)}
+        />
+        <a className="m-auto interactive" onClick={() => this.reconnect(true)}>
+          Connect anyway
+        </a>
+      </>
+    );
+  }
+
   render() {
+    const { duplicate } = this;
+
     return (
       <div
         className={cssNames(styles.status, "flex flex-col m-auto items-center justify-center", this.props.className)}
       >
         <div className="flex flex-col items-center gap-4">
           <h2>{this.entity?.getName() ?? this.cluster.name.get()}</h2>
-          {this.renderStatusIcon()}
-          {this.renderAuthenticationOutput()}
-          {this.renderReconnectionHelp()}
+          {duplicate && !this.isReconnecting ? (
+            this.renderDuplicate(duplicate)
+          ) : (
+            <>
+              {this.renderStatusIcon()}
+              {this.renderAuthenticationOutput()}
+              {this.renderReconnectionHelp()}
+            </>
+          )}
         </div>
       </div>
     );
@@ -180,6 +226,7 @@ export const ClusterStatus = withInjectables<Dependencies, ClusterStatusProps>(N
   getProps: (di, props) => ({
     ...props,
     navigateToEntitySettings: di.inject(navigateToEntitySettingsInjectable),
+    navigateToClusterView: di.inject(navigateToClusterViewInjectable),
     entityRegistry: di.inject(catalogEntityRegistryInjectable),
     requestClusterActivation: di.inject(requestClusterActivationInjectable),
   }),

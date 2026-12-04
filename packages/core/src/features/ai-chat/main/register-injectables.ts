@@ -18,11 +18,13 @@ import createAiChatListenerInjectable from "./create-chat-listener.injectable";
 import discoverAiClisAfterLoadInjectable from "./discover-clis-after-load.injectable";
 import getAiChatListenerInjectable from "./get-chat-listener.injectable";
 import getAiDiscoveryListenerInjectable from "./get-discovery-listener.injectable";
+import getRunningAiChatsListenerInjectable from "./get-running-chats-listener.injectable";
 import listAiChatsListenerInjectable from "./list-chats-listener.injectable";
 import aiMcpServerInjectable from "./mcp-server.injectable";
 import aiMuseSessionsInjectable from "./muse-sessions.injectable";
 import refreshAiDiscoveryListenerInjectable from "./refresh-discovery-listener.injectable";
 import { registerInjectables as registerSshInjectables } from "./ssh/register-injectables";
+import stopAllAiChatsListenerInjectable from "./stop-all-chats-listener.injectable";
 import aiToolResultListenerInjectable from "./tool-result-listener.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -104,12 +106,22 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(getRunningAiChatsListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(listAiChatsListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
     di.register(refreshAiDiscoveryListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(stopAllAiChatsListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -199,4 +199,37 @@ describe("AiMuseSessions", () => {
     expect(events).toEqual([{ kind: "done", error: "Stopped." }]);
     expect(methods).not.toContain("session/prompt");
   });
+
+  it("ends the process of a turn that ignores the cancellation, after the grace", async () => {
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const child = Object.assign(new EventEmitter(), { stdin, stdout, stderr: new PassThrough(), kill: vi.fn() });
+
+    // Creates the session, then never answers the prompt, nor the cancellation.
+    stdin.on("data", (chunk: Buffer) => {
+      for (const line of chunk.toString().split("\n").filter(Boolean)) {
+        const { id, method } = JSON.parse(line);
+
+        if (id !== undefined && method !== "session/prompt") {
+          stdout.write(
+            `${JSON.stringify({ jsonrpc: "2.0", id, result: method === "session/new" ? { sessionId: "s" } : {} })}\n`,
+          );
+        }
+      }
+    });
+
+    const sessions = new AiMuseSessions({ host: () => makeHost(child), logWarn: () => {}, cancelGraceMs: 50 });
+    const events: unknown[] = [];
+    const prompted = sessions.prompt(museTurn, (event) => events.push(event));
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    sessions.stop("c");
+
+    expect(child.kill).not.toHaveBeenCalled();
+
+    await prompted;
+
+    expect(child.kill).toHaveBeenCalled();
+    expect(events).toEqual([{ kind: "done", error: "Muse stopped." }]);
+  });
 });

@@ -17,6 +17,10 @@ import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-d
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import openTimelineInjectable, {
+  findingTime,
+  timelineObjectOf,
+} from "../../timeline/renderer/open-timeline.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { describeSource } from "../common/custom/custom-check";
 import { formatCustomCheck } from "../common/custom/parse-custom-checks";
@@ -30,12 +34,15 @@ import styles from "./cluster-checks.module.scss";
 import customChecksInjectable from "./custom-checks.injectable";
 import explainFindingInjectable from "./explain-finding.injectable";
 import clusterCheckFindingsInjectable from "./findings.injectable";
+import { PreflightView } from "./preflight-view";
+import { VulnerabilitiesView } from "./vulnerabilities-view";
 
 import type { IObservableValue } from "mobx";
 
 import type { ToggleKubeDetailsPane } from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import type { PageParam } from "../../../renderer/navigation/page-param";
 import type { OpenAiChat } from "../../ai-chat/renderer/open-ai-chat.injectable";
+import type { OpenTimeline } from "../../timeline/renderer/open-timeline.injectable";
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { CheckSource } from "../common/custom/custom-check";
 import type { CheckSeverity, Finding } from "../common/finding";
@@ -74,6 +81,7 @@ interface Dependencies {
   readonly toggleDetails: ToggleKubeDetailsPane;
   readonly explain: ExplainFinding;
   readonly openAiChat: OpenAiChat;
+  readonly openTimeline: OpenTimeline;
   readonly showError: (message: string) => void;
   readonly showInfo: (message: string) => void;
 }
@@ -103,7 +111,7 @@ interface CheckGroupProps {
 }
 
 const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false }: CheckGroupProps) => {
-  const { checks, results, selectedUrl, toggleDetails, explain, draft, preferences } = dependencies;
+  const { checks, results, selectedUrl, toggleDetails, explain, draft, preferences, openTimeline } = dependencies;
   const check = checks.checkById.get().get(checkId);
   const [open, setOpen] = useState(check?.severity !== "info");
   const [showAll, setShowAll] = useState(false);
@@ -184,6 +192,7 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
               </span>
               <span className={styles.message}>{finding.message}</span>
               <span className={styles.findingActions}>
+                <TimelineIcon finding={finding} openTimeline={openTimeline} />
                 <Icon
                   material="smart_toy"
                   small
@@ -220,6 +229,21 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
     </section>
   );
 });
+
+/** Opens the timeline of the finding's object, or of its namespace, ending at the finding's time. */
+const TimelineIcon = ({ finding, openTimeline }: { finding: Finding; openTimeline: OpenTimeline }) => {
+  const timeline = timelineObjectOf(finding);
+
+  return timeline ? (
+    <Icon
+      material="history"
+      small
+      tooltip="What changed before this"
+      onClick={prevDefault(() => openTimeline({ ...timeline, at: findingTime(finding, Date.now()) }))}
+      data-testid="check-finding-timeline"
+    />
+  ) : null;
+};
 
 const SourceFiles = observer(({ dependencies }: { dependencies: Dependencies }) => {
   const { customChecks, draft, showError, showInfo } = dependencies;
@@ -382,12 +406,21 @@ const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: (
   );
 };
 
+type ChecksTab = "findings" | "preflight" | "vulnerabilities";
+
+const tabTitles: Record<ChecksTab, string> = {
+  findings: "Findings",
+  preflight: "Upgrade preflight",
+  vulnerabilities: "Vulnerabilities",
+};
+
 const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
   const { checks, results, customChecks, draft, preferences, openAiChat } = dependencies;
   const [hidden, setHidden] = useState<ReadonlySet<CheckSeverity>>(new Set());
   const [namespace, setNamespace] = useState("");
   const [showCleared, setShowCleared] = useState(false);
   const [askingAi, setAskingAi] = useState(false);
+  const [tab, setTab] = useState<ChecksTab>("findings");
 
   // The checks run, every list of every namespace loaded, while this page is open.
   useEffect(() => checks.run("page"), []);
@@ -452,99 +485,120 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
   return (
     <TabLayout scrollable>
       <div className={styles.page} data-testid="cluster-checks">
-        <div className={styles.summary}>
-          {checkSeverities.map((severity) => (
+        <div className={styles.tabs} role="tablist">
+          {(Object.keys(tabTitles) as ChecksTab[]).map((each) => (
             <button
               type="button"
-              key={severity}
-              className={cssNames(styles.chip, { [styles.off]: hidden.has(severity) })}
-              onClick={() => toggle(severity)}
-              aria-pressed={!hidden.has(severity)}
-              data-testid={`checks-${severity}-count`}
+              role="tab"
+              key={each}
+              aria-selected={tab === each}
+              className={cssNames(styles.tab, { [styles.activeTab]: tab === each })}
+              onClick={() => setTab(each)}
+              data-testid={`checks-tab-${each}`}
             >
-              <Icon material={severityIcon[severity]} className={styles[severity]} small />
-              {`${severityLabel[severity]} ${counts[severity]}`}
+              {tabTitles[each]}
             </button>
           ))}
-          <select
-            className={styles.namespaceInput}
-            value={namespace}
-            onChange={(event) => setNamespace(event.target.value)}
-            aria-label="Namespace"
-            data-testid="checks-namespace"
-          >
-            <option value="">All namespaces</option>
-            {namespaces.map((each) => (
-              <option key={each} value={each}>
-                {each}
-              </option>
-            ))}
-          </select>
-          <Button
-            plain
-            label={`Clear ${shownFindings.length} shown`}
-            disabled={shownFindings.length === 0}
-            onClick={() => results.clear(shownFindings)}
-            tooltip="Clear the findings shown: each shows again only if it changes"
-            data-testid="checks-clear-shown"
-          />
-          {cleared.length > 0 && (
-            <Button
-              plain
-              label={`${showCleared ? "Hide" : "Show"} ${cleared.length} cleared`}
-              onClick={() => setShowCleared(!showCleared)}
-              data-testid="checks-show-cleared"
-            />
-          )}
-          <span className={styles.toolbar}>
-            <Button
-              primary
-              label="Write a check with AI"
-              onClick={() => setAskingAi(true)}
-              data-testid="checks-write-with-ai"
-            />
-            <Button
-              label="New check"
-              onClick={() => runInAction(() => draft.set({ text: newCheckTemplate, origin: "user" }))}
-              data-testid="checks-new"
-            />
-            <Button plain label="Open folder" onClick={() => void customChecks.openLocalFolder()} />
-          </span>
         </div>
-        <div className={styles.settingsRow}>
-          <Switch
-            checked={settings.background}
-            onChange={(background) => runInAction(() => (preferences.clusterChecks = { ...settings, background }))}
-            data-testid="checks-background"
-          >
-            Run in the background, to show findings in the sidebar, the lists, the details and the catalog
-          </Switch>
-          <span className={styles.note}>
-            {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
-          </span>
-        </div>
-        {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
-        <CheckEditor />
-        {renderFindings()}
-        {showCleared && cleared.length > 0 && (
+        {tab === "preflight" && <PreflightView />}
+        {tab === "vulnerabilities" && <VulnerabilitiesView />}
+        {tab === "findings" && (
           <>
-            <div className={styles.settingsRow}>
-              <span className={styles.groupTitle}>{`Cleared (${cleared.length})`}</span>
-              <Button plain label="Restore all" onClick={() => results.restore(cleared)} />
-            </div>
-            {[...groupByCheck(cleared)].map(([checkId, group]) => (
-              <CheckGroup
-                key={`cleared-${checkId}`}
-                checkId={checkId}
-                findings={group}
-                dependencies={dependencies}
-                cleared
+            <div className={styles.summary}>
+              {checkSeverities.map((severity) => (
+                <button
+                  type="button"
+                  key={severity}
+                  className={cssNames(styles.chip, { [styles.off]: hidden.has(severity) })}
+                  onClick={() => toggle(severity)}
+                  aria-pressed={!hidden.has(severity)}
+                  data-testid={`checks-${severity}-count`}
+                >
+                  <Icon material={severityIcon[severity]} className={styles[severity]} small />
+                  {`${severityLabel[severity]} ${counts[severity]}`}
+                </button>
+              ))}
+              <select
+                className={styles.namespaceInput}
+                value={namespace}
+                onChange={(event) => setNamespace(event.target.value)}
+                aria-label="Namespace"
+                data-testid="checks-namespace"
+              >
+                <option value="">All namespaces</option>
+                {namespaces.map((each) => (
+                  <option key={each} value={each}>
+                    {each}
+                  </option>
+                ))}
+              </select>
+              <Button
+                plain
+                label={`Clear ${shownFindings.length} shown`}
+                disabled={shownFindings.length === 0}
+                onClick={() => results.clear(shownFindings)}
+                tooltip="Clear the findings shown: each shows again only if it changes"
+                data-testid="checks-clear-shown"
               />
-            ))}
+              {cleared.length > 0 && (
+                <Button
+                  plain
+                  label={`${showCleared ? "Hide" : "Show"} ${cleared.length} cleared`}
+                  onClick={() => setShowCleared(!showCleared)}
+                  data-testid="checks-show-cleared"
+                />
+              )}
+              <span className={styles.toolbar}>
+                <Button
+                  primary
+                  label="Write a check with AI"
+                  onClick={() => setAskingAi(true)}
+                  data-testid="checks-write-with-ai"
+                />
+                <Button
+                  label="New check"
+                  onClick={() => runInAction(() => draft.set({ text: newCheckTemplate, origin: "user" }))}
+                  data-testid="checks-new"
+                />
+                <Button plain label="Open folder" onClick={() => void customChecks.openLocalFolder()} />
+              </span>
+            </div>
+            <div className={styles.settingsRow}>
+              <Switch
+                checked={settings.background}
+                onChange={(background) => runInAction(() => (preferences.clusterChecks = { ...settings, background }))}
+                data-testid="checks-background"
+              >
+                Run in the background, to show findings in the sidebar, the lists, the details and the catalog
+              </Switch>
+              <span className={styles.note}>
+                {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
+              </span>
+            </div>
+            {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
+            <CheckEditor />
+            {renderFindings()}
+            {showCleared && cleared.length > 0 && (
+              <>
+                <div className={styles.settingsRow}>
+                  <span className={styles.groupTitle}>{`Cleared (${cleared.length})`}</span>
+                  <Button plain label="Restore all" onClick={() => results.restore(cleared)} />
+                </div>
+                {[...groupByCheck(cleared)].map(([checkId, group]) => (
+                  <CheckGroup
+                    key={`cleared-${checkId}`}
+                    checkId={checkId}
+                    findings={group}
+                    dependencies={dependencies}
+                    cleared
+                  />
+                ))}
+              </>
+            )}
+            <SourceFiles dependencies={dependencies} />
+            <TurnedOff dependencies={dependencies} />
           </>
         )}
-        <SourceFiles dependencies={dependencies} />
-        <TurnedOff dependencies={dependencies} />
       </div>
     </TabLayout>
   );
@@ -562,6 +616,7 @@ export const ClusterChecks = withInjectables<Dependencies>(NonInjectedClusterChe
     toggleDetails: di.inject(toggleKubeDetailsPaneInjectable),
     explain: di.inject(explainFindingInjectable),
     openAiChat: di.inject(openAiChatInjectable),
+    openTimeline: di.inject(openTimelineInjectable),
     showError: di.inject(showErrorNotificationInjectable),
     showInfo: di.inject(showShortInfoNotificationInjectable),
   }),
