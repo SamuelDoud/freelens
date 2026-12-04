@@ -1,0 +1,50 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--textColorTertiary);
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--textColorSecondary);
+}
+
+.bar {
+  position: relative;
+  flex: 0 0 48px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--borderFaintColor);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--colorSuccess);
+
+  .warn & {
+    background: var(--colorWarning);
+  }
+
+  .over & {
+    background: var(--colorError);
+  }
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .over & {
+    color: var(--colorError);
+  }
+}

@@ -97,3 +97,9 @@ button asks the chat to explain the finding and how to fix it.
 
 The page lists every file and shared ConfigMap, and what is wrong with the
 ones that are not valid.
+
+## The AI check model
+
+A model of your choice can read the findings as themes, write a digest of the
+cluster, suggest fixes you approve, and suggest new checks: see
+[AI check model](check-model.md).

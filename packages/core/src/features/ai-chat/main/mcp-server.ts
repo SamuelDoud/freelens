@@ -9,10 +9,16 @@ import { findAiTool, getAvailableAiTools } from "../common/tools";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
 import type { AiToolResult } from "../common/channels";
+import type { AiToolSpec } from "../common/tools";
 
 export interface AiMcpServerDependencies {
   /** Whether a chat allows changes: the change tools are listed only then. */
   allowsChanges: (chatId: string) => boolean;
+  /**
+   * The tools a chat is given, when it is not every tool its "Allow changes" allows: a run of
+   * background work gets only the read tools it asked for.
+   */
+  toolsFor?: (chatId: string) => readonly AiToolSpec[] | undefined;
   /** Runs a tool for a chat: the chat host checks the call, asks for approval and runs it in the cluster frame. */
   callTool: (chatId: string, name: string, args: unknown) => Promise<AiToolResult>;
   logError: (message: string, error?: unknown) => void;
@@ -148,6 +154,7 @@ export class AiMcpServer {
 
     const respond = (result: unknown) => ({ jsonrpc: "2.0", id: request.id, result });
     const allowChanges = this.dependencies.allowsChanges(chatId);
+    const tools = this.dependencies.toolsFor?.(chatId) ?? getAvailableAiTools(allowChanges);
 
     switch (request.method) {
       case "initialize":
@@ -161,7 +168,7 @@ export class AiMcpServer {
         return respond({});
       case "tools/list":
         return respond({
-          tools: getAvailableAiTools(allowChanges).map(({ name, description, inputSchema }) => ({
+          tools: tools.map(({ name, description, inputSchema }) => ({
             name,
             description,
             inputSchema,
@@ -174,7 +181,9 @@ export class AiMcpServer {
           ? { ok: false, text: `There is no tool ${name}.` }
           : tool.access === "change" && !allowChanges
             ? { ok: false, text: 'Changes are not allowed in this chat: the user has to tick "Allow changes".' }
-            : await this.dependencies.callTool(chatId, name, request.params?.arguments ?? {});
+            : !tools.includes(tool)
+              ? { ok: false, text: `The tool ${name} is not offered here.` }
+              : await this.dependencies.callTool(chatId, name, request.params?.arguments ?? {});
 
         return respond({ content: [{ type: "text", text: result.text }], isError: !result.ok });
       }

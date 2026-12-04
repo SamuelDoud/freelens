@@ -3,6 +3,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { parseOpenAiUsage } from "./cli-events";
+
+import type { AiTokenUsage } from "../../ai-spending/common/prices";
 import type { AiToolResult } from "./channels";
 import type { AiToolSpec } from "./tools";
 
@@ -23,6 +26,8 @@ export interface OpenAiTurnDependencies {
   execute: (name: string, args: unknown) => Promise<AiToolResult>;
   tools: () => readonly AiToolSpec[];
   onText: (text: string) => void;
+  /** The tokens of each request, for the spend limiter; checked by `isStopped` before the next one. */
+  onUsage?: (usage: AiTokenUsage) => void;
   isStopped: () => boolean;
 }
 
@@ -104,7 +109,16 @@ export async function runOpenAiTurn(turn: OpenAiTurn, dependencies: OpenAiTurnDe
       tool_choice: "auto",
       ...(turn.effort ? { reasoning_effort: turn.effort } : {}),
       stream: false,
-    })) as { choices?: { message?: { content?: string | null; tool_calls?: OpenAiToolCall[] } }[]; error?: unknown };
+    })) as {
+      choices?: { message?: { content?: string | null; tool_calls?: OpenAiToolCall[] } }[];
+      usage?: unknown;
+      error?: unknown;
+    };
+    const usage = parseOpenAiUsage(response?.usage);
+
+    if (usage) {
+      dependencies.onUsage?.(usage);
+    }
 
     const message = response?.choices?.[0]?.message;
 

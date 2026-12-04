@@ -134,8 +134,11 @@ says so on the Skills page, with **Refresh**. While the cluster is connected,
 Freelens also refreshes generated skills in the background, at most every
 twelve hours for one skill: when the cluster changed, or when the skill is
 older than the interval set in Preferences → AI (daily, weekly, or never;
-weekly by default). A background refresh runs with the default backend of the
-AI chat, and its proposal waits on the Skills page.
+weekly by default). A background refresh runs with the model chosen for the
+[AI check model](check-model.md), as background work within the
+[AI spending](ai-spending.md) limits: it does not start when its estimate would
+go past them. Its proposal waits on the Skills page. **Generate skill** and
+**Refresh** open a chat you see, which is metered and limited as any chat.
 
 ## Skills shared in a cluster
 

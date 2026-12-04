@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultAiChatPreferences } from "../../ai-chat/common/preferences";
 import { AiChatHost } from "../../ai-chat/main/chat-host";
+import { memorySpendMeter } from "../../ai-spending/main/test-utils/memory-spend-meter";
 import { chatSkills } from "./chat-skills";
 import { SkillsLibrary } from "./skills-library";
 import { defaultSkillsState, SkillsService } from "./skills-service";
@@ -82,6 +83,8 @@ describe("the skills of the AI chats", () => {
       closeWindow: vi.fn(),
       logInfo: () => {},
       skills: () => chatSkills(service),
+      spending: memorySpendMeter().meter,
+      musePlanUsage: async () => [],
     };
 
     host = new AiChatHost(dependencies);
@@ -207,7 +210,17 @@ describe("the skills of the AI chats", () => {
   });
 
   it("runs a refresh in the background, without a view, and leaves its change for the Skills page", async () => {
-    const run = host.runInBackground({ clusterId: "c1", clusterName: "alpha", prompt: "Refresh" });
+    const run = host.runBackground({
+      feature: "skill-generation",
+      clusterId: "c1",
+      clusterName: "alpha",
+      provider: "claude",
+      model: "haiku",
+      prompt: "Refresh",
+      tools: ["propose_skill_edit", "read_skill"],
+      maxToolCalls: 5,
+      estimate: { input: 1000, output: 1000 },
+    });
 
     await vi.waitFor(() => expect(cliTurns.start).toHaveBeenCalled());
 
