@@ -29,21 +29,18 @@ import (
 )
 
 type server struct {
-	mu       sync.Mutex
-	rows     map[types.UID]*Row // current
-	sent     map[types.UID]*Row // what subscribers know
-	touched  map[types.UID]struct{}
-	nextID   uint32
-	seq      uint64
-	subs     map[*subscriber]struct{}
-	flushLen int // batches
+	mu      sync.Mutex
+	rows    map[types.UID]*Row // current
+	sent    map[types.UID]*Row // what subscribers know
+	touched map[types.UID]struct{}
+	nextID  uint32
+	seq     uint64
+	subs    map[*subscriber]struct{}
 	// stats
-	events                                     atomic.Int64
-	noops                                      atomic.Int64
-	bytesPatch, bytesFullRow, msgs, batchesOut atomic.Int64
-	subMu                                      sync.Mutex
-	stash                                      map[types.UID]*Row
-	ready                                      chan struct{} // closed once the informer has synced
+	events, noops, bytesPatch, msgs atomic.Int64
+	subMu                           sync.Mutex
+	stash                           map[types.UID]*Row
+	ready                           chan struct{} // closed once the informer has synced
 }
 
 func newServer() *server {
@@ -97,7 +94,6 @@ func (s *server) flush() {
 	}
 	var adds, chg, del []byte
 	na, nc, nd := 0, 0, 0
-	var fullAlt int64
 	for uid := range s.touched {
 		cur, now := s.rows[uid]
 		old, was := s.sent[uid]
@@ -134,7 +130,6 @@ func (s *server) flush() {
 				chg = cur.cell(chg, i)
 			}
 			chg = append(chg, ']')
-			fullAlt += int64(len(cur.JSON(nil))) + 2
 			nc++
 			s.sent[uid] = cur
 		}
@@ -155,7 +150,6 @@ func (s *server) flush() {
 	s.mu.Unlock()
 	s.msgs.Add(1)
 	s.bytesPatch.Add(int64(len(msg)))
-	s.bytesFullRow.Add(int64(len(msg)) - int64(len(chg)) + fullAlt)
 	s.subMu.Lock()
 	for sub := range s.subs {
 		select {
@@ -168,10 +162,13 @@ func (s *server) flush() {
 	s.subMu.Unlock()
 }
 
+// rowsJSON is the rows as the subscribers know them, at the sequence number of the last batch sent:
+// the current rows could hold a change that no batch has carried yet, and a pod that appeared and
+// went between two flushes would stay in a reader's table, as no batch would delete it.
 func (s *server) rowsJSON() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	b := make([]byte, 0, len(s.rows)*220)
+	b := make([]byte, 0, len(s.sent)*220)
 	b = append(b, `{"seq":`...)
 	b = strconv.AppendUint(b, s.seq, 10)
 	b = append(b, `,"cols":[`...)
@@ -183,7 +180,7 @@ func (s *server) rowsJSON() []byte {
 	}
 	b = append(b, `],"rows":[`...)
 	first := true
-	for _, r := range s.rows {
+	for _, r := range s.sent {
 		if !first {
 			b = append(b, ',')
 		}
@@ -252,7 +249,7 @@ func (s *server) serve(ln net.Listener, token string, storeLen func() int) {
 		json.NewEncoder(w).Encode(map[string]any{
 			"rows": n, "cached": storeLen(), "heapAlloc": m.HeapAlloc, "heapInuse": m.HeapInuse, "sys": m.Sys,
 			"events": s.events.Load(), "noopEvents": s.noops.Load(), "msgs": s.msgs.Load(),
-			"deltaBytes": s.bytesPatch.Load(), "deltaBytesIfFullRowsForChanges": s.bytesFullRow.Load(),
+			"deltaBytes": s.bytesPatch.Load(),
 		})
 	})
 	go func() {

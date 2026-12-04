@@ -124,3 +124,24 @@ func TestOverviewStatusFollowsPodGetStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestSnapshotHoldsWhatTheBatchesCarriedNotWhatChangedSince(t *testing.T) {
+	s := newServer()
+
+	s.upsert(pod("a", "one"))
+	s.flush()
+	// Appears and goes before the next flush: no batch carries either, so the snapshot must not hold it.
+	s.upsert(pod("b", "two"))
+	s.remove(pod("b", "two"))
+
+	var snapshot struct {
+		Seq  uint64            `json:"seq"`
+		Rows []json.RawMessage `json:"rows"`
+	}
+	if err := json.Unmarshal(s.rowsJSON(), &snapshot); err != nil {
+		t.Fatalf("snapshot is not JSON: %v", err)
+	}
+	if snapshot.Seq != 1 || len(snapshot.Rows) != 1 {
+		t.Fatalf("want seq 1 with the 1 row sent, got %+v", snapshot)
+	}
+}
