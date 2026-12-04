@@ -194,6 +194,77 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "read_skill",
+    access: "read",
+    description:
+      "Read a skill listed in your instructions: a guide the user keeps for you (their clusters' layout, conventions, runbooks) or one built into Freelens. With file, read one of the files the skill refers to, e.g. references/runbook.md.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "The skill's name, as listed." },
+        file: { type: "string", description: "A file of the skill, relative to its folder." },
+      },
+      required: ["name"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "propose_skill_edit",
+    access: "read",
+    description:
+      "Propose a new skill or a change of one, for the user to review as a diff and approve; nothing is saved before that, except changes of generated sections in a scope where the user allows them. Give either the whole new SKILL.md as content, or edits that each replace text occurring exactly once. Use it when you learned something lasting that a skill should record, or found a skill wrong or out of date.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["global", "multiview", "cluster"],
+          description:
+            "Where the skill applies: every cluster, the multiview the chat was opened in, or the chat's cluster.",
+        },
+        skill: { type: "string", description: "The skill's name: lowercase letters, digits and single hyphens." },
+        content: {
+          type: "string",
+          description:
+            "The whole new SKILL.md, with its front matter (name, description); or only the body, which keeps the front matter.",
+        },
+        edits: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { old: { type: "string" }, new: { type: "string" } },
+            required: ["old", "new"],
+            additionalProperties: false,
+          },
+          description: "Replacements in the current SKILL.md, instead of content.",
+        },
+        description: {
+          type: "string",
+          description: "The description of a new skill whose content has no front matter.",
+        },
+        reason: { type: "string", description: "Why, in a line; the user sees it with the diff." },
+      },
+      required: ["scope", "skill", "reason"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "survey_cluster",
+    access: "read",
+    description:
+      "A bounded summary of the whole cluster for writing a skill about it: version and nodes; namespaces with their owners and naming groups; workloads per namespace; labels in common use; ingress hosts and classes; storage classes; the monitoring, logging and GitOps tools found; the check findings that recur. Counts and samples only, whatever the size of the cluster.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        cluster: {
+          type: "string",
+          description: "In a chat opened in a multiview: the name of another cluster of the multiview to survey.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "open_view",
     access: "navigate",
     description:
