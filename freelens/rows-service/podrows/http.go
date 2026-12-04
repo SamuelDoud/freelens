@@ -39,20 +39,17 @@ func ServeWatch(w http.ResponseWriter, r *http.Request, s *Stream, filter Filter
 	defer s.Unsubscribe(sub)
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set(EpochHeader, s.Epoch)
-	fl, _ := w.(http.Flusher)
+	// The controller reaches the flusher of a writer that wraps another one.
+	rc := http.NewResponseController(w)
 	w.WriteHeader(http.StatusOK)
-	if fl != nil {
-		fl.Flush()
-	}
+	_ = rc.Flush()
 	for {
 		select {
 		case m := <-sub.C:
 			if _, err := w.Write(m); err != nil {
 				return EndedByClient
 			}
-			if fl != nil {
-				fl.Flush()
-			}
+			_ = rc.Flush()
 		case <-sub.Overflow:
 			return EndedBehind
 		case <-stop:

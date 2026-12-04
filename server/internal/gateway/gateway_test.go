@@ -5,6 +5,7 @@ package gateway
 
 import (
 	"bufio"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -430,5 +431,30 @@ func TestTheTimelineShowsOnlyEntriesAboutWhatTheUserMayList(t *testing.T) {
 	}
 	if gotToken.Load() != "Bearer recorder-audience-token" {
 		t.Fatalf("the recorder got %v", gotToken.Load())
+	}
+}
+
+func TestTheRowsStreamAnswersAtOnceAndCarriesBatches(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"watch pods team-a"}})
+	rows := rowsWith(podIn("team-a", "one"))
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/rows/watch", nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	resp, err := h.client(t, nil, false).Do(req.WithContext(ctx))
+	if err != nil {
+		t.Fatalf("the stream's headers did not arrive: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.Header.Get(podrows.EpochHeader) == "" {
+		t.Fatal("no epoch header")
+	}
+	rows.stream.Upsert(podIn("team-b", "hidden"))
+	rows.stream.Upsert(podIn("team-a", "two"))
+	rows.stream.Flush()
+	line, err := bufio.NewReader(resp.Body).ReadString('\n')
+	if err != nil || !strings.Contains(line, `"two"`) || strings.Contains(line, "hidden") {
+		t.Fatalf("batch %q, %v", line, err)
 	}
 }
