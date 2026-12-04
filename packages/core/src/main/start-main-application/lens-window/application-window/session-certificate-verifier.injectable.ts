@@ -7,6 +7,7 @@
 import { timingSafeEqual, X509Certificate } from "node:crypto";
 import { getInjectable } from "@ogre-tools/injectable";
 import freelensProxyCertificateInjectable from "../../../../common/certificate/freelens-proxy-certificate.injectable";
+import windowHostCertificatesInjectable from "../../../freelens-proxy/window-host-certificates.injectable";
 
 import type { Request } from "electron";
 
@@ -24,12 +25,15 @@ const sessionCertificateVerifierInjectable = getInjectable({
   instantiate: (di) => {
     const freelensProxyCertificate = di.inject(freelensProxyCertificateInjectable).get();
     const freelensProxyX509Cert = new X509Certificate(freelensProxyCertificate.cert);
+    const windowHostCertificates = di.inject(windowHostCertificatesInjectable);
 
     return (request: Request, shouldBeTrusted: CertificateVerificationCallback) => {
       const { certificate } = request;
       const cert = new X509Certificate(certificate.data);
       const shouldTrustCert =
-        cert.raw.length === freelensProxyX509Cert.raw.length && timingSafeEqual(cert.raw, freelensProxyX509Cert.raw);
+        (cert.raw.length === freelensProxyX509Cert.raw.length &&
+          timingSafeEqual(cert.raw, freelensProxyX509Cert.raw)) ||
+        windowHostCertificates.isIssued(cert.raw);
 
       shouldBeTrusted(shouldTrustCert ? ChromiumNetError.SUCCESS : ChromiumNetError.RESULT_FROM_CHROMIUM);
     };

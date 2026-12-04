@@ -14,6 +14,7 @@ import freelensProxyPreferredPortInjectable from "./freelens-proxy-preferred-por
 import freelensProxyTokenInjectable from "./freelens-proxy-token.injectable";
 import getClusterForRequestInjectable from "./get-cluster-for-request.injectable";
 import { registerInjectables as registerProxyFunctionsInjectables } from "./proxy-functions/register-injectables";
+import windowHostCertificatesInjectable from "./window-host-certificates.injectable";
 import withFreelensProxyCredentialEnvInjectable from "./with-freelens-proxy-credential-env.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -51,6 +52,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(getClusterForRequestInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(windowHostCertificatesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

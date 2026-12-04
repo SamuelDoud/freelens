@@ -21,6 +21,7 @@ import freelensProxyTokenInjectable from "./freelens-proxy-token.injectable";
 import getClusterForRequestInjectable from "./get-cluster-for-request.injectable";
 import kubeApiUpgradeRequestInjectable from "./proxy-functions/kube-api-upgrade-request.injectable";
 import shellApiRequestInjectable from "./proxy-functions/shell-api-request.injectable";
+import windowHostCertificatesInjectable from "./window-host-certificates.injectable";
 
 const freelensProxyInjectable = getInjectable({
   id: "freelens-proxy",
@@ -38,6 +39,7 @@ const freelensProxyInjectable = getInjectable({
       emitAppEvent: di.inject(emitAppEventInjectable),
       logger: di.inject(loggerInjectionToken),
       certificate: di.inject(freelensProxyCertificateInjectable).get(),
+      windowHostCertificates: di.inject(windowHostCertificatesInjectable),
       token: di.inject(freelensProxyTokenInjectable),
       getFreelensK8sProxyManager: (cluster) => di.inject(freelensK8sProxyManagerInjectable, cluster),
       getRowsService: (cluster) => di.inject(rowsServiceManagerInjectable, cluster),

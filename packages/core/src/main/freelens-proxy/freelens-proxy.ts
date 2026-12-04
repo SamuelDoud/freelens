@@ -36,6 +36,7 @@ import type { ClusterRouteRedirect } from "./cluster-route-redirect";
 import type { FreelensProxyPreferredPort } from "./freelens-proxy-preferred-port.injectable";
 import type { FreelensProxyToken } from "./freelens-proxy-token.injectable";
 import type { ProxyApiRequestArgs, ShellApiRequestArgs } from "./proxy-functions";
+import type { WindowHostCertificates } from "./window-host-certificates.injectable";
 
 /**
  * The server answers HTTP/2 and falls back to HTTP/1.1, so a request and its
@@ -65,6 +66,8 @@ interface Dependencies {
   readonly contentSecurityPolicy: string;
   readonly logger: Logger;
   readonly certificate: SelfSignedCert;
+  /** A certificate of its own for each host of the windows, see `WindowHostCertificates` */
+  readonly windowHostCertificates?: Pick<WindowHostCertificates, "secureContextFor">;
   readonly token: FreelensProxyToken;
 }
 
@@ -187,6 +190,16 @@ export class FreelensProxy {
         settings: { maxConcurrentStreams },
         streamResetBurst,
         streamResetRate,
+        SNICallback: (servername, callback) => {
+          const context = dependencies.windowHostCertificates?.secureContextFor(servername);
+
+          if (context) {
+            context.then((resolved) => callback(null, resolved), callback);
+          } else {
+            // The shared certificate of the options above
+            callback(null, undefined);
+          }
+        },
       },
       // With `allowHTTP1` the listener receives the `http` objects for an
       // HTTP/1.1 request, which the types of `createSecureServer` do not say

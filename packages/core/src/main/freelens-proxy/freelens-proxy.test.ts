@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
 import http from "node:http";
 import http2 from "node:http2";
@@ -19,7 +20,7 @@ import getClusterByIdInjectable from "../../features/cluster/storage/common/get-
 import rowsServiceManagerInjectable, {
   RowsServiceUnavailableError,
 } from "../../features/rows-service/main/rows-service-manager.injectable";
-import { testCertificate } from "../../test-utils/test-certificate";
+import { testCertificate, testWindowHostCertificates } from "../../test-utils/test-certificate";
 import freelensK8sProxyManagerInjectable from "../cluster/freelens-k8s-proxy-manager.injectable";
 import { apiTargetOptions, createFreelensK8sProxyAgent, dispatcherFor } from "../cluster/freelens-k8s-proxy-target";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
@@ -31,6 +32,7 @@ import getClusterForRequestInjectable from "./get-cluster-for-request.injectable
 import kubeApiUpgradeRequestInjectable from "./proxy-functions/kube-api-upgrade-request.injectable";
 import shellApiRequestInjectable from "./proxy-functions/shell-api-request.injectable";
 import { freelensUserAgent } from "./user-agent";
+import windowHostCertificatesInjectable, { createWindowHostCertificates } from "./window-host-certificates.injectable";
 import type net from "node:net";
 
 import type { DiContainer } from "@ogre-tools/injectable";
@@ -349,14 +351,19 @@ describe("closing the Freelens proxy", () => {
 describe("Freelens proxy protocols", () => {
   let proxy: { listen: () => Promise<void>; close: () => Promise<void> | undefined };
   let port: number;
+  let di: DiContainer;
 
   beforeEach(async () => {
-    const di = getDiForUnitTesting();
+    di = getDiForUnitTesting();
 
     overrideEnvironment(di);
     di.override(getClusterForRequestInjectable, () => () => undefined);
     di.override(shellApiRequestInjectable, () => vi.fn());
     di.override(kubeApiUpgradeRequestInjectable, () => vi.fn());
+    // selfsigned makes no certificate in a test: these were made ahead of time
+    di.override(windowHostCertificatesInjectable, () =>
+      createWindowHostCertificates(testCertificate, async (host) => testWindowHostCertificates[host], vi.fn()),
+    );
     di.override(
       routerInjectable,
       () =>
@@ -450,6 +457,57 @@ describe("Freelens proxy protocols", () => {
 
   it("leaves the caching of the renderer's files to the client", async () => {
     expect((await getHeadersHttp1(port, "/some-path"))["cache-control"]).toBeUndefined();
+  });
+
+  describe("certificates", () => {
+    const certificateFor = async (servername?: string) => {
+      const socket = tls.connect({
+        port,
+        host: "127.0.0.1",
+        rejectUnauthorized: false,
+        ALPNProtocols: ["h2"],
+        ...(servername ? { servername } : {}),
+      });
+
+      await once(socket, "secureConnect");
+
+      const certificate = socket.getPeerX509Certificate();
+
+      socket.destroy();
+
+      return certificate!;
+    };
+
+    it("gives each cluster frame's host a certificate of that host alone, so that no frame shares another's connection", async () => {
+      const first = await certificateFor("some-cluster-id.renderer.freelens.app");
+      const second = await certificateFor("other-cluster-id.renderer.freelens.app");
+
+      expect(first.subjectAltName).toBe("DNS:some-cluster-id.renderer.freelens.app");
+      expect(second.subjectAltName).toBe("DNS:other-cluster-id.renderer.freelens.app");
+      expect(first.checkHost("other-cluster-id.renderer.freelens.app")).toBeUndefined();
+    });
+
+    it("gives the window's own host a certificate that covers no cluster frame", async () => {
+      const certificate = await certificateFor("renderer.freelens.app");
+
+      expect(certificate.subjectAltName).toBe("DNS:renderer.freelens.app");
+      expect(certificate.checkHost("some-cluster-id.renderer.freelens.app")).toBeUndefined();
+    });
+
+    it("gives the same certificate to every connection of a host, and the windows trust it", async () => {
+      const first = await certificateFor("some-cluster-id.renderer.freelens.app");
+      const second = await certificateFor("some-cluster-id.renderer.freelens.app");
+
+      expect(second.raw.equals(first.raw)).toBe(true);
+      expect(di.inject(windowHostCertificatesInjectable).isIssued(first.raw)).toBe(true);
+    });
+
+    it("gives a client that names no host, such as kubectl at 127.0.0.1, the shared certificate", async () => {
+      const certificate = await certificateFor();
+
+      expect(certificate.raw.equals(new X509Certificate(testCertificate.cert).raw)).toBe(true);
+      expect(di.inject(windowHostCertificatesInjectable).isIssued(certificate.raw)).toBe(false);
+    });
   });
 });
 
