@@ -1,0 +1,260 @@
+# Values of the Freelens server chart. The server is optional: the Freelens desktop app uses it only
+# for a cluster where this chart created the discovery marker and the user turned on "Use the
+# Freelens server" for that cluster.
+
+# -- Overrides the name of the chart in the names of the objects.
+nameOverride: ""
+# -- Overrides the full name (release and chart) of the objects.
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/samueldoud/freelens-server
+  # -- The image tag. Empty uses the chart's appVersion.
+  tag: ""
+  # -- An image digest (sha256:…), which takes precedence over the tag when set.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+# -- Secrets for pulling the image from a private registry, as `- name: <secret>`.
+imagePullSecrets: []
+
+# The discovery marker tells the desktop app that this cluster has a Freelens server and where to
+# reach it: the ConfigMap `freelens-server` in `discovery.namespace`, which every authenticated user
+# may read. One cluster holds one marker, so install the chart once per cluster.
+discovery:
+  enabled: true
+  # -- The namespace of the marker. The desktop app looks in kube-public.
+  namespace: kube-public
+  # -- The URL at which laptops reach the gateway, such as https://freelens.example.com or
+  # https://192.0.2.10. Required: the address of a LoadBalancer Service or of the Ingress, never a
+  # cluster-internal name. Its host is added to the generated certificate.
+  url: ""
+  # -- The PEM certificate (or bundle) that signs the gateway's certificate, published in the marker
+  # so that the app trusts the gateway. Empty publishes the CA the chart generates, or the `ca.crt`
+  # of `tls.secretName` when that Secret has one; leave it empty with a publicly trusted certificate.
+  caBundle: ""
+
+# The serving certificate of the gateway. By default the chart generates a CA and a certificate signed
+# by it, stores both in a Secret and keeps them across upgrades; the CA reaches the app through the
+# marker. The gateway reads the files again when they change, so a renewed certificate needs no restart.
+tls:
+  # -- An existing Secret of type kubernetes.io/tls to use instead (tls.crt, tls.key, and optionally
+  # ca.crt, which the marker then publishes).
+  secretName: ""
+  # -- Names and addresses added to the certificate the chart generates or asks cert-manager for,
+  # besides the Service names, the host of discovery.url and the ingress host.
+  extraDnsNames: []
+  extraIpAddresses: []
+  # -- Days the generated CA and certificate are valid.
+  validityDays: 1825
+  certManager:
+    # -- Ask cert-manager for the certificate. Set discovery.caBundle to the issuer's CA unless the
+    # issuer is publicly trusted.
+    enabled: false
+    issuerRef:
+      name: ""
+      # -- Issuer or ClusterIssuer.
+      kind: ClusterIssuer
+      group: cert-manager.io
+    duration: 2160h
+    renewBefore: 360h
+
+gateway:
+  # -- Replicas when autoscaling is off.
+  replicas: 2
+
+  # -- How long a client connection is used before the gateway asks the client to reconnect (HTTP/2
+  # GOAWAY, or closing an HTTP/1.1 connection after a response), so that connections spread over new
+  # replicas. Each connection gets it with up to a tenth more or less. 0 keeps connections.
+  maxConnectionAge: 30m
+  # -- The least time a watch may still run on a connection past its age, before the API server ends
+  # it at a clean point and the client watches again on a new connection.
+  connectionAgeGrace: 1m
+  # -- How long token reviews and access decisions are kept.
+  authorizationCacheTTL: 30s
+
+  rows:
+    # -- Serve the shared Pods rows: one cache of every pod per gateway replica, which each user sees
+    # only for the namespaces where they may list pods. Needs list and watch on pods cluster-wide.
+    enabled: true
+    # -- How often an open rows stream checks its user's access again.
+    accessRecheck: 30s
+
+  # A kubeconfig with a client certificate (such as kubeadm's admin.conf) cannot pass its certificate
+  # through a proxy. In this mode the gateway verifies such a certificate against the cluster's client
+  # CA and impersonates its user (common name) and groups (organizations) with its own ServiceAccount.
+  # Off by default: it gives the gateway the right to impersonate, which with empty lists below means
+  # any user or group, system:masters included, so the gateway's ServiceAccount is then as powerful as
+  # cluster-admin. Keep the lists as short as your users need. Through an Ingress it needs TLS
+  # passthrough. Bearer tokens (OIDC, EKS, GKE, ServiceAccounts) need none of this: the gateway passes
+  # them on unchanged and the API server sees the user itself.
+  clientCertificates:
+    enabled: false
+    impersonation:
+      # -- The users the gateway may impersonate. Empty: any user.
+      users: []
+      # -- The groups the gateway may impersonate: every organization of the certificates you expect
+      # (kubeadm's admin certificate has kubeadm:cluster-admins). Empty: any group.
+      groups: []
+    # The CA that signs the cluster's client certificates. By default the CA of the pod's
+    # ServiceAccount, which is the client CA on kubeadm clusters. Name a Secret or a ConfigMap when the
+    # cluster signs client certificates with another CA (the API server's --client-ca-file).
+    clientCA:
+      secretName: ""
+      configMapName: ""
+      key: ca.crt
+
+  # -- Further arguments of `freelens-server gateway`.
+  extraArgs: []
+  extraEnv: []
+
+  service:
+    # -- ClusterIP, or LoadBalancer to reach the gateway from outside the cluster.
+    type: ClusterIP
+    port: 443
+    annotations: {}
+    loadBalancerIP: ""
+    loadBalancerClass: ""
+    loadBalancerSourceRanges: []
+    # -- Local keeps the client's address, which the API server's audit log then shows.
+    externalTrafficPolicy: ""
+
+  ingress:
+    enabled: false
+    className: ""
+    host: ""
+    # -- With ingress-nginx, the client-certificate mode needs TLS passthrough, as a terminating ingress
+    # drops the client certificate: `nginx.ingress.kubernetes.io/ssl-passthrough: "true"` and the
+    # controller's --enable-ssl-passthrough. Bearer tokens work either way when the ingress re-encrypts
+    # to the gateway: `nginx.ingress.kubernetes.io/backend-protocol: HTTPS`.
+    annotations: {}
+    # -- TLS of the ingress itself when it terminates TLS, as `- secretName: … hosts: […]`.
+    tls: []
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+    # Scale on the open connections per replica as well. Needs a Prometheus adapter (or another
+    # custom metrics API) that serves freelens_gateway_active_connections as a Pods metric.
+    activeConnections:
+      enabled: false
+      averageValue: 200
+    # -- Scale up at once, down slowly: connections move to a new replica only as they reach their age.
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 0
+        selectPolicy: Max
+        policies:
+          - type: Percent
+            value: 100
+            periodSeconds: 60
+          - type: Pods
+            value: 4
+            periodSeconds: 60
+      scaleDown:
+        stabilizationWindowSeconds: 300
+        policies:
+          - type: Percent
+            value: 50
+            periodSeconds: 60
+
+  podDisruptionBudget:
+    # -- maxUnavailable 1 rather than minAvailable 1, so that a single replica never blocks a node drain.
+    enabled: true
+    maxUnavailable: 1
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+  # -- How long the gateway may take to become ready: the rows cache lists every pod first, which on
+  # a large cluster takes a while.
+  startupProbe:
+    periodSeconds: 10
+    failureThreshold: 60
+
+  # -- Spread the replicas over nodes when the scheduler can. Replaced by `affinity` when that is set.
+  softAntiAffinity: true
+  affinity: {}
+  topologySpreadConstraints: []
+  nodeSelector: {}
+  tolerations: []
+  priorityClassName: ""
+  podAnnotations: {}
+  podLabels: {}
+  terminationGracePeriodSeconds: 30
+  serviceAccount:
+    annotations: {}
+
+recorder:
+  # -- Run the recorder, which keeps the timeline's history.
+  enabled: true
+  # -- Keep 1. A second replica is safe, as only the holder of the Lease records, but it has its own
+  # empty volume, so its history starts from nothing when it takes over.
+  replicas: 1
+  # -- How long records are kept. 0 keeps them until the size limits.
+  retention: 720h
+  # -- The most records kept. 0 for no limit.
+  maxEntries: 2000000
+  # -- The most bytes of records kept, a Kubernetes quantity. Keep it below persistence.size.
+  maxSize: 2Gi
+  # -- Read Secrets in full to tell which of their keys changed. Values are never stored. False reads
+  # only their metadata: the recorder then records Helm revisions and Secrets created and deleted.
+  secretData: true
+  # -- The audience of the tokens with which the gateways read the history.
+  audience: freelens-recorder
+
+  persistence:
+    # -- Keep the history on a PersistentVolumeClaim. Without it the history is lost on every restart.
+    enabled: true
+    # -- Empty uses the cluster's default StorageClass; "-" asks for none.
+    storageClass: ""
+    size: 5Gi
+    accessModes:
+      - ReadWriteOnce
+
+  extraArgs: []
+  extraEnv: []
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    # -- The recorder keeps a small summary of every pod; raise it on clusters of many pods.
+    limits:
+      memory: 2Gi
+
+  affinity: {}
+  nodeSelector: {}
+  tolerations: []
+  priorityClassName: ""
+  podAnnotations: {}
+  podLabels: {}
+  terminationGracePeriodSeconds: 30
+  serviceAccount:
+    annotations: {}
+
+serviceMonitor:
+  # -- Create a ServiceMonitor (Prometheus Operator) for the metrics of the gateway and the recorder.
+  enabled: false
+  interval: 30s
+  labels: {}
+
+networkPolicy:
+  # -- Create NetworkPolicies: the gateway takes connections on 8443, the recorder only from the
+  # gateway, and the metrics port only from metricsFrom. Kubelet probes are not affected.
+  enabled: false
+  # -- Peers that may reach the gateway (NetworkPolicy `from` entries). Empty: anyone.
+  gatewayFrom: []
+  # -- Peers that may scrape the metrics port, such as Prometheus. Empty: none.
+  metricsFrom: []
+
+test:
+  # -- The image of the `helm test` pod, which needs wget with TLS.
+  image: busybox:1.37.0

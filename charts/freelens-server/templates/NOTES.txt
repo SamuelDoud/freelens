@@ -1,0 +1,30 @@
+The Freelens server is installed in namespace {{ .Release.Namespace }}.
+
+Gateway (Kubernetes API and /freelens/v1):
+  inside the cluster: https://{{ include "freelens-server.gateway.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.gateway.service.port }}
+{{- if .Values.discovery.enabled }}
+  for laptops:        {{ .Values.discovery.url }}
+
+The discovery marker tells the Freelens desktop app about the server:
+  kubectl -n {{ .Values.discovery.namespace }} get configmap freelens-server -o yaml
+
+Nobody uses the server until they turn it on: in Freelens, each user ticks "Use the Freelens server"
+for the cluster (Cluster Settings). Everyone else keeps connecting to the API server directly.
+{{- else }}
+
+The discovery marker is off (discovery.enabled=false): the desktop app will not offer the server.
+{{- end }}
+{{- if .Values.gateway.clientCertificates.enabled }}
+
+Client certificates are verified and their users impersonated by the gateway's ServiceAccount
+{{- if and (empty .Values.gateway.clientCertificates.impersonation.users) (empty .Values.gateway.clientCertificates.impersonation.groups) }}
+WITHOUT restriction: that ServiceAccount may impersonate any user or group, as cluster-admin could.
+Restrict it with gateway.clientCertificates.impersonation.users and .groups.
+{{- else }}
+(restricted to the users and groups listed in gateway.clientCertificates.impersonation).
+{{- end }}
+{{- end }}
+
+Check it:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}

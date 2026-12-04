@@ -46,6 +46,9 @@ export interface PodRowStoreDependencies {
 
 const defaultPublishDelayMs = 1000;
 
+/** Names the stream the rows service answers from, on the snapshot and on the deltas. */
+const rowsEpochHeader = "x-freelens-rows-epoch";
+
 const retryDelaysMs = [500, 1000, 2000, 5000];
 
 /** The rows service cannot serve this cluster: the list uses full pods instead. */
@@ -375,6 +378,14 @@ export class PodRowStore {
 
       if (!snapshotResponse.ok) {
         throw new Error(`/rows answered ${snapshotResponse.status}`);
+      }
+
+      // Behind a load balancer the snapshot can come from another replica of the Freelens server
+      // than the deltas, whose sequence numbers do not follow from it.
+      const watchEpoch = watch.headers.get(rowsEpochHeader);
+
+      if (watchEpoch !== snapshotResponse.headers.get(rowsEpochHeader)) {
+        throw new RowsStreamGap(`the snapshot and the deltas come from different streams`);
       }
 
       const snapshot = (await snapshotResponse.json()) as PodRowsSnapshot;

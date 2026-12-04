@@ -1,0 +1,18 @@
+discovery:
+  url: https://192.0.2.10
+gateway:
+  clientCertificates:
+    enabled: true
+    impersonation:
+      groups:
+        - kubeadm:cluster-admins
+  service:
+    type: LoadBalancer
+    loadBalancerIP: 192.0.2.10
+    externalTrafficPolicy: Local
+  ingress:
+    enabled: true
+    className: nginx
+    host: freelens.example.com
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-passthrough: "true"

@@ -11,6 +11,7 @@ import { replaceObservableObject } from "../utils/replace-observable-object";
 
 import type { IObservableValue } from "mobx";
 
+import type { FreelensServerStatus } from "../../features/freelens-server/common/marker";
 import type {
   ClusterId,
   ClusterMetadata,
@@ -68,6 +69,11 @@ export class Cluster {
    */
   readonly isGlobalWatchEnabled = observable.box(false);
   readonly isGlobalListEnabled = observable.box(false);
+
+  /**
+   * The cluster's Freelens server and whether the cluster uses it, once its marker was found
+   */
+  readonly freelensServer = observable.box<FreelensServerStatus | undefined>(undefined, { deep: false });
 
   /**
    * Preferences
@@ -205,6 +211,7 @@ export class Cluster {
       knownResources: toJS(this.knownResources),
       isGlobalWatchEnabled: this.isGlobalWatchEnabled.get(),
       isGlobalListEnabled: this.isGlobalListEnabled.get(),
+      freelensServer: this.freelensServer.get(),
     };
   }
 
@@ -221,6 +228,7 @@ export class Cluster {
       this.isAdmin.set(state.isAdmin);
       this.isGlobalWatchEnabled.set(state.isGlobalWatchEnabled);
       this.isGlobalListEnabled.set(state.isGlobalListEnabled ?? false);
+      this.freelensServer.set(state.freelensServer);
       this.online.set(state.online);
       this.ready.set(state.ready);
     });

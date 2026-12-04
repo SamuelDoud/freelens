@@ -1,4 +1,9 @@
-package main
+// Copyright (c) Freelens Authors. All rights reserved.
+// Licensed under MIT License. See LICENSE in root directory for more information.
+
+// Package podrows computes the rows of the Freelens Pods list from pods and streams their changes,
+// for the rows service of the desktop app and for the shared rows of the Freelens server.
+package podrows
 
 import (
 	"math"
@@ -160,13 +165,9 @@ func allStatuses(p *corev1.Pod) []corev1.ContainerStatus {
 
 var internMu sync.Mutex
 var internMap = map[string]string{}
-var internOn = true
 
 // in returns one shared copy of a low-cardinality string (class, detail, node, qos, status, kind...).
 func in(s string) string {
-	if !internOn {
-		return s
-	}
 	internMu.Lock()
 	defer internMu.Unlock()
 	if v, ok := internMap[s]; ok {
@@ -176,7 +177,7 @@ func in(s string) string {
 	return s
 }
 
-func computeRow(p *corev1.Pod) Row {
+func ComputeRow(p *corev1.Pod) Row {
 	r := Row{Name: p.Name, Namespace: in(p.Namespace), Node: in(p.Spec.NodeName), QoS: in(string(p.Status.QOSClass))}
 	// restarts: containerStatuses only
 	for _, cs := range p.Status.ContainerStatuses {

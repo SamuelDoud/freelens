@@ -1,0 +1,37 @@
+{{- $i := .Values.gateway.ingress }}
+{{- if $i.enabled }}
+{{- if not $i.host }}
+{{- fail "gateway.ingress.host is required when gateway.ingress.enabled is true" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "freelens-server.gateway.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  {{- with $i.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $i.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with $i.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ $i.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "freelens-server.gateway.fullname" . }}
+                port:
+                  name: https
+{{- end }}

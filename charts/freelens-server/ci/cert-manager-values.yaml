@@ -1,0 +1,12 @@
+discovery:
+  url: https://freelens.example.com
+tls:
+  certManager:
+    enabled: true
+    issuerRef:
+      name: letsencrypt
+gateway:
+  clientCertificates:
+    enabled: true
+    clientCA:
+      configMapName: cluster-client-ca

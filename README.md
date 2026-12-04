@@ -120,6 +120,17 @@ when the cluster uses it. **What changed before this** on a check finding
 opens it at the finding's time, and the AI chat reads it with its
 `recent_changes` tool. See [docs/timeline.md](docs/timeline.md).
 
+### Freelens server (optional)
+
+A cluster admin can install the Freelens server in the cluster with its Helm
+chart. A Freelens app that connects to such a cluster offers to use it; when
+you turn it on for that cluster, the app, its terminals and the AI CLIs reach
+the cluster through the server, still signed in as you. The server shares one
+Pods list for everyone and keeps a longer history of what changed. It scales
+out with the number of users, and when it stops answering, Freelens connects
+directly again by itself. Without the server, or with it off, nothing changes.
+See [docs/server.md](docs/server.md).
+
 ### Performance
 
 - **Lists load progressively and stay loaded.** A list streams in pages while

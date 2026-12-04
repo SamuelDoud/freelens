@@ -1,0 +1,181 @@
+{{- $g := .Values.gateway }}
+{{- $name := include "freelens-server.gateway.fullname" . }}
+{{- $ca := $g.clientCertificates.clientCA }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  {{- if not $g.autoscaling.enabled }}
+  replicas: {{ $g.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "freelens-server.selectorLabels" (list . "gateway") | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "freelens-server.labels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+        {{- with $g.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        {{- if include "freelens-server.tlsGenerated" . }}
+        checksum/tls: {{ index (include "freelens-server.generatedTLS" . | fromJson) "tls.crt" | sha256sum }}
+        {{- end }}
+        {{- with $g.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $g.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $g.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- include "freelens-server.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: gateway
+          image: {{ include "freelens-server.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - gateway
+            - --listen=:8443
+            - --probe-listen=:8081
+            - --tls-cert-file=/etc/freelens-server/tls/tls.crt
+            - --tls-key-file=/etc/freelens-server/tls/tls.key
+            - --max-connection-age={{ $g.maxConnectionAge }}
+            - --connection-age-grace={{ $g.connectionAgeGrace }}
+            - --authorization-cache-ttl={{ $g.authorizationCacheTTL }}
+            - --rows={{ $g.rows.enabled }}
+            - --rows-access-recheck={{ $g.rows.accessRecheck }}
+            - --client-certificates={{ $g.clientCertificates.enabled }}
+            {{- if or $ca.secretName $ca.configMapName }}
+            - --client-ca-file=/etc/freelens-server/client-ca/{{ $ca.key }}
+            {{- end }}
+            {{- if .Values.recorder.enabled }}
+            - --recorder-url=http://{{ include "freelens-server.recorder.fullname" . }}.{{ .Release.Namespace }}.svc:8080
+            - --recorder-token-file=/var/run/secrets/freelens-server/recorder/token
+            {{- end }}
+            {{- range $g.extraArgs }}
+            - {{ . }}
+            {{- end }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- with $g.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+            - name: metrics
+              containerPort: 8081
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: {{ $g.startupProbe.periodSeconds }}
+            failureThreshold: {{ $g.startupProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml $g.resources | nindent 12 }}
+          securityContext:
+            {{- include "freelens-server.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/freelens-server/tls
+              readOnly: true
+            {{- if or $ca.secretName $ca.configMapName }}
+            - name: client-ca
+              mountPath: /etc/freelens-server/client-ca
+              readOnly: true
+            {{- end }}
+            {{- if .Values.recorder.enabled }}
+            - name: recorder-token
+              mountPath: /var/run/secrets/freelens-server/recorder
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ include "freelens-server.tlsSecretName" . }}
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        {{- if $ca.secretName }}
+        - name: client-ca
+          secret:
+            secretName: {{ $ca.secretName }}
+        {{- else if $ca.configMapName }}
+        - name: client-ca
+          configMap:
+            name: {{ $ca.configMapName }}
+        {{- end }}
+        {{- if .Values.recorder.enabled }}
+        # A token only the recorder accepts, renewed by the kubelet.
+        - name: recorder-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.recorder.audience }}
+                  expirationSeconds: 3600
+                  path: token
+        {{- end }}
+      {{- if $g.affinity }}
+      affinity:
+        {{- toYaml $g.affinity | nindent 8 }}
+      {{- else if $g.softAntiAffinity }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "freelens-server.selectorLabels" (list . "gateway") | nindent 20 }}
+      {{- end }}
+      {{- with $g.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $g.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $g.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

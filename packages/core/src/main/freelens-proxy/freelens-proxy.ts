@@ -7,6 +7,7 @@
 import http2 from "node:http2";
 import net from "node:net";
 import { apiKubePrefix, apiPrefix } from "../../common/vars";
+import { freelensServerApiPath } from "../../features/freelens-server/common/marker";
 import { apiRowsPrefix, rowsServiceUnavailableStatus } from "../../features/rows-service/common/api-rows-prefix";
 import { RowsServiceUnavailableError } from "../../features/rows-service/main/rows-service-manager.injectable";
 import { rowsServiceTargetOptions } from "../../features/rows-service/main/rows-service-target";
@@ -27,6 +28,7 @@ import type { ProxyServer, ServerOptions } from "http-proxy-3";
 import type { EmitAppEvent } from "../../common/app-event-bus/emit-event.injectable";
 import type { SelfSignedCert } from "../../common/certificate/certificate";
 import type { Cluster } from "../../common/cluster/cluster";
+import type { FreelensServerRoute } from "../../features/freelens-server/main/freelens-server-route.injectable";
 import type { RowsServiceManager } from "../../features/rows-service/main/rows-service-manager.injectable";
 import type { FreelensK8sProxyManager } from "../cluster/freelens-k8s-proxy-manager.injectable";
 import type { Router } from "../router/router";
@@ -54,6 +56,8 @@ interface Dependencies {
   getFreelensK8sProxyManager: (cluster: Cluster) => FreelensK8sProxyManager;
   /** The rows service of a cluster, which decides itself whether it may run (the `rowsService` option). */
   getRowsService?: (cluster: Cluster) => RowsServiceManager;
+  /** Whether a cluster's traffic goes to its Freelens server, whose shared rows then answer its rows requests. */
+  getFreelensServerRoute?: (cluster: Cluster) => Pick<FreelensServerRoute, "overlayPath" | "rows">;
   readonly router: Router;
   readonly proxy: ProxyServer;
   readonly freelensProxyPort: { set: (portNumber: number) => void };
@@ -512,8 +516,16 @@ export class FreelensProxy {
       }
     }
 
-    if (cluster && req.url.startsWith(`${apiRowsPrefix}/`) && this.dependencies.getRowsService) {
-      return this.handleRowsRequest(cluster, this.dependencies.getRowsService(cluster), req, res);
+    if (cluster && req.url.startsWith(`${apiRowsPrefix}/`)) {
+      const serverRoute = this.dependencies.getFreelensServerRoute?.(cluster);
+
+      if (serverRoute?.overlayPath && serverRoute.rows) {
+        return this.handleServerRowsRequest(cluster, req, res);
+      }
+
+      if (this.dependencies.getRowsService) {
+        return this.handleRowsRequest(cluster, this.dependencies.getRowsService(cluster), req, res);
+      }
     }
 
     if (cluster && req.url.startsWith(apiKubePrefix)) {
@@ -644,6 +656,35 @@ export class FreelensProxy {
     req.headers["x-rows-token"] = endpoint.token;
 
     return this.proxyWeb(req, res, rowsServiceTargetOptions(endpoint.port, req.url.startsWith("/rows/watch")));
+  }
+
+  /**
+   * Forwards `/api-rows/<path>` of a cluster on its Freelens server to the server's shared rows,
+   * `/freelens/v1/<path>`, through the cluster's proxy, which signs the request in as the user.
+   */
+  protected async handleServerRowsRequest(cluster: Cluster, req: ServerIncomingMessage, res: ServerResponse) {
+    stripToken(req.headers);
+    delete req.headers.origin;
+
+    if (cluster.disconnected.get()) {
+      return this.respondWithError(res, 503, `Cluster ${cluster.id} is not connected`);
+    }
+
+    req.url = `${freelensServerApiPath}${req.url.slice(apiRowsPrefix.length)}`;
+
+    let target: ServerOptions;
+
+    try {
+      target = await this.dependencies
+        .getFreelensK8sProxyManager(cluster)
+        .getApiTarget(req.url.startsWith(`${freelensServerApiPath}/rows/watch`));
+    } catch (error) {
+      return this.respondWithError(res, 503, `Failed to start the proxy of cluster ${cluster.id}: ${messageOf(error)}`);
+    }
+
+    this.requestClusters.set(req, cluster);
+
+    return this.proxyWeb(req, res, target);
   }
 
   /**

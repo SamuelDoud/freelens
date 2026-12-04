@@ -10,6 +10,7 @@ import { createProxyServer } from "http-proxy-3";
 import emitAppEventInjectable from "../../common/app-event-bus/emit-event.injectable";
 import freelensProxyCertificateInjectable from "../../common/certificate/freelens-proxy-certificate.injectable";
 import contentSecurityPolicyInjectable from "../../common/vars/content-security-policy.injectable";
+import freelensServerRouteInjectable from "../../features/freelens-server/main/freelens-server-route.injectable";
 import rowsServiceManagerInjectable from "../../features/rows-service/main/rows-service-manager.injectable";
 import freelensK8sProxyManagerInjectable from "../cluster/freelens-k8s-proxy-manager.injectable";
 import routerInjectable from "../router/router.injectable";
@@ -40,6 +41,7 @@ const freelensProxyInjectable = getInjectable({
       token: di.inject(freelensProxyTokenInjectable),
       getFreelensK8sProxyManager: (cluster) => di.inject(freelensK8sProxyManagerInjectable, cluster),
       getRowsService: (cluster) => di.inject(rowsServiceManagerInjectable, cluster),
+      getFreelensServerRoute: (cluster) => di.inject(freelensServerRouteInjectable, cluster),
     }),
 });
 

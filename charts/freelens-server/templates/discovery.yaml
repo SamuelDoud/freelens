@@ -1,0 +1,52 @@
+{{- if .Values.discovery.enabled }}
+{{- if not .Values.discovery.url }}
+{{- fail "discovery.url is required: the https URL at which laptops reach the gateway (a LoadBalancer address or the Ingress host). Set discovery.enabled=false to install without the marker." }}
+{{- end }}
+{{- $caBundle := include "freelens-server.caBundle" . }}
+# The discovery marker: its presence tells the Freelens desktop app that this cluster has a Freelens
+# server, which a user may then turn on for the cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: freelens-server
+  namespace: {{ .Values.discovery.namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+data:
+  url: {{ .Values.discovery.url | quote }}
+  version: {{ .Chart.AppVersion | quote }}
+  features: {{ include "freelens-server.features" . | quote }}
+  {{- if $caBundle }}
+  caBundle: |
+    {{- $caBundle | trim | nindent 4 }}
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "freelens-server.fullname" . }}-discovery
+  namespace: {{ .Values.discovery.namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [freelens-server]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "freelens-server.fullname" . }}-discovery
+  namespace: {{ .Values.discovery.namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "freelens-server.fullname" . }}-discovery
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:authenticated
+{{- end }}

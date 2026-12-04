@@ -1,0 +1,7 @@
+discovery:
+  url: https://freelens.example.com
+tls:
+  secretName: freelens-server-tls
+recorder:
+  persistence:
+    enabled: false
