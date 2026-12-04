@@ -5,14 +5,17 @@
 
 import { KubeObject } from "@freelensapp/kube-object";
 import { noop } from "@freelensapp/utilities";
+import { observe } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KubeObjectStore } from "../kube-object.store";
+import { createNamespaceWatchBudget } from "../namespace-watch-budget";
 
 import type { KubeApi, KubeApiWatchOptions } from "@freelensapp/kube-api";
 import type { KubeJsonApiDataFor } from "@freelensapp/kube-object";
 
 import type { ClusterContext } from "../../../renderer/cluster-frame-context/cluster-frame-context";
 import type { KubeApiResourceDescriptor } from "../../rbac";
+import type { NamespaceWatchBudget } from "../namespace-watch-budget";
 
 type WatchOptions = KubeApiWatchOptions<KubeObject, KubeJsonApiDataFor<KubeObject>>;
 
@@ -34,6 +37,7 @@ const objectNamed = (name: string, namespace: string, resourceVersion = "1") =>
 /** A cluster where the user may list and watch the given resources (`group/resource`) in all namespaces at once */
 const contextWhere = (
   globalResources: string[],
+  namespaceWatchBudget?: NamespaceWatchBudget,
 ): ClusterContext & { asked: (KubeApiResourceDescriptor | undefined)[] } => {
   const asked: (KubeApiResourceDescriptor | undefined)[] = [];
   const isGlobal = (resource?: KubeApiResourceDescriptor) => {
@@ -49,6 +53,7 @@ const contextWhere = (
     isLoadingAll: (selected) => namespaces.every((namespace) => selected.includes(namespace)),
     isGlobalListEnabled: isGlobal,
     isGlobalWatchEnabled: isGlobal,
+    namespaceWatchBudget,
     asked,
   };
 };
@@ -125,5 +130,129 @@ describe("KubeObjectStore of a user who may list and watch some resources in all
     await vi.advanceTimersByTimeAsync(0);
 
     expect(watches.map(({ namespace }) => namespace)).toEqual([""]);
+  });
+});
+
+describe("KubeObjectStore watches of single namespaces past the cluster's budget", () => {
+  const pollIntervalMs = 30_000;
+  let budget: NamespaceWatchBudget;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    budget = createNamespaceWatchBudget({ limit: 2, pollIntervalMs });
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  const subscribed = async () => {
+    const result = createStore({ apiGroup: "", apiResource: "secrets" }, contextWhere([], budget));
+    const abortController = new AbortController();
+
+    await result.store.loadAll({ namespaces });
+    result.list.mockClear();
+    result.store.subscribe({ abortController });
+    await vi.advanceTimersByTimeAsync(0);
+
+    return { ...result, abortController };
+  };
+
+  it("watches the namespaces the budget has room for, and lists the others again periodically", async () => {
+    const { watches, list } = await subscribed();
+
+    expect(watches.map(({ namespace }) => namespace)).toEqual(["ns1", "ns2"]);
+    expect(list).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(pollIntervalMs);
+
+    expect(list.mock.calls.map(([options]) => options.namespace)).toEqual(["ns3"]);
+
+    await vi.advanceTimersByTimeAsync(pollIntervalMs);
+
+    expect(list.mock.calls.map(([options]) => options.namespace)).toEqual(["ns3", "ns3"]);
+  });
+
+  it("shows what changed in a listed namespace, and keeps the objects that did not", async () => {
+    const { store, held } = await subscribed();
+    const unchanged = store.items.find((item) => item.getNs() === "ns3");
+
+    held.set("ns3", [objectNamed("a", "ns3"), objectNamed("b", "ns3")]);
+    await vi.advanceTimersByTimeAsync(pollIntervalMs);
+
+    const listed = store.items.filter((item) => item.getNs() === "ns3");
+
+    expect(listed.map((item) => item.getName())).toEqual(["a", "b"]);
+    expect(listed[0]).toBe(unchanged);
+    expect(store.items.filter((item) => item.getNs() !== "ns3")).toHaveLength(2);
+
+    held.set("ns3", [objectNamed("b", "ns3", "2")]);
+    await vi.advanceTimersByTimeAsync(pollIntervalMs);
+
+    expect(store.items.filter((item) => item.getNs() === "ns3").map((item) => item.getResourceVersion())).toEqual([
+      "2",
+    ]);
+  });
+
+  it("does not replace the items when a list brings nothing new", async () => {
+    const { store } = await subscribed();
+    let changes = 0;
+
+    observe(store.items, () => changes++);
+    await vi.advanceTimersByTimeAsync(pollIntervalMs);
+
+    expect(changes).toBe(0);
+  });
+
+  it("gives the watches back and stops listing when the subscription ends", async () => {
+    const { list, abortController } = await subscribed();
+
+    expect(budget.acquire()).toBeUndefined();
+
+    abortController.abort();
+    await vi.advanceTimersByTimeAsync(pollIntervalMs * 3);
+
+    expect(list).not.toHaveBeenCalled();
+    expect(budget.acquire()).toBeDefined();
+    expect(budget.acquire()).toBeDefined();
+    expect(budget.acquire()).toBeUndefined();
+  });
+
+  it("counts the namespaces it lists for the budget's rate, until the subscription ends", async () => {
+    budget = createNamespaceWatchBudget({ limit: 2, pollIntervalMs, pollsPerSecond: 1 / 60 });
+
+    const { abortController } = await subscribed();
+
+    expect(budget.pollIntervalMs).toBe(60_000);
+
+    abortController.abort();
+
+    expect(budget.pollIntervalMs).toBe(pollIntervalMs);
+  });
+
+  it("gives the watches back when the subscription ends at once", async () => {
+    const result = createStore({ apiGroup: "", apiResource: "secrets" }, contextWhere([], budget));
+    const abortController = new AbortController();
+
+    await result.store.loadAll({ namespaces });
+    result.store.subscribe({ abortController, namespaces });
+    abortController.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(budget.acquire()).toBeDefined();
+    expect(budget.acquire()).toBeDefined();
+  });
+
+  it("does not count a cluster-wide watch", async () => {
+    const { store, watches } = createStore({ apiGroup: "", apiResource: "pods" }, contextWhere(["/pods"], budget));
+
+    await store.loadAll({ namespaces });
+    store.subscribe();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(watches.map(({ namespace }) => namespace)).toEqual([""]);
+    expect(budget.acquire()).toBeDefined();
+    expect(budget.acquire()).toBeDefined();
   });
 });

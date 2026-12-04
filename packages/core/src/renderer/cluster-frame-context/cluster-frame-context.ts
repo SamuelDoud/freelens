@@ -4,6 +4,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import type { NamespaceWatchBudget } from "../../common/k8s-api/namespace-watch-budget";
 import type { KubeApiResourceDescriptor } from "../../common/rbac";
 
 /**
@@ -25,4 +26,6 @@ export interface ClusterContext {
    * resource, whether they may with every namespaced resource.
    */
   isGlobalListEnabled(resource?: KubeApiResourceDescriptor): boolean;
+  /** The watches of single namespaces the cluster may open, shared by its stores */
+  readonly namespaceWatchBudget?: NamespaceWatchBudget;
 }
