@@ -107,6 +107,19 @@ Helm views and AI chat, goes the same way:
 Commands typed in the terminal and anything done with other tools are not
 recorded. See [docs/change-records.md](docs/change-records.md).
 
+### Timeline
+
+The details of a workload, a pod or a namespace have a **Timeline** of what
+changed and what went wrong around it, newest first: rollouts with what
+changed in the pod template (images, env, resources), scaling, Helm revisions,
+Freelens change records, writes to the ConfigMaps and Secrets it uses, OOM
+kills and restarts, Warning events and node trouble. A line above the list
+names the first problem and the change that came just before it. It works from
+what the cluster keeps, and merges the in-cluster Freelens server's history
+when the cluster uses it. **What changed before this** on a check finding
+opens it at the finding's time, and the AI chat reads it with its
+`recent_changes` tool. See [docs/timeline.md](docs/timeline.md).
+
 ### Performance
 
 - **Lists load progressively and stay loaded.** A list streams in pages while
