@@ -56,6 +56,8 @@ export interface AiToolExecutorDependencies {
   checks?: AiCheckTools;
   /** Makes a change through the change pipeline: locks, dry run, approval, precondition, record. */
   changes?: RunAgentChange;
+  /** A bounded summary of the whole cluster, for writing a skill about it. */
+  survey?: () => Promise<string>;
 }
 
 /** What the check tools do, in the Checks feature. Each gives the text the model reads. */
@@ -277,6 +279,13 @@ export class AiToolExecutor {
         const yaml = str(args, "yaml", true);
 
         return name === "test_check" ? checks.test(yaml) : checks.propose(yaml);
+      }
+      case "survey_cluster": {
+        if (!this.dependencies.survey) {
+          throw new ToolError("The survey is not available in this window.");
+        }
+
+        return this.dependencies.survey();
       }
       case "get_current_view": {
         const { pathname, search } = this.dependencies.currentLocation();

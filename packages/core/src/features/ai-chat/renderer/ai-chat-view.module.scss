@@ -27,6 +27,38 @@
   white-space: nowrap;
 }
 
+.multiview {
+  padding: 0 6px;
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 999px;
+  color: var(--textColorSecondary);
+  font-size: smaller;
+  white-space: nowrap;
+}
+
+.skills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 999px;
+  background: none;
+  color: var(--textColorSecondary);
+  font: inherit;
+  font-size: smaller;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--textColorAccent);
+  }
+}
+
 .placement {
   color: var(--textColorSecondary);
   cursor: pointer;
