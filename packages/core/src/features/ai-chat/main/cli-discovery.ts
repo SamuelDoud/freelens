@@ -29,7 +29,6 @@ interface ProcessResult {
   code: number | null;
   stdout: string;
   stderr: string;
-  timedOut: boolean;
 }
 
 const timeoutMs = 15_000;
@@ -304,13 +303,16 @@ export class AiCliDiscovery {
 
             if (options.until?.(stdout)) {
               child.kill();
-              finish({ code: 0, timedOut: false });
+              finish({ code: 0 });
             }
           });
           child.stderr?.on("data", (chunk: Buffer) => {
             stderr += chunk.toString("utf8");
           });
-          child.on("close", (code) => finish({ code, timedOut: false }));
+          child.on("close", (code) => finish({ code }));
+
+          // A command that exits at once leaves the write below without a reader.
+          child.stdin?.on("error", () => {});
 
           if (options.input !== undefined) {
             child.stdin?.write(options.input);
