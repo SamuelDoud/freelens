@@ -270,26 +270,37 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
     return { cpu, memory };
   }
 
-  getLastMetricValues(node: Node, metricNames: (keyof NodeMetricData)[]): number[] {
-    if (!this.metrics) {
-      return [];
+  // The last sample of every series of every metric, by metric and then by the name its series carries for
+  // the node. The cells and the sorts ask for it per node, so looking each node up in the series would make a
+  // list of N nodes read N series N times over.
+  @computed private get lastMetricValuesByNode(): Map<string, Map<string, number>> {
+    const byMetric = new Map<string, Map<string, number>>();
+
+    for (const [metricName, metric] of Object.entries(this.metrics ?? {})) {
+      const byNode = new Map<string, number>();
+
+      for (const { metric: labels, values } of metric?.data.result ?? []) {
+        const lastSample = values[values.length - 1];
+        const value = lastSample ? parseFloat(lastSample[1]) : 0;
+
+        // The first series that names the node is the one that counts.
+        for (const name of [labels?.node, labels?.instance, labels?.kubernetes_node]) {
+          if (name !== undefined && !byNode.has(name)) {
+            byNode.set(name, value);
+          }
+        }
+      }
+
+      byMetric.set(metricName, byNode);
     }
 
+    return byMetric;
+  }
+
+  getLastMetricValues(node: Node, metricNames: (keyof NodeMetricData)[]): number[] {
     const nodeName = node.getName();
 
-    return metricNames.map((metricName) => {
-      try {
-        const metric = this.metrics?.[metricName];
-        const result = metric?.data.result.find(
-          ({ metric: { node, instance, kubernetes_node } }) =>
-            nodeName === node || nodeName === instance || nodeName === kubernetes_node,
-        );
-
-        return result ? parseFloat(result.values.slice(-1)[0][1]) : 0;
-      } catch (e) {
-        return 0;
-      }
-    });
+    return metricNames.map((metricName) => this.lastMetricValuesByNode.get(metricName)?.get(nodeName) ?? 0);
   }
 
   private renderUsage({ node, title, usage, capacity, requests, usageText, tooltipLines = [] }: UsageArgs) {

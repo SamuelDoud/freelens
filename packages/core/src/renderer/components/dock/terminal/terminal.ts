@@ -175,6 +175,7 @@ export class Terminal {
 
   destroy() {
     this.disposer();
+    this.fitLazy.cancel();
     this.disableWebgl();
     this.xterm.dispose();
   }

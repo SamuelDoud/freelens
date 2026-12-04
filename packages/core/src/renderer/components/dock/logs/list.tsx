@@ -79,6 +79,7 @@ class NonForwardedLogList extends React.Component<
     | undefined;
   private pendingResetFromIndex: number | null = null;
   private pendingResetFrame: number | null = null;
+  private scrollToBottomTimer: ReturnType<typeof setTimeout> | undefined;
   private lineHeight = 18;
   private charWidth = 7.2;
   private rowPadding = 32;
@@ -224,6 +225,8 @@ class NonForwardedLogList extends React.Component<
       this.pendingResetFrame = null;
     }
     this.pendingResetFromIndex = null;
+    clearTimeout(this.scrollToBottomTimer);
+    this.onScrollDebounced.cancel();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener("resize", this.updateContainerMetrics);
@@ -275,7 +278,8 @@ class NonForwardedLogList extends React.Component<
 
   onLogsUpdate() {
     if (this.isLastLineVisible) {
-      setTimeout(() => {
+      clearTimeout(this.scrollToBottomTimer);
+      this.scrollToBottomTimer = setTimeout(() => {
         // The user may have scrolled up in the meantime.
         if (this.isLastLineVisible) {
           this.scrollToBottom();

@@ -72,6 +72,25 @@ describe("LogSearch tests", () => {
     expect(container).toBeInstanceOf(HTMLElement);
   });
 
+  it("renders nothing, without breaking the hooks, once the tab data is gone", () => {
+    let tabData: ReturnType<typeof getDefaultOnePodLogTabData> | undefined = getDefaultOnePodLogTabData();
+    const model = getOnePodViewModel("foobar", userPreferencesState, { getLogTabData: () => tabData });
+    const { container, rerender } = render(<LogSearch model={model} scrollToOverlay={vi.fn()} />);
+
+    expect(container.querySelector(".LogSearch")).not.toBeNull();
+
+    tabData = undefined;
+    expect(() =>
+      rerender(
+        <LogSearch
+          model={getOnePodViewModel("foobar", userPreferencesState, { getLogTabData: () => tabData })}
+          scrollToOverlay={vi.fn()}
+        />,
+      ),
+    ).not.toThrow();
+    expect(container.querySelector(".LogSearch")).toBeNull();
+  });
+
   it("should scroll to new active overlay when clicking the previous button", async () => {
     const scrollToOverlay = vi.fn();
     const model = getOnePodViewModel("foobar", userPreferencesState, {

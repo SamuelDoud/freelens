@@ -61,13 +61,9 @@ export const LogSearch = observer(({ onSearch, scrollToOverlay, model }: PodLogS
   const { logTabData, searchStore } = model;
   const tabData = logTabData.get();
 
-  if (!tabData) {
-    return null;
-  }
-
   // The lines the list shows, so that what is found is what is highlighted:
   // with the timestamps on, they are the formatted ones, not the raw ones.
-  const logs = tabData.showTimestamps ? model.formattedLogs : model.logsWithoutTimestamps.get();
+  const logs = tabData?.showTimestamps ? model.formattedLogs : model.logsWithoutTimestamps.get();
   const { setNextOverlayActive, setPrevOverlayActive, searchQuery, occurrences, activeFind, totalFinds } = searchStore;
 
   const [inputValue, setInputValue] = useState(searchQuery);
@@ -163,6 +159,11 @@ export const LogSearch = observer(({ onSearch, scrollToOverlay, model }: PodLogS
       window.removeEventListener("keydown", onGlobalFind, true);
     };
   }, [setSearch]);
+
+  // After the hooks: they must run on every render, whether or not the tab still exists.
+  if (!tabData) {
+    return null;
+  }
 
   return (
     <div className="LogSearch flex grow shrink-0 basis-0 justify-end gap-2 items-center">
