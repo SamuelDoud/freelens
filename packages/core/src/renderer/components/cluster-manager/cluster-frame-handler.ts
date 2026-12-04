@@ -137,13 +137,11 @@ export class ClusterFrameHandler {
       },
     );
 
-    if (this.views.has(clusterId)) {
-      this.stopWatching.set(clusterId, () => {
-        stopOuter();
-        stopInner?.();
-        dispose();
-      });
-    }
+    this.stopWatching.set(clusterId, () => {
+      stopOuter();
+      stopInner?.();
+      dispose();
+    });
   }
 
   private now() {
