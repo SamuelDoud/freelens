@@ -270,7 +270,7 @@ const MultiViewForm = observer(
             )}
           </div>
         </section>
-        <section className={styles.iconRow}>
+        <div className={styles.iconRow}>
           <div className={styles.iconText}>
             <SubTitle title="Icon text" />
             <Input
@@ -291,7 +291,7 @@ const MultiViewForm = observer(
               onChange={(event) => update({ iconBackground: event.target.value })}
             />
           </label>
-        </section>
+        </div>
         <div className="flex flex-row gap-3 items-center">
           <Button
             primary
