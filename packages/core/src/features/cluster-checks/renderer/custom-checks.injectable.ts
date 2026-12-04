@@ -6,7 +6,7 @@
 import { configMapApiInjectable } from "@freelensapp/kube-api-specifics";
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
-import { comparer, computed, observable, runInAction } from "mobx";
+import { compareShallow, computed, observable, runInAction } from "mobx";
 import { customCheckDefinition } from "../common/custom/custom-check-definition";
 import { parseCustomChecks } from "../common/custom/parse-custom-checks";
 import {
@@ -106,9 +106,9 @@ const customChecksInjectable = getInjectable({
 
         return [...current.values()];
       },
-      { equals: comparer.shallow },
+      { equals: compareShallow },
     );
-    const files = computed(() => [...parsedLocal.get(), ...parsedShared.get()], { equals: comparer.shallow });
+    const files = computed(() => [...parsedLocal.get(), ...parsedShared.get()], { equals: compareShallow });
 
     const reloadLocal = async () => {
       const { directory, files: loaded } = await request(listLocalChecksChannel);
@@ -121,7 +121,7 @@ const customChecksInjectable = getInjectable({
 
     return {
       files,
-      definitions: computed(() => files.get().flatMap((file) => file.checks), { equals: comparer.shallow }),
+      definitions: computed(() => files.get().flatMap((file) => file.checks), { equals: compareShallow }),
       localDirectory: computed(() => localDirectory.get()),
       reloadLocal,
       saveLocal: async (text, name, file = checkFileName(name)) => {
