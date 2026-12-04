@@ -10,7 +10,9 @@ import directoryForUserDataInjectable from "../../common/app-paths/directory-for
 import { ClusterMetadataKey } from "../../common/cluster-types";
 import writeJsonFileInjectable from "../../common/fs/write-json-file.injectable";
 import writeJsonSyncInjectable from "../../common/fs/write-json-sync.injectable";
+import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injectable";
 import normalizedPlatformInjectable from "../../common/vars/normalized-platform.injectable";
+import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import addClusterInjectable from "../../features/cluster/storage/common/add.injectable";
 import clusterVersionDetectorInjectable from "../cluster-detectors/cluster-version-detector.injectable";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
@@ -54,6 +56,9 @@ describe("ClusterConnection activation", () => {
   // When set, the version detection waits for the test to release it.
   let detectResolvers: (() => void)[] | undefined;
   let listNamespaces: () => Promise<string[]>;
+  let fingerprintCount: number;
+  let fingerprint: () => { cluster: string; user: string };
+  let notices: unknown[];
 
   const countOf = (event: string) => events.filter((each) => each === event).length;
 
@@ -91,6 +96,14 @@ describe("ClusterConnection activation", () => {
     detectResolvers = undefined;
     discoveryFails = false;
     listNamespaces = () => Promise.resolve(["default"]);
+    fingerprintCount = 0;
+    fingerprint = () => ({ cluster: `cluster-${fingerprintCount++}`, user: "user" });
+    notices = [];
+
+    di.override(requestConnectionFingerprintInjectable, () => async () => fingerprint());
+    di.override(broadcastMessageInjectable, () => (channel, notice) => {
+      notices.push({ channel, notice });
+    });
 
     di.override(directoryForUserDataInjectable, () => "some-directory-for-user-data");
     di.override(directoryForTempInjectable, () => "some-directory-for-temp");
@@ -367,6 +380,67 @@ describe("ClusterConnection activation", () => {
 
       expect(countOf("requestApiResources")).toBe(1);
       expect(countOf("Connected, waiting for view to load ...")).toBe(1);
+    });
+  });
+
+  describe("when another connected entry is the same cluster and user", () => {
+    let other: Cluster;
+
+    const activate = async (connection: ClusterConnection, allowDuplicate = false) => {
+      const activation = connection.activate(false, allowDuplicate);
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await activation;
+    };
+
+    beforeEach(async () => {
+      fingerprint = () => ({ cluster: "uid:1", user: "review:a" });
+
+      other = di.inject(addClusterInjectable)({
+        id: "other-cluster-id",
+        contextName: "test-cluster",
+        kubeConfigPath: "/test-kubeconfig.yml",
+      });
+
+      await activate(di.inject(clusterConnectionInjectable, other));
+    });
+
+    it("keeps the first entry connected", () => {
+      expect(other.disconnected.get()).toBe(false);
+    });
+
+    it("disconnects the second entry and names the first", async () => {
+      await activate(clusterConnection);
+
+      expect(cluster.disconnected.get()).toBe(true);
+      expect(notices).toEqual([
+        {
+          channel: "cluster:test-cluster-id:duplicate-connection",
+          notice: { otherClusterId: "other-cluster-id", otherClusterName: other.name.get() },
+        },
+      ]);
+    });
+
+    it("connects the second entry when asked to connect anyway", async () => {
+      await activate(clusterConnection, true);
+
+      expect(cluster.disconnected.get()).toBe(false);
+      expect(notices).toEqual([]);
+    });
+
+    it("connects the second entry once the first has disconnected", async () => {
+      di.inject(clusterConnectionInjectable, other).disconnect();
+      await activate(clusterConnection);
+
+      expect(cluster.disconnected.get()).toBe(false);
+    });
+
+    it("connects the second entry as another user of the same cluster", async () => {
+      fingerprint = () => ({ cluster: "uid:1", user: "review:b" });
+      await activate(clusterConnection);
+
+      expect(cluster.disconnected.get()).toBe(false);
     });
   });
 
