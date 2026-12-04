@@ -196,6 +196,7 @@ export class AiMuseSessions {
 
     session.onEvent = onEvent;
     session.bufferedText = "";
+    session.toolCalls.clear();
 
     // Muse has no setting for a system prompt: it goes ahead of the first message.
     const text = isNew ? `${turn.systemPrompt}\n\n---\n\nThe user's message:\n\n${turn.prompt}` : turn.prompt;
@@ -296,6 +297,9 @@ export class AiMuseSessions {
       ),
     );
     child.on("close", () => this.fail(turn.chatId, session, stderrTail.trim() || "Muse exited."));
+
+    // A write to a process that has exited (a cancel, a reply) must not throw from the stream.
+    child.stdin?.on("error", () => {});
 
     if (child.stdout) {
       createInterface({ input: child.stdout }).on("line", (line) => this.receive(session, line));

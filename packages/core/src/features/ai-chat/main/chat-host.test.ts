@@ -271,6 +271,20 @@ describe("AiChatHost", () => {
     expect(dependencies.sendClosed).toHaveBeenCalledWith(id);
   });
 
+  it("stops the turns of every chat when the application quits, and not those of an idle chat", async () => {
+    const idle = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const busy = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+    await host.command({ type: "send", chatId: busy.id, text: "hi" });
+    host.closeAll();
+
+    expect(host.list()).toEqual([]);
+    expect(cliTurns.stop).toHaveBeenCalledTimes(1);
+    expect(cliTurns.stop).toHaveBeenCalledWith(busy.id);
+    expect(dependencies.muse.close).toHaveBeenCalledWith(idle.id);
+    expect(dependencies.muse.close).toHaveBeenCalledWith(busy.id);
+  });
+
   it("does not bring a closed chat back when its running tool call ends", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
     let callId = "";

@@ -13,6 +13,7 @@ import aiChatWindowInjectable from "./chat-window.injectable";
 import aiCliDiscoveryInjectable from "./cli-discovery.injectable";
 import aiCliHostInjectable from "./cli-host.injectable";
 import aiCliTurnsInjectable from "./cli-turns.injectable";
+import closeAiChatsOnQuitInjectable from "./close-ai-chats-on-quit.injectable";
 import createAiChatListenerInjectable from "./create-chat-listener.injectable";
 import discoverAiClisAfterLoadInjectable from "./discover-clis-after-load.injectable";
 import getAiChatListenerInjectable from "./get-chat-listener.injectable";
@@ -74,6 +75,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(aiToolResultListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(closeAiChatsOnQuitInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
