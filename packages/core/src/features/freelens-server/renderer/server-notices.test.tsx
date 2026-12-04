@@ -21,8 +21,8 @@ const status = (mode: FreelensServerStatus["mode"], message?: string): FreelensS
 
 const setup = () => {
   const cluster = new Cluster({ id: "c1", contextName: "ctx", kubeConfigPath: "/k" });
-  const showInfoNotification = vi.fn(() => () => {});
-  const showErrorNotification = vi.fn(() => () => {});
+  const showInfoNotification = vi.fn((_message: unknown, _options?: unknown) => () => {});
+  const showErrorNotification = vi.fn((_message: unknown, _options?: unknown) => () => {});
   const stop = watchServerNotices({ cluster, showInfoNotification, showErrorNotification });
   const set = (value: FreelensServerStatus | undefined) => runInAction(() => cluster.freelensServer.set(value));
 

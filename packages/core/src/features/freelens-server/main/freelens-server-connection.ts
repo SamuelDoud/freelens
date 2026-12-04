@@ -246,6 +246,34 @@ export class FreelensServerConnection {
     this.timer = setTimeout(() => void this.enqueue(() => this.check()), checkIntervalMs);
   }
 
+  /**
+   * Called when the cluster did not answer through the server: asks the server at once, and goes
+   * back to the API server when it does not answer either. Resolves with whether it went back.
+   */
+  recover(): Promise<boolean> {
+    if (!this.active || !this.dependencies.route.overlayPath) {
+      return Promise.resolve(false);
+    }
+
+    let recovered = false;
+
+    return this.enqueue(async () => {
+      const marker = this.marker;
+
+      if (!marker || !this.dependencies.route.overlayPath) {
+        return;
+      }
+
+      try {
+        await this.dependencies.probe(marker);
+      } catch (error) {
+        await this.leaveServer();
+        this.fallBack(`The Freelens server at ${marker.url} stopped answering: ${messageOf(error)}`);
+        recovered = true;
+      }
+    }).then(() => recovered);
+  }
+
   private async check() {
     const marker = this.marker;
 

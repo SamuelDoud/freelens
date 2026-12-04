@@ -15,10 +15,10 @@ import { ClusterMetadataKey, ClusterStatus } from "../../common/cluster-types";
 import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injectable";
 import { clusterListNamespaceForbiddenChannel } from "../../common/ipc/cluster";
 import { replaceObservableObject } from "../../common/utils/replace-observable-object";
-import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
 import { duplicateConnectionChannelFor } from "../../features/cluster/connection-guard/common/duplicate-connection";
 import connectionGuardInjectable from "../../features/cluster/connection-guard/main/connection-guard.injectable";
 import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
+import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
 import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shell-environment-ready.injectable";
 import clusterVersionDetectorInjectable from "../cluster-detectors/cluster-version-detector.injectable";
 import detectClusterMetadataInjectable from "../cluster-detectors/detect-cluster-metadata.injectable";
@@ -42,9 +42,9 @@ import type { Cluster } from "../../common/cluster/cluster";
 import type { LoadKubeconfig } from "../../common/cluster/load-kubeconfig.injectable";
 import type { BroadcastMessage } from "../../common/ipc/broadcast-message.injectable";
 import type { KubeApiResource } from "../../common/rbac";
-import type { FreelensServerConnection } from "../../features/freelens-server/main/freelens-server-connection";
 import type { ConnectionGuard } from "../../features/cluster/connection-guard/main/connection-guard.injectable";
 import type { RequestConnectionFingerprint } from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
+import type { FreelensServerConnection } from "../../features/freelens-server/main/freelens-server-connection";
 import type { DetectClusterMetadata } from "../cluster-detectors/detect-cluster-metadata.injectable";
 import type { FallibleOnlyClusterMetadataDetector } from "../cluster-detectors/token";
 import type { Accessibility, AccessibilityCache, AccessibilityIdentity } from "./accessibility-cache.injectable";
@@ -72,7 +72,7 @@ interface Dependencies {
   readonly prometheusHandler: ClusterPrometheusHandler;
   readonly freelensK8sProxyManager: FreelensK8sProxyManager;
   /** Moves the cluster's traffic to its Freelens server, when it has one and the user chose it. */
-  readonly freelensServer: Pick<FreelensServerConnection, "connected" | "stop">;
+  readonly freelensServer: Pick<FreelensServerConnection, "connected" | "stop" | "recover">;
   readonly clusterVersionDetector: FallibleOnlyClusterMetadataDetector;
   createCanI: CreateCanI;
   requestApiResources: RequestApiResources;
@@ -746,7 +746,13 @@ class ClusterConnection {
     }
 
     const refresh = (async () => {
-      const connectionStatus = await this.getConnectionStatus();
+      let connectionStatus = await this.getConnectionStatus();
+
+      // A cluster that does not answer through its Freelens server may answer directly: when the
+      // server is down, the cluster goes back to the API server before it is called offline.
+      if (connectionStatus === ClusterStatus.Offline && (await this.dependencies.freelensServer.recover())) {
+        connectionStatus = await this.getConnectionStatus();
+      }
 
       runInAction(() => {
         this.cluster.online.set(connectionStatus > ClusterStatus.Offline);

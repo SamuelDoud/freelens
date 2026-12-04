@@ -11,6 +11,8 @@ import { canListKubeconfig, proxyKubeconfig, serverOverlay } from "./server-kube
 
 import type { Logger } from "@freelensapp/logger";
 
+import type { Mock } from "vitest";
+
 import type { FreelensServerMarker } from "../common/marker";
 import type { KubeconfigFacts } from "./freelens-server-connection";
 import type { FreelensServerRoute } from "./freelens-server-route.injectable";
@@ -43,9 +45,9 @@ const makeRoute = (): FreelensServerRoute => {
 describe("FreelensServerConnection", () => {
   let cluster: Cluster;
   let route: FreelensServerRoute;
-  let probe: ReturnType<typeof vi.fn>;
-  let restartProxy: ReturnType<typeof vi.fn>;
-  let readMarker: ReturnType<typeof vi.fn>;
+  let probe: Mock<(marker: FreelensServerMarker) => Promise<void>>;
+  let restartProxy: Mock<() => Promise<void>>;
+  let readMarker: Mock<() => Promise<FreelensServerMarker | undefined>>;
   let facts: KubeconfigFacts;
   let connection: FreelensServerConnection;
 
@@ -53,9 +55,9 @@ describe("FreelensServerConnection", () => {
     vi.useFakeTimers();
     cluster = new Cluster({ id: "c1", contextName: "ctx", kubeConfigPath: "/home/me/.kube/config" });
     route = makeRoute();
-    probe = vi.fn(async () => {});
+    probe = vi.fn(async (_marker: FreelensServerMarker) => {});
     restartProxy = vi.fn(async () => {});
-    readMarker = vi.fn(async () => marker);
+    readMarker = vi.fn(async (): Promise<FreelensServerMarker | undefined> => marker);
     facts = { clusterName: "prod", certificateOnly: false, listable: true };
     connection = new FreelensServerConnection({
       cluster,
@@ -168,6 +170,25 @@ describe("FreelensServerConnection", () => {
     await vi.advanceTimersByTimeAsync(retryIntervalMs);
     expect(cluster.freelensServer.get()?.mode).toBe("server");
     expect(restartProxy).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes back to the API server at once when the cluster stops answering through a dead server", async () => {
+    choose(true);
+    await connection.connected();
+    probe.mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+    await expect(connection.recover()).resolves.toBe(true);
+    expect(route.overlayPath).toBeUndefined();
+    expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+    await expect(connection.recover()).resolves.toBe(false);
+  });
+
+  it("stays on a server that answers when the cluster does not", async () => {
+    choose(true);
+    await connection.connected();
+
+    await expect(connection.recover()).resolves.toBe(false);
+    expect(cluster.freelensServer.get()?.mode).toBe("server");
   });
 
   it("does not use a server that cannot take the user's client certificate", async () => {

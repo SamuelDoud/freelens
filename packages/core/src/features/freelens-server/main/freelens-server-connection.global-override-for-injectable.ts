@@ -16,5 +16,6 @@ export default getGlobalOverride(
     ({
       connected: async () => {},
       stop: () => {},
+      recover: async () => false,
     }) as unknown as FreelensServerConnection,
 );
