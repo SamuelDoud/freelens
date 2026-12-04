@@ -141,6 +141,11 @@ See [docs/server.md](docs/server.md).
   so the list and the Workloads overview do not load every full pod. Turn it
   on in Preferences → App → Experimental; it is off by default, and steps
   aside by itself when it cannot serve a cluster.
+- **Fast without admin rights.** Each kind you may list across the cluster is
+  listed and watched with one request, as for an admin; only the kinds you may
+  see just namespace by namespace load that way, with a bounded number of
+  watches. Each cluster has its own connection to the window, so one cluster
+  cannot hold up another. See [Cluster permissions](docs/cluster-permissions.md).
 - **Fewer requests to the cluster.** Permissions and API discovery are checked
   once per connection and cached on disk between runs, a cluster or a chart
   that is not on screen stops polling, and metric charts ask only for the
