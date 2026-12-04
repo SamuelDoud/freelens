@@ -13,6 +13,7 @@ import clusterConnectionInjectable from "./cluster-connection.injectable";
 import createAuthorizationApiInjectable from "./create-authorization-api.injectable";
 import createCanIInjectable from "./create-can-i.injectable";
 import createCoreApiInjectable from "./create-core-api.injectable";
+import createRequestGlobalAccessInjectable from "./create-request-global-access.injectable";
 import createRequestNamespaceListPermissionsInjectable from "./create-request-namespace-list-permissions.injectable";
 import disconnectClustersRemovedFromCatalogInjectable from "./disconnect-clusters-removed-from-catalog.injectable";
 import freelensK8sProxyManagerInjectable from "./freelens-k8s-proxy-manager.injectable";
@@ -87,6 +88,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(createListNamespacesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(createRequestGlobalAccessInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

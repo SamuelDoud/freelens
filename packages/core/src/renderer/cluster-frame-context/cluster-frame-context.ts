@@ -4,6 +4,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import type { KubeApiResourceDescriptor } from "../../common/rbac";
+
 /**
  * This type is used for KubeObjectStores
  */
@@ -13,7 +15,14 @@ export interface ClusterContext {
   readonly hasSelectedAll: boolean;
 
   isLoadingAll(namespaces: string[]): boolean;
-  isGlobalWatchEnabled(): boolean;
-  /** Whether the user may list a namespaced resource in all namespaces with one request */
-  isGlobalListEnabled(): boolean;
+  /**
+   * Whether the user may watch the resource in all namespaces with one request. Without a
+   * resource, whether they may with every namespaced resource.
+   */
+  isGlobalWatchEnabled(resource?: KubeApiResourceDescriptor): boolean;
+  /**
+   * Whether the user may list the resource in all namespaces with one request. Without a
+   * resource, whether they may with every namespaced resource.
+   */
+  isGlobalListEnabled(resource?: KubeApiResourceDescriptor): boolean;
 }

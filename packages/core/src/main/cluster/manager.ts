@@ -62,6 +62,8 @@ const trackClusterState = (cluster: Cluster) => [
   cluster.isAdmin.get(),
   cluster.isGlobalWatchEnabled.get(),
   cluster.isGlobalListEnabled.get(),
+  cluster.globalListResources.size,
+  cluster.globalWatchResources.size,
   cluster.allowedNamespaces.length,
   cluster.resourcesToShow.size,
   cluster.knownResources.length,

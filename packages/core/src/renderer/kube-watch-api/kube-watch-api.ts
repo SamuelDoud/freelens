@@ -123,6 +123,9 @@ export interface SubscribableStore {
     readonly apiBase: string;
     readonly kind: string;
     readonly apiVersionWithGroup?: string;
+    /** The group and resource the cluster's permissions name it by */
+    readonly apiGroup?: string;
+    readonly apiResource?: string;
   };
   loadAll(opts?: KubeObjectStoreLoadAllParams): Promise<unknown>;
   subscribe(opts?: KubeObjectStoreSubscribeParams): Disposer;
@@ -357,6 +360,12 @@ export class KubeWatchApi {
     const { clusterContext } = this.dependencies;
     const followsSelection = !namespaces;
     const wantedNamespaces = () => namespaces ?? clusterContext.contextNamespaces;
+    const isGlobalWatchEnabled = () =>
+      clusterContext.isGlobalWatchEnabled(
+        store.api.apiResource === undefined
+          ? undefined
+          : { group: store.api.apiGroup ?? "", apiName: store.api.apiResource },
+      );
     // The loads and watches of the store, the first for the whole selection
     // and any later ones for the namespaces added to it.
     const groups: WatchGroup[] = [];
@@ -420,7 +429,7 @@ export class KubeWatchApi {
       // one watch (an empty list) when that is permitted, else each namespace.
       const watchNamespaces =
         store.api.isNamespaced && loadNamespaces.length > 0
-          ? clusterContext.isLoadingAll(loadNamespaces) && clusterContext.isGlobalWatchEnabled()
+          ? clusterContext.isLoadingAll(loadNamespaces) && isGlobalWatchEnabled()
             ? []
             : loadNamespaces
           : undefined;
@@ -464,7 +473,7 @@ export class KubeWatchApi {
 
       // Only a cluster-wide watch reports a namespace created or deleted
       // meanwhile; without it every namespace is watched on its own.
-      const clusterWide = clusterContext.isGlobalWatchEnabled();
+      const clusterWide = isGlobalWatchEnabled();
 
       if (covered?.all && all && clusterWide) {
         return console.debug(

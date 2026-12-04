@@ -65,10 +65,21 @@ export class Cluster {
   readonly isAdmin = observable.box(false);
 
   /**
-   * Global watch-api accessibility , e.g. "/api/v1/services?watch=1"
+   * Whether the user may watch every namespaced resource in all namespaces with one request, e.g.
+   * "/api/v1/services?watch=1". A user who may not can still be allowed to for some resources:
+   * see `globalWatchResources`.
    */
   readonly isGlobalWatchEnabled = observable.box(false);
+  /** Whether the user may list every namespaced resource in all namespaces with one request */
   readonly isGlobalListEnabled = observable.box(false);
+
+  /**
+   * The namespaced resources, formatted as in `resourcesToShow`, that the user may list in all
+   * namespaces with one request. Only filled when `isGlobalListEnabled` is false.
+   */
+  readonly globalListResources = observable.set<string>();
+  /** The same as `globalListResources`, for a watch */
+  readonly globalWatchResources = observable.set<string>();
 
   /**
    * The cluster's Freelens server and whether the cluster uses it, once its marker was found
@@ -211,6 +222,8 @@ export class Cluster {
       knownResources: toJS(this.knownResources),
       isGlobalWatchEnabled: this.isGlobalWatchEnabled.get(),
       isGlobalListEnabled: this.isGlobalListEnabled.get(),
+      globalListResources: this.globalListResources.toJSON(),
+      globalWatchResources: this.globalWatchResources.toJSON(),
       freelensServer: this.freelensServer.get(),
     };
   }
@@ -228,6 +241,8 @@ export class Cluster {
       this.isAdmin.set(state.isAdmin);
       this.isGlobalWatchEnabled.set(state.isGlobalWatchEnabled);
       this.isGlobalListEnabled.set(state.isGlobalListEnabled ?? false);
+      this.globalListResources.replace(state.globalListResources ?? []);
+      this.globalWatchResources.replace(state.globalWatchResources ?? []);
       this.freelensServer.set(state.freelensServer);
       this.online.set(state.online);
       this.ready.set(state.ready);

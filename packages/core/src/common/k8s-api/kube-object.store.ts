@@ -33,6 +33,7 @@ import type { Disposer } from "@freelensapp/utilities";
 import type { Patch } from "rfc6902";
 
 import type { ClusterContext } from "../../renderer/cluster-frame-context/cluster-frame-context";
+import type { KubeApiResourceDescriptor } from "../rbac";
 import type { WatchReconnect } from "./watch-reconnect";
 
 /**
@@ -432,6 +433,11 @@ export class KubeObjectStore<
     return JSON.stringify(this.query);
   }
 
+  /** The resource of the store, as the cluster's permissions name it */
+  private get resource(): KubeApiResourceDescriptor {
+    return { group: this.api.apiGroup, apiName: this.api.apiResource };
+  }
+
   /**
    * The query a watch of this store sends: the list query without `limit`,
    * so that the watch delivers the same objects the list does.
@@ -527,7 +533,7 @@ export class KubeObjectStore<
     // one namespace, keeps the single cluster-wide list as well.
     const loadClusterWide =
       !this.api.isNamespaced ||
-      (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled()));
+      (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled(this.resource)));
     const generation = this.loadGeneration;
     const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : namespaces, generation, onProgress);
     let loadWatch: Awaited<ReturnType<typeof this.startLoadWatch>> | undefined;
@@ -537,7 +543,9 @@ export class KubeObjectStore<
         // Without the permission to watch cluster-wide, a cluster-wide list
         // is followed by a watch of each namespace.
         const watchNamespaces =
-          this.api.isNamespaced && namespaces.length > 1 && !this.dependencies.context.isGlobalWatchEnabled();
+          this.api.isNamespaced &&
+          namespaces.length > 1 &&
+          !this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
         if (this.api.isNamespaced) {
           this.loadedNamespaces.set(watchNamespaces ? namespaces : []);
@@ -580,7 +588,7 @@ export class KubeObjectStore<
       // its single cluster-wide watch; the fan-out below points that
       // watch at the oldest namespace snapshot instead. Without the
       // permission to watch cluster-wide, every namespace is watched.
-      const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled();
+      const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
       this.loadedNamespaces.set(watchedClusterWide ? [] : namespaces);
 
@@ -1481,7 +1489,7 @@ export class KubeObjectStore<
               waitUntilDefined(() => this.loadedNamespaces.get()),
             ]));
 
-          if (this.dependencies.context.isGlobalWatchEnabled() && loadedNamespaces.length === 0) {
+          if (this.dependencies.context.isGlobalWatchEnabled(this.resource) && loadedNamespaces.length === 0) {
             this.watchNamespace("", abortController, { onLoadFailure });
           } else {
             for (const namespace of loadedNamespaces) {
