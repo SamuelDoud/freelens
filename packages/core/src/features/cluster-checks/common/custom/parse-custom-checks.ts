@@ -5,7 +5,7 @@
 
 import * as yaml from "js-yaml";
 import { checkSeverities } from "../finding";
-import { compileExpression } from "./cel";
+import { compileExpression, firstLine } from "./cel";
 import { customCheckApiVersion, customCheckKind } from "./custom-check";
 
 import type { CheckSeverity } from "../finding";
@@ -34,8 +34,6 @@ const expressionFields = ["match", "problem", "problems", "messageExpression"] a
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-const firstLine = (error: unknown) => String(error instanceof Error ? error.message : error).split("\n")[0];
 
 /** The rest of a CEL parse error: the line with a caret under the place. */
 const errorDetail = (error: unknown) =>

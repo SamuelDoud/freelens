@@ -106,7 +106,10 @@ export class PodRowStore {
     return this.rows.get(id);
   }
 
-  /** The item a `/api/v1/namespaces/<ns>/pods/<name>` path names. */
+  /**
+   * The item a `/api/v1/namespaces/<ns>/pods/<name>` path names. It looks in `items`, which is
+   * observable, so that a computed on it follows the rows loading and the item being replaced.
+   */
   getByPath(path: string | undefined) {
     const match = path && /^\/api\/v1\/namespaces\/([^/]+)\/pods\/([^/]+)$/.exec(path);
 
@@ -114,7 +117,7 @@ export class PodRowStore {
       return undefined;
     }
 
-    for (const item of this.rows.values()) {
+    for (const item of this.items) {
       if (item.getName() === match[2] && item.getNs() === match[1]) {
         return item;
       }

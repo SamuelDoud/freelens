@@ -49,7 +49,10 @@ const aiCheckToolsInjectable = getInjectable({
           const byCheck = new Map<string, typeof found>();
 
           for (const finding of found.slice(0, findingsShown)) {
-            byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+            const group = byCheck.get(finding.checkId);
+
+            if (group) group.push(finding);
+            else byCheck.set(finding.checkId, [finding]);
           }
 
           const sections = [...byCheck].map(([checkId, findings]) => {

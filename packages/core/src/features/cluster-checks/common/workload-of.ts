@@ -7,7 +7,7 @@ import type { KubeObject } from "@freelensapp/kube-object";
 
 import type { WorkloadRef } from "./finding";
 
-const workloadKinds = new Set(["Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "ReplicaSet"]);
+export const workloadKinds = new Set(["Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "ReplicaSet"]);
 
 /**
  * The workload an object belongs to, from its owner references alone: the checks do not load

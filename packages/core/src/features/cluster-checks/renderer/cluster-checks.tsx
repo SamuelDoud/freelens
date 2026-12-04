@@ -405,7 +405,10 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
 
     for (const finding of list) {
       if (isShown(finding)) {
-        byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+        const group = byCheck.get(finding.checkId);
+
+        if (group) group.push(finding);
+        else byCheck.set(finding.checkId, [finding]);
       }
     }
 

@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vitest";
 import { podRowColumns } from "./pod-row-columns";
 import { PodRowItem } from "./pod-row-item";
@@ -172,6 +173,17 @@ describe("PodRowStore", () => {
     expect(store.getByPath("/api/v1/namespaces/other/pods/a")?.getId()).toBe("2");
     expect(store.getByPath("/api/v1/namespaces/other/pods/missing")).toBeUndefined();
     expect(store.getByPath(undefined)).toBeUndefined();
+  });
+
+  it("lets a reaction on a pod path follow the rows loading", () => {
+    const store = createStore();
+    const seen: (string | undefined)[] = [];
+    const stop = autorun(() => seen.push(store.getByPath("/api/v1/namespaces/default/pods/a")?.getId()));
+
+    store.replaceAll({ seq: 1, cols: [], rows: [row(1, "a")] });
+    stop();
+
+    expect(seen).toEqual([undefined, "1"]);
   });
 });
 

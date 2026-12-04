@@ -48,38 +48,48 @@ export interface CheckResults {
 
 const errorsKept = 5;
 
-/** Runs the checks: their findings most severe first, then by kind, namespace and name, and how each went. */
 /** Runs one check: its findings, and how it went. */
 const runOne = (inputs: CheckInputs, check: CheckDefinition): { found: Finding[]; stats: CheckRunStats } => {
   const errors: string[] = [];
   let errorCount = 0;
   const started = performance.now();
-  const found = check.run(
-    inputs,
-    (object: KubeObject, message: string, severity: CheckSeverity = check.severity, evidence?: string) => ({
-      checkId: check.id,
-      severity,
-      kind: object.kind,
-      name: object.metadata.name,
-      namespace: object.metadata.namespace,
-      uid: object.metadata.uid ?? object.selfLink,
-      selfLink: object.selfLink,
-      message,
-      evidence,
-      owner: workloadOf(object),
-    }),
-    (object, message) => {
-      errorCount++;
+  const noteError = (object: KubeObject, message: string) => {
+    errorCount++;
 
-      if (errors.length < errorsKept) {
-        const namespace = object.metadata.namespace ? `${object.metadata.namespace}/` : "";
+    if (errors.length < errorsKept) {
+      const namespace = object.metadata.namespace ? `${object.metadata.namespace}/` : "";
 
-        errors.push(`${object.kind} ${namespace}${object.metadata.name}: ${message}`);
-      }
-    },
-  );
+      errors.push(`${object.kind} ${namespace}${object.metadata.name}: ${message}`);
+    }
+  };
+  let found: Finding[] = [];
 
-  return { found, stats: { ms: performance.now() - started, errorCount, errors } };
+  try {
+    found = check.run(
+      inputs,
+      (object: KubeObject, message: string, severity: CheckSeverity = check.severity, evidence?: string) => ({
+        checkId: check.id,
+        severity,
+        kind: object.kind,
+        name: object.metadata.name,
+        namespace: object.metadata.namespace,
+        uid: object.metadata.uid ?? object.selfLink,
+        selfLink: object.selfLink,
+        message,
+        evidence,
+        owner: workloadOf(object),
+      }),
+      noteError,
+    );
+  } catch (error) {
+    // One check that throws must not cost the findings of all the others.
+    errorCount++;
+    errors.push(String(error instanceof Error ? error.message : error));
+  }
+
+  const ms = performance.now() - started;
+
+  return { found, stats: { ms, errorCount, errors } };
 };
 
 /**
@@ -139,7 +149,7 @@ export const runChecksSliced = async (
     const result = runOne(inputs, check);
 
     stats.set(check.id, result.stats);
-    findings.push(...result.found);
+    for (const finding of result.found) findings.push(finding);
   }
 
   await yieldToEventLoop();

@@ -6,7 +6,7 @@
 import { configMapApiInjectable } from "@freelensapp/kube-api-specifics";
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
-import { computed, observable, runInAction } from "mobx";
+import { compareShallow, computed, observable, runInAction } from "mobx";
 import { customCheckDefinition } from "../common/custom/custom-check-definition";
 import { parseCustomChecks } from "../common/custom/parse-custom-checks";
 import {
@@ -72,28 +72,43 @@ const customChecksInjectable = getInjectable({
     const localFiles = observable.box<readonly LocalCheckFile[]>([], { deep: false });
     const localDirectory = observable.box<string | undefined>(undefined);
 
-    // Parsed once per text: the files and ConfigMaps change rarely, the findings often.
+    // Parsed once per text. The ConfigMap list changes with every ConfigMap of the cluster, so
+    // a shared file is parsed again only when its own text does, and a run is not set off for nothing.
+    const parsedSharedByKey = new Map<string, CheckSourceFile>();
     const parsedLocal = computed(() =>
       localFiles.get().map(({ file, text }) => sourceFile({ type: "local", file }, text)),
     );
-    const parsedShared = computed(() =>
-      configMaps.items
-        .filter((configMap) => configMap.metadata.labels?.[sharedCheckLabel] === "true")
-        .flatMap((configMap) => {
-          const data = (configMap as unknown as { data?: Partial<Record<string, string>> }).data ?? {};
-          const text = data[sharedCheckKey];
+    const parsedShared = computed(
+      () => {
+        const current = new Map<string, CheckSourceFile>();
 
-          return text === undefined
-            ? []
-            : [
-                sourceFile(
-                  { type: "cluster", namespace: configMap.metadata.namespace ?? "", name: configMap.metadata.name },
-                  text,
-                ),
-              ];
-        }),
+        for (const configMap of configMaps.items) {
+          const text = (configMap as unknown as { data?: Partial<Record<string, string>> }).data?.[sharedCheckKey];
+
+          if (text === undefined || configMap.metadata.labels?.[sharedCheckLabel] !== "true") {
+            continue;
+          }
+
+          const namespace = configMap.metadata.namespace ?? "";
+          const key = `${namespace}/${configMap.metadata.name}`;
+          const known = parsedSharedByKey.get(key);
+
+          current.set(
+            key,
+            known?.text === text
+              ? known
+              : sourceFile({ type: "cluster", namespace, name: configMap.metadata.name }, text),
+          );
+        }
+
+        parsedSharedByKey.clear();
+        current.forEach((file, key) => parsedSharedByKey.set(key, file));
+
+        return [...current.values()];
+      },
+      { equals: compareShallow },
     );
-    const files = computed(() => [...parsedLocal.get(), ...parsedShared.get()]);
+    const files = computed(() => [...parsedLocal.get(), ...parsedShared.get()], { equals: compareShallow });
 
     const reloadLocal = async () => {
       const { directory, files: loaded } = await request(listLocalChecksChannel);
@@ -106,7 +121,7 @@ const customChecksInjectable = getInjectable({
 
     return {
       files,
-      definitions: computed(() => files.get().flatMap((file) => file.checks)),
+      definitions: computed(() => files.get().flatMap((file) => file.checks), { equals: compareShallow }),
       localDirectory: computed(() => localDirectory.get()),
       reloadLocal,
       saveLocal: async (text, name, file = checkFileName(name)) => {
