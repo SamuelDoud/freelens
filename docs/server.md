@@ -117,6 +117,26 @@ Upgrading is `helm upgrade` with the same values. Removing the release removes
 the marker too, and the apps go back to the API server at their next
 connection.
 
+### The image
+
+The image, `ghcr.io/samueldoud/freelens-server`, is a private package: the
+cluster pulls it with a Secret holding a GitHub token that may read packages
+(`read:packages`):
+
+```sh
+kubectl create namespace freelens-server
+kubectl -n freelens-server create secret docker-registry ghcr \
+  --docker-server=ghcr.io --docker-username=<GitHub user> \
+  --docker-password=<token with read:packages>
+helm install freelens-server charts/freelens-server --namespace freelens-server \
+  --set 'imagePullSecrets[0].name=ghcr' …
+```
+
+To keep the token out of the cluster, copy the image into a registry the
+cluster already pulls from and set `image.repository` to it. The image can
+also be built from [`server/Dockerfile`](../server/Dockerfile), with the
+repository's root as the context.
+
 ### Certificates
 
 The gateway serves HTTPS. By default the chart makes a CA and a certificate
