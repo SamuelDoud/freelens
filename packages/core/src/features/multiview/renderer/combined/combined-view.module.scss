@@ -1,0 +1,148 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+// Under the frames of the clusters (#lens-views): the pane beside the list is a cluster's frame.
+.combined {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--mainBackground);
+}
+
+.kinds {
+  display: flex;
+  flex-direction: column;
+  width: 190px;
+  flex-shrink: 0;
+  padding: var(--padding) 0;
+  overflow-y: auto;
+  background: var(--sidebarBackground);
+  border-right: 1px solid var(--borderFaintColor);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--margin);
+  padding: 6px calc(var(--padding) * 2);
+  border: none;
+  background: none;
+  color: var(--textColorPrimary);
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--sidebarItemHoverBackground);
+  }
+
+  &.active {
+    background: var(--blue);
+    color: var(--textColorAccent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.otherKinds {
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(var(--margin) * 2);
+  padding-top: var(--padding);
+  border-top: 1px solid var(--borderFaintColor);
+}
+
+.otherTitle {
+  padding: 0 calc(var(--padding) * 2) 4px;
+  color: var(--textColorSecondary);
+  font-size: smaller;
+  text-transform: uppercase;
+}
+
+.list {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 190px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table {
+  flex: 1;
+  min-height: 0;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--margin);
+  padding: var(--padding) calc(var(--padding) * 2) 0;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--secondaryBackground);
+  color: var(--textColorPrimary);
+  font-size: smaller;
+
+  &.off {
+    opacity: 0.6;
+  }
+
+  &.failed span {
+    color: var(--colorError);
+  }
+
+  button {
+    border: none;
+    border-radius: 6px;
+    padding: 0 6px;
+    background: var(--primary);
+    color: var(--textColorAccent);
+    cursor: pointer;
+  }
+}
+
+.clusterColumn {
+  flex-grow: 0.6 !important;
+}
+
+.clusterName {
+  font-weight: 500;
+}
+
+.paneTitle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--margin);
+  padding: 0 var(--padding);
+  background: var(--primary);
+  color: var(--textColorAccent);
+  font-weight: bold;
+}
+
+.paneName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

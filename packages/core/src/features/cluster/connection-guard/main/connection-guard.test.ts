@@ -3,11 +3,15 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDiForUnitTesting } from "../../../../main/getDiForUnitTesting";
 import connectionGuardInjectable from "./connection-guard.injectable";
 
 const fingerprint = { cluster: "uid:1", user: "review:a" };
+const a = { clusterId: "a", clusterName: "A" };
+const b = { clusterId: "b", clusterName: "B" };
+const c = { clusterId: "c", clusterName: "C" };
+const noop = () => {};
 
 describe("connection guard", () => {
   const guard = () => getDiForUnitTesting().inject(connectionGuardInjectable);
@@ -15,53 +19,64 @@ describe("connection guard", () => {
   it("names the connected entry that has the same fingerprint", () => {
     const g = guard();
 
-    expect(g.claim({ clusterId: "a", clusterName: "A" }, fingerprint)).toBeUndefined();
-    expect(g.claim({ clusterId: "b", clusterName: "B" }, fingerprint)).toEqual({ clusterId: "a", clusterName: "A" });
+    expect(g.claim(a, fingerprint, noop)).toBeUndefined();
+    expect(g.claim(b, fingerprint, noop)).toEqual(a);
   });
 
   it("lets an entry claim again, as a reconnect does", () => {
     const g = guard();
 
-    g.claim({ clusterId: "a", clusterName: "A" }, fingerprint);
+    g.claim(a, fingerprint, noop);
 
-    expect(g.claim({ clusterId: "a", clusterName: "A" }, fingerprint)).toBeUndefined();
+    expect(g.claim(a, fingerprint, noop)).toBeUndefined();
   });
 
   it("allows another user of the same cluster and the same user of another cluster", () => {
     const g = guard();
 
-    g.claim({ clusterId: "a", clusterName: "A" }, fingerprint);
+    g.claim(a, fingerprint, noop);
 
-    expect(g.claim({ clusterId: "b", clusterName: "B" }, { ...fingerprint, user: "review:b" })).toBeUndefined();
-    expect(g.claim({ clusterId: "c", clusterName: "C" }, { ...fingerprint, cluster: "uid:2" })).toBeUndefined();
+    expect(g.claim(b, { ...fingerprint, user: "review:b" }, noop)).toBeUndefined();
+    expect(g.claim(c, { ...fingerprint, cluster: "uid:2" }, noop)).toBeUndefined();
   });
 
   it("forgets a released entry", () => {
     const g = guard();
 
-    g.claim({ clusterId: "a", clusterName: "A" }, fingerprint);
+    g.claim(a, fingerprint, noop);
     g.release("a");
 
-    expect(g.claim({ clusterId: "b", clusterName: "B" }, fingerprint)).toBeUndefined();
+    expect(g.claim(b, fingerprint, noop)).toBeUndefined();
   });
 
   it("does not record a refused entry", () => {
     const g = guard();
 
-    g.claim({ clusterId: "a", clusterName: "A" }, fingerprint);
-    g.claim({ clusterId: "b", clusterName: "B" }, fingerprint);
+    g.claim(a, fingerprint, noop);
+    g.claim(b, fingerprint, noop);
     g.release("a");
 
-    expect(g.claim({ clusterId: "c", clusterName: "C" }, fingerprint)).toBeUndefined();
+    expect(g.claim(c, fingerprint, noop)).toBeUndefined();
   });
 
-  it("records an entry connected anyway, so that it counts for the next one", () => {
+  it("disconnects the other entry when one replaces it, and records the new one in its place", () => {
     const g = guard();
+    const disconnectA = vi.fn();
 
-    g.claim({ clusterId: "a", clusterName: "A" }, fingerprint);
-    g.claimAnyway({ clusterId: "b", clusterName: "B" }, fingerprint);
-    g.release("a");
+    g.claim(a, fingerprint, disconnectA);
 
-    expect(g.claim({ clusterId: "c", clusterName: "C" }, fingerprint)).toEqual({ clusterId: "b", clusterName: "B" });
+    expect(g.replace(b, fingerprint, noop)).toEqual(a);
+    expect(disconnectA).toHaveBeenCalledOnce();
+    expect(g.claim(c, fingerprint, noop)).toEqual(b);
+  });
+
+  it("replaces nothing when no other entry has the fingerprint", () => {
+    const g = guard();
+    const disconnectA = vi.fn();
+
+    g.claim(a, { ...fingerprint, user: "review:b" }, disconnectA);
+
+    expect(g.replace(b, fingerprint, noop)).toBeUndefined();
+    expect(disconnectA).not.toHaveBeenCalled();
   });
 });

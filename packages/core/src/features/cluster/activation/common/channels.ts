@@ -17,10 +17,10 @@ export interface ActivateCluster {
   force?: boolean;
 
   /**
-   * Connect even when another connected entry is the same cluster and user.
+   * Disconnect another connected entry that is the same cluster and user, and connect this one.
    * @default false
    */
-  allowDuplicate?: boolean;
+  replaceDuplicate?: boolean;
 }
 
 export const activateClusterChannel = getRequestChannel<ActivateCluster, void>("activate-cluster");

@@ -11,7 +11,7 @@ import catalogEntityRegistryInjectable from "../../../main/catalog/entity-regist
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { multiViewEntityId, multiViewPath, multiViewSettingsPath } from "../common/multiview";
 
-const layoutIcons = { columns: "view_column", rows: "view_agenda", grid: "grid_view" } as const;
+const layoutIcons = { combined: "layers", columns: "view_column", rows: "view_agenda", grid: "grid_view" } as const;
 
 /**
  * Puts every multiview in the catalog, as a General entity that opens it, so

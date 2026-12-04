@@ -17,10 +17,32 @@ import type { SelectOption } from "../../select";
 import type { NamespaceStore } from "../store";
 import type { IsSelectionModifierKey } from "./is-selection-modifier-key.injectable";
 
+/** What the model selects in: the namespace store, or anything else that selects names the same way. */
+export type NamespaceSelection = Pick<
+  NamespaceStore,
+  "selectAll" | "selectSingle" | "toggleSingle" | "areAllSelectedImplicitly"
+>;
+
+/** How the options read, for a filter of other names than namespaces. */
+export interface SelectFilterPresentation {
+  readonly allLabel: string;
+  readonly icon: string;
+  readonly labelOf: (name: string) => string;
+  readonly testIdPrefix: string;
+}
+
+const namespacePresentation: SelectFilterPresentation = {
+  allLabel: "All Namespaces",
+  icon: "layers",
+  labelOf: (name) => name,
+  testIdPrefix: "namespace-select-filter-option",
+};
+
 interface Dependencies {
-  context: ClusterContext;
-  namespaceStore: NamespaceStore;
+  context: Pick<ClusterContext, "contextNamespaces" | "allNamespaces">;
+  namespaceStore: NamespaceSelection;
   isSelectionModifierKey: IsSelectionModifierKey;
+  presentation?: SelectFilterPresentation;
 }
 
 export const selectAllNamespaces = Symbol("all-namespaces-selected");
@@ -53,7 +75,7 @@ enum SelectMenuState {
 }
 
 export function namespaceSelectFilterModelFor(dependencies: Dependencies): NamespaceSelectFilterModel {
-  const { isSelectionModifierKey, namespaceStore, context } = dependencies;
+  const { isSelectionModifierKey, namespaceStore, context, presentation = namespacePresentation } = dependencies;
 
   let didToggle = false;
   let isSelectionModifierPressed = false;
@@ -84,12 +106,12 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
   const options = computed((): readonly NamespaceSelectFilterOption[] => [
     {
       value: selectAllNamespaces,
-      label: "All Namespaces",
+      label: presentation.allLabel,
       id: "all-namespaces",
     },
     ...[...context.allNamespaces].sort(sortNamespacesByIfTheyHaveBeenSelected).map((namespace) => ({
       value: namespace,
-      label: namespace,
+      label: presentation.labelOf(namespace),
       id: namespace,
     })),
   ]);
@@ -162,19 +184,19 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
     isOptionSelected,
     formatOptionLabel: (option) => {
       if (option.value === selectAllNamespaces) {
-        return <>All Namespaces</>;
+        return <>{presentation.allLabel}</>;
       }
 
       return (
         <div className="flex gap-2 items-center">
-          <Icon small material="layers" />
-          <span>{option.value}</span>
+          <Icon small material={presentation.icon} />
+          <span>{presentation.labelOf(option.value)}</span>
           {isOptionSelected(option) && (
             <Icon
               small
               material="check"
               className="ml-auto"
-              data-testid={`namespace-select-filter-option-${option.value}-selected`}
+              data-testid={`${presentation.testIdPrefix}-${option.value}-selected`}
             />
           )}
         </div>

@@ -451,6 +451,26 @@ exports[`status-bar-items-originating-from-extensions > when application starts 
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i

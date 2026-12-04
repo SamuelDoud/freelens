@@ -218,7 +218,8 @@ describe("Showing correct entity settings", () => {
     });
 
     it("shows the setting tabs in the correct order", () => {
-      expect(rendered.getByTestId("general-tab").nextSibling).toHaveAttribute("data-testid", "proxy-tab");
+      expect(rendered.getByTestId("general-tab").nextSibling).toHaveAttribute("data-testid", "freelens-server-tab");
+      expect(rendered.getByTestId("freelens-server-tab").nextSibling).toHaveAttribute("data-testid", "proxy-tab");
       expect(rendered.getByTestId("proxy-tab").nextSibling).toHaveAttribute("data-testid", "remote-host-tab");
       expect(rendered.getByTestId("remote-host-tab").nextSibling).toHaveAttribute("data-testid", "terminal-tab");
       expect(rendered.getByTestId("terminal-tab").nextSibling).toHaveAttribute("data-testid", "namespace-tab");

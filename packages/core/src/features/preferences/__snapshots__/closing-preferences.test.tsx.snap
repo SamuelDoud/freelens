@@ -1019,6 +1019,26 @@ exports[`preferences - closing-preferences > given accessing preferences directl
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -1528,6 +1548,26 @@ exports[`preferences - closing-preferences > given accessing preferences directl
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -1821,6 +1861,26 @@ exports[`preferences - closing-preferences > given accessing preferences directl
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -2112,6 +2172,26 @@ exports[`preferences - closing-preferences > given accessing preferences directl
           role="status"
           style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
         />
+      </div>
+      <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
       </div>
       <div
         class="HotbarSelector"
@@ -3188,6 +3268,26 @@ exports[`preferences - closing-preferences > given already in a page and then na
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -3697,6 +3797,26 @@ exports[`preferences - closing-preferences > given already in a page and then na
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -3990,6 +4110,26 @@ exports[`preferences - closing-preferences > given already in a page and then na
         />
       </div>
       <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
+      </div>
+      <div
         class="HotbarSelector"
       >
         <i
@@ -4281,6 +4421,26 @@ exports[`preferences - closing-preferences > given already in a page and then na
           role="status"
           style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
         />
+      </div>
+      <div
+        class="add"
+        data-testid="hotbar-add"
+      >
+        <i
+          class="Icon trigger material interactive focusable"
+          id="hotbar-add-menu"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="add"
+          >
+            add
+          </span>
+        </i>
+        <div>
+          Add to the cluster bar
+        </div>
       </div>
       <div
         class="HotbarSelector"

@@ -451,6 +451,26 @@ exports[`Showing correct entity settings > renders 1`] = `
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -669,6 +689,18 @@ exports[`Showing correct entity settings > when navigating to local cluster enti
                     class="label"
                   >
                     General
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-testid="freelens-server-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Freelens server
                   </div>
                 </div>
                 <div
@@ -936,6 +968,26 @@ exports[`Showing correct entity settings > when navigating to local cluster enti
           />
         </div>
         <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
+        </div>
+        <div
           class="HotbarSelector"
         >
           <i
@@ -1146,6 +1198,18 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
                 </div>
                 <div
                   class="Tab flex gap-2 items-center active"
+                  data-testid="freelens-server-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Freelens server
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
                   data-testid="proxy-tab"
                   role="tab"
                   tabindex="0"
@@ -1252,41 +1316,43 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
             >
               <section>
                 <h2
-                  data-testid="proxy-header"
+                  data-testid="freelens-server-header"
                 >
-                  Proxy
+                  Freelens server
                 </h2>
                 <section>
                   <section>
                     <div
                       class="SubTitle"
-                      id="http-proxy"
+                      id="freelens-server"
                     >
-                      HTTP Proxy
+                      Freelens server
                        
                     </div>
                     <div
-                      class="Input theme round black"
+                      data-testid="use-freelens-server"
                     >
                       <label
-                        class="input-area flex items-center gap-2"
-                        id=""
+                        class="Checkbox flex items-center disabled"
                       >
                         <input
-                          class="input grow"
-                          placeholder="http://<address>:<port>"
-                          spellcheck="false"
-                          value=""
+                          disabled=""
+                          type="checkbox"
                         />
+                        <i
+                          class="check-icon flex items-center"
+                        />
+                        <span
+                          class="label"
+                        >
+                          Use the Freelens server
+                        </span>
                       </label>
-                      <div
-                        class="input-info flex gap-2"
-                      />
                     </div>
                     <small
                       class="hint"
                     >
-                      Proxy for the connections of the views of this cluster to its Kubernetes API. Takes an http://, https:// or socks5:// URL. A proxy-url in the kubeconfig takes precedence. It is also HTTPS_PROXY in the terminal of this cluster. Reconnect the cluster and reopen its terminal after changing it.
+                      No Freelens server was found on this cluster when it last connected. A cluster admin installs one with the Helm chart of Freelens; it is then offered here.
                     </small>
                   </section>
                 </section>
@@ -1440,6 +1506,26 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -1811,6 +1897,26 @@ exports[`Showing correct entity settings > when navigating to weblink entity set
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"

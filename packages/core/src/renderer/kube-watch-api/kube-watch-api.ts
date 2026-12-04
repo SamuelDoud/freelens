@@ -50,14 +50,12 @@ export const lingerBudget = {
 
 interface SubscribeStoreParams {
   store: SubscribableStore;
-  parent: AbortController;
   namespaces: string[] | undefined;
   onLoadFailure?: (err: any) => void;
 }
 
 interface WatchStoreParams {
   store: SubscribableStore;
-  parent?: AbortController;
   namespaces?: string[];
   onLoadFailure?: (err: any) => void;
 }
@@ -169,6 +167,15 @@ export class KubeWatchApi {
   readonly #sharedWatches = new Map<SubscribableStore, StoreWatch>();
   readonly #lingering = new Map<SubscribableStore, ReturnType<typeof setTimeout>>();
   readonly #ownedWatches = new Map<SubscribableStore, number>();
+  /**
+   * The watches of explicit namespaces, by store and by the set of namespaces:
+   * subscriptions of the same namespaces share one load and one watch. Two
+   * loads of one store would each replace the other's items as they stream in.
+   */
+  readonly #namespaceWatches = new Map<
+    SubscribableStore,
+    Map<string, { readonly watch: StoreWatch; users: number; readonly listeners: Set<(err: any) => void> }>
+  >();
   // Who hears of a failed load of a store's shared watch: its present
   // subscriptions, not only the one that started the watch, which may be gone.
   readonly #failureListeners = new Map<SubscribableStore, Set<(err: any) => void>>();
@@ -177,15 +184,53 @@ export class KubeWatchApi {
     this.#watch = new WatchCount(this.dependencies);
   }
 
-  private subscribeStore({ store, parent, namespaces, onLoadFailure }: SubscribeStoreParams): Disposer {
+  private subscribeStore({ store, namespaces, onLoadFailure }: SubscribeStoreParams): Disposer {
     if (namespaces) {
-      // A watch of the given namespaces belongs to this subscription alone
+      // A watch of the given namespaces belongs to the subscriptions of the same namespaces. The
+      // first one starts it and the last one to be disposed ends it: no subscription's own
+      // controller may.
       this.#ownedWatches.set(store, (this.#ownedWatches.get(store) ?? 0) + 1);
 
-      const watch = this.watchStore({ store, parent, namespaces, onLoadFailure });
+      const key = [...new Set(namespaces)].sort().join("\n");
+      const byNamespaces = getOrInsert(this.#namespaceWatches, store, new Map());
+      const listener = onLoadFailure && ((err: any) => onLoadFailure(err));
+      let shared = byNamespaces.get(key);
+
+      if (!shared) {
+        const listeners = new Set<(err: any) => void>();
+
+        shared = {
+          watch: this.watchStore({ store, namespaces, onLoadFailure: (err) => listeners.forEach((each) => each(err)) }),
+          users: 0,
+          listeners,
+        };
+        byNamespaces.set(key, shared);
+      }
+
+      const entry = shared;
+
+      entry.users += 1;
+
+      if (listener) {
+        entry.listeners.add(listener);
+      }
 
       return () => {
-        watch.dispose();
+        if (listener) {
+          entry.listeners.delete(listener);
+        }
+
+        entry.users -= 1;
+
+        if (entry.users === 0) {
+          entry.watch.dispose();
+          byNamespaces.delete(key);
+
+          if (byNamespaces.size === 0) {
+            this.#namespaceWatches.delete(store);
+          }
+        }
+
         const remaining = (this.#ownedWatches.get(store) ?? 1) - 1;
 
         this.#ownedWatches.set(store, remaining);
@@ -308,7 +353,7 @@ export class KubeWatchApi {
    * Loads the store and then watches it, for the given namespaces or, when
    * there are none, for the selected ones, following the selection.
    */
-  private watchStore({ store, parent, namespaces, onLoadFailure }: WatchStoreParams): StoreWatch {
+  private watchStore({ store, namespaces, onLoadFailure }: WatchStoreParams): StoreWatch {
     const { clusterContext } = this.dependencies;
     const followsSelection = !namespaces;
     const wantedNamespaces = () => namespaces ?? clusterContext.contextNamespaces;
@@ -381,7 +426,7 @@ export class KubeWatchApi {
           : undefined;
 
       const group: WatchGroup = {
-        controller: new WrappedAbortController(parent),
+        controller: new WrappedAbortController(),
         unsubscribe: disposer(),
         watches: watchNamespaces && watchNamespaces.length > 0 ? watchNamespaces.length : 1,
       };
@@ -522,25 +567,18 @@ export class KubeWatchApi {
     };
   }
 
-  subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure } = {}) => {
-    const parent = new AbortController();
-    const unsubscribe = disposer(
-      ...stores.map((store) =>
-        this.subscribeStore({
-          store,
-          parent,
-          namespaces,
-          onLoadFailure,
-        }),
+  subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure } = {}) =>
+    once(
+      disposer(
+        ...stores.map((store) =>
+          this.subscribeStore({
+            store,
+            namespaces,
+            onLoadFailure,
+          }),
+        ),
       ),
     );
-
-    // unsubscribe
-    return once(() => {
-      parent.abort();
-      unsubscribe();
-    });
-  };
 
   protected log(message: any, meta: any) {
     const log = message instanceof Error ? this.dependencies.logger.error : this.dependencies.logger.debug;

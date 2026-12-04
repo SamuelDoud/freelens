@@ -15,7 +15,11 @@ import { ClusterMetadataKey, ClusterStatus } from "../../common/cluster-types";
 import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injectable";
 import { clusterListNamespaceForbiddenChannel } from "../../common/ipc/cluster";
 import { replaceObservableObject } from "../../common/utils/replace-observable-object";
-import { duplicateConnectionChannelFor } from "../../features/cluster/connection-guard/common/duplicate-connection";
+import {
+  connectionFingerprintMetadataKey,
+  duplicateConnectionChannelFor,
+  isKnownFingerprint,
+} from "../../features/cluster/connection-guard/common/duplicate-connection";
 import connectionGuardInjectable from "../../features/cluster/connection-guard/main/connection-guard.injectable";
 import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
@@ -298,9 +302,9 @@ class ClusterConnection {
 
   /**
    * @param force force activation
-   * @param allowDuplicate connect even when another connected entry is the same cluster and user
+   * @param replaceDuplicate disconnect another connected entry that is the same cluster and user, and connect this one
    */
-  activate(force = false, allowDuplicate = false): Promise<void> {
+  activate(force = false, replaceDuplicate = false): Promise<void> {
     if (this.activated && !force) {
       return Promise.resolve();
     }
@@ -315,7 +319,7 @@ class ClusterConnection {
     // reconnect would otherwise restart the proxy the other one waits for.
     const activation = (async () => {
       await inFlight?.catch(() => {});
-      await this.runActivation(allowDuplicate);
+      await this.runActivation(replaceDuplicate);
     })();
     const clear = () => {
       if (this.activation === activation) {
@@ -329,7 +333,7 @@ class ClusterConnection {
     return activation;
   }
 
-  private async runActivation(allowDuplicate: boolean) {
+  private async runActivation(replaceDuplicate: boolean) {
     this.dependencies.logger.info(`[CLUSTER]: activate`, this.cluster.getMeta());
     // The proxy and the credential plugins of a kubeconfig are found on the
     // login shell's PATH, which may still be syncing.
@@ -376,7 +380,7 @@ class ClusterConnection {
       return;
     }
 
-    if (this.cluster.accessible.get() && (await this.refusesDuplicate(allowDuplicate))) {
+    if (this.cluster.accessible.get() && (await this.refusesDuplicate(replaceDuplicate))) {
       return;
     }
 
@@ -408,10 +412,13 @@ class ClusterConnection {
 
   /**
    * Two connected entries that reach the same cluster as the same user show the
-   * same data twice and double the load on the API server, so the second one is
-   * disconnected and its view told which entry to switch to.
+   * same data twice and double the load on the API server, so only one of them
+   * stays connected: the one connected first, whose name the second one's view
+   * is told, or the second one when the user chose it, which disconnects the
+   * first. The fingerprint is kept with the cluster, for the views to warn
+   * before they connect.
    */
-  private async refusesDuplicate(allowDuplicate: boolean): Promise<boolean> {
+  private async refusesDuplicate(replaceDuplicate: boolean): Promise<boolean> {
     const disconnects = this.disconnects;
     const entry = { clusterId: this.cluster.id, clusterName: this.cluster.name.get() };
 
@@ -428,13 +435,32 @@ class ClusterConnection {
         return false;
       }
 
-      if (allowDuplicate) {
-        this.dependencies.connectionGuard.claimAnyway(entry, fingerprint);
+      if (isKnownFingerprint(fingerprint)) {
+        runInAction(() => {
+          this.cluster.metadata[connectionFingerprintMetadataKey] = fingerprint;
+        });
+      }
+
+      const disconnect = () => this.disconnect();
+
+      if (replaceDuplicate) {
+        const replaced = this.dependencies.connectionGuard.replace(entry, fingerprint, disconnect);
+
+        if (replaced) {
+          this.dependencies.logger.info(
+            `[CLUSTER]: "${entry.clusterName}" replaces the connection "${replaced.clusterName}", the same cluster and user`,
+          );
+          this.dependencies.broadcastMessage(duplicateConnectionChannelFor(replaced.clusterId), {
+            otherClusterId: entry.clusterId,
+            otherClusterName: entry.clusterName,
+            reason: "replaced",
+          });
+        }
 
         return false;
       }
 
-      const other = this.dependencies.connectionGuard.claim(entry, fingerprint);
+      const other = this.dependencies.connectionGuard.claim(entry, fingerprint, disconnect);
 
       if (!other) {
         return false;
@@ -446,6 +472,7 @@ class ClusterConnection {
       this.dependencies.broadcastMessage(duplicateConnectionChannelFor(this.cluster.id), {
         otherClusterId: other.clusterId,
         otherClusterName: other.clusterName,
+        reason: "refused",
       });
       this.disconnect();
 
@@ -523,7 +550,13 @@ class ClusterConnection {
     const metadata = await this.dependencies.detectClusterMetadata(this.cluster);
 
     runInAction(() => {
-      replaceObservableObject(this.cluster.metadata, metadata);
+      // The fingerprint of the connection is not detected with the rest, and stays.
+      const fingerprint = this.cluster.metadata[connectionFingerprintMetadataKey];
+
+      replaceObservableObject(
+        this.cluster.metadata,
+        fingerprint ? { ...metadata, [connectionFingerprintMetadataKey]: fingerprint } : metadata,
+      );
     });
   }
 

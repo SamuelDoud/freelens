@@ -3,8 +3,11 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-/** How the clusters of a multiview share the window */
-export type MultiViewLayout = "columns" | "rows" | "grid";
+/**
+ * How the clusters of a multiview share the window: `combined` lists the objects of all of them
+ * together in one view; the others give each cluster its own pane.
+ */
+export type MultiViewLayout = "combined" | "columns" | "rows" | "grid";
 
 /** Several clusters shown at once, which the user names and pins like a cluster */
 export interface MultiView {
@@ -20,6 +23,7 @@ export interface MultiView {
 }
 
 export const multiViewLayouts: readonly { readonly id: MultiViewLayout; readonly label: string }[] = [
+  { id: "combined", label: "Combined" },
   { id: "columns", label: "Side by side" },
   { id: "rows", label: "Stacked" },
   { id: "grid", label: "Grid" },
@@ -27,6 +31,15 @@ export const multiViewLayouts: readonly { readonly id: MultiViewLayout; readonly
 
 export const multiViewPath = (id: string) => `/multiview/${id}`;
 export const multiViewSettingsPath = (id: string) => `/multiview-settings/${id}`;
+
+/** The layout of a new multiview */
+export const defaultMultiViewLayout: MultiViewLayout = "combined";
+
+/** The layout of a stored multiview that has none, which is what every multiview had before there was a choice */
+const storedLayoutDefault: MultiViewLayout = "columns";
+
+/** Whether a multiview shows its clusters' objects together rather than each cluster in its pane */
+export const isCombined = (view: Pick<MultiView, "layout">) => view.layout === "combined";
 
 /** The id a new multiview's settings are opened with */
 export const newMultiViewId = "new";
@@ -57,13 +70,19 @@ export function readMultiViews(value: unknown): MultiView[] {
         id,
         name,
         clusterIds: clusterIds.filter(isString),
-        layout: multiViewLayouts.some((option) => option.id === layout) ? (layout as MultiViewLayout) : "columns",
+        layout: multiViewLayouts.some((option) => option.id === layout)
+          ? (layout as MultiViewLayout)
+          : storedLayoutDefault,
         ...(isString(iconText) && iconText ? { iconText } : {}),
         ...(isString(iconBackground) && iconBackground ? { iconBackground } : {}),
       },
     ];
   });
 }
+
+/** The multiview with a cluster added at the end, once */
+export const addClusterTo = (view: MultiView, clusterId: string): MultiView =>
+  view.clusterIds.includes(clusterId) ? view : { ...view, clusterIds: [...view.clusterIds, clusterId] };
 
 /** The clusters of a multiview that no longer exist, which it keeps until the user removes them */
 export const removedClusterIds = (clusterIds: readonly string[], existingIds: readonly string[]): string[] =>

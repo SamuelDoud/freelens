@@ -122,6 +122,41 @@ describe("KubeWatchApi", () => {
     expect(openWatches()).toBe(0);
   });
 
+  it("shares one load and one watch between subscriptions of the same namespaces, until the last one goes", async () => {
+    const { kubeWatchApi } = createKubeWatchApi();
+    const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+
+    const first = kubeWatchApi.subscribeStores([store], { namespaces: ["default", "kube-system"] });
+    const second = kubeWatchApi.subscribeStores([store], { namespaces: ["kube-system", "default"] });
+
+    await finishLoads();
+
+    expect(store.loadAll).toHaveBeenCalledTimes(1);
+    expect(openWatches()).toBe(1);
+
+    first();
+    await flushPromises();
+
+    expect(openWatches()).toBe(1);
+
+    second();
+    await flushPromises();
+
+    expect(openWatches()).toBe(0);
+  });
+
+  it("loads and watches other namespaces of a store apart", async () => {
+    const { kubeWatchApi } = createKubeWatchApi();
+    const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+
+    kubeWatchApi.subscribeStores([store], { namespaces: ["default"] });
+    kubeWatchApi.subscribeStores([store], { namespaces: ["kube-system"] });
+    await finishLoads();
+
+    expect(store.loadAll).toHaveBeenCalledTimes(2);
+    expect(openWatches()).toBe(2);
+  });
+
   it("finishes the list of a store whose subscription was disposed while it was loading, and ends its watch with the linger", async () => {
     const { kubeWatchApi } = createKubeWatchApi();
     const { store, finishLoads, openWatches } = createStore();

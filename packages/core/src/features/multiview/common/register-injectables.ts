@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import multiViewDetailsRouteInjectable from "./multiview-details-route.injectable";
 import multiViewRouteInjectable from "./multiview-route.injectable";
 import multiViewSettingsRouteInjectable from "./multiview-settings-route.injectable";
 import navigateToMultiViewSettingsInjectable from "./navigate-to-multiview-settings.injectable";
@@ -13,6 +14,11 @@ import navigateToMultiViewSettingsInjectable from "./navigate-to-multiview-setti
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(multiViewDetailsRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(multiViewRouteInjectable);
   } catch (e) {

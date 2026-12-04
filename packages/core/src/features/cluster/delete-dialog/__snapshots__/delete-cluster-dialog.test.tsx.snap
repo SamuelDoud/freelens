@@ -387,6 +387,25 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -708,6 +727,26 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -1208,6 +1247,25 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -1529,6 +1587,26 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -2062,6 +2140,25 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -2383,6 +2480,26 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -2997,6 +3114,25 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -3318,6 +3454,26 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -3932,6 +4088,25 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -4253,6 +4428,26 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"

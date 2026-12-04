@@ -70,6 +70,8 @@ export interface AiChatSnapshot extends AiChatSettings {
   /** The cluster the chat reads and drives. */
   readonly clusterId: string;
   readonly clusterName: string;
+  /** The clusters of a chat opened from a Combined multiview, whose tools pick one of them. */
+  readonly clusters?: readonly { readonly id: string; readonly name: string }[];
   readonly placement: AiChatPlacement;
   /** The "Allow changes" checkbox: off for every new chat. */
   readonly allowChanges: boolean;

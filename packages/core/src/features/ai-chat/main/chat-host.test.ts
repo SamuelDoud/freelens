@@ -106,6 +106,76 @@ describe("AiChatHost", () => {
     expect(dependencies.sendToolCall).not.toHaveBeenCalled();
   });
 
+  describe("a chat of several clusters, opened from a Combined multiview", () => {
+    const clusters = [
+      { id: "cluster-1", name: "alpha" },
+      { id: "cluster-2", name: "gamma" },
+    ];
+    const create = () => host.create({ clusterId: "multiview-m1", clusterName: "Fleet", clusters });
+
+    beforeEach(() => {
+      frames.add("cluster-2");
+      vi.mocked(dependencies.sendToolCall).mockImplementation(({ callId, clusterId }) =>
+        host.resolveToolResult(callId, { ok: true, text: `pods of ${clusterId}` }),
+      );
+    });
+
+    it("opens in a window of its own, and in no cluster's frame", () => {
+      const chat = create();
+
+      expect(chat.placement).toBe("window");
+      expect(chat.clusters).toEqual(clusters);
+      expect(host.list("cluster-1")).toEqual([]);
+    });
+
+    it("gives every tool a cluster argument, limited to its clusters, and a tool that lists them", () => {
+      const { id } = create();
+      const tools = host.toolsOf(id);
+      const listResources = tools.find(({ name }) => name === "list_resources")!;
+
+      expect(tools[0].name).toBe("list_clusters");
+      expect(listResources.inputSchema.properties.cluster).toMatchObject({ enum: ["alpha", "gamma"] });
+      expect(tools.some(({ access }) => access === "navigate")).toBe(false);
+    });
+
+    it("runs a tool in the frame of the cluster it names, without the cluster argument", async () => {
+      const { id } = create();
+
+      const result = await host.callTool(id, "list_resources", { kind: "Pod", cluster: "gamma" });
+
+      expect(result).toEqual({ ok: true, text: "pods of cluster-2" });
+      expect(dependencies.sendToolCall).toHaveBeenCalledWith(
+        expect.objectContaining({ clusterId: "cluster-2", args: { kind: "Pod" } }),
+      );
+    });
+
+    it("asks which cluster when a call names none, and refuses one outside the chat", async () => {
+      const { id } = create();
+
+      const none = await host.callTool(id, "list_resources", { kind: "Pod" });
+      const outside = await host.callTool(id, "list_resources", { kind: "Pod", cluster: "homelab" });
+
+      expect(none).toEqual({
+        ok: false,
+        text: expect.stringMatching(/Which cluster\? This chat covers "alpha", "gamma"/),
+      });
+      expect(outside.ok).toBe(false);
+      expect(outside.text).toMatch(/no cluster "homelab"/);
+      expect(dependencies.sendToolCall).not.toHaveBeenCalled();
+    });
+
+    it("lists its clusters, and whether each is open", async () => {
+      frames.delete("cluster-2");
+
+      const { id } = create();
+
+      expect(await host.callTool(id, "list_clusters", {})).toEqual({
+        ok: true,
+        text: "alpha: connected\ngamma: not open in Freelens",
+      });
+    });
+  });
+
   it("runs a tool in the chat's cluster frame and shows it in the chat", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
     vi.mocked(dependencies.sendToolCall).mockImplementation(({ callId }) =>

@@ -15,9 +15,13 @@ import routePathParametersInjectable from "../../../renderer/routes/route-path-p
 import requestClusterActivationInjectable from "../../cluster/activation/renderer/request-activation.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { multiViewLayouts, paneRects } from "../common/multiview";
+import { isCombined, multiViewLayouts, paneRects } from "../common/multiview";
+import { leftOut } from "../common/multiview-duplicates";
 import multiViewRouteInjectable from "../common/multiview-route.injectable";
 import navigateToMultiViewSettingsInjectable from "../common/navigate-to-multiview-settings.injectable";
+import { CombinedView } from "./combined/combined-view";
+import { DuplicatePrompts } from "./duplicates/duplicate-prompts";
+import multiViewDuplicatesInjectable from "./duplicates/multiview-duplicates.injectable";
 import styles from "./multiview-page.module.scss";
 import pressedClusterFrameInjectable from "./pressed-cluster-frame.injectable";
 import { startFramesInOrder } from "./start-frames-in-order";
@@ -29,6 +33,7 @@ import type { RequestClusterActivation } from "../../cluster/activation/common/r
 import type { GetClusterById } from "../../cluster/storage/common/get-by-id.injectable";
 import type { MultiView } from "../common/multiview";
 import type { NavigateToMultiViewSettings } from "../common/navigate-to-multiview-settings.injectable";
+import type { GetMultiViewDuplicates } from "./duplicates/multiview-duplicates.injectable";
 
 interface Dependencies {
   multiview: IComputedValue<MultiView | undefined>;
@@ -37,6 +42,7 @@ interface Dependencies {
   requestClusterActivation: RequestClusterActivation;
   navigateToSettings: NavigateToMultiViewSettings;
   pressedClusterFrame: IObservableValue<string | undefined>;
+  getDuplicates: GetMultiViewDuplicates;
 }
 
 /** The height of a pane's title bar, which the multiview draws over the gap above its frame */
@@ -58,12 +64,16 @@ const NonInjectedMultiViewPage = observer(
     requestClusterActivation,
     navigateToSettings,
     pressedClusterFrame,
+    getDuplicates,
   }: Dependencies) => {
     const view = multiview.get();
     const [active, setActive] = useState<string>();
     const clusterIds = view?.clusterIds ?? [];
     const rects = paneRects(clusterIds.length, view?.layout ?? "columns");
     const key = `${view?.id}:${view?.layout}:${clusterIds.join(",")}`;
+    const combined = view ? isCombined(view) : false;
+    const duplicates = getDuplicates(clusterIds);
+    const skipped = leftOut(duplicates);
 
     useEffect(() => {
       if (!view) {
@@ -72,25 +82,32 @@ const NonInjectedMultiViewPage = observer(
 
       let cancelled = false;
 
+      // A duplicate is not connected: the guard would refuse it, or disconnect the one it duplicates.
       void startFramesInOrder(
-        clusterIds,
+        clusterIds.filter((clusterId) => !skipped.has(clusterId)),
         { clusterFrames, getClusterById, requestClusterActivation },
         () => cancelled,
         frameStartTimeoutMs,
       );
 
-      clusterFrames.setVisibleClusters(
-        clusterIds.map((clusterId, index) => ({ clusterId, rect: rects[index] })),
-        titleHeight,
-      );
-      setActive(clusterIds[0]);
+      // A Combined view shows the frames itself, as it lists what they read.
+      if (!combined) {
+        clusterFrames.setVisibleClusters(
+          clusterIds.map((clusterId, index) => ({ clusterId, rect: rects[index] })),
+          titleHeight,
+        );
+        setActive(clusterIds[0]);
+      }
 
       return () => {
         cancelled = true;
-        clusterFrames.clearVisibleCluster();
+
+        if (!combined) {
+          clusterFrames.clearVisibleCluster();
+        }
       };
       // The key stands for the multiview, its layout and its clusters.
-    }, [key]);
+    }, [`${key}:${[...skipped].join(",")}`]);
 
     useEffect(() => {
       clusterFrames.setActivePane(active ?? null);
@@ -115,6 +132,51 @@ const NonInjectedMultiViewPage = observer(
     }
 
     const layoutLabel = multiViewLayouts.find(({ id }) => id === view.layout)?.label;
+
+    if (clusterIds.length === 0) {
+      return (
+        <div className={styles.empty} data-testid="multiview-empty">
+          <Icon material="dashboard_customize" big />
+          <h2>{`${view.name} has no clusters yet`}</h2>
+          <p>
+            Pick the clusters it shows in its settings, or use <b>Add to multiview</b> on a cluster's menu in the
+            Catalog or the cluster bar.
+          </p>
+          <button
+            type="button"
+            className={styles.emptyAction}
+            onClick={() => navigateToSettings(view.id)}
+            data-testid="multiview-empty-choose"
+          >
+            Choose clusters
+          </button>
+        </div>
+      );
+    }
+
+    if (combined) {
+      return (
+        <div className={styles.page} data-testid="multiview-page">
+          <CombinedView
+            key={view.id}
+            view={view}
+            duplicates={() => leftOut(getDuplicates(view.clusterIds))}
+            banner={<DuplicatePrompts view={view} duplicates={duplicates} />}
+          />
+          <span className={styles.combinedTools}>
+            <span className={styles.viewName}>{`${view.name} · ${layoutLabel}`}</span>
+            <Icon
+              material="edit"
+              small
+              interactive
+              tooltip="Edit this multiview"
+              data-testid="multiview-edit"
+              onClick={() => navigateToSettings(view.id)}
+            />
+          </span>
+        </div>
+      );
+    }
 
     return (
       <div className={styles.page} data-testid="multiview-page">
@@ -151,10 +213,21 @@ const NonInjectedMultiViewPage = observer(
                   </span>
                 )}
               </div>
-              {cluster && !ready && (
-                <div className={styles.status}>
-                  <ClusterStatus cluster={cluster} />
-                </div>
+              {cluster && skipped.has(clusterId) ? (
+                <DuplicatePrompts
+                  view={view}
+                  duplicates={{
+                    inView: new Map([...duplicates.inView].filter(([id]) => id === clusterId)),
+                    elsewhere: new Map([...duplicates.elsewhere].filter(([id]) => id === clusterId)),
+                  }}
+                />
+              ) : (
+                cluster &&
+                !ready && (
+                  <div className={styles.status}>
+                    <ClusterStatus cluster={cluster} />
+                  </div>
+                )
               )}
             </div>
           );
@@ -176,6 +249,7 @@ export const MultiViewPage = withInjectables<Dependencies>(NonInjectedMultiViewP
       requestClusterActivation: di.inject(requestClusterActivationInjectable),
       navigateToSettings: di.inject(navigateToMultiViewSettingsInjectable),
       pressedClusterFrame: di.inject(pressedClusterFrameInjectable),
+      getDuplicates: di.inject(multiViewDuplicatesInjectable),
     };
   },
 });

@@ -8,7 +8,11 @@ import { navigateToRouteInjectionToken } from "../../../common/front-end-routing
 import { newMultiViewId } from "./multiview";
 import multiViewSettingsRouteInjectable from "./multiview-settings-route.injectable";
 
-export type NavigateToMultiViewSettings = (multiviewId?: string) => void;
+/** Opens the settings of a multiview, or of a new one with `clusterIds` picked already. */
+export type NavigateToMultiViewSettings = (multiviewId?: string, newWith?: { clusterIds: readonly string[] }) => void;
+
+/** The query parameter of the clusters a new multiview starts with. */
+export const newMultiViewClustersParameter = "clusters";
 
 const navigateToMultiViewSettingsInjectable = getInjectable({
   id: "navigate-to-multiview-settings",
@@ -17,7 +21,13 @@ const navigateToMultiViewSettingsInjectable = getInjectable({
     const navigateToRoute = di.inject(navigateToRouteInjectionToken);
     const route = di.inject(multiViewSettingsRouteInjectable);
 
-    return (multiviewId = newMultiViewId) => navigateToRoute(route, { parameters: { multiviewId } });
+    return (multiviewId = newMultiViewId, newWith) =>
+      navigateToRoute(route, {
+        parameters: { multiviewId },
+        ...(newWith?.clusterIds.length
+          ? { query: { [newMultiViewClustersParameter]: newWith.clusterIds.join(",") } }
+          : {}),
+      });
   },
 });
 

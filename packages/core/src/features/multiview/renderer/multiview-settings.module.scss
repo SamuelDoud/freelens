@@ -1,0 +1,159 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.layouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--margin);
+  margin-bottom: 6px;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 110px;
+  padding: 8px;
+  border: 2px solid var(--borderFaintColor);
+  border-radius: 6px;
+  background: var(--secondaryBackground);
+  color: var(--textColorPrimary);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--borderColor);
+  }
+
+  &.selected {
+    border-color: var(--primary);
+    color: var(--textColorAccent);
+  }
+}
+
+.preview {
+  position: relative;
+  width: 80px;
+  height: 52px;
+  border-radius: 3px;
+  background: var(--layoutBackground);
+  overflow: hidden;
+}
+
+.previewPane {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--layoutBackground);
+  border-radius: 3px;
+  opacity: 0.8;
+}
+
+.combinedPreview {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: 100%;
+  padding: 3px 6px;
+  box-sizing: border-box;
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.previewDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.previewLine {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--textColorSecondary);
+  opacity: 0.5;
+}
+
+.cluster0 {
+  background: #3d90ce;
+}
+
+.cluster1 {
+  background: #4caf50;
+}
+
+.cluster2 {
+  background: #ff9800;
+}
+
+.picked {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--secondaryBackground);
+  }
+}
+
+.position {
+  min-width: 18px;
+  color: var(--textColorSecondary);
+  text-align: right;
+}
+
+.pickedName {
+  flex: 1;
+  font-weight: 500;
+}
+
+.duplicate {
+  color: var(--colorWarning);
+  font-size: smaller;
+}
+
+.none {
+  color: var(--textColorSecondary);
+}
+
+.search {
+  margin-bottom: 6px;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.iconRow {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--margin) * 3);
+}
+
+.iconText {
+  flex: 1;
+}
+
+.iconBackground {
+  display: flex;
+  align-items: center;
+  gap: var(--margin);
+  padding-bottom: 6px;
+}

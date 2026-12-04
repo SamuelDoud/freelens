@@ -387,6 +387,25 @@ exports[`custom category columns for catalog > renders 1`] = `
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -708,6 +727,26 @@ exports[`custom category columns for catalog > renders 1`] = `
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -1183,6 +1222,25 @@ exports[`custom category columns for catalog > when category is added using defa
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -1504,6 +1562,26 @@ exports[`custom category columns for catalog > when category is added using defa
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -1979,6 +2057,25 @@ exports[`custom category columns for catalog > when category is added using defa
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -2290,6 +2387,26 @@ exports[`custom category columns for catalog > when category is added using defa
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -2765,6 +2882,25 @@ exports[`custom category columns for catalog > when category is added using defa
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -3062,6 +3198,26 @@ exports[`custom category columns for catalog > when category is added using defa
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -3537,6 +3693,25 @@ exports[`custom category columns for catalog > when category is added with custo
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -3858,6 +4033,26 @@ exports[`custom category columns for catalog > when category is added with custo
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -4333,6 +4528,25 @@ exports[`custom category columns for catalog > when category is added with custo
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -4582,6 +4796,26 @@ exports[`custom category columns for catalog > when category is added with custo
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -5057,6 +5291,25 @@ exports[`custom category columns for catalog > when category is added without de
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -5378,6 +5631,26 @@ exports[`custom category columns for catalog > when category is added without de
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"
@@ -5853,6 +6126,25 @@ exports[`custom category columns for catalog > when category is added without de
                   >
                     0 items
                   </div>
+                  <button
+                    class="newMultiView"
+                    data-testid="catalog-new-multiview"
+                    type="button"
+                  >
+                    <i
+                      class="Icon material focusable small"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="dashboard_customize"
+                      >
+                        dashboard_customize
+                      </span>
+                    </i>
+                    <span>
+                      New multiview
+                    </span>
+                  </button>
                   <div
                     style="display: flex; align-items: center; gap: 8px;"
                   >
@@ -6088,6 +6380,26 @@ exports[`custom category columns for catalog > when category is added without de
             role="status"
             style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px 0px 0px 0px); clip-path: inset(100%); white-space: nowrap;"
           />
+        </div>
+        <div
+          class="add"
+          data-testid="hotbar-add"
+        >
+          <i
+            class="Icon trigger material interactive focusable"
+            id="hotbar-add-menu"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="add"
+            >
+              add
+            </span>
+          </i>
+          <div>
+            Add to the cluster bar
+          </div>
         </div>
         <div
           class="HotbarSelector"

@@ -181,7 +181,7 @@ export class AiMcpServer {
           ? { ok: false, text: `There is no tool ${name}.` }
           : tool.access === "change" && !allowChanges
             ? { ok: false, text: 'Changes are not allowed in this chat: the user has to tick "Allow changes".' }
-            : !tools.includes(tool)
+            : !tools.some((offered) => offered.name === tool.name)
               ? { ok: false, text: `The tool ${name} is not offered here.` }
               : await this.dependencies.callTool(chatId, name, request.params?.arguments ?? {});
 

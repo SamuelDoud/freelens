@@ -23,10 +23,11 @@ const createAiChatListenerInjectable = getRequestChannelListenerInjectable({
       void discovery.refresh();
     }
 
-    // A chat opened in a pane of the multiview on screen gets the multiview's skills and clusters.
+    // A chat opened in a pane of the multiview on screen, or in its Combined view, gets the
+    // multiview's skills and clusters.
     return di
       .inject(aiChatHostInjectable)
-      .create(request, di.inject(shownMultiViewInjectable).containing(request.clusterId));
+      .create(request, di.inject(shownMultiViewInjectable).containing(request.clusters?.[0]?.id ?? request.clusterId));
   },
 });
 

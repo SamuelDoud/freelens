@@ -1,0 +1,28 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--padding) calc(var(--padding) * 2) 0;
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--margin);
+  padding: 8px 12px;
+  border-radius: 4px;
+  border-left: 4px solid var(--colorWarning);
+  background: var(--secondaryBackground);
+  color: var(--textColorPrimary);
+}
+
+.text {
+  flex: 1;
+  min-width: 240px;
+}

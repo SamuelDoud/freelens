@@ -19,9 +19,22 @@ export interface AiToolResult {
 // The chats live in the main process (the chat host). The views, in a cluster frame's dock or right
 // panel or in a window of their own, show copies of them and send the user's actions back.
 
+/** A cluster a chat of several clusters may use, named as the user knows it. */
+export interface AiChatCluster {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface CreateAiChat {
+  /** The cluster of the chat; for a chat of several clusters, an id of the chat's own, such as its multiview's. */
   readonly clusterId: string;
+  /** The cluster's name, or the multiview's. */
   readonly clusterName: string;
+  /**
+   * The clusters of a chat opened from a Combined multiview: every tool then takes a `cluster`
+   * argument, one of these, and runs in that cluster's frame.
+   */
+  readonly clusters?: readonly AiChatCluster[];
   /** Where to show it; the user's last placement when undefined. */
   readonly placement?: AiChatPlacement;
 }
