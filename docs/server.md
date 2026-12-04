@@ -35,9 +35,10 @@ your own credentials.
 
 Each connection to the cluster starts on the API server; once the cluster
 answers, Freelens checks that the server answers too and moves to it. While
-on the server, Freelens asks it every few seconds whether it still answers.
-When it stops answering, Freelens goes back to the API server by itself, says
-so, and tries the server again every minute.
+on the server, Freelens asks it regularly whether it still answers, and at
+once when a request to the cluster fails. When it stops answering, Freelens
+goes back to the API server by itself, says so, and tries the server again
+every minute.
 
 The server is not used for a cluster reached through a remote host, nor for a
 kubeconfig that signs in with a client certificate when the server does not
