@@ -19,6 +19,7 @@ what, how things are named, where logs and metrics live, and what keeps going wr
    sections exactly as it is: that part is the user's.
 3. Write the skill in the Agent Skills format: front matter with `name` (the name you were given)
    and a `description` that says which cluster(s) it covers and when to read it, then the body.
+   Put the description in single quotes: it is YAML, where an unquoted colon breaks it.
 4. Put every part you derived from the survey between the markers, each with its own id:
 
    ```markdown

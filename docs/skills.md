@@ -97,7 +97,9 @@ Agents propose changes with the `propose_skill_edit` tool: when they learn
 something lasting in a chat, or find a skill wrong or out of date. A proposal
 shows in the chat with its diff and Approve and Reject, and on the Skills page
 under **To review**; deciding in either place decides it. Nothing is saved
-before you approve, except as described below.
+before you approve, except as described below. Stopping or closing the chat
+rejects its open proposals; those of a background refresh wait until you
+decide.
 
 Every saved change, including your own and edits made outside Freelens, is
 kept in the skill's hidden `.history` folder. The editor lists the history

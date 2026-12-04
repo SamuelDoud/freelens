@@ -35,7 +35,8 @@ const shownMultiViewInjectable = getInjectable({
         return {
           id: view.id,
           name: view.name,
-          clusterIds: view.clusterIds,
+          // A plain copy: the stored list is observable, which cannot cross to another process.
+          clusterIds: [...view.clusterIds],
           clusters: view.clusterIds.flatMap((id) => {
             const cluster = getClusterById(id);
 

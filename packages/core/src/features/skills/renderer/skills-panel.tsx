@@ -55,6 +55,8 @@ interface Dependencies {
   readonly showError: (message: string) => void;
 }
 
+const sharedRereadMs = 60_000;
+
 type Act = (action: SkillsAction) => Promise<{ details?: SkillDetails; name?: string } | undefined>;
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "");
@@ -437,7 +439,15 @@ const NonInjectedSkillsPanel = observer(
     showError,
   }: SkillsPanelProps & Dependencies) => {
     const [overview, setOverview] = useState<SkillsOverview>();
+    // Shared skills change in the cluster, which tells nobody: they are read again now and then.
+    const [tick, setTick] = useState(0);
     const version = revision.get();
+
+    useEffect(() => {
+      const timer = setInterval(() => setTick((value) => value + 1), sharedRereadMs);
+
+      return () => clearInterval(timer);
+    }, []);
 
     useEffect(() => {
       let cancelled = false;
@@ -449,7 +459,7 @@ const NonInjectedSkillsPanel = observer(
       return () => {
         cancelled = true;
       };
-    }, [version, context.clusterId, context.multiviewId, context.only]);
+    }, [version, tick, context.clusterId, context.multiviewId, context.only]);
 
     const act: Act = async (action) => {
       const result = await requestFromChannel(skillsActionChannel, action);
@@ -512,10 +522,12 @@ const NonInjectedSkillsPanel = observer(
             ))}
           </section>
         )}
-        <div className={styles.muted}>
-          Skills folder: {overview.folder} (change it in Preferences → AI). Each skill is a folder with a SKILL.md;
-          edits made there apply at once.
-        </div>
+        {context.only !== "global" && (
+          <div className={styles.muted}>
+            Skills folder: {overview.folder} (change it in Preferences → AI). Each skill is a folder with a SKILL.md;
+            edits made there apply at once.
+          </div>
+        )}
       </div>
     );
   },

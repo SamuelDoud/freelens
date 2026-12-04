@@ -66,7 +66,10 @@ const startSkillsInjectable = getInjectable({
           }),
         hasClusterFrame: (clusterId) => clusterFrames.has(clusterId),
         clusterName: (clusterId) => getClusterById(clusterId)?.name.get(),
-        multiviewsWith: (clusterId) => preferences.multiviews.filter((view) => view.clusterIds.includes(clusterId)),
+        multiviewsWith: (clusterId) =>
+          preferences.multiviews
+            .filter((view) => view.clusterIds.includes(clusterId))
+            .map((view) => ({ id: view.id, name: view.name, clusterIds: [...view.clusterIds] })),
         now: () => Date.now(),
         logInfo: (message) => logger.info(message),
       });

@@ -84,6 +84,9 @@ const maxHistoryDiff = 20_000;
 
 export const skillKey = (scope: SkillScope, name: string) => `${scopeKey(scope)}/${name}`;
 
+/** A text's lines for a diff; none for a skill that does not exist. */
+const linesOf = (text: string | undefined) => (text === undefined ? [] : text.split("\n"));
+
 export const hashText = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const summaryOf = (text: string, name: string, origin: SkillSummary["origin"], label: string): SkillSummary => {
@@ -209,12 +212,12 @@ export class SkillsService {
       skill: name,
       ...(current !== undefined ? { before: current } : {}),
       after,
-      diff: unifiedLineDiff((current ?? "").split("\n"), after.split("\n")),
+      diff: unifiedLineDiff(linesOf(current), linesOf(after)),
       reason: request.reason,
       author: origin.author,
       time,
       generatedOnly: current !== undefined && changesOnlyGeneratedSections(current, after),
-      clusterIds: origin.clusterIds,
+      clusterIds: [...origin.clusterIds],
       state: "pending",
     };
 
@@ -331,10 +334,7 @@ export class SkillsService {
       time: version.time,
       author: version.author,
       reason: version.reason,
-      diff: unifiedLineDiff((version.before ?? "").split("\n"), (version.after ?? "").split("\n")).slice(
-        0,
-        maxHistoryDiff,
-      ),
+      diff: unifiedLineDiff(linesOf(version.before), linesOf(version.after)).slice(0, maxHistoryDiff),
       restorable: version.after !== undefined,
     }));
 
