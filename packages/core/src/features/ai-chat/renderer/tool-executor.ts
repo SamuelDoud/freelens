@@ -56,6 +56,13 @@ export interface AiToolExecutorDependencies {
   checks?: AiCheckTools;
   /** Makes a change through the change pipeline: locks, dry run, approval, precondition, record. */
   changes?: RunAgentChange;
+  /** The timeline of what changed; `recent_changes` says it is not available without it. */
+  timeline?: AiTimelineTools;
+}
+
+/** What `recent_changes` reads, in the timeline feature: the text the model reads. */
+export interface AiTimelineTools {
+  recentChanges: (target: { kind: string; namespace?: string; name: string }, windowMinutes: number) => Promise<string>;
 }
 
 /** What the check tools do, in the Checks feature. Each gives the text the model reads. */
@@ -278,6 +285,37 @@ export class AiToolExecutor {
 
         return name === "test_check" ? checks.test(yaml) : checks.propose(yaml);
       }
+      case "recent_changes": {
+        const timeline = this.dependencies.timeline;
+        const namespace = str(args, "namespace");
+        const objectName = str(args, "name");
+        const windowMinutes = num(args, "windowMinutes", 60, 7 * 24 * 60);
+
+        if (!timeline) {
+          throw new ToolError("The timeline is not available in this window.");
+        }
+
+        if (!objectName) {
+          if (!namespace) throw new ToolError('"namespace" is required for the changes of a whole namespace.');
+
+          return timeline.recentChanges({ kind: "Namespace", name: namespace }, windowMinutes);
+        }
+
+        const requestedKind = str(args, "kind", true);
+        const resource = resolveResource(this.dependencies.knownResources(), requestedKind);
+        const kind = resource?.kind ?? requestedKind;
+
+        if (kind === "Namespace") {
+          return timeline.recentChanges({ kind, name: objectName }, windowMinutes);
+        }
+
+        if (resource?.namespaced !== false && !namespace) {
+          throw new ToolError(`${kind} is namespaced: "namespace" is required.`);
+        }
+
+        return timeline.recentChanges({ kind, namespace, name: objectName }, windowMinutes);
+      }
+
       case "get_current_view": {
         const { pathname, search } = this.dependencies.currentLocation();
         const params = new URLSearchParams(search);

@@ -51,6 +51,30 @@ describe("AiToolExecutor", () => {
     executor = new AiToolExecutor(dependencies);
   });
 
+  it("reads the timeline of an object or a whole namespace for recent_changes, without allowing changes", async () => {
+    const recentChanges = vi.fn(async () => "What changed: ...");
+
+    executor = new AiToolExecutor({ ...dependencies, timeline: { recentChanges } });
+
+    expect(
+      await executor.execute(
+        "recent_changes",
+        { kind: "deployment", namespace: "a", name: "web", windowMinutes: 30 },
+        readOnly,
+      ),
+    ).toEqual({ ok: true, text: "What changed: ..." });
+    expect(recentChanges).toHaveBeenLastCalledWith({ kind: "Deployment", namespace: "a", name: "web" }, 30);
+
+    await executor.execute("recent_changes", { namespace: "a", windowMinutes: 1e9 }, readOnly);
+    expect(recentChanges).toHaveBeenLastCalledWith({ kind: "Namespace", name: "a" }, 7 * 24 * 60);
+
+    expect(await executor.execute("recent_changes", { kind: "Pod", name: "p" }, readOnly)).toEqual({
+      ok: false,
+      text: 'Pod is namespaced: "namespace" is required.',
+    });
+    expect(await executor.execute("recent_changes", {}, readOnly)).toMatchObject({ ok: false });
+  });
+
   it("lists objects as a table, through the resource's API path and selectors", async () => {
     vi.mocked(dependencies.kube.get).mockResolvedValue({
       items: [
