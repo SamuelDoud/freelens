@@ -10,17 +10,24 @@ which is itself the continuation of Open Lens. It is **not made, reviewed or
 supported by the Freelens team**: report problems with this build here, not
 upstream.
 
-The fork is about two things: staying fast and light on large clusters, and a
-set of features that upstream does not have. It keeps upstream's extension
-API, so extensions written for Freelens 2.0 run unchanged.
+The fork is about three things: staying fast and light on large clusters;
+finding problems in a cluster and changing it with care, with checks, dry
+runs, locks and a record of every change; and a set of features that upstream
+does not have. It keeps upstream's extension API, so extensions written for
+Freelens 2.0 run unchanged.
 
 <br clear="left">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/macos-pods-dark.jpg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/macos-pods-light.jpg">
-  <img alt="Screenshot" src="docs/images/macos-pods-light.jpg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fork-hero-dark.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/fork-hero-light.jpg">
+  <img
+    alt="The Pods list of a demo cluster with the details of one pod open under its row: a finding that its container ran out of memory, and a memory chart with the usage, the request and the limit"
+    src="docs/images/fork-hero-light.jpg"
+  >
 </picture>
+
+The screenshots show a demo cluster with synthetic metrics.
 
 ## How it differs from Freelens
 
@@ -28,11 +35,78 @@ The [release notes](https://github.com/SamuelDoud/freelens/releases) measure
 each release against upstream on the same machine and clusters, losses
 included.
 
+### Checks
+
+Freelens finds problems in a cluster's objects and shows them where you look.
+A check is a rule over the objects of one or more kinds: a container that
+cannot start or ran out of memory, a pod that cannot be scheduled, a Service
+that selects no pod, an Ingress that sends to a Service that does not exist, a
+certificate that expires. Checks only read: running them changes nothing in
+the cluster.
+
+- **Where findings show:** a **Checks** page below Cluster in the sidebar, the
+  number of critical and warning findings next to it, a mark on the edge of
+  list rows and a count in the list header, the top of an object's details,
+  and a column in the catalog. The info mark next to a check says why it
+  matters and what usually fixes it.
+- **Clearing:** a finding that is known or dealt with can be cleared, one at a
+  time, by check, or from an object's details. It shows again only when it
+  changes.
+- **Your own checks:** a check is a short YAML rule in CEL, the expression
+  language of Kubernetes admission policies, with an editor that tests it
+  against the cluster as you type. Checks live in a folder that a team can
+  keep in Git, or in a ConfigMap in the cluster that everyone who opens it
+  runs.
+- **With AI:** the AI chat writes a check from a description and explains a
+  finding and how to fix it.
+
+See [docs/checks.md](docs/checks.md).
+
+### Changes
+
+Every change Freelens makes to a cluster, from its views, editor, create dock,
+Helm views and AI chat, goes the same way:
+
+- **A lock check:** if someone else holds a lock on the object, Freelens says
+  who and why, and asks before going ahead.
+- **A dry run first:** the change is tried with `dryRun=All`, so the cluster's
+  admission policies and webhooks (ValidatingAdmissionPolicy, Kyverno,
+  Gatekeeper) say yes or no before you confirm. The confirmation shows the
+  verdict and the diff, and a denied change cannot be confirmed. An AI agent
+  gets the denial back and can adjust.
+- **No lost updates:** a change carries the version of the object you saw. If
+  the object changed since, Freelens shows what changed and asks again instead
+  of overwriting it.
+- **A record:** who made the change (your Kubernetes identity as the API
+  server sees it), how (in the UI, or by which AI agent and model, and who
+  approved it), what, the dry run's verdict and the outcome, with a diff in
+  which the values of Secrets are redacted. The records are on your computer,
+  on the **Changes** page below Checks, filtered by who, kind, namespace and
+  outcome, and exported as JSON lines or OpenTelemetry. In the cluster, every
+  change also shows as an Event on its object, and an administrator can
+  install a `ChangeRecord` resource that keeps the records there for the
+  team, readable with the built-in `view` role.
+- **Locks:** **Lock** on an object, a workload with everything it owns, or a
+  whole namespace, with a reason and a time limit. A lock is a Kubernetes
+  Lease, so it ends on its own. It binds Freelens users; the documentation
+  has a Kyverno policy that enforces it for every client.
+- **Nodes:** cordon, uncordon and drain act through the API. A drain evicts
+  pods through the Eviction API and stops, naming the pod, when a
+  PodDisruptionBudget refuses.
+
+Commands typed in the terminal and anything done with other tools are not
+recorded. See [docs/change-records.md](docs/change-records.md).
+
 ### Performance
 
 - **Lists load progressively and stay loaded.** A list streams in pages while
   its watch is already running, and going back to a list you have seen does
   not load it again.
+- **A Pods list served by a helper.** An optional helper process per cluster,
+  written in Go, keeps the Pods list as compact rows and streams the changes,
+  so the list and the Workloads overview do not load every full pod. Turn it
+  on in Preferences → App → Experimental; it is off by default, and steps
+  aside by itself when it cannot serve a cluster.
 - **Fewer requests to the cluster.** Permissions and API discovery are checked
   once per connection and cached on disk between runs, a cluster or a chart
   that is not on screen stops polling, and metric charts ask only for the
@@ -70,8 +144,12 @@ included.
 - **Pod charts as lines,** with the requests and limits drawn in, and the
   minimum, median, 90th percentile and maximum of each series; columns and
   search for requests and limits.
-- **Appearance:** themes, window and menu transparency, the interface font,
-  and per-cluster icon colours.
+- **Appearance:** themes as files, which you can import and export, window and
+  menu transparency, the interface font, and per-cluster icon colours.
+- **Remote host (trial):** a cluster setting that runs the cluster's
+  Kubernetes proxy on another computer over SSH, so the cluster is reached
+  with that computer's network and credentials. The proxy binary has to be
+  placed on that computer by hand.
 
 ### Compatibility
 
@@ -82,6 +160,48 @@ included.
   installation, and the two share clusters, preferences and extensions.
   Upstream ignores the settings the fork adds; back up the settings folder
   before switching between the two.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/fork-checks-dark.jpg">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/fork-checks-light.jpg">
+        <img
+          alt="The Checks page, with findings grouped by check and sorted by severity"
+          src="docs/images/fork-checks-light.jpg"
+        >
+      </picture>
+      <br>The Checks page.
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/fork-changes-dark.jpg">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/fork-changes-light.jpg">
+        <img alt="The Changes page, with a change record open and its diff" src="docs/images/fork-changes-light.jpg">
+      </picture>
+      <br>The Changes page, with a record and its diff open.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <div align="center">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/images/fork-dry-dark.jpg">
+          <source media="(prefers-color-scheme: light)" srcset="docs/images/fork-dry-light.jpg">
+          <img
+            alt="The confirmation of a restart, with the verdict of the dry run and the diff"
+            src="docs/images/fork-dry-light.jpg"
+            width="640"
+          >
+        </picture>
+      </div>
+      <br>The confirmation of a change, with the dry run's verdict and the diff.
+    </td>
+  </tr>
+</table>
 
 ## Requirements
 
