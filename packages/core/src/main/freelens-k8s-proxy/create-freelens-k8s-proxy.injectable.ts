@@ -11,6 +11,8 @@ import { observable, when } from "mobx";
 import getDirnameOfPathInjectable from "../../common/path/get-dirname.injectable";
 import randomBytesInjectable from "../../common/utils/random-bytes.injectable";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
+import freelensServerRouteInjectable from "../../features/freelens-server/main/freelens-server-route.injectable";
+import { proxyKubeconfig } from "../../features/freelens-server/main/server-kubeconfig";
 import { defaultRemoteProxyPath } from "../../features/remote-host/common/remote-host";
 import {
   findFreeLocalPort,
@@ -116,6 +118,7 @@ const createFreelensK8sProxyInjectable = getInjectable({
     const randomBytes = di.inject(randomBytesInjectable);
     const clusterApiUrl = di.inject(clusterApiUrlInjectable, cluster);
     const broadcastConnectionUpdate = di.inject(broadcastConnectionUpdateInjectable, cluster);
+    const freelensServerRoute = di.inject(freelensServerRouteInjectable, cluster);
 
     return (env) => {
       let port: number | undefined;
@@ -204,11 +207,14 @@ const createFreelensK8sProxyInjectable = getInjectable({
           proxyProcess.stdin?.write(remoteProxyStdin(certificate));
         } else {
           // The proxy reads --kubeconfig as one file, while KUBECONFIG is a list of files separated by ":" (";" on
-          // Windows) that would split such a path. KUBECONFIG stays in the environment for credential plugins.
-          proxyProcess = spawn(freeLensK8sProxyPath, ["proxy", "--kubeconfig", cluster.kubeConfigPath.get()], {
+          // Windows) that would split such a path. KUBECONFIG stays in the environment for credential plugins. A
+          // cluster on its Freelens server puts the overlay that points at the server first in that list.
+          const kubeconfig = proxyKubeconfig(cluster.kubeConfigPath.get(), freelensServerRoute.overlayPath);
+
+          proxyProcess = spawn(freeLensK8sProxyPath, kubeconfig.args, {
             env: {
               ...env,
-              KUBECONFIG: cluster.kubeConfigPath.get(),
+              ...kubeconfig.env,
               FREELENS_PROXY_CONTEXT: cluster.contextName.get(),
               FREELENS_PROXY_API_PREFIX: apiPrefix,
               FREELENS_PROXY_KEY: certificate.private,

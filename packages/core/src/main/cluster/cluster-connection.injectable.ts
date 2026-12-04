@@ -15,6 +15,7 @@ import { ClusterMetadataKey, ClusterStatus } from "../../common/cluster-types";
 import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injectable";
 import { clusterListNamespaceForbiddenChannel } from "../../common/ipc/cluster";
 import { replaceObservableObject } from "../../common/utils/replace-observable-object";
+import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
 import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shell-environment-ready.injectable";
 import clusterVersionDetectorInjectable from "../cluster-detectors/cluster-version-detector.injectable";
 import detectClusterMetadataInjectable from "../cluster-detectors/detect-cluster-metadata.injectable";
@@ -38,6 +39,7 @@ import type { Cluster } from "../../common/cluster/cluster";
 import type { LoadKubeconfig } from "../../common/cluster/load-kubeconfig.injectable";
 import type { BroadcastMessage } from "../../common/ipc/broadcast-message.injectable";
 import type { KubeApiResource } from "../../common/rbac";
+import type { FreelensServerConnection } from "../../features/freelens-server/main/freelens-server-connection";
 import type { DetectClusterMetadata } from "../cluster-detectors/detect-cluster-metadata.injectable";
 import type { FallibleOnlyClusterMetadataDetector } from "../cluster-detectors/token";
 import type { Accessibility, AccessibilityCache, AccessibilityIdentity } from "./accessibility-cache.injectable";
@@ -64,6 +66,8 @@ interface Dependencies {
   waitForShellEnvironment: () => Promise<void>;
   readonly prometheusHandler: ClusterPrometheusHandler;
   readonly freelensK8sProxyManager: FreelensK8sProxyManager;
+  /** Moves the cluster's traffic to its Freelens server, when it has one and the user chose it. */
+  readonly freelensServer: Pick<FreelensServerConnection, "connected" | "stop">;
   readonly clusterVersionDetector: FallibleOnlyClusterMetadataDetector;
   createCanI: CreateCanI;
   requestApiResources: RequestApiResources;
@@ -333,6 +337,9 @@ class ClusterConnection {
           level: "info",
           message: "Starting connection ...",
         });
+        // A connection starts on the API server, so that a Freelens server that is down cannot keep
+        // the cluster from connecting: it moves to the server once the cluster answers.
+        this.dependencies.freelensServer.stop();
         await this.reconnect();
         // A check that began before the proxy restarted saw the old proxy.
         await this.refreshInFlight?.catch(() => {});
@@ -362,6 +369,8 @@ class ClusterConnection {
     }
 
     if (this.cluster.accessible.get()) {
+      await this.dependencies.freelensServer.connected();
+
       try {
         this.dependencies.broadcastConnectionUpdate({
           level: "info",
@@ -406,6 +415,7 @@ class ClusterConnection {
     }
 
     this.resetAuthFailureTracking();
+    this.dependencies.freelensServer.stop();
 
     runInAction(() => {
       this.dependencies.logger.info(`[CLUSTER]: disconnecting`, { id: this.cluster.id });
@@ -833,6 +843,7 @@ const clusterConnectionInjectable = getInjectable({
       {
         clusterVersionDetector: di.inject(clusterVersionDetectorInjectable),
         freelensK8sProxyManager: di.inject(freelensK8sProxyManagerInjectable, cluster),
+        freelensServer: di.inject(freelensServerConnectionInjectable, cluster),
         logger: di.inject(loggerInjectionToken),
         waitForShellEnvironment: di.inject(shellEnvironmentReadyInjectable).wait,
         prometheusHandler: di.inject(prometheusHandlerInjectable, cluster),

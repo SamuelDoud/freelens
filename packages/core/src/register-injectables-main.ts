@@ -37,6 +37,7 @@ import { registerInjectables as registerFeaturesFeaturesFileSystemProvisionerMai
 import { registerInjectables as registerFeaturesFeaturesFrameActivityMainInjectables } from "./features/frame-activity/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFrameEvictionMainInjectables } from "./features/frame-eviction/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFrameRecoveryMainInjectables } from "./features/frame-recovery/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesFreelensServerMainInjectables } from "./features/freelens-server/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmReleasesMainInjectables } from "./features/helm-releases/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHistoryMainInjectables } from "./features/history/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHotbarInjectables } from "./features/hotbar/register-injectables";
@@ -104,6 +105,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesFrameActivityMainInjectables(di);
   registerFeaturesFeaturesFrameEvictionMainInjectables(di);
   registerFeaturesFeaturesFrameRecoveryMainInjectables(di);
+  registerFeaturesFeaturesFreelensServerMainInjectables(di);
   registerFeaturesFeaturesHelmReleasesMainInjectables(di);
   registerFeaturesFeaturesHistoryMainInjectables(di);
   registerFeaturesFeaturesHotbarInjectables(di);

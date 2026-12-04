@@ -6,6 +6,7 @@
 
 import Joi from "joi";
 
+import type { FreelensServerStatus } from "../features/freelens-server/common/marker";
 import type { KubeApiResource } from "./rbac";
 
 /**
@@ -125,6 +126,13 @@ export interface ClusterPreferences extends ClusterPrometheusPreferences {
   remoteProxyPath?: string;
   defaultNamespace?: string;
   skipNamespaceAuthorizationCheck?: boolean;
+  /**
+   * Send this cluster's traffic through the Freelens server its marker names, when it has one.
+   * Off unless the user turns it on.
+   */
+  useFreelensServer?: boolean;
+  /** The user has been told once that the cluster has a Freelens server. */
+  freelensServerNoticeShown?: boolean;
 }
 
 /**
@@ -233,4 +241,6 @@ export interface ClusterState {
   isGlobalWatchEnabled: boolean;
   /** Whether the user may list every namespaced resource in all namespaces at once */
   isGlobalListEnabled: boolean;
+  /** The cluster's Freelens server, when its marker was found */
+  freelensServer?: FreelensServerStatus;
 }
