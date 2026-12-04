@@ -18,6 +18,10 @@ export interface CliTurnArgs {
   readonly mcpUrl: string;
   /** For Claude Code: the path of the MCP configuration file. */
   readonly mcpConfigPath?: string;
+  /** Background work: no session is kept for it. */
+  readonly ephemeral?: boolean;
+  /** For Claude Code: what the turn may spend, in US dollars. */
+  readonly maxBudgetUsd?: number;
 }
 
 /**
@@ -44,6 +48,8 @@ export function buildClaudeArgs(args: CliTurnArgs): string[] {
     args.systemPrompt,
     ...(args.model ? ["--model", args.model] : []),
     ...(args.effort ? ["--effort", args.effort] : []),
+    ...(args.maxBudgetUsd !== undefined ? ["--max-budget-usd", args.maxBudgetUsd.toFixed(4)] : []),
+    ...(args.ephemeral ? ["--no-session-persistence"] : []),
     ...(args.resumeSessionId
       ? ["--resume", args.resumeSessionId]
       : args.newSessionId

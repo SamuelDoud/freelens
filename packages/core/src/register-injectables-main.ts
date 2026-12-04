@@ -8,6 +8,7 @@
 import { registerInjectables as registerCommonInjectables } from "./common/register-injectables";
 import { registerInjectables as registerExtensionsInjectables } from "./extensions/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAiChatMainInjectables } from "./features/ai-chat/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesAiSpendingMainInjectables } from "./features/ai-spending/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAppearanceMainInjectables } from "./features/appearance/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesApplicationMenuMainInjectables } from "./features/application-menu/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsMainInjectables } from "./features/change-records/main/register-injectables";
@@ -38,6 +39,7 @@ import { registerInjectables as registerFeaturesFeaturesFileSystemProvisionerMai
 import { registerInjectables as registerFeaturesFeaturesFrameActivityMainInjectables } from "./features/frame-activity/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFrameEvictionMainInjectables } from "./features/frame-eviction/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFrameRecoveryMainInjectables } from "./features/frame-recovery/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesFreelensServerMainInjectables } from "./features/freelens-server/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmReleasesMainInjectables } from "./features/helm-releases/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHistoryMainInjectables } from "./features/history/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHotbarInjectables } from "./features/hotbar/register-injectables";
@@ -58,6 +60,8 @@ import { registerInjectables as registerFeaturesFeaturesRowsServiceMainInjectabl
 import { registerInjectables as registerFeaturesFeaturesRowsServiceInjectables } from "./features/rows-service/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesSecretCertificatesMainInjectables } from "./features/secret-certificates/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesShellSyncMainInjectables } from "./features/shell-sync/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesSkillsMainInjectables } from "./features/skills/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesSkillsInjectables } from "./features/skills/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesTerminalShellLookupMainInjectables } from "./features/terminal-shell-lookup/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesThemeFilesMainInjectables } from "./features/theme/files/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesThemeSystemTypeMainInjectables } from "./features/theme/system-type/main/register-injectables";
@@ -76,6 +80,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerCommonInjectables(di);
   registerExtensionsInjectables(di);
   registerFeaturesFeaturesAiChatMainInjectables(di);
+  registerFeaturesFeaturesAiSpendingMainInjectables(di);
   registerFeaturesFeaturesAppearanceMainInjectables(di);
   registerFeaturesFeaturesApplicationMenuMainInjectables(di);
   registerFeaturesFeaturesChangeRecordsMainInjectables(di);
@@ -106,6 +111,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesFrameActivityMainInjectables(di);
   registerFeaturesFeaturesFrameEvictionMainInjectables(di);
   registerFeaturesFeaturesFrameRecoveryMainInjectables(di);
+  registerFeaturesFeaturesFreelensServerMainInjectables(di);
   registerFeaturesFeaturesHelmReleasesMainInjectables(di);
   registerFeaturesFeaturesHistoryMainInjectables(di);
   registerFeaturesFeaturesHotbarInjectables(di);
@@ -126,6 +132,8 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesRowsServiceInjectables(di);
   registerFeaturesFeaturesSecretCertificatesMainInjectables(di);
   registerFeaturesFeaturesShellSyncMainInjectables(di);
+  registerFeaturesFeaturesSkillsMainInjectables(di);
+  registerFeaturesFeaturesSkillsInjectables(di);
   registerFeaturesFeaturesTerminalShellLookupMainInjectables(di);
   registerFeaturesFeaturesThemeFilesMainInjectables(di);
   registerFeaturesFeaturesThemeSystemTypeMainInjectables(di);

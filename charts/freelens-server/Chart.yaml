@@ -1,0 +1,16 @@
+apiVersion: v2
+name: freelens-server
+description: >-
+  The optional in-cluster Freelens server: a Kubernetes API gateway that the Freelens desktop app connects
+  to, with shared Pods rows and a recorder that keeps the history of what changed in the cluster.
+type: application
+version: 0.1.0
+appVersion: 2.9.0
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/SamuelDoud/freelens
+sources:
+  - https://github.com/SamuelDoud/freelens
+keywords:
+  - freelens
+  - kubernetes
+  - gateway

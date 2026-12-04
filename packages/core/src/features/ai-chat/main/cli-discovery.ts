@@ -4,6 +4,7 @@
  */
 
 import path from "node:path";
+import { classifyClaudeAuth, classifyCodexLogin, museBillingHint } from "../../ai-spending/common/sources";
 import {
   initialAiDiscovery,
   parseClaudeModels,
@@ -12,7 +13,10 @@ import {
   parseMuseModels,
 } from "../common/discovery";
 import { aiCliCommands, aiCliProviderIds } from "../common/providers";
+import { parseMuseAllowance } from "./muse-acp";
 
+import type { AiPlanWindow } from "../../ai-spending/common/accounting";
+import type { AiBillingHint } from "../../ai-spending/common/sources";
 import type { AiCliModel, AiCliStatus, AiDiscovery } from "../common/discovery";
 import type { AiCliProviderId } from "../common/providers";
 import type { AiCliHost } from "./cli-host";
@@ -84,6 +88,22 @@ export class AiCliDiscovery {
       .resolveCommand(aiCliCommands[provider], this.dependencies.configuredPaths()[provider]);
   }
 
+  /**
+   * How much of each window of Muse's allowance is used, from `muse usage --json`, which asks
+   * Muse's service without a model turn. Muse's stream does not report it.
+   */
+  async musePlanUsage(): Promise<AiPlanWindow[]> {
+    const command = await this.resolveCommand("muse");
+
+    if (!command) {
+      return [];
+    }
+
+    const { stdout } = await this.run(command, ["usage", "--json"]);
+
+    return parseMuseAllowance(stdout);
+  }
+
   /** The host the CLIs were last found on */
   get host(): string | undefined {
     return this.discoveredOn;
@@ -143,13 +163,22 @@ export class AiCliDiscovery {
     }
 
     try {
-      const [version, signedIn, models] = await Promise.all([
+      const [version, { signedIn, billing }, models] = await Promise.all([
         this.version(command),
-        this.signedIn(provider, command),
+        this.account(provider, command),
         this.models(provider, command),
       ]);
 
-      return { provider, state: "found", path: command, version, signedIn, models, checkedAt };
+      return {
+        provider,
+        state: "found",
+        path: command,
+        version,
+        signedIn,
+        ...(billing ? { billing } : {}),
+        models,
+        checkedAt,
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
 
@@ -165,7 +194,11 @@ export class AiCliDiscovery {
     return lines(stdout || stderr)[0]?.trim();
   }
 
-  private async signedIn(provider: AiCliProviderId, command: string): Promise<boolean | undefined> {
+  /** Whether the CLI is signed in, and how that account is paid for: a plan, or per use. */
+  private async account(
+    provider: AiCliProviderId,
+    command: string,
+  ): Promise<{ signedIn?: boolean; billing?: AiBillingHint }> {
     switch (provider) {
       case "claude": {
         const { stdout } = await this.run(command, ["auth", "status"]);
@@ -178,17 +211,24 @@ export class AiCliDiscovery {
           status = undefined;
         }
 
-        return typeof status?.loggedIn === "boolean" ? status.loggedIn : undefined;
+        return {
+          signedIn: typeof status?.loggedIn === "boolean" ? status.loggedIn : undefined,
+          billing: classifyClaudeAuth(status),
+        };
       }
       case "codex": {
         const { code, stdout, stderr } = await this.run(command, ["login", "status"]);
+        const output = stdout + stderr;
 
-        return code === 0 && /logged in/i.test(stdout + stderr) && !/not logged in/i.test(stdout + stderr);
+        return {
+          signedIn: code === 0 && /logged in/i.test(output) && !/not logged in/i.test(output),
+          billing: classifyCodexLogin(output),
+        };
       }
       case "muse": {
         const { code } = await this.run(command, ["usage"]);
 
-        return code === 0;
+        return { signedIn: code === 0, billing: museBillingHint };
       }
     }
   }

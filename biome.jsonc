@@ -42,13 +42,15 @@
     // unindented, which Biome cannot do, so yamlfmt formats them with the
     // .yamlfmt.yaml of their directory. pnpm writes its own lockfile and
     // workspace file, and Trunk rewrites its own .trunk/trunk.yaml on every
-    // trunk upgrade.
+    // trunk upgrade. The templates of a Helm chart are Go templates, not
+    // YAML, until Helm renders them.
     "includes": [
       "**",
       "!**/.trunk/**",
       "!**/build/**",
       "!**/dist/**",
       "**/build/*.{js,cjs,mjs}",
+      "!**/charts/*/templates/**",
       "!**/packages/resource-templates/templates/**",
       "!**/pnpm-lock.yaml",
       "!**/pnpm-workspace.yaml"

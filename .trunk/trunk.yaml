@@ -148,6 +148,13 @@ lint:
         - biome
       paths:
         - packages/resource-templates/templates/**
+    # The templates of a Helm chart are Go templates, which neither Biome nor
+    # yamllint can parse until Helm renders them; `helm lint` checks them.
+    - linters:
+        - biome
+        - yamllint
+      paths:
+        - charts/*/templates/**
     # Vitest/testing-library snapshots are generated artifacts whose DOM
     # serializer emits whitespace-only lines (e.g. indented empty elements and
     # inline SVG <style> blocks). git-diff-check only flags such lines when they

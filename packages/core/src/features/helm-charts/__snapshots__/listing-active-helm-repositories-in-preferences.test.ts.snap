@@ -223,6 +223,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -1238,6 +1250,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -2257,6 +2281,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -3161,6 +3197,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -4153,6 +4201,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -5216,6 +5276,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -6122,6 +6194,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -7026,6 +7110,18 @@ exports[`listing active helm repositories in preferences > when navigating to pr
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>

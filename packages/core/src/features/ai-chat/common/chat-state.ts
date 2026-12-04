@@ -25,7 +25,14 @@ export type AiChatItem =
       /** What the change's dry run said, and its diff. */
       readonly details?: AiChangeDetails;
     }
-  | { readonly kind: "notice"; readonly id: string; readonly text: string; readonly tone: "error" | "info" };
+  | { readonly kind: "notice"; readonly id: string; readonly text: string; readonly tone: "error" | "info" }
+  /** The spend limiter stopped the chat: the user may let it go on, which is logged. */
+  | {
+      readonly kind: "spend-limit";
+      readonly id: string;
+      readonly text: string;
+      readonly state: "pending" | "allowed";
+    };
 
 /** What the approval of a change shows: the dry run's verdict, the diff, and who holds a lock on it. */
 export interface AiChangeDetails {
@@ -42,6 +49,14 @@ export type NewAiChatItem = AiChatItem extends infer Item
     ? Omit<Item, "id"> & { id?: string }
     : never
   : never;
+
+/** The multiview a chat was opened in, with its clusters, which the chat's skills and survey cover. */
+export interface AiChatMultiview {
+  readonly id: string;
+  readonly name: string;
+  readonly clusterIds: readonly string[];
+  readonly clusters: readonly { readonly id: string; readonly name: string }[];
+}
 
 export interface AiChatSettings {
   readonly provider: AiProviderId;
@@ -62,6 +77,10 @@ export interface AiChatSnapshot extends AiChatSettings {
   readonly allowChanges: boolean;
   readonly running: boolean;
   readonly items: readonly AiChatItem[];
+  /** The multiview the chat was opened in, by name: its skills apply too. */
+  readonly multiview?: string;
+  /** The names of the skills the chat's instructions list. */
+  readonly skills?: readonly string[];
   /**
    * How many changes the chat has been through: every change the host publishes is a delta that
    * brings a view from `seq - 1` to `seq` (see `chat-delta.ts`).

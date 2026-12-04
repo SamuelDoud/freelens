@@ -1,0 +1,158 @@
+{{- if .Values.recorder.enabled }}
+{{- $r := .Values.recorder }}
+{{- $name := include "freelens-server.recorder.fullname" . }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+    freelens.app/metrics: "true"
+spec:
+  type: ClusterIP
+  # Only the replica that holds the Lease is ready, so the gateways reach the one that records.
+  publishNotReadyAddresses: false
+  selector:
+    {{- include "freelens-server.selectorLabels" (list . "recorder") | nindent 4 }}
+  ports:
+    - name: api
+      port: 8080
+      targetPort: api
+      protocol: TCP
+    - name: metrics
+      port: 8081
+      targetPort: metrics
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recorder
+spec:
+  replicas: {{ $r.replicas }}
+  serviceName: {{ $name }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "freelens-server.selectorLabels" (list . "recorder") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "freelens-server.labels" . | nindent 8 }}
+        app.kubernetes.io/component: recorder
+        {{- with $r.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with $r.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $r.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- include "freelens-server.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: recorder
+          image: {{ include "freelens-server.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - recorder
+            - --listen=:8080
+            - --probe-listen=:8081
+            - --data-dir=/data
+            - --retention={{ $r.retention }}
+            - --max-entries={{ int64 $r.maxEntries }}
+            - --max-size={{ $r.maxSize }}
+            - --secret-data={{ $r.secretData }}
+            - --audience={{ $r.audience }}
+            - --clients=system:serviceaccount:{{ .Release.Namespace }}:{{ include "freelens-server.gateway.fullname" . }}
+            - --lease-namespace=$(POD_NAMESPACE)
+            - --lease-name={{ $name }}
+            {{- range $r.extraArgs }}
+            - {{ . }}
+            {{- end }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- with $r.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: api
+              containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 8081
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml $r.resources | nindent 12 }}
+          securityContext:
+            {{- include "freelens-server.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      {{- if not $r.persistence.enabled }}
+      volumes:
+        # No volume: the history is lost on every restart.
+        - name: data
+          emptyDir: {}
+      {{- end }}
+      {{- with $r.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- if $r.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "freelens-server.selectorLabels" (list . "recorder") | nindent 10 }}
+      spec:
+        accessModes:
+          {{- toYaml $r.persistence.accessModes | nindent 10 }}
+        {{- if eq $r.persistence.storageClass "-" }}
+        storageClassName: ""
+        {{- else if $r.persistence.storageClass }}
+        storageClassName: {{ $r.persistence.storageClass }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $r.persistence.size }}
+  {{- end }}
+{{- end }}

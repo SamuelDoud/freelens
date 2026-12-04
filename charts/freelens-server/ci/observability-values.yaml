@@ -1,0 +1,19 @@
+discovery:
+  url: https://freelens.example.com
+gateway:
+  autoscaling:
+    activeConnections:
+      enabled: true
+      averageValue: 150
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack
+networkPolicy:
+  enabled: true
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+recorder:
+  secretData: false

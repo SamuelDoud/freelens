@@ -1,0 +1,11 @@
+discovery:
+  url: https://freelens.example.com:8443
+gateway:
+  rows:
+    enabled: false
+  autoscaling:
+    enabled: false
+  podDisruptionBudget:
+    enabled: false
+recorder:
+  enabled: false

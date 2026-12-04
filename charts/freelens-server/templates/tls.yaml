@@ -1,0 +1,47 @@
+{{- if include "freelens-server.tlsGenerated" . }}
+{{- $tls := include "freelens-server.generatedTLS" . | fromJson }}
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/tls
+metadata:
+  name: {{ include "freelens-server.tlsSecretName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+  annotations:
+    # The names the certificate was made for: an upgrade with other names signs a new one with the
+    # same CA, so that the app keeps trusting the gateway.
+    freelens.app/sans: {{ index $tls "sans" }}
+data:
+  ca.crt: {{ index $tls "ca.crt" | b64enc }}
+  ca.key: {{ index $tls "ca.key" | b64enc }}
+  tls.crt: {{ index $tls "tls.crt" | b64enc }}
+  tls.key: {{ index $tls "tls.key" | b64enc }}
+{{- else if .Values.tls.certManager.enabled }}
+{{- if not .Values.tls.certManager.issuerRef.name }}
+{{- fail "tls.certManager.issuerRef.name is required when tls.certManager.enabled is true" }}
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "freelens-server.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "freelens-server.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "freelens-server.tlsSecretName" . }}
+  commonName: {{ include "freelens-server.gateway.fullname" . }}
+  duration: {{ .Values.tls.certManager.duration }}
+  renewBefore: {{ .Values.tls.certManager.renewBefore }}
+  dnsNames:
+    {{- include "freelens-server.tlsDnsNames" . | nindent 4 }}
+  {{- $ips := include "freelens-server.tlsIpAddresses" . | fromYamlArray }}
+  {{- if $ips }}
+  ipAddresses:
+    {{- toYaml $ips | nindent 4 }}
+  {{- end }}
+  usages:
+    - server auth
+  issuerRef:
+    {{- toYaml .Values.tls.certManager.issuerRef | nindent 4 }}
+{{- end }}

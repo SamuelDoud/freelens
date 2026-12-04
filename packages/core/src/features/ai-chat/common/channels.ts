@@ -52,6 +52,8 @@ export type AiChatCommand =
   | { readonly type: "approval"; readonly chatId: string; readonly itemId: string; readonly approved: boolean }
   | { readonly type: "move"; readonly chatId: string; readonly placement: AiChatPlacement }
   | { readonly type: "clear"; readonly chatId: string }
+  /** Lets the chat go on past its spending limit, and sends the message the limit stopped. */
+  | { readonly type: "allow-spending"; readonly chatId: string; readonly itemId: string }
   | { readonly type: "close"; readonly chatId: string };
 
 export const aiChatCommandChannel = getRequestChannel<AiChatCommand, void>("ai-chat-command");

@@ -1,7 +1,7 @@
 // Copyright (c) Freelens Authors. All rights reserved.
 // Licensed under MIT License. See LICENSE in root directory for more information.
 
-package main
+package podrows
 
 import (
 	"encoding/json"
@@ -23,10 +23,10 @@ type delta struct {
 	D []uint32          `json:"d"`
 }
 
-func receive(t *testing.T, sub *subscriber) delta {
+func receive(t *testing.T, sub *Subscription) delta {
 	t.Helper()
 	select {
-	case m := <-sub.ch:
+	case m := <-sub.C:
 		var d delta
 		if err := json.Unmarshal(m, &d); err != nil {
 			t.Fatalf("batch is not JSON: %v: %s", err, m)
@@ -39,13 +39,12 @@ func receive(t *testing.T, sub *subscriber) delta {
 }
 
 func TestFlushSendsAddsChangesAndDeletesWithIncreasingSequence(t *testing.T) {
-	s := newServer()
-	sub := &subscriber{ch: make(chan []byte, 8), overflow: make(chan struct{})}
-	s.subs[sub] = struct{}{}
+	s := NewStream()
+	sub := s.Subscribe(nil, 8)
 
-	s.upsert(pod("a", "one"))
-	s.upsert(pod("b", "two"))
-	s.flush()
+	s.Upsert(pod("a", "one"))
+	s.Upsert(pod("b", "two"))
+	s.Flush()
 	first := receive(t, sub)
 	if first.S != 1 || len(first.A) != 2 {
 		t.Fatalf("first batch: want seq 1 with 2 adds, got %+v", first)
@@ -53,35 +52,34 @@ func TestFlushSendsAddsChangesAndDeletesWithIncreasingSequence(t *testing.T) {
 
 	changed := pod("a", "one")
 	changed.Spec.NodeName = "node-1"
-	s.upsert(changed)
-	s.remove(pod("b", "two"))
-	s.flush()
+	s.Upsert(changed)
+	s.Remove(pod("b", "two"))
+	s.Flush()
 	second := receive(t, sub)
 	if second.S != 2 || len(second.C) != 1 || len(second.D) != 1 {
 		t.Fatalf("second batch: want seq 2 with 1 change and 1 delete, got %+v", second)
 	}
 
-	s.upsert(changed)
-	s.flush()
+	s.Upsert(changed)
+	s.Flush()
 	select {
-	case m := <-sub.ch:
+	case m := <-sub.C:
 		t.Fatalf("an update that changes no column sent a batch: %s", m)
 	default:
 	}
 }
 
 func TestReaderThatFallsBehindHasItsStreamEnded(t *testing.T) {
-	s := newServer()
-	slow := &subscriber{ch: make(chan []byte, 1), overflow: make(chan struct{})}
-	s.subs[slow] = struct{}{}
+	s := NewStream()
+	slow := s.Subscribe(nil, 1)
 
-	s.upsert(pod("a", "one"))
-	s.flush()
-	s.upsert(pod("b", "two"))
-	s.flush() // the buffer of one is full: this batch would be lost
+	s.Upsert(pod("a", "one"))
+	s.Flush()
+	s.Upsert(pod("b", "two"))
+	s.Flush() // the buffer of one is full: this batch would be lost
 
 	select {
-	case <-slow.overflow:
+	case <-slow.Overflow:
 	default:
 		t.Fatal("the stream of a reader that fell behind was not ended")
 	}
@@ -91,10 +89,10 @@ func TestReaderThatFallsBehindHasItsStreamEnded(t *testing.T) {
 }
 
 func TestRemoveDropsTheRowTheTransformComputed(t *testing.T) {
-	s := newServer()
-	r := computeRow(pod("gone", "x"))
+	s := NewStream()
+	r := ComputeRow(pod("gone", "x"))
 	s.stash["gone"] = &r // what the informer's transform does for a delete event
-	s.remove(pod("gone", "x"))
+	s.Remove(pod("gone", "x"))
 	if len(s.stash) != 0 {
 		t.Fatalf("the transform's row of a deleted pod stayed: %d left", len(s.stash))
 	}
@@ -119,29 +117,69 @@ func TestOverviewStatusFollowsPodGetStatus(t *testing.T) {
 	for _, c := range cases {
 		p := pod("u", "p")
 		p.Status = c.status
-		if got := computeRow(p).OverviewStatus; got != c.want {
+		if got := ComputeRow(p).OverviewStatus; got != c.want {
 			t.Errorf("%s: want %s, got %s", c.name, c.want, got)
 		}
 	}
 }
 
 func TestSnapshotHoldsWhatTheBatchesCarriedNotWhatChangedSince(t *testing.T) {
-	s := newServer()
+	s := NewStream()
 
-	s.upsert(pod("a", "one"))
-	s.flush()
+	s.Upsert(pod("a", "one"))
+	s.Flush()
 	// Appears and goes before the next flush: no batch carries either, so the snapshot must not hold it.
-	s.upsert(pod("b", "two"))
-	s.remove(pod("b", "two"))
+	s.Upsert(pod("b", "two"))
+	s.Remove(pod("b", "two"))
 
 	var snapshot struct {
 		Seq  uint64            `json:"seq"`
 		Rows []json.RawMessage `json:"rows"`
 	}
-	if err := json.Unmarshal(s.rowsJSON(), &snapshot); err != nil {
+	if err := json.Unmarshal(s.SnapshotJSON(nil), &snapshot); err != nil {
 		t.Fatalf("snapshot is not JSON: %v", err)
 	}
 	if snapshot.Seq != 1 || len(snapshot.Rows) != 1 {
 		t.Fatalf("want seq 1 with the 1 row sent, got %+v", snapshot)
+	}
+}
+
+func podIn(uid, namespace string) *corev1.Pod {
+	return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID(uid), Name: uid, Namespace: namespace}}
+}
+
+func TestFilteredReaderGetsOnlyItsNamespacesWithoutSequenceGaps(t *testing.T) {
+	s := NewStream()
+	onlyMine := func(ns string) bool { return ns == "mine" }
+	all := s.Subscribe(nil, 8)
+	mine := s.Subscribe(onlyMine, 8)
+
+	s.Upsert(podIn("a", "mine"))
+	s.Upsert(podIn("b", "theirs"))
+	s.Flush()
+	if d := receive(t, all); len(d.A) != 2 {
+		t.Fatalf("unfiltered reader: want 2 adds, got %+v", d)
+	}
+	if d := receive(t, mine); d.S != 1 || len(d.A) != 1 {
+		t.Fatalf("filtered reader: want seq 1 with 1 add, got %+v", d)
+	}
+
+	s.Remove(podIn("b", "theirs"))
+	s.Flush()
+	receive(t, all)
+	if d := receive(t, mine); d.S != 2 || len(d.A)+len(d.C)+len(d.D) != 0 {
+		t.Fatalf("filtered reader: want an empty batch 2, got %+v", d)
+	}
+
+	var snapshot struct {
+		Rows []json.RawMessage `json:"rows"`
+	}
+	s.Upsert(podIn("c", "theirs"))
+	s.Flush()
+	if err := json.Unmarshal(s.SnapshotJSON(onlyMine), &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if len(snapshot.Rows) != 1 {
+		t.Fatalf("filtered snapshot: want 1 row, got %d", len(snapshot.Rows))
 	}
 }

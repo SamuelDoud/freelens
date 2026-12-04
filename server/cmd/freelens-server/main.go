@@ -1,0 +1,328 @@
+// Copyright (c) Freelens Authors. All rights reserved.
+// Licensed under MIT License. See LICENSE in root directory for more information.
+
+// Command freelens-server is the optional in-cluster Freelens server: `gateway` serves the
+// Kubernetes API and the Freelens endpoints to the desktop app, `recorder` keeps the timeline's
+// history.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/metadata"
+	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
+	"k8s.io/client-go/tools/leaderelection"
+	"k8s.io/client-go/tools/leaderelection/resourcelock"
+
+	"freelens-server/internal/auth"
+	"freelens-server/internal/gateway"
+	"freelens-server/internal/metrics"
+	"freelens-server/internal/recorder"
+	"freelens-server/internal/store"
+)
+
+// version is set at build time.
+var version = "dev"
+
+const serviceAccountCA = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: freelens-server gateway|recorder|version [flags]")
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	var err error
+	switch os.Args[1] {
+	case "gateway":
+		err = runGateway(ctx, os.Args[2:])
+	case "recorder":
+		err = runRecorder(ctx, os.Args[2:])
+	case "version":
+		fmt.Println(version)
+	default:
+		err = fmt.Errorf("unknown command %q", os.Args[1])
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+// clusterConfig is the in-cluster configuration, or the one of $KUBECONFIG for a run outside.
+func clusterConfig(userAgent string) (*rest.Config, error) {
+	cfg, err := rest.InClusterConfig()
+	if errors.Is(err, rest.ErrNotInCluster) {
+		cfg, err = kubeconfig()
+	}
+	if err != nil {
+		return nil, err
+	}
+	cfg.UserAgent = userAgent + "/" + version
+	cfg.QPS, cfg.Burst = 100, 200
+	return cfg, nil
+}
+
+// probes serves health, readiness and metrics on their own plain port, apart from the API.
+func probes(addr string, ready func() bool) *http.Server {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
+		if !ready() {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
+	mux.Handle("/metrics", promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{}))
+	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("probes: %v", err)
+		}
+	}()
+	return srv
+}
+
+func runGateway(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("gateway", flag.ExitOnError)
+	listen := fs.String("listen", ":8443", "address of the API and Freelens endpoints (TLS)")
+	probeListen := fs.String("probe-listen", ":8081", "address of /healthz, /readyz and /metrics (plain HTTP)")
+	certFile := fs.String("tls-cert-file", "/etc/freelens-server/tls/tls.crt", "serving certificate")
+	keyFile := fs.String("tls-key-file", "/etc/freelens-server/tls/tls.key", "serving key")
+	clientCerts := fs.Bool("client-certificates", false, "verify client certificates against --client-ca-file and impersonate their users (needs impersonate RBAC)")
+	clientCAFile := fs.String("client-ca-file", serviceAccountCA, "the CA that signs the cluster's client certificates")
+	maxAge := fs.Duration("max-connection-age", 30*time.Minute, "how long a client connection is used before the client is asked to reconnect (0 keeps connections)")
+	grace := fs.Duration("connection-age-grace", time.Minute, "the least time a watch may still run on a connection past its age")
+	rowsOn := fs.Bool("rows", true, "serve the shared Pods rows")
+	rowsRecheck := fs.Duration("rows-access-recheck", 30*time.Second, "how often an open rows stream checks its user's access again")
+	authzTTL := fs.Duration("authorization-cache-ttl", 30*time.Second, "how long token reviews and access decisions are kept")
+	recorderURL := fs.String("recorder-url", "", "base URL of the recorder's history API; empty turns the timeline history off")
+	recorderToken := fs.String("recorder-token-file", "/var/run/secrets/freelens-server/recorder/token", "projected ServiceAccount token for the recorder")
+	_ = fs.Parse(args)
+
+	cfg, err := clusterConfig("freelens-server-gateway")
+	if err != nil {
+		return err
+	}
+	client, err := kubernetes.NewForConfig(protobuf(cfg))
+	if err != nil {
+		return err
+	}
+	authn := auth.NewAuthenticator(client, nil, *authzTTL, *clientCerts)
+	authz := auth.NewAuthorizer(client, *authzTTL, 32)
+
+	var rows *gateway.Rows
+	if *rowsOn {
+		rows = gateway.NewRows(client, *rowsRecheck)
+		go rows.Run(ctx)
+	}
+	var source *gateway.TimelineSource
+	if *recorderURL != "" {
+		source = gateway.NewTimelineSource(*recorderURL, *recorderToken)
+	}
+	gw, err := gateway.New(gateway.Config{
+		Upstream: cfg, ClientCertificates: *clientCerts, MaxConnectionAge: *maxAge, ConnectionAgeGrace: *grace, Version: version,
+	}, authn, authz, rows, source)
+	if err != nil {
+		return err
+	}
+	ca := ""
+	if *clientCerts {
+		ca = *clientCAFile
+	}
+	tlsConfig, err := gateway.TLSConfig(*certFile, *keyFile, ca)
+	if err != nil {
+		return err
+	}
+	ready := func() bool { return rows == nil || rows.Synced() }
+	probeServer := probes(*probeListen, ready)
+	srv := &http.Server{
+		Addr:              *listen,
+		Handler:           gw.Handler(),
+		TLSConfig:         tlsConfig,
+		ConnContext:       gw.ConnContext,
+		ConnState:         gw.ConnState,
+		ReadHeaderTimeout: 30 * time.Second,
+		IdleTimeout:       5 * time.Minute,
+		ErrorLog:          log.New(filteredLog{}, "", 0),
+	}
+	go func() {
+		<-ctx.Done()
+		// The pod leaves the Service first; then the open connections are asked to go elsewhere.
+		shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdown)
+		_ = probeServer.Shutdown(shutdown)
+	}()
+	log.Printf("gateway %s listening on %s (client certificates: %v, max connection age: %s)", version, *listen, *clientCerts, *maxAge)
+	if err := srv.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// filteredLog drops the TLS handshake errors of probes and scanners from the server's log.
+type filteredLog struct{}
+
+func (filteredLog) Write(p []byte) (int, error) {
+	if strings.Contains(string(p), "TLS handshake error") {
+		return len(p), nil
+	}
+	return os.Stderr.Write(p)
+}
+
+func protobuf(cfg *rest.Config) *rest.Config {
+	c := rest.CopyConfig(cfg)
+	c.ContentType = "application/vnd.kubernetes.protobuf"
+	c.AcceptContentTypes = "application/vnd.kubernetes.protobuf,application/json"
+	return c
+}
+
+func runRecorder(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("recorder", flag.ExitOnError)
+	listen := fs.String("listen", ":8080", "address of the history API the gateways read")
+	probeListen := fs.String("probe-listen", ":8081", "address of /healthz, /readyz and /metrics")
+	dataDir := fs.String("data-dir", "/data", "directory of the store")
+	retention := fs.Duration("retention", 30*24*time.Hour, "how long records are kept (0 keeps them until the size limits)")
+	maxEntries := fs.Uint64("max-entries", 2_000_000, "the most records kept (0 for no limit)")
+	maxSize := fs.String("max-size", "2Gi", "the most bytes of records kept, a Kubernetes quantity (0 for no limit)")
+	secretData := fs.Bool("secret-data", true, "read Secrets in full to tell which keys changed (values are never stored); false reads their metadata only")
+	audience := fs.String("audience", "freelens-recorder", "the audience of the gateways' tokens")
+	clients := fs.String("clients", "", "comma-separated usernames allowed to read the history, e.g. system:serviceaccount:<namespace>:<gateway>")
+	leaseNamespace := fs.String("lease-namespace", os.Getenv("POD_NAMESPACE"), "namespace of the leader election Lease")
+	leaseName := fs.String("lease-name", "freelens-server-recorder", "name of the leader election Lease")
+	_ = fs.Parse(args)
+
+	size, err := resource.ParseQuantity(*maxSize)
+	if err != nil {
+		return fmt.Errorf("--max-size: %w", err)
+	}
+	cfg, err := clusterConfig("freelens-server-recorder")
+	if err != nil {
+		return err
+	}
+	pcfg := protobuf(cfg)
+	client, err := kubernetes.NewForConfig(pcfg)
+	if err != nil {
+		return err
+	}
+	dyn, err := dynamic.NewForConfig(cfg)
+	if err != nil {
+		return err
+	}
+	md, err := metadata.NewForConfig(cfg)
+	if err != nil {
+		return err
+	}
+	allowed := map[string]bool{}
+	for _, c := range strings.Split(*clients, ",") {
+		if c = strings.TrimSpace(c); c != "" {
+			allowed[c] = true
+		}
+	}
+
+	var current atomic.Pointer[recorder.Recorder]
+	ready := func() bool {
+		rec := current.Load()
+		if rec == nil {
+			return false
+		}
+		select {
+		case <-rec.Synced():
+			return true
+		default:
+			return false
+		}
+	}
+	probeServer := probes(*probeListen, ready)
+	defer probeServer.Close()
+
+	identity, _ := os.Hostname()
+	if *leaseNamespace == "" {
+		return errors.New("--lease-namespace (or POD_NAMESPACE) is not set")
+	}
+	lock, err := resourcelock.New(resourcelock.LeasesResourceLock, *leaseNamespace, *leaseName,
+		client.CoreV1(), client.CoordinationV1(), resourcelock.ResourceLockConfig{Identity: identity})
+	if err != nil {
+		return err
+	}
+	runErr := make(chan error, 1)
+	leaderelection.RunOrDie(ctx, leaderelection.LeaderElectionConfig{
+		Lock:            lock,
+		LeaseDuration:   30 * time.Second,
+		RenewDeadline:   20 * time.Second,
+		RetryPeriod:     5 * time.Second,
+		ReleaseOnCancel: true,
+		Name:            *leaseName,
+		Callbacks: leaderelection.LeaderCallbacks{
+			OnStartedLeading: func(ctx context.Context) {
+				// The store is opened only while leading, so that a second replica on a shared
+				// volume waits for the lease rather than for the file.
+				st, err := store.Open(filepath.Join(*dataDir, "timeline.db"))
+				if err != nil {
+					runErr <- err
+					return
+				}
+				defer st.Close()
+				rec := recorder.New(recorder.Config{
+					Retention: *retention, MaxEntries: *maxEntries, MaxBytes: uint64(size.Value()), SecretData: *secretData,
+				}, client, dyn, md, st)
+				current.Store(rec)
+				metrics.RecorderLeader.Set(1)
+				api := &recorder.API{Recorder: rec, Authn: auth.NewAuthenticator(client, []string{*audience}, time.Minute, false), Clients: allowed}
+				srv := &http.Server{Addr: *listen, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
+				go func() {
+					<-ctx.Done()
+					_ = srv.Close()
+				}()
+				go func() {
+					if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+						runErr <- err
+					}
+				}()
+				log.Printf("recorder %s leading as %s", version, identity)
+				if err := rec.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+					runErr <- err
+				}
+			},
+			OnStoppedLeading: func() {
+				metrics.RecorderLeader.Set(0)
+				current.Store(nil)
+				log.Printf("recorder: lost the lease")
+			},
+		},
+	})
+	select {
+	case err := <-runErr:
+		return err
+	default:
+	}
+	if ctx.Err() == nil {
+		// Lost the lease while running: exit, to start again as a follower with nothing held.
+		return errors.New("lost the recorder lease")
+	}
+	return nil
+}
+
+func kubeconfig() (*rest.Config, error) {
+	rules := clientcmd.NewDefaultClientConfigLoadingRules()
+	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(rules, &clientcmd.ConfigOverrides{}).ClientConfig()
+}

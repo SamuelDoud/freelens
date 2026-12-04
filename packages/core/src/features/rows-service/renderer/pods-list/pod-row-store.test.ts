@@ -354,4 +354,40 @@ describe("PodRowStore.start", () => {
 
     stop();
   });
+
+  it("loads again when the snapshot and the deltas come from different replicas of the server", async () => {
+    let watches = 0;
+    let snapshots = 0;
+    const epochHeader = "X-Freelens-Rows-Epoch";
+    const fakeFetch = (async (input: string) => {
+      if (input.endsWith("/rows/watch")) {
+        watches += 1;
+
+        return new Response(new ReadableStream<Uint8Array>({ start() {} }), {
+          headers: { [epochHeader]: "replica-a" },
+        });
+      }
+
+      snapshots += 1;
+
+      // The first snapshot reaches another replica, whose sequence numbers say nothing here
+      return new Response(JSON.stringify({ seq: 500, cols: [], rows: [row(1, "a")] }), {
+        headers: { [epochHeader]: snapshots === 1 ? "replica-b" : "replica-a" },
+      });
+    }) as unknown as typeof fetch;
+    const store = new PodRowStore({
+      fetch: fakeFetch,
+      baseUrl: "/api-rows",
+      getContextNamespaces: () => ["default"],
+      hideCompletedPods: () => false,
+      publishDelayMs: 0,
+    });
+    const stop = store.start();
+
+    await vi.waitFor(() => expect(store.isLoaded).toBe(true), { timeout: 3000 });
+    expect(snapshots).toBe(2);
+    expect(watches).toBe(2);
+
+    stop();
+  });
 });

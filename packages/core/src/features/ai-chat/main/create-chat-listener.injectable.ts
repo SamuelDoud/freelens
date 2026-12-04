@@ -4,6 +4,7 @@
  */
 
 import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
+import shownMultiViewInjectable from "../../skills/main/shown-multiview.injectable";
 import { createAiChatChannel } from "../common/channels";
 import aiChatHostInjectable from "./chat-host.injectable";
 import aiCliDiscoveryInjectable from "./cli-discovery.injectable";
@@ -22,7 +23,11 @@ const createAiChatListenerInjectable = getRequestChannelListenerInjectable({
       void discovery.refresh();
     }
 
-    return di.inject(aiChatHostInjectable).create(request);
+    // A chat opened in a pane of the multiview on screen, or in its Combined view, gets the
+    // multiview's skills and clusters.
+    return di
+      .inject(aiChatHostInjectable)
+      .create(request, di.inject(shownMultiViewInjectable).containing(request.clusters?.[0]?.id ?? request.clusterId));
   },
 });
 
