@@ -73,8 +73,9 @@ func (r *Recorder) setupInformers() {
 	r.track(serviceTracker, listWatch(core, "services", all), &corev1.Service{})
 	r.track(ingressTracker,
 		listWatch(r.client.NetworkingV1().RESTClient(), "ingresses", all), &networkingv1.Ingress{})
-	r.track(hpaTracker,
+	r.hpas = r.track(hpaTracker,
 		listWatch(r.client.AutoscalingV2().RESTClient(), "horizontalpodautoscalers", all), &autoscalingv2.HorizontalPodAutoscaler{})
+	_ = r.hpas.AddIndexers(cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 	r.track(configMapTracker, listWatch(core, "configmaps", all), &corev1.ConfigMap{})
 	r.track(nodeTracker,
 		listWatch(core, "nodes", all), &corev1.Node{})

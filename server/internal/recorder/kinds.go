@@ -189,6 +189,16 @@ func whenWritten(s *Snapshot) time.Time {
 	return s.Write.Time
 }
 
+// changedBy is when and by whom a change between two snapshots was made: the last write when it is
+// newer than the one before, else now and unknown, as a write that leaves the managed fields as
+// they were (a scale through the scale subresource, for one) does not say.
+func changedBy(prev, cur *Snapshot) (time.Time, string) {
+	if !cur.Write.Time.IsZero() && cur.Write.Time.After(prev.Write.Time) {
+		return cur.Write.Time, cur.Write.Manager
+	}
+	return time.Now(), ""
+}
+
 const whileDown = "\n(changed while the recorder was not running)"
 
 // rollout records a new revision of a workload whose pod template changed since its last rollout.
@@ -216,8 +226,8 @@ func (r *Recorder) rollout(t *tracker, cur *Snapshot, restored bool) {
 }
 
 // recordFields records the changes of the fields other than the template: replicas as a scale,
-// anything else as a configuration change. A scale through the scale subresource by the controller
-// manager is an HPA's, which the HPA's own entry records.
+// anything else as a configuration change. The replicas of a workload an HPA scales are the HPA's,
+// whose own entries record its scales.
 func (r *Recorder) recordFields(k *kindSpec, prev, cur *Snapshot, restored bool) {
 	var scale, config []string
 	for _, line := range diffLines(prev.Fields, cur.Fields) {
@@ -229,18 +239,17 @@ func (r *Recorder) recordFields(k *kindSpec, prev, cur *Snapshot, restored bool)
 	}
 	config = append(config, changedHiddenKeys(prev, cur)...)
 	o := k.object(cur.Namespace, cur.Name, string(cur.UID))
-	when := whenWritten(cur)
+	when, actor := changedBy(prev, cur)
 	note := ""
 	if restored {
 		note = whileDown
 	}
-	byHPA := cur.Write.Subresource == "scale" && cur.Write.Manager == "kube-controller-manager"
-	if len(scale) > 0 && !byHPA {
+	if len(scale) > 0 && !r.scaledByHPA(k.Kind, cur.Namespace, cur.Name) {
 		r.emit(timeline.Record{
 			Entry: timeline.Entry{
 				ID: fmt.Sprintf("scale:%s:%s", cur.UID, when.UTC().Format(time.RFC3339)), Time: when, Kind: timeline.KindScale,
 				Severity: timeline.Info, Object: o, Summary: fmt.Sprintf("%s %s scaled: %s", k.Kind, describe(o), strings.TrimPrefix(scale[0], "replicas: ")),
-				Detail: strings.TrimPrefix(note, "\n"), Actor: cur.Write.Manager,
+				Detail: strings.TrimPrefix(note, "\n"), Actor: actor,
 			},
 			Access: k.access(cur.Namespace),
 		})
@@ -250,7 +259,7 @@ func (r *Recorder) recordFields(k *kindSpec, prev, cur *Snapshot, restored bool)
 			Entry: timeline.Entry{
 				ID: fmt.Sprintf("config:%s:%s", cur.UID, when.UTC().Format(time.RFC3339)), Time: when, Kind: timeline.KindConfig,
 				Severity: timeline.Info, Object: o, Summary: fmt.Sprintf("%s %s changed: %s", k.Kind, describe(o), summarizeLines(config)),
-				Detail: strings.Join(config, "\n") + note, Actor: cur.Write.Manager,
+				Detail: strings.Join(config, "\n") + note, Actor: actor,
 			},
 			Access: k.access(cur.Namespace),
 		})
@@ -288,4 +297,18 @@ func summarizeLines(lines []string) string {
 		s += fmt.Sprintf(" and %d more", len(lines)-3)
 	}
 	return s
+}
+
+// scaledByHPA is whether an HPA targets the workload.
+func (r *Recorder) scaledByHPA(kind, namespace, name string) bool {
+	if r.hpas == nil {
+		return false
+	}
+	items, _ := r.hpas.GetIndexer().ByIndex(cache.NamespaceIndex, namespace)
+	for _, item := range items {
+		if h, ok := item.(*Snapshot); ok && h.Fields["target"] == kind+"/"+name {
+			return true
+		}
+	}
+	return false
 }

@@ -22,7 +22,7 @@ var watchedConditions = map[corev1.NodeConditionType]bool{
 // taints) as node entries.
 func (r *Recorder) nodeFields(prev, cur *Snapshot, restored bool) {
 	o := nodeKind.object("", cur.Name, string(cur.UID))
-	when := whenWritten(cur)
+	when, actor := changedBy(prev, cur)
 	note := ""
 	if restored {
 		note = strings.TrimPrefix(whileDown, "\n")
@@ -40,7 +40,7 @@ func (r *Recorder) nodeFields(prev, cur *Snapshot, restored bool) {
 		r.emit(timeline.Record{
 			Entry: timeline.Entry{
 				ID: fmt.Sprintf("cordon:%s:%s", cur.Name, when.UTC().Format(time.RFC3339)), Time: when, Kind: timeline.KindNode,
-				Severity: severity, Object: o, Summary: summary, Detail: note, Actor: cur.Write.Manager,
+				Severity: severity, Object: o, Summary: summary, Detail: note, Actor: actor,
 			},
 			Access: nodeKind.access(""),
 		})
@@ -53,7 +53,7 @@ func (r *Recorder) nodeFields(prev, cur *Snapshot, restored bool) {
 			Entry: timeline.Entry{
 				ID: fmt.Sprintf("config:%s:%s", cur.UID, when.UTC().Format(time.RFC3339)), Time: when, Kind: timeline.KindNode,
 				Severity: timeline.Info, Object: o, Summary: "Node " + cur.Name + " changed: " + summarizeLines(other),
-				Detail: strings.Join(other, "\n"), Actor: cur.Write.Manager,
+				Detail: strings.Join(other, "\n"), Actor: actor,
 			},
 			Access: nodeKind.access(""),
 		})

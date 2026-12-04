@@ -65,6 +65,7 @@ type Recorder struct {
 
 	workloads map[string]cache.SharedIndexInformer
 	revisions cache.SharedIndexInformer
+	hpas      cache.SharedIndexInformer
 	events    *eventGroups
 	informers []cache.SharedIndexInformer
 	synced    chan struct{}

@@ -15,6 +15,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/cache"
 
 	"freelens-server/internal/store"
 	"freelens-server/internal/timeline"
@@ -121,8 +122,13 @@ func TestAScaleIsRecordedUnlessAnHPAMadeIt(t *testing.T) {
 	if len(records) != 1 || records[0].Entry.Kind != timeline.KindScale || !strings.Contains(records[0].Entry.Summary, "2 → 5") {
 		t.Fatalf("want a scale 2 → 5, got %+v", records)
 	}
+	r.hpas = cache.NewSharedIndexInformer(&cache.ListWatch{}, &autoscalingv2.HorizontalPodAutoscaler{}, 0, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+	hpa := hpaSnapshot(&autoscalingv2.HorizontalPodAutoscaler{
+		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "shop", UID: "h1"},
+		Spec:       autoscalingv2.HorizontalPodAutoscalerSpec{MaxReplicas: 10, ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{Kind: "Deployment", Name: "web"}},
+	})
+	_ = r.hpas.GetIndexer().Add(hpa)
 	byHPA := snap(t, deploymentTracker, deployment("1", "nginx:1", 7))
-	byHPA.Write = lastWrite{Time: time.Now(), Manager: "kube-controller-manager", Subresource: "scale"}
 	r.trackUpdate(deploymentTracker, scaled, byHPA, false)
 	if records, _ := drain(t, r); len(records) != 0 {
 		t.Fatalf("an HPA's scale is the HPA's entry, got %+v", records)
@@ -343,6 +349,20 @@ func TestWhatIsOlderThanTheRetentionIsNotRecorded(t *testing.T) {
 	r.emit(timeline.Record{Entry: timeline.Entry{ID: "old", Time: time.Now().Add(-48 * time.Hour)}})
 	r.emit(timeline.Record{Entry: timeline.Entry{ID: "new", Time: time.Now()}})
 	if records, _ := drain(t, r); len(records) != 1 || records[0].Entry.ID != "new" {
+		t.Fatalf("got %+v", records)
+	}
+}
+
+func TestAScaleThatLeavesTheManagedFieldsIsDatedNowWithoutAnActor(t *testing.T) {
+	r := newTestRecorder(t)
+	helmWrite := lastWrite{Time: time.Now().Add(-time.Hour), Manager: "helm"}
+	before := snap(t, deploymentTracker, deployment("1", "nginx:1", 2))
+	before.Write, before.Rolled, before.Revision = helmWrite, before.Template, 1
+	after := snap(t, deploymentTracker, deployment("1", "nginx:1", 0))
+	after.Write = helmWrite
+	r.trackUpdate(deploymentTracker, before, after, false)
+	records, _ := drain(t, r)
+	if len(records) != 1 || records[0].Entry.Actor != "" || time.Since(records[0].Entry.Time) > time.Minute {
 		t.Fatalf("got %+v", records)
 	}
 }
