@@ -23,7 +23,6 @@ import type { AiMuseSessions } from "./muse-acp";
 export interface AiChatHostDependencies {
   preferences: () => AiChatPreferences;
   updatePreferences: (changes: Partial<AiChatPreferences>) => void;
-  /** The command a CLI runs as, or undefined when it is not installed. */
   /** The command a CLI runs as on the host the CLIs run on; finding it may connect to that host. */
   resolveCommand: (provider: AiCliProviderId) => Promise<string | undefined>;
   cliTurns: AiCliTurns;
@@ -190,6 +189,13 @@ export class AiChatHost {
     this.add(chat, { kind: "notice", tone: "error", text: `Wait for the answer or stop it to ${what}.` });
 
     return true;
+  }
+
+  /** Ends every chat: stops its turn and its agent process. For the quit of the application. */
+  closeAll() {
+    for (const chat of [...this.chats.values()]) {
+      this.close(chat);
+    }
   }
 
   /** The user closed a chat's window: the chat goes back to the dock of its cluster. */
@@ -502,7 +508,11 @@ export class AiChatHost {
   }
 
   private close(chat: ChatRecord) {
-    this.stop(chat);
+    // An idle chat has nothing to stop; asking the turns anyway would leave a stop request behind for good.
+    if (chat.running) {
+      this.stop(chat);
+    }
+
     this.dependencies.muse.close(chat.id);
 
     if (chat.placement === "window") {
