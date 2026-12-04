@@ -35,13 +35,19 @@ an admin does, and only Secrets namespace by namespace.
 
 ## Watches of single namespaces
 
-A cluster keeps at most 100 watches of single namespaces open at once, over
-all its lists and the background checks. A namespace past them is listed again
-every 30 seconds instead, or less often when there are many such namespaces,
-so that the cluster gets at most ten of these lists a second. Every list still
-loads every namespace and stays complete; a change in a namespace without a
-watch shows at its next list instead of at once. The limit matters only to a
-user who may see many namespaces, each on its own.
+A cluster keeps at most 150 watches of single namespaces open at once, and
+they go to the lists on screen. The background checks, the kinds a list only
+reads from (such as the events behind the pods' status), and a list you left
+that is kept loaded for a while take none: their namespaces are listed again
+periodically instead, and a list you open watches them at once. A namespace
+past the limit is listed again too. Such a namespace is listed every 30
+seconds, or less often when there are many, so that the cluster gets at most
+five of these lists a second for the screen and five for the background, paced
+apart. Every list still loads every namespace and stays complete; a change in
+a namespace without a watch shows at its next list instead of at once. The
+Checks page says how many namespace lists of the checks refresh this way, and
+how often, as their findings lag by as much. All this matters only to a user
+who may see some kinds just namespace by namespace.
 
 The limit exists because the window sends at most 256 requests at a time over
 the connection of a cluster, and queues the others until one ends. A watch

@@ -53,18 +53,30 @@ describe("createNamespaceWatchBudget", () => {
 
   it("lists each namespace without a watch less often when there are many, to keep the rate of lists bounded", () => {
     const budget = createNamespaceWatchBudget({ pollIntervalMs: 30_000, pollsPerSecond: 10 });
-    const polled = Array.from({ length: 300 }, () => budget.addPolled());
+    const polled = Array.from({ length: 300 }, () => budget.addPolled(false));
 
-    expect(budget.pollIntervalMs).toBe(30_000);
+    expect(budget.pollIntervalMs(false)).toBe(30_000);
 
-    const more = Array.from({ length: 700 }, () => budget.addPolled());
+    const more = Array.from({ length: 700 }, () => budget.addPolled(false));
 
-    expect(budget.pollIntervalMs).toBe(100_000);
+    expect(budget.pollIntervalMs(false)).toBe(100_000);
+    expect(budget.polledCount(false)).toBe(1000);
 
     for (const stop of [...more, ...more]) stop();
 
-    expect(budget.pollIntervalMs).toBe(30_000);
+    expect(budget.pollIntervalMs(false)).toBe(30_000);
     expect(polled).toHaveLength(300);
+  });
+
+  it("paces the lists for the screen apart from those of the background", () => {
+    const budget = createNamespaceWatchBudget({ pollIntervalMs: 30_000, pollsPerSecond: 10 });
+
+    Array.from({ length: 2000 }, () => budget.addPolled(true));
+    Array.from({ length: 10 }, () => budget.addPolled(false));
+
+    expect(budget.pollIntervalMs(true)).toBe(200_000);
+    expect(budget.pollIntervalMs(false)).toBe(30_000);
+    expect(budget.polledCount(true)).toBe(2000);
   });
 
   it("runs a few lists of namespaces without a watch at a time", async () => {

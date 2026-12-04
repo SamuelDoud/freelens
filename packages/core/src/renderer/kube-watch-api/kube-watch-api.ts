@@ -52,12 +52,14 @@ interface SubscribeStoreParams {
   store: SubscribableStore;
   namespaces: string[] | undefined;
   onLoadFailure?: (err: any) => void;
+  background?: boolean;
 }
 
 interface WatchStoreParams {
   store: SubscribableStore;
   namespaces?: string[];
   onLoadFailure?: (err: any) => void;
+  background: boolean;
 }
 
 interface WatchCountDependencies {
@@ -110,6 +112,14 @@ export interface KubeWatchSubscribeStoreOptions {
    * from rejecting promises
    */
   onLoadFailure?: (err: any) => void;
+
+  /**
+   * Whether nothing on screen needs the subscription, like the background checks. A store
+   * watched namespace by namespace for such subscriptions alone lists its namespaces again
+   * periodically instead, and leaves the cluster's watches of single namespaces to the lists on
+   * screen; it watches them as soon as one of those subscribes too.
+   */
+  background?: boolean;
 }
 
 interface Dependencies {
@@ -156,6 +166,8 @@ interface StoreWatch {
   pause(): void;
   /** Brings a paused watch up to date with what changed meanwhile */
   resume(): void;
+  /** Watches again in the background or not, without listing again */
+  setBackground(background: boolean): void;
 }
 
 interface WatchGroup {
@@ -163,6 +175,16 @@ interface WatchGroup {
   readonly unsubscribe: ReturnType<typeof disposer>;
   /** How many watch requests the group's subscription opens */
   readonly watches: number;
+  /** The namespaces the group watches: none for one watch of all of them, undefined for a cluster-scoped store */
+  readonly watchNamespaces: string[] | undefined;
+  /** Ends the store's subscription of the group, once its load is done */
+  stopWatch?: () => void;
+}
+
+/** How many subscriptions of a watch there are, and how many of them are on screen */
+interface Subscribers {
+  all: number;
+  onScreen: number;
 }
 
 export class KubeWatchApi {
@@ -177,8 +199,17 @@ export class KubeWatchApi {
    */
   readonly #namespaceWatches = new Map<
     SubscribableStore,
-    Map<string, { readonly watch: StoreWatch; users: number; readonly listeners: Set<(err: any) => void> }>
+    Map<
+      string,
+      {
+        readonly watch: StoreWatch;
+        readonly users: Subscribers;
+        readonly listeners: Set<(err: any) => void>;
+      }
+    >
   >();
+  // The subscriptions of each store's shared watch that are on screen
+  readonly #onScreen = new Map<SubscribableStore, number>();
   // Who hears of a failed load of a store's shared watch: its present
   // subscriptions, not only the one that started the watch, which may be gone.
   readonly #failureListeners = new Map<SubscribableStore, Set<(err: any) => void>>();
@@ -187,7 +218,7 @@ export class KubeWatchApi {
     this.#watch = new WatchCount(this.dependencies);
   }
 
-  private subscribeStore({ store, namespaces, onLoadFailure }: SubscribeStoreParams): Disposer {
+  private subscribeStore({ store, namespaces, onLoadFailure, background = false }: SubscribeStoreParams): Disposer {
     if (namespaces) {
       // A watch of the given namespaces belongs to the subscriptions of the same namespaces. The
       // first one starts it and the last one to be disposed ends it: no subscription's own
@@ -203,8 +234,13 @@ export class KubeWatchApi {
         const listeners = new Set<(err: any) => void>();
 
         shared = {
-          watch: this.watchStore({ store, namespaces, onLoadFailure: (err) => listeners.forEach((each) => each(err)) }),
-          users: 0,
+          watch: this.watchStore({
+            store,
+            namespaces,
+            background,
+            onLoadFailure: (err) => listeners.forEach((each) => each(err)),
+          }),
+          users: { all: 0, onScreen: 0 },
           listeners,
         };
         byNamespaces.set(key, shared);
@@ -212,7 +248,11 @@ export class KubeWatchApi {
 
       const entry = shared;
 
-      entry.users += 1;
+      entry.users.all += 1;
+
+      if (!background && ++entry.users.onScreen === 1) {
+        entry.watch.setBackground(false);
+      }
 
       if (listener) {
         entry.listeners.add(listener);
@@ -223,9 +263,13 @@ export class KubeWatchApi {
           entry.listeners.delete(listener);
         }
 
-        entry.users -= 1;
+        entry.users.all -= 1;
 
-        if (entry.users === 0) {
+        if (!background && --entry.users.onScreen === 0) {
+          entry.watch.setBackground(true);
+        }
+
+        if (entry.users.all === 0) {
           entry.watch.dispose();
           byNamespaces.delete(key);
 
@@ -256,6 +300,12 @@ export class KubeWatchApi {
       listeners.add(listener);
     }
 
+    const onScreen = background ? 0 : (this.#onScreen.get(store) ?? 0) + 1;
+
+    if (!background) {
+      this.#onScreen.set(store, onScreen);
+    }
+
     if (this.#watch.inc(store) === 1) {
       const lingering = this.#lingering.get(store);
 
@@ -264,15 +314,19 @@ export class KubeWatchApi {
         clearTimeout(lingering);
         this.#lingering.delete(store);
         this.#sharedWatches.get(store)?.resume();
+        this.#sharedWatches.get(store)?.setBackground(background);
       } else {
         this.#sharedWatches.set(
           store,
           this.watchStore({
             store,
+            background,
             onLoadFailure: onLoadFailure && ((err) => listeners.forEach((each) => each(err))),
           }),
         );
       }
+    } else if (onScreen === 1) {
+      this.#sharedWatches.get(store)?.setBackground(false);
     }
 
     return () => {
@@ -280,8 +334,16 @@ export class KubeWatchApi {
         listeners.delete(listener);
       }
 
+      const remainingOnScreen = background ? undefined : (this.#onScreen.get(store) ?? 1) - 1;
+
+      if (remainingOnScreen !== undefined) {
+        this.#onScreen.set(store, remainingOnScreen);
+      }
+
       if (this.#watch.dec(store) === 0) {
         this.linger(store);
+      } else if (remainingOnScreen === 0) {
+        this.#sharedWatches.get(store)?.setBackground(true);
       }
     };
   }
@@ -294,7 +356,9 @@ export class KubeWatchApi {
    * namespaces still uses them.
    */
   private linger(store: SubscribableStore) {
+    // Nothing on screen needs it any longer
     this.#sharedWatches.get(store)?.pause();
+    this.#sharedWatches.get(store)?.setBackground(true);
 
     this.#lingering.set(
       store,
@@ -356,7 +420,12 @@ export class KubeWatchApi {
    * Loads the store and then watches it, for the given namespaces or, when
    * there are none, for the selected ones, following the selection.
    */
-  private watchStore({ store, namespaces, onLoadFailure }: WatchStoreParams): StoreWatch {
+  private watchStore({
+    store,
+    namespaces,
+    onLoadFailure,
+    background: startInBackground,
+  }: WatchStoreParams): StoreWatch {
     const { clusterContext } = this.dependencies;
     const followsSelection = !namespaces;
     const wantedNamespaces = () => namespaces ?? clusterContext.contextNamespaces;
@@ -374,12 +443,27 @@ export class KubeWatchApi {
     let paused = false;
     let changedWhilePaused = false;
     let needsReload = false;
+    let background = startInBackground;
 
-    const loadThenSubscribe = async (
-      loadNamespaces: string[],
-      watchNamespaces: string[] | undefined,
-      { controller, unsubscribe }: WatchGroup,
-    ) => {
+    // The store's subscription of a group, which a change between background and on screen
+    // replaces without aborting the group, and so without listing again.
+    const subscribeGroup = (group: WatchGroup) => {
+      group.stopWatch?.();
+
+      const watchController = new WrappedAbortController(group.controller);
+
+      store.subscribe({
+        onLoadFailure,
+        abortController: watchController,
+        ...(group.watchNamespaces && { namespaces: group.watchNamespaces }),
+        ...(background && { background }),
+      });
+      group.stopWatch = () => watchController.abort();
+    };
+
+    const loadThenSubscribe = async (loadNamespaces: string[], group: WatchGroup) => {
+      const { controller, unsubscribe } = group;
+
       try {
         await store.loadAll({
           namespaces: loadNamespaces,
@@ -400,13 +484,8 @@ export class KubeWatchApi {
         }
 
         needsReload ||= store.failedLoading === true;
-        unsubscribe.push(
-          store.subscribe({
-            onLoadFailure,
-            abortController: controller,
-            ...(watchNamespaces && { namespaces: watchNamespaces }),
-          }),
-        );
+        subscribeGroup(group);
+        unsubscribe.push(() => group.stopWatch?.());
       } catch (error) {
         needsReload = true;
 
@@ -438,10 +517,11 @@ export class KubeWatchApi {
         controller: new WrappedAbortController(),
         unsubscribe: disposer(),
         watches: watchNamespaces && watchNamespaces.length > 0 ? watchNamespaces.length : 1,
+        watchNamespaces,
       };
 
       groups.push(group);
-      loadThenSubscribe(loadNamespaces, watchNamespaces, group).catch(noop);
+      loadThenSubscribe(loadNamespaces, group).catch(noop);
     };
 
     const reload = (reloadNamespaces: string[]) => {
@@ -573,10 +653,29 @@ export class KubeWatchApi {
 
         changedWhilePaused = false;
       },
+      setBackground: (next) => {
+        if (next === background) {
+          return;
+        }
+
+        background = next;
+
+        // Only watches of single namespaces differ in the background, and only with a budget of them
+        if (!clusterContext.namespaceWatchBudget) {
+          return;
+        }
+
+        for (const group of groups) {
+          // A group still loading subscribes as it is now once its load is done
+          if (group.stopWatch && !group.controller.signal.aborted && group.watchNamespaces?.length) {
+            subscribeGroup(group);
+          }
+        }
+      },
     };
   }
 
-  subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure } = {}) =>
+  subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure, background } = {}) =>
     once(
       disposer(
         ...stores.map((store) =>
@@ -584,6 +683,7 @@ export class KubeWatchApi {
             store,
             namespaces,
             onLoadFailure,
+            background,
           }),
         ),
       ),

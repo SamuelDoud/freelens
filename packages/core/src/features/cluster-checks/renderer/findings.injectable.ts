@@ -179,7 +179,10 @@ const clusterCheckFindingsInjectable = getInjectable({
         for (const store of wanted) {
           if (!subscriptions.has(store)) {
             // A list the user may not read fails to load, and the checks that need it find nothing in it.
-            subscriptions.set(store, subscribeStores([store], { namespaces, onLoadFailure: () => {} }));
+            subscriptions.set(
+              store,
+              subscribeStores([store], { namespaces, onLoadFailure: () => {}, background: true }),
+            );
           }
         }
       };

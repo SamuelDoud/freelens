@@ -12,6 +12,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
+import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
@@ -40,6 +41,7 @@ import { VulnerabilitiesView } from "./vulnerabilities-view";
 
 import type { IObservableValue } from "mobx";
 
+import type { NamespaceWatchBudget } from "../../../common/k8s-api/namespace-watch-budget";
 import type { ToggleKubeDetailsPane } from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import type { PageParam } from "../../../renderer/navigation/page-param";
 import type { OpenAiChat } from "../../ai-chat/renderer/open-ai-chat.injectable";
@@ -85,6 +87,7 @@ interface Dependencies {
   readonly openTimeline: OpenTimeline;
   readonly showError: (message: string) => void;
   readonly showInfo: (message: string) => void;
+  readonly namespaceWatchBudget: NamespaceWatchBudget | undefined;
 }
 
 const sourceTag = (source?: CheckSource) =>
@@ -407,6 +410,18 @@ const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: (
   );
 };
 
+/**
+ * The kinds the user may only watch namespace by namespace are listed again periodically for the
+ * checks, so that their watches stay for the lists on screen: the findings of those lag.
+ */
+const RelistedNamespaces = observer(({ budget }: { budget: NamespaceWatchBudget | undefined }) =>
+  budget && budget.polledCount(true) > 0 ? (
+    <span className={styles.note} data-testid="checks-relisted">
+      {`${budget.polledCount(true)} namespace lists refresh every ${Math.round(budget.pollIntervalMs(true) / 1000)} s instead of being watched.`}
+    </span>
+  ) : null,
+);
+
 type ChecksTab = "findings" | "ai" | "preflight" | "vulnerabilities";
 
 const tabTitles: Record<ChecksTab, string> = {
@@ -578,6 +593,7 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
               <span className={styles.note}>
                 {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
               </span>
+              <RelistedNamespaces budget={dependencies.namespaceWatchBudget} />
             </div>
             {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
             <CheckEditor />
@@ -623,5 +639,6 @@ export const ClusterChecks = withInjectables<Dependencies>(NonInjectedClusterChe
     openTimeline: di.inject(openTimelineInjectable),
     showError: di.inject(showErrorNotificationInjectable),
     showInfo: di.inject(showShortInfoNotificationInjectable),
+    namespaceWatchBudget: di.inject(clusterFrameContextForNamespacedResourcesInjectable).namespaceWatchBudget,
   }),
 });

@@ -208,12 +208,16 @@ class NonInjectedKubeObjectListLayout<
     ];
 
     if (subscribeStores) {
+      const onLoadFailure = (error: unknown) => {
+        this.loadErrors.push(getLoadErrorMessage(error));
+      };
+      // The list comes first: the stores it only reads from, such as the events of the pods'
+      // status, do not take the cluster's watches of single namespaces from it.
+      const [listed, ...dependent] = stores;
+
       reactions.push(
-        this.props.subscribeToStores(stores, {
-          onLoadFailure: (error) => {
-            this.loadErrors.push(getLoadErrorMessage(error));
-          },
-        }),
+        this.props.subscribeToStores([listed], { onLoadFailure }),
+        this.props.subscribeToStores(dependent, { onLoadFailure, background: true }),
       );
     }
 

@@ -224,11 +224,11 @@ describe("KubeObjectStore watches of single namespaces past the cluster's budget
 
     const { abortController } = await subscribed();
 
-    expect(budget.pollIntervalMs).toBe(60_000);
+    expect(budget.pollIntervalMs(false)).toBe(60_000);
 
     abortController.abort();
 
-    expect(budget.pollIntervalMs).toBe(pollIntervalMs);
+    expect(budget.pollIntervalMs(false)).toBe(pollIntervalMs);
   });
 
   it("gives the watches back when the subscription ends at once", async () => {

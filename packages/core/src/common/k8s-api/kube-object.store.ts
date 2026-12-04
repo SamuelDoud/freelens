@@ -202,6 +202,13 @@ export interface KubeObjectStoreSubscribeParams {
    * its latest load.
    */
   namespaces?: string[];
+
+  /**
+   * Whether nothing on screen needs the subscription, like the background checks: it takes no
+   * watch of a single namespace from the cluster's budget, which is kept for the lists on screen,
+   * and lists such a namespace again periodically instead.
+   */
+  background?: boolean;
 }
 
 export interface MergeItemsOptions {
@@ -1465,6 +1472,7 @@ export class KubeObjectStore<
     onLoadFailure,
     abortController = new AbortController(),
     namespaces,
+    background,
   }: KubeObjectStoreSubscribeParams = {}): Disposer {
     if (abortController.signal.aborted || this.watchingController.signal.aborted) {
       // The subscriber went away before it subscribed, e.g. a view that
@@ -1494,7 +1502,7 @@ export class KubeObjectStore<
             this.watchNamespace("", abortController, { onLoadFailure });
           } else {
             for (const namespace of loadedNamespaces) {
-              this.watchNamespace(namespace, abortController, { onLoadFailure });
+              this.watchNamespace(namespace, abortController, { onLoadFailure, background });
             }
           }
         } catch (error) {
@@ -1514,16 +1522,16 @@ export class KubeObjectStore<
     }
 
     // A cluster-wide watch is one per store, but a watch of each namespace is one per namespace:
-    // those are counted for the whole cluster, and a namespace past the budget is listed again
-    // now and then instead.
+    // those are counted for the whole cluster, and a namespace past the budget, or of a
+    // subscription in the background, is listed again now and then instead.
     const budget = namespace ? this.dependencies.context.namespaceWatchBudget : undefined;
     let releaseWatch = noop;
 
     if (budget) {
-      const release = budget.acquire();
+      const release = opts.background ? undefined : budget.acquire();
 
       if (!release) {
-        this.pollNamespace(namespace, abortController.signal, budget);
+        this.pollNamespace(namespace, abortController.signal, budget, opts.background === true);
 
         return;
       }
@@ -1634,9 +1642,9 @@ export class KubeObjectStore<
    * the subscription ends. Objects whose version did not change keep their instance, so that a
    * list that brings nothing new changes nothing.
    */
-  private pollNamespace(namespace: string, signal: AbortSignal, budget: NamespaceWatchBudget) {
+  private pollNamespace(namespace: string, signal: AbortSignal, budget: NamespaceWatchBudget, background: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stopCounting = budget.addPolled();
+    const stopCounting = budget.addPolled(background);
 
     const poll = async () => {
       const emptiedCount = this.emptiedCount;
@@ -1655,6 +1663,8 @@ export class KubeObjectStore<
 
           if (items && !signal.aborted && this.isLoaded && !this.isLoading && emptiedCount === this.emptiedCount) {
             this.mergePolledNamespace(namespace, items);
+            // A watch that takes over the namespace starts from this list
+            this.advanceHeldVersion(namespace, this.api.getResourceVersion(namespace));
           }
         } catch (error) {
           if (!isAbortError(error) && !signal.aborted) {
@@ -1664,11 +1674,11 @@ export class KubeObjectStore<
       }
 
       if (!signal.aborted) {
-        timer = setTimeout(poll, budget.pollIntervalMs);
+        timer = setTimeout(poll, budget.pollIntervalMs(background));
       }
     };
 
-    timer = setTimeout(poll, budget.pollIntervalMs);
+    timer = setTimeout(poll, budget.pollIntervalMs(background));
     signal.addEventListener(
       "abort",
       () => {
