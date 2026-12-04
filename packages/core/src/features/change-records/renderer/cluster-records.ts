@@ -62,7 +62,7 @@ const microTime = (iso: string) => {
 /** An events.k8s.io/v1 Event about the change, on the changed object, for anyone who looks at it. */
 export const toChangeEvent = (record: ChangeRecord, namespace: string, instance: string): RawObject => {
   const note = `${record.summary} (by ${record.actor.username}${
-    record.via.kind === "agent" ? ` via ${record.via.provider ?? "an agent"}` : ""
+    record.via.kind === "agent" ? ` via ${record.via.agent ?? record.via.provider ?? "an agent"}` : ""
   }; Freelens change record ${record.id})`;
 
   return {
