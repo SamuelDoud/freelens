@@ -247,24 +247,12 @@ class NonInjectedSearchInputUrl extends React.Component<SearchInputUrlProps & De
     }
   };
 
-  constructor(props: SearchInputUrlProps & Dependencies) {
-    super(props);
-  }
-
   render() {
     const { searchUrlParam, persistentSearchStore, namespaceStore, ...searchInputProps } = this.props;
 
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <SearchInput
-          value={this.inputVal}
-          onChange={(val, event) => {
-            this.setValue(val);
-            this.props.onChange?.(val, event);
-          }}
-          onClear={this.clear}
-          {...searchInputProps}
-        />
+        <SearchInput {...searchInputProps} value={this.inputVal} onChange={this.onChange} onClear={this.clear} />
         <Icon
           small
           material={persistentSearchStore.isEnabled ? "link" : "link_off"}
