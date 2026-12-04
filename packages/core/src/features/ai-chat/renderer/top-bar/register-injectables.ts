@@ -7,12 +7,18 @@
  */
 
 import aiChatTopBarItemInjectable from "./ai-chat-top-bar-item.injectable";
+import stopAllAgentsTopBarItemInjectable from "./stop-all-agents-top-bar-item.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(aiChatTopBarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(stopAllAgentsTopBarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -54,6 +54,8 @@ export interface ClusterCheckFindings {
    * ConfigMaps too; the background does not, and the checks that need them find nothing then.
    */
   readonly run: (runner: CheckRunner) => () => void;
+  /** What the stores hold now, as the checks read it. */
+  readonly inputs: () => CheckInputs;
   /** Runs these checks once over what is loaded now, for a check being written. */
   readonly tryChecks: (checks: readonly CheckDefinition[]) => ReturnType<typeof runChecksDetailed>;
   /** The store of a kind; undefined for a kind the cluster does not serve. */
@@ -114,11 +116,13 @@ const clusterCheckFindingsInjectable = getInjectable({
     const customStores = computed(() => {
       const byRef = new Map<string, KubeObjectStore<KubeObject, any, any>>();
 
-      for (const ref of enabledChecks.get().flatMap((check) => check.reads ?? [])) {
-        const store = storeOf(ref);
+      for (const check of enabledChecks.get()) {
+        for (const ref of check.reads ?? []) {
+          const store = storeOf(ref);
 
-        if (store && (withPage.get() || !pageOnlyStores.has(store))) {
-          byRef.set(refKey(ref), store);
+          if (store && (withPage.get() || !(check.pageOnly || pageOnlyStores.has(store)))) {
+            byRef.set(refKey(ref), store);
+          }
         }
       }
 
@@ -326,6 +330,7 @@ const clusterCheckFindingsInjectable = getInjectable({
 
         return () => runInAction(() => runners.set(runner, Math.max(0, (runners.get(runner) ?? 1) - 1)));
       },
+      inputs: inputsNow,
       tryChecks: (checksToRun) => runOnce(checksToRun),
       storeOf,
       watchReads: (refs) => {

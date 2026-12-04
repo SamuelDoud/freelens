@@ -216,3 +216,13 @@
   gap: var(--padding);
   min-width: 420px;
 }
+
+.chainBroken {
+  display: flex;
+  align-items: center;
+  gap: var(--padding);
+  padding: var(--padding);
+  border: 1px solid var(--colorError);
+  border-radius: var(--border-radius);
+  color: var(--colorError);
+}

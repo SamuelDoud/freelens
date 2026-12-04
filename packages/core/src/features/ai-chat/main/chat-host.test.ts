@@ -61,6 +61,7 @@ describe("AiChatHost", () => {
         snapshots.push(next);
       },
       sendClosed: vi.fn(),
+      sendRunning: vi.fn(),
       sendToolCall: vi.fn(),
       postOpenAi: vi.fn(),
       openWindow: vi.fn(),
@@ -283,6 +284,38 @@ describe("AiChatHost", () => {
     expect(cliTurns.stop).toHaveBeenCalledWith(busy.id);
     expect(dependencies.muse.close).toHaveBeenCalledWith(idle.id);
     expect(dependencies.muse.close).toHaveBeenCalledWith(busy.id);
+  });
+
+  it("stops every running turn of every chat at once, whatever its backend", async () => {
+    const first = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const second = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const museChat = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const idle = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+    await host.command({ type: "settings", chatId: museChat.id, settings: { provider: "muse" } });
+    await host.command({ type: "send", chatId: first.id, text: "hi" });
+    await host.command({ type: "send", chatId: second.id, text: "hi" });
+    await host.command({ type: "send", chatId: museChat.id, text: "hi" });
+
+    expect(host.runningCount()).toBe(3);
+    expect(host.stopAll()).toBe(3);
+    expect(cliTurns.stop).toHaveBeenCalledWith(first.id);
+    expect(cliTurns.stop).toHaveBeenCalledWith(second.id);
+    expect(dependencies.muse.stop).toHaveBeenCalledWith(museChat.id);
+    expect(cliTurns.stop).not.toHaveBeenCalledWith(idle.id);
+  });
+
+  it("tells the windows how many turns run when the number changes", async () => {
+    const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+    await host.command({ type: "send", chatId: id, text: "hi" });
+
+    expect(dependencies.sendRunning).toHaveBeenLastCalledWith(1);
+
+    host.applyCliEvent(id, { kind: "done" });
+
+    expect(dependencies.sendRunning).toHaveBeenLastCalledWith(0);
+    expect(dependencies.sendRunning).toHaveBeenCalledTimes(2);
   });
 
   it("does not bring a closed chat back when its running tool call ends", async () => {
