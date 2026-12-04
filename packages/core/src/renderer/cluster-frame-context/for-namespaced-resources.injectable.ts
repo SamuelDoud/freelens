@@ -7,6 +7,8 @@
 import assert from "node:assert";
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed } from "mobx";
+import { createNamespaceWatchBudget, namespacePollIntervalMs } from "../../common/k8s-api/namespace-watch-budget";
+import { formatKubeApiResource } from "../../common/rbac";
 import selectedNamespacesStorageInjectable from "../../features/namespace-filtering/renderer/storage.injectable";
 import namespaceStoreInjectable from "../components/namespaces/store.injectable";
 import hostedClusterInjectable from "./hosted-cluster.injectable";
@@ -57,8 +59,18 @@ const clusterFrameContextForNamespacedResourcesInjectable = getInjectable({
         allNamespaces.get().length > 1 &&
         cluster.accessibleNamespaces.length === 0 &&
         allNamespaces.get().every((ns) => namespaces.includes(ns)),
-      isGlobalWatchEnabled: () => cluster.isGlobalWatchEnabled.get(),
-      isGlobalListEnabled: () => cluster.isGlobalListEnabled.get(),
+      isGlobalWatchEnabled: (resource) =>
+        cluster.isGlobalWatchEnabled.get() ||
+        (resource !== undefined && cluster.globalWatchResources.has(formatKubeApiResource(resource))),
+      isGlobalListEnabled: (resource) =>
+        cluster.isGlobalListEnabled.get() ||
+        (resource !== undefined && cluster.globalListResources.has(formatKubeApiResource(resource))),
+      namespaceWatchBudget: createNamespaceWatchBudget({
+        onExhausted: (limit) =>
+          console.info(
+            `[CLUSTER-FRAME]: ${limit} namespaces are watched one by one; further namespaces are listed again every ${namespacePollIntervalMs / 1000} seconds instead`,
+          ),
+      }),
       get allNamespaces() {
         return allNamespaces.get();
       },

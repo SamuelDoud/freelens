@@ -552,6 +552,55 @@ describe("KubeWatchApi", () => {
     });
   });
 
+  describe("given a user who may watch some resources in all namespaces", () => {
+    const watchAll = () => {
+      const { kubeWatchApi, clusterContext } = createKubeWatchApi();
+      const asked: unknown[] = [];
+
+      runInAction(() => {
+        clusterContext.contextNamespaces = ["default", "kube-system"];
+        Object.assign(clusterContext, {
+          isLoadingAll: () => true,
+          isGlobalWatchEnabled: (resource?: { group: string; apiName: string }) => {
+            asked.push(resource);
+
+            return resource?.group === "apps" && resource.apiName === "deployments";
+          },
+        });
+      });
+
+      return { kubeWatchApi, asked };
+    };
+    const storeOf = (apiGroup: string, apiResource: string) => {
+      const created = createStore({ isNamespaced: true });
+
+      Object.assign(created.store.api, { apiGroup, apiResource });
+
+      return created;
+    };
+
+    it("watches an allowed resource with one watch of all namespaces", async () => {
+      const { kubeWatchApi, asked } = watchAll();
+      const { store, finishLoads } = storeOf("apps", "deployments");
+
+      kubeWatchApi.subscribeStores([store]);
+      await finishLoads();
+
+      expect(asked).toContainEqual({ group: "apps", apiName: "deployments" });
+      expect(store.subscribe.mock.lastCall?.[0]).toMatchObject({ namespaces: [] });
+    });
+
+    it("watches any other resource namespace by namespace", async () => {
+      const { kubeWatchApi } = watchAll();
+      const { store, finishLoads } = storeOf("", "secrets");
+
+      kubeWatchApi.subscribeStores([store]);
+      await finishLoads();
+
+      expect(store.subscribe.mock.lastCall?.[0]).toMatchObject({ namespaces: ["default", "kube-system"] });
+    });
+  });
+
   describe("given a store whose list query can change", () => {
     const createStoreWithQuery = () => {
       const created = createStore({ isNamespaced: true });

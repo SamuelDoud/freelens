@@ -31,6 +31,7 @@ import broadcastConnectionUpdateInjectable from "./broadcast-connection-update.i
 import createAuthorizationApiInjectable from "./create-authorization-api.injectable";
 import createCanIInjectable from "./create-can-i.injectable";
 import createCoreApiInjectable from "./create-core-api.injectable";
+import createRequestGlobalAccessInjectable from "./create-request-global-access.injectable";
 import createRequestNamespaceListPermissionsInjectable from "./create-request-namespace-list-permissions.injectable";
 import freelensK8sProxyManagerInjectable from "./freelens-k8s-proxy-manager.injectable";
 import { getResourcesToShow } from "./get-resources-to-show";
@@ -56,6 +57,7 @@ import type { BroadcastConnectionUpdate } from "./broadcast-connection-update.in
 import type { CreateAuthorizationApi } from "./create-authorization-api.injectable";
 import type { CreateCanI } from "./create-can-i.injectable";
 import type { CreateCoreApi } from "./create-core-api.injectable";
+import type { CreateRequestGlobalAccess, GlobalAccess } from "./create-request-global-access.injectable";
 import type {
   CreateRequestNamespaceListPermissions,
   RequestNamespaceListPermissions,
@@ -81,6 +83,7 @@ interface Dependencies {
   createCanI: CreateCanI;
   requestApiResources: RequestApiResources;
   createRequestNamespaceListPermissions: CreateRequestNamespaceListPermissions;
+  createRequestGlobalAccess: CreateRequestGlobalAccess;
   createAuthorizationApi: CreateAuthorizationApi;
   createCoreApi: CreateCoreApi;
   createListNamespaces: CreateListNamespaces;
@@ -593,6 +596,8 @@ class ClusterConnection {
       this.cluster.isAdmin.set(accessibility.isAdmin);
       this.cluster.isGlobalWatchEnabled.set(accessibility.isGlobalWatchEnabled);
       this.cluster.isGlobalListEnabled.set(accessibility.isGlobalListEnabled);
+      this.cluster.globalListResources.replace(accessibility.globalListResources);
+      this.cluster.globalWatchResources.replace(accessibility.globalWatchResources);
       this.cluster.allowedNamespaces.replace(accessibility.allowedNamespaces);
       this.cluster.knownResources.replace(accessibility.knownResources);
       this.cluster.resourcesToShow.replace(accessibility.resourcesToShow);
@@ -605,6 +610,8 @@ class ClusterConnection {
       isAdmin: this.cluster.isAdmin.get(),
       isGlobalWatchEnabled: this.cluster.isGlobalWatchEnabled.get(),
       isGlobalListEnabled: this.cluster.isGlobalListEnabled.get(),
+      globalListResources: [...this.cluster.globalListResources],
+      globalWatchResources: [...this.cluster.globalWatchResources],
       allowedNamespaces: [...this.cluster.allowedNamespaces],
       knownResources: [...this.cluster.knownResources],
       resourcesToShow: [...this.cluster.resourcesToShow],
@@ -752,16 +759,34 @@ class ClusterConnection {
       return undefined;
     }
 
-    // The namespaces not reviewed yet when the cluster disconnects are not reviewed at all.
-    const resourcesToShow = await this.getResourcesToShow(allowedNamespaces, knownResources, async (namespace) =>
-      isCanceled() ? () => false : requestNamespaceListPermissions(namespace),
-    );
+    // A user who may list and watch every resource in all namespaces needs no answer per
+    // resource; any other is asked which resources they may, so that only the others are
+    // loaded namespace by namespace.
+    const everyResourceGlobally = isGlobalListEnabled && isGlobalWatchEnabled;
+    const [resourcesToShow, globalAccess] = await Promise.all([
+      // The namespaces not reviewed yet when the cluster disconnects are not reviewed at all.
+      this.getResourcesToShow(allowedNamespaces, knownResources, async (namespace) =>
+        isCanceled() ? () => false : requestNamespaceListPermissions(namespace),
+      ),
+      everyResourceGlobally
+        ? ({ list: [], watch: [] } satisfies GlobalAccess)
+        : this.dependencies.createRequestGlobalAccess(api, canI, { isCanceled })(knownResources),
+    ]);
 
     if (isCanceled()) {
       return undefined;
     }
 
-    return { isAdmin, isGlobalWatchEnabled, isGlobalListEnabled, allowedNamespaces, knownResources, resourcesToShow };
+    return {
+      isAdmin,
+      isGlobalWatchEnabled,
+      isGlobalListEnabled,
+      globalListResources: globalAccess.list,
+      globalWatchResources: globalAccess.watch,
+      allowedNamespaces,
+      knownResources,
+      resourcesToShow,
+    };
   }
 
   refreshConnectionStatus(): Promise<void> {
@@ -965,6 +990,7 @@ const clusterConnectionInjectable = getInjectable({
         createCoreApi: di.inject(createCoreApiInjectable),
         createCanI: di.inject(createCanIInjectable),
         createRequestNamespaceListPermissions: di.inject(createRequestNamespaceListPermissionsInjectable),
+        createRequestGlobalAccess: di.inject(createRequestGlobalAccessInjectable),
       },
       cluster,
     ),

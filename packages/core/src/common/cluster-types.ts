@@ -241,6 +241,10 @@ export interface ClusterState {
   isGlobalWatchEnabled: boolean;
   /** Whether the user may list every namespaced resource in all namespaces at once */
   isGlobalListEnabled: boolean;
+  /** The namespaced resources the user may list in all namespaces at once, when not every one may be */
+  globalListResources?: string[];
+  /** The namespaced resources the user may watch in all namespaces at once, when not every one may be */
+  globalWatchResources?: string[];
   /** The cluster's Freelens server, when its marker was found */
   freelensServer?: FreelensServerStatus;
 }

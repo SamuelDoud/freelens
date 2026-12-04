@@ -33,6 +33,8 @@ import type { Disposer } from "@freelensapp/utilities";
 import type { Patch } from "rfc6902";
 
 import type { ClusterContext } from "../../renderer/cluster-frame-context/cluster-frame-context";
+import type { KubeApiResourceDescriptor } from "../rbac";
+import type { NamespaceWatchBudget } from "./namespace-watch-budget";
 import type { WatchReconnect } from "./watch-reconnect";
 
 /**
@@ -200,6 +202,13 @@ export interface KubeObjectStoreSubscribeParams {
    * its latest load.
    */
   namespaces?: string[];
+
+  /**
+   * Whether nothing on screen needs the subscription, like the background checks: it takes no
+   * watch of a single namespace from the cluster's budget, which is kept for the lists on screen,
+   * and lists such a namespace again periodically instead.
+   */
+  background?: boolean;
 }
 
 export interface MergeItemsOptions {
@@ -432,6 +441,11 @@ export class KubeObjectStore<
     return JSON.stringify(this.query);
   }
 
+  /** The resource of the store, as the cluster's permissions name it */
+  private get resource(): KubeApiResourceDescriptor {
+    return { group: this.api.apiGroup, apiName: this.api.apiResource };
+  }
+
   /**
    * The query a watch of this store sends: the list query without `limit`,
    * so that the watch delivers the same objects the list does.
@@ -527,7 +541,7 @@ export class KubeObjectStore<
     // one namespace, keeps the single cluster-wide list as well.
     const loadClusterWide =
       !this.api.isNamespaced ||
-      (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled()));
+      (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled(this.resource)));
     const generation = this.loadGeneration;
     const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : namespaces, generation, onProgress);
     let loadWatch: Awaited<ReturnType<typeof this.startLoadWatch>> | undefined;
@@ -537,7 +551,9 @@ export class KubeObjectStore<
         // Without the permission to watch cluster-wide, a cluster-wide list
         // is followed by a watch of each namespace.
         const watchNamespaces =
-          this.api.isNamespaced && namespaces.length > 1 && !this.dependencies.context.isGlobalWatchEnabled();
+          this.api.isNamespaced &&
+          namespaces.length > 1 &&
+          !this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
         if (this.api.isNamespaced) {
           this.loadedNamespaces.set(watchNamespaces ? namespaces : []);
@@ -580,7 +596,7 @@ export class KubeObjectStore<
       // its single cluster-wide watch; the fan-out below points that
       // watch at the oldest namespace snapshot instead. Without the
       // permission to watch cluster-wide, every namespace is watched.
-      const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled();
+      const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
       this.loadedNamespaces.set(watchedClusterWide ? [] : namespaces);
 
@@ -1456,6 +1472,7 @@ export class KubeObjectStore<
     onLoadFailure,
     abortController = new AbortController(),
     namespaces,
+    background,
   }: KubeObjectStoreSubscribeParams = {}): Disposer {
     if (abortController.signal.aborted || this.watchingController.signal.aborted) {
       // The subscriber went away before it subscribed, e.g. a view that
@@ -1481,11 +1498,11 @@ export class KubeObjectStore<
               waitUntilDefined(() => this.loadedNamespaces.get()),
             ]));
 
-          if (this.dependencies.context.isGlobalWatchEnabled() && loadedNamespaces.length === 0) {
+          if (this.dependencies.context.isGlobalWatchEnabled(this.resource) && loadedNamespaces.length === 0) {
             this.watchNamespace("", abortController, { onLoadFailure });
           } else {
             for (const namespace of loadedNamespaces) {
-              this.watchNamespace(namespace, abortController, { onLoadFailure });
+              this.watchNamespace(namespace, abortController, { onLoadFailure, background });
             }
           }
         } catch (error) {
@@ -1500,8 +1517,27 @@ export class KubeObjectStore<
   }
 
   private watchNamespace(namespace: string, abortController: AbortController, opts: KubeObjectStoreSubscribeParams) {
-    if (!this.watchedVersion(namespace)) {
+    if (!this.watchedVersion(namespace) || abortController.signal.aborted) {
       return;
+    }
+
+    // A cluster-wide watch is one per store, but a watch of each namespace is one per namespace:
+    // those are counted for the whole cluster, and a namespace past the budget, or of a
+    // subscription in the background, is listed again now and then instead.
+    const budget = namespace ? this.dependencies.context.namespaceWatchBudget : undefined;
+    let releaseWatch = noop;
+
+    if (budget) {
+      const release = opts.background ? undefined : budget.acquire();
+
+      if (!release) {
+        this.pollNamespace(namespace, abortController.signal, budget, opts.background === true);
+
+        return;
+      }
+
+      releaseWatch = release;
+      abortController.signal.addEventListener("abort", release, { once: true });
     }
 
     let timedRetry: NodeJS.Timeout;
@@ -1558,6 +1594,8 @@ export class KubeObjectStore<
       if (error instanceof Response && error.status !== 410) {
         if (error.status === 404 || error.status === 401) {
           // api has gone, or credentials are not permitted, let's not retry
+          releaseWatch();
+
           return;
         }
 
@@ -1597,6 +1635,86 @@ export class KubeObjectStore<
       cancelReconnect?.();
     });
     startNewWatch();
+  }
+
+  /**
+   * Keeps a namespace current without a watch: it is listed again every `pollIntervalMs` until
+   * the subscription ends. Objects whose version did not change keep their instance, so that a
+   * list that brings nothing new changes nothing.
+   */
+  private pollNamespace(namespace: string, signal: AbortSignal, budget: NamespaceWatchBudget, background: boolean) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopCounting = budget.addPolled(background);
+
+    const poll = async () => {
+      const emptiedCount = this.emptiedCount;
+
+      // A load in flight lists the namespace anyway.
+      if (this.isLoaded && !this.isLoading) {
+        try {
+          const items = await budget.poll(() =>
+            signal.aborted
+              ? Promise.resolve(undefined)
+              : this.api.list(
+                  { namespace, reqInit: { signal }, pageSize: this.pageSize, maxPageSize: this.maxPageSize },
+                  this.query,
+                ),
+          );
+
+          if (items && !signal.aborted && this.isLoaded && !this.isLoading && emptiedCount === this.emptiedCount) {
+            this.mergePolledNamespace(namespace, items);
+            // A watch that takes over the namespace starts from this list
+            this.advanceHeldVersion(namespace, this.api.getResourceVersion(namespace));
+          }
+        } catch (error) {
+          if (!isAbortError(error) && !signal.aborted) {
+            this.dependencies.logger.warn(`[KUBE-STORE]: failed to list ${this.api.apiBase} in ${namespace}`, error);
+          }
+        }
+      }
+
+      if (!signal.aborted) {
+        timer = setTimeout(poll, budget.pollIntervalMs(background));
+      }
+    };
+
+    timer = setTimeout(poll, budget.pollIntervalMs(background));
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        stopCounting();
+      },
+      { once: true },
+    );
+  }
+
+  @action
+  private mergePolledNamespace(namespace: string, listed: K[]) {
+    const held = new Map<string, K>();
+
+    for (const item of this.items) {
+      if (item.getNs() === namespace) {
+        held.set(item.getId(), item);
+      }
+    }
+
+    let changed = listed.length !== held.size;
+    const items = listed.map((item) => {
+      const current = held.get(item.getId());
+
+      if (current && current.metadata.resourceVersion === item.metadata.resourceVersion) {
+        return current;
+      }
+
+      changed = true;
+
+      return item;
+    });
+
+    if (changed) {
+      this.mergeItems(items, { namespaces: [namespace] });
+    }
   }
 
   @action

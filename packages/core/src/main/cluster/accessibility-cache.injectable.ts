@@ -17,7 +17,7 @@ import type { KubeApiResource } from "../../common/rbac";
  * Bumped when the shape of the file changes: a file of another version is
  * ignored, and overwritten by the next refresh.
  */
-export const accessibilityCacheVersion = 2;
+export const accessibilityCacheVersion = 3;
 
 /**
  * Who the answers were given to. Only names and the address of the API server,
@@ -38,6 +38,8 @@ export interface Accessibility {
   isAdmin: boolean;
   isGlobalWatchEnabled: boolean;
   isGlobalListEnabled: boolean;
+  globalListResources: string[];
+  globalWatchResources: string[];
   allowedNamespaces: string[];
   knownResources: KubeApiResource[];
   resourcesToShow: string[];
@@ -83,6 +85,8 @@ const isAccessibility = (value: unknown): value is Accessibility => {
     typeof accessibility.isAdmin === "boolean" &&
     typeof accessibility.isGlobalWatchEnabled === "boolean" &&
     typeof accessibility.isGlobalListEnabled === "boolean" &&
+    isStringArray(accessibility.globalListResources) &&
+    isStringArray(accessibility.globalWatchResources) &&
     isStringArray(accessibility.allowedNamespaces) &&
     Array.isArray(accessibility.knownResources) &&
     accessibility.knownResources.every(isKubeApiResource) &&
