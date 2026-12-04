@@ -64,14 +64,16 @@ const normalisers: readonly [RegExp, string][] = [
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uid>"],
   [/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, "<ip>"],
   [/\bsha256:[0-9a-f]{12,}\b/gi, "<digest>"],
-  [/"[^"]*"|'[^']*'|`[^`]*`/g, "<q>"],
+  // A single quote inside a word is an apostrophe ("didn't"), not a quotation.
+  [/"[^"]*"|(?<!\w)'[^'\n]*'(?!\w)|`[^`]*`/g, "<q>"],
   // Generated names: a ReplicaSet's or a pod's suffix, a hash.
   [/\b([a-z0-9]+(?:-[a-z0-9]+)*?)-[a-f0-9]{8,10}(?:-[a-z0-9]{5})?\b/g, "$1-<id>"],
   [/\b[0-9a-f]{12,}\b/gi, "<hash>"],
   [/\b\d{4}-\d{2}-\d{2}[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?/g, "<time>"],
   [/\b(?:\d+(?:\.\d+)?(?:ms|s|m|h|d))+\b/g, "<duration>"],
-  [/\d+(?:\.\d+)?/g, "<n>"],
-  [/\s+/g, " "],
+  // Not the digits of a name such as k8s or gpt5.
+  [/(?<![A-Za-z])\d+(?:\.\d+)?/g, "<n>"],
+  [/\s{2,}|[\t\n\r]/g, " "],
 ];
 
 /**
@@ -169,16 +171,13 @@ export const findingSignature = (finding: Finding, memo: TemplateMemo) =>
     finding.owner,
   );
 
-/**
- * Groups findings and Warning Events into themes, in one pass over each, without keeping the
- * objects: a theme holds counts and at most three examples, however many objects it covers.
- */
-export function groupThemes(
+function* groupThemesInSteps(
   findings: readonly Finding[],
   events: readonly WarningEventSummary[],
   now: number,
-  memo = new TemplateMemo(),
-): Theme[] {
+  memo: TemplateMemo,
+  sliceSize: number,
+): Generator<void, Theme[]> {
   const builders = new Map<string, ThemeBuilder>();
   const add = (
     source: Theme["source"],
@@ -231,7 +230,9 @@ export function groupThemes(
     }
   };
 
-  for (const finding of findings) {
+  for (const [index, finding] of findings.entries()) {
+    if (index > 0 && index % sliceSize === 0) yield;
+
     add(
       "finding",
       finding.checkId,
@@ -253,7 +254,9 @@ export function groupThemes(
     );
   }
 
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
+    if (index > 0 && index % sliceSize === 0) yield;
+
     const workload = event.object.kind === "Pod" ? workloadOfPodName(event.object.name) : undefined;
 
     add(
@@ -285,6 +288,49 @@ export function groupThemes(
         : {}),
     }),
   );
+}
+
+/**
+ * Groups findings and Warning Events into themes, in one pass over each, without keeping the
+ * objects: a theme holds counts and at most three examples, however many objects it covers.
+ */
+export function groupThemes(
+  findings: readonly Finding[],
+  events: readonly WarningEventSummary[],
+  now: number,
+  memo = new TemplateMemo(),
+): Theme[] {
+  const steps = groupThemesInSteps(findings, events, now, memo, Number.MAX_SAFE_INTEGER);
+  let step = steps.next();
+
+  while (!step.done) step = steps.next();
+
+  return step.value;
+}
+
+/** How many findings or events are grouped before the window gets a turn. */
+export const groupingSliceSize = 2000;
+
+/**
+ * `groupThemes` a slice at a time, giving the window a turn between slices, so that a cluster
+ * with a hundred thousand findings never freezes it.
+ */
+export async function groupThemesSliced(
+  findings: readonly Finding[],
+  events: readonly WarningEventSummary[],
+  now: number,
+  memo: TemplateMemo,
+  yieldToWindow: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
+): Promise<Theme[]> {
+  const steps = groupThemesInSteps(findings, events, now, memo, groupingSliceSize);
+  let step = steps.next();
+
+  while (!step.done) {
+    await yieldToWindow();
+    step = steps.next();
+  }
+
+  return step.value;
 }
 
 const hourMs = 3_600_000;

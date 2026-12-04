@@ -221,6 +221,18 @@ exports[`preferences - navigation to application preferences > given in preferen
                     AI
                   </div>
                 </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="ai-spending"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    AI spending
+                  </div>
+                </div>
               </div>
               <div
                 class="TabSeparator"
@@ -1268,6 +1280,18 @@ exports[`preferences - navigation to application preferences > given in preferen
                     class="label"
                   >
                     AI
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="ai-spending"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    AI spending
                   </div>
                 </div>
               </div>
@@ -2350,6 +2374,18 @@ exports[`preferences - navigation to application preferences > given in some chi
                     AI
                   </div>
                 </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="ai-spending"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    AI spending
+                  </div>
+                </div>
               </div>
               <div
                 class="TabSeparator"
@@ -2903,6 +2939,18 @@ exports[`preferences - navigation to application preferences > given in some chi
                     class="label"
                   >
                     AI
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="ai-spending"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    AI spending
                   </div>
                 </div>
               </div>
@@ -3954,6 +4002,18 @@ exports[`preferences - navigation to application preferences > given in some chi
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>

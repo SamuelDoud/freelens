@@ -83,11 +83,12 @@ Rules:
   {"type": "patch", "target": "workload" | "objects", "patch": <a strategic merge patch of the target, as JSON>, "summary": "..."}
   {"type": "delete", "target": "objects", "summary": "..."} (Pods only: their controller recreates them)
   "workload" is the theme's workload; "objects" is each object of the theme.
+- A theme's "spec=" is a summary of its workload's spec. When the cause shows there, such as a nodeSelector no node matches, a missing limit or a wrong image, suggest the fix of that spec. A strategic merge patch removes a field with null, for example {"spec": {"template": {"spec": {"nodeSelector": null}}}}.
 - You may read objects with the tools you are given, within the number of calls the request allows. Do not read Secrets.
 - Answer with one JSON object and nothing else:
   {"digest": {"summary": "<3 sentences at most>", "regressions": ["..."], "improvements": ["..."]}, "themes": [{"id": "T1", "summary": "...", "cause": "...", "action": <a fix or null>}]}`;
 
-const describeTheme = (id: string, theme: Theme, title: string) =>
+const describeTheme = (id: string, theme: Theme, title: string, spec?: string) =>
   [
     `${id} [${theme.severity}] ${theme.source === "event" ? "event reason" : "check"}=${theme.check} (${title})`,
     theme.namespace ? `namespace=${theme.namespace}` : undefined,
@@ -95,6 +96,7 @@ const describeTheme = (id: string, theme: Theme, title: string) =>
     `count=${theme.count} objects=${theme.objects}`,
     theme.nodes?.length ? `nodes=${theme.nodes.join(",")}` : undefined,
     `message="${theme.template}"`,
+    spec ? `spec=${spec}` : undefined,
     `examples: ${theme.examples
       .map(
         (example) =>
@@ -117,6 +119,8 @@ export interface AnalysisPromptInput {
   readonly totals: { readonly themes: number; readonly findings: number; readonly events: number };
   readonly previous?: ClusterDigest;
   readonly titleOf: (theme: Theme) => string;
+  /** A short summary of the spec of a theme's workload, for the model to suggest a fix of it */
+  readonly specOf?: (theme: Theme) => string | undefined;
   readonly toolCalls: number;
 }
 
@@ -159,7 +163,7 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): { prompt: strin
 
     ids.set(id, theme);
 
-    return describeTheme(id, theme, input.titleOf(theme));
+    return describeTheme(id, theme, input.titleOf(theme), input.specOf?.(theme));
   });
   const knownLines = input.known.map(
     ({ theme, analysis }, index) =>

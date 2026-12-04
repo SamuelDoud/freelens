@@ -8,7 +8,9 @@ import {
   changedMaterially,
   countBucket,
   findingSignature,
+  groupingSliceSize,
   groupThemes,
+  groupThemesSliced,
   markOf,
   messageTemplate,
   rankThemes,
@@ -121,23 +123,25 @@ describe("grouping into themes", () => {
     expect(findingSignature(oomKilled(3), memo)).toBe(theme.signature);
   });
 
-  it("stays cheap on a cluster with 100,000 findings", () => {
+  it("groups 100,000 findings a slice at a time, the same as at once, and faster again with its memo", async () => {
     const findings = Array.from({ length: 100_000 }, (_, index) =>
       oomKilled(index, `app-${index % 500}`, `ns-${index % 50}`),
     );
     const memo = new TemplateMemo();
+    let turns = 0;
     const started = performance.now();
-    const themes = groupThemes(findings, [], now, memo);
+    const sliced = await groupThemesSliced(findings, [], now, memo, async () => {
+      turns++;
+    });
     const first = performance.now() - started;
     const again = performance.now();
 
-    groupThemes(findings, [], now, memo);
+    expect(groupThemes(findings, [], now, memo)).toEqual(sliced);
 
     const second = performance.now() - again;
 
-    expect(themes).toHaveLength(500);
-    // Generous bounds for a slow machine: the point is linear work, and a memo that makes it cheaper again.
-    expect(first).toBeLessThan(5000);
+    expect(sliced).toHaveLength(500);
+    expect(turns).toBe(findings.length / groupingSliceSize - 1);
     expect(second).toBeLessThan(first);
   });
 });
@@ -192,5 +196,13 @@ describe("ranking and material changes", () => {
       { check: "container-oom-killed", themes: 2, count: 3 },
       { check: "other", themes: 1, count: 1 },
     ]);
+  });
+});
+
+describe("templates of names and contractions", () => {
+  it("keeps the digits of names and the apostrophes of words", () => {
+    expect(messageTemplate("storageclass.storage.k8s.io \"x\" not found: node(s) didn't match Pod's affinity")).toBe(
+      "storageclass.storage.k8s.io <q> not found: node(s) didn't match Pod's affinity",
+    );
   });
 });

@@ -281,9 +281,9 @@ describe("attributePlanShare", () => {
   const after = { window: "five_hour", utilization: 0.31, resetsAt: now + hour };
 
   it("takes the rise of the window's usage over the run when it was seen just before", () => {
-    expect(
-      attributePlanShare({ ...after, utilization: 0.28, at: now - 60_000 }, after, now, 5000, undefined),
-    ).toBeCloseTo(0.03);
+    expect(attributePlanShare({ ...after, utilization: 0.28, at: now - 60_000 }, after, now, 5000, undefined)).toBe(
+      0.03,
+    );
   });
 
   it("estimates from the learned rate when the last observation is old or of another window", () => {

@@ -31,7 +31,10 @@ are taken out, in the same namespace and for the same workload. A thousand
 OOM kills of one Deployment are one theme, with a count, the nodes involved
 and three examples.
 
-Themes are ranked by severity, count and how recent they are. A run sends the
+Grouping runs in the cluster's window a slice at a time, so that a cluster
+with a hundred thousand findings does not freeze it, and it keeps only counts
+and examples, never the objects. Themes are ranked by severity, count and how
+recent they are. A run sends the
 model the top themes that are new or changed materially since they were last
 analysed: a new theme, a count that moved past the next power of two, or a
 severity that changed. The other top themes go along for the digest with what
@@ -39,7 +42,14 @@ was found of them before, and the rest are summarised by check. A run in which
 nothing changed materially calls no model at all.
 
 Each theme's analysis is kept, by the theme's signature, with the cluster's
-local data, so a theme is not analysed again while it stays as it was.
+local data, so a theme is not analysed again while it stays as it was. The
+refresh icon of a theme forgets its analysis, for the next run to analyse it
+again.
+
+For a theme of a Deployment, StatefulSet or DaemonSet, the model also gets a
+short summary of the workload's spec: its replicas, node selector, affinity
+and tolerations, and each container's image, resources and probes. It never
+gets the environment, the command or the volumes.
 
 ### Caps
 

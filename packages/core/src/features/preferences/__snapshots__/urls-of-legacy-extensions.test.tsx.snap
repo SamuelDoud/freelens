@@ -247,6 +247,18 @@ exports[`preferences: URLs of legacy extensions > given extension with both cust
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -797,6 +809,18 @@ exports[`preferences: URLs of legacy extensions > given extension with both cust
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>
@@ -1351,6 +1375,18 @@ exports[`preferences: URLs of legacy extensions > given extension with custom pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -1891,6 +1927,18 @@ exports[`preferences: URLs of legacy extensions > given extension with custom pr
                       AI
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -2379,6 +2427,18 @@ exports[`preferences: URLs of legacy extensions > given extension with custom pr
                       class="label"
                     >
                       AI
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="ai-spending"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      AI spending
                     </div>
                   </div>
                 </div>

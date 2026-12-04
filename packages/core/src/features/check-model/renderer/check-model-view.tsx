@@ -373,6 +373,15 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+                {analysis && (
+                  <Icon
+                    small
+                    material="refresh"
+                    tooltip="Analyse again at the next run"
+                    onClick={() => runner.forget(theme.signature)}
+                    data-testid="check-model-theme-forget"
+                  />
+                )}
               </div>
               <div className={styles.template}>{theme.template}</div>
               {analysis ? (

@@ -133,7 +133,8 @@ export function attributePlanShare(
   sharePerToken: number | undefined,
 ): number {
   if (before && sameWindow(before, after) && runStartedAt - before.at <= freshPlanObservationMs) {
-    return Math.max(0, after.utilization - before.utilization);
+    // The tools report two decimals: 0.29 - 0.28 must be 0.01, not 0.009999….
+    return Math.max(0, Math.round((after.utilization - before.utilization) * 1e6) / 1e6);
   }
 
   return sharePerToken === undefined ? 0 : tokens * sharePerToken;

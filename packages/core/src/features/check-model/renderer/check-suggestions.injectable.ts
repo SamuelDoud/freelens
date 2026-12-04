@@ -57,7 +57,7 @@ const checkSuggesterInjectable = getInjectable({
       storage.set(next);
     };
 
-    const sweep = (): ClusterSweep => {
+    const sweep = async (): Promise<ClusterSweep> => {
       const lists = (Object.keys(stores) as ListName[]).filter((list) => !pageOnlyLists.has(list));
       const samples: ClusterSweep["samples"][number][] = [];
 
@@ -78,7 +78,7 @@ const checkSuggesterInjectable = getInjectable({
           .map((list) => ({ kind: stores[list].api.kind, count: stores[list].items.length }))
           .filter(({ count }) => count > 0),
         checks: checks.checks.get().map((check) => ({ id: check.id, title: check.title })),
-        themes: runner.groupFindings().slice(0, themesShown),
+        themes: (await runner.groupFindings()).slice(0, themesShown),
         samples,
       };
     };
@@ -116,7 +116,7 @@ const checkSuggesterInjectable = getInjectable({
         try {
           const clusterName = cluster?.name.get() ?? "";
           const systemPrompt = suggestChecksSystemPrompt(checkAuthoringGuide);
-          const prompt = buildSweepPrompt(clusterName, sweep());
+          const prompt = buildSweepPrompt(clusterName, await sweep());
 
           set({ running: true, message: "Asking the model for checks" });
 

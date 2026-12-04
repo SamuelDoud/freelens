@@ -14,7 +14,7 @@ import {
   parseAnalysis,
   trendsSince,
 } from "../common/analysis";
-import { changedMaterially, groupThemes, rankThemes, TemplateMemo } from "../common/themes";
+import { changedMaterially, groupThemesSliced, rankThemes, TemplateMemo } from "../common/themes";
 
 import type { AiBackgroundRunRequest, AiBackgroundRunResult } from "../../ai-spending/common/state";
 import type { Finding } from "../../cluster-checks/common/finding";
@@ -37,6 +37,8 @@ export interface CheckModelRunnerDependencies {
   readonly checksLoaded: () => boolean;
   /** The title of a check, for the prompt and the views */
   readonly titleOf: (check: string) => string | undefined;
+  /** A short summary of the spec of a theme's workload: its replicas, scheduling and containers */
+  readonly workloadSpec?: (theme: Theme) => string | undefined;
   readonly warningEvents: () => Promise<WarningEventSummary[]>;
   readonly runModel: (request: AiBackgroundRunRequest) => Promise<AiBackgroundRunResult>;
   readonly load: () => CheckModelState;
@@ -90,20 +92,36 @@ export class CheckModelRunner {
   }
 
   /** The themes of the findings alone, without reading the events: cheap enough to tell a change. */
-  groupFindings(): Theme[] {
-    return rankThemes(
-      groupThemes(this.dependencies.findings(), [], this.dependencies.now(), this.memo),
-      this.dependencies.now(),
-    );
+  async groupFindings(): Promise<Theme[]> {
+    const now = this.dependencies.now();
+
+    return rankThemes(await groupThemesSliced(this.dependencies.findings(), [], now, this.memo), now);
+  }
+
+  /** Shows the themes of the findings without a run, as when the cluster opens: no model is called. */
+  async showThemes() {
+    const themes = (await this.groupFindings()).slice(0, shownThemes);
+
+    if (!this.isRunning) {
+      runInAction(() => this.themes.set(themes));
+    }
   }
 
   /** Whether a top theme of the findings is new or changed materially since it was analysed. */
-  findingsChangedMaterially(): boolean {
+  async findingsChangedMaterially(): Promise<boolean> {
     const { analyses } = this.state.get();
 
-    return this.groupFindings()
+    return (await this.groupFindings())
       .slice(0, this.dependencies.preferences().themesPerRun)
       .some((theme) => changedMaterially(theme, analyses[theme.signature]?.mark));
+  }
+
+  /** Forgets a theme's analysis: the next run analyses it again. */
+  forget(signature: string) {
+    const state = this.state.get();
+    const { [signature]: _forgotten, ...analyses } = state.analyses;
+
+    this.setState({ ...state, analyses });
   }
 
   /** One run; a run asked for while one goes on joins it. */
@@ -141,7 +159,7 @@ export class CheckModelRunner {
     }
 
     const findings = this.dependencies.findings();
-    const themes = rankThemes(groupThemes(findings, events, now, this.memo), now);
+    const themes = rankThemes(await groupThemesSliced(findings, events, now, this.memo), now);
     const top = themes.slice(0, shownThemes);
 
     runInAction(() => this.themes.set(top));
@@ -181,6 +199,7 @@ export class CheckModelRunner {
         totals: { themes: themes.length, findings: findings.length, events: events.length },
         previous,
         titleOf: this.titleOf,
+        specOf: this.dependencies.workloadSpec,
         toolCalls: preferences.toolCallsPerRun,
       });
     const estimateOf = (prompt: string) => ({

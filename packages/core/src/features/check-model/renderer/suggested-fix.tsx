@@ -83,6 +83,8 @@ const lookupIn = (stores: CheckStores): ObjectLookup => ({
   },
 });
 
+const approveLabel = (count: number) => `Approve ${count} change${count === 1 ? "" : "s"}`;
+
 const verdict = (prepared: PreparedChange) =>
   prepared.dryRun.result === "allowed"
     ? "Dry run: allowed"
@@ -210,7 +212,7 @@ const NonInjectedSuggestedFix = observer(
             <div className={styles.actions}>
               <Button
                 primary
-                label={`Approve ${step.prepared.filter((each) => each.dryRun.result !== "denied").length} changes`}
+                label={approveLabel(step.prepared.filter((each) => each.dryRun.result !== "denied").length)}
                 disabled={step.prepared.every((each) => each.dryRun.result === "denied")}
                 onClick={() => void approve(step.prepared)}
                 data-testid="check-model-fix-approve"

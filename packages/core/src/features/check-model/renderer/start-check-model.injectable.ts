@@ -54,6 +54,10 @@ export function scheduleCheckModel(
       return;
     }
 
+    if (runner.themes.get().length === 0 && checks.findings.get().length > 0) {
+      void runner.showThemes();
+    }
+
     const status = runner.status.get();
     const time = now();
 
@@ -63,9 +67,9 @@ export function scheduleCheckModel(
     } else if (dirty && time - (status.lastRunAt ?? 0) >= minGapMs) {
       dirty = false;
 
-      if (runner.findingsChangedMaterially()) {
-        void runner.run("change");
-      }
+      void runner.findingsChangedMaterially().then((changed) => {
+        if (changed && !runner.isRunning) void runner.run("change");
+      });
     }
   };
   const timer = setInterval(tick, tickMs);
