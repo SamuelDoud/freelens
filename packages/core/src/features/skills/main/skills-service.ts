@@ -370,7 +370,6 @@ export class SkillsService {
       builtIn: builtInSkills.map((skill) => skill.summary),
       shared: context ? await this.shared(context.cluster.id) : [],
       proposals: this.pending(scopes),
-      active: context ? (await this.catalog(context)).map((skill) => `${skill.name}`) : [],
     };
   }
 

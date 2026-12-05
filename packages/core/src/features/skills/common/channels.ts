@@ -47,8 +47,6 @@ export interface SkillsOverview {
   readonly shared: readonly SharedSkillOverview[];
   /** The changes waiting for the user in these scopes. */
   readonly proposals: readonly SkillProposal[];
-  /** The names of the skills a chat in this context gets. */
-  readonly active: readonly string[];
 }
 
 /** What the overview is for: a cluster (and the multiview it is shown in), or one scope. */

@@ -9,11 +9,15 @@
   gap: calc(var(--padding) * 2);
 }
 
-.active {
+.builtIn {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: var(--padding);
   color: var(--textColorSecondary);
+
+  summary {
+    cursor: pointer;
+  }
 }
 
 .scope {
