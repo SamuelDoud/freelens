@@ -6,7 +6,7 @@
 import { Button } from "@freelensapp/button";
 import { Icon } from "@freelensapp/icon";
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
-import { showErrorNotificationInjectable } from "@freelensapp/notifications";
+import { showErrorNotificationInjectable, showInfoNotificationInjectable } from "@freelensapp/notifications";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
@@ -53,11 +53,14 @@ interface Dependencies {
   readonly revision: IObservableValue<number>;
   readonly pickPaths: OpenPathPickingDialog;
   readonly showError: (message: string) => void;
+  readonly showInfo: (message: string) => void;
 }
 
 const sharedRereadMs = 60_000;
 
-type Act = (action: SkillsAction) => Promise<{ details?: SkillDetails; name?: string } | undefined>;
+type Act = (
+  action: SkillsAction,
+) => Promise<{ details?: SkillDetails; name?: string; linksLeftOut?: number } | undefined>;
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "");
 
@@ -437,6 +440,7 @@ const NonInjectedSkillsPanel = observer(
     revision,
     pickPaths,
     showError,
+    showInfo,
   }: SkillsPanelProps & Dependencies) => {
     const [overview, setOverview] = useState<SkillsOverview>();
     // Shared skills change in the cluster, which tells nobody: they are read again now and then.
@@ -468,6 +472,12 @@ const NonInjectedSkillsPanel = observer(
         showError(result.error);
 
         return undefined;
+      }
+
+      if (result.linksLeftOut) {
+        showInfo(
+          `${result.linksLeftOut} link${result.linksLeftOut === 1 ? "" : "s"} left out of the import: Freelens does not follow links.`,
+        );
       }
 
       return result;
@@ -540,5 +550,6 @@ export const SkillsPanel = withInjectables<Dependencies, SkillsPanelProps>(NonIn
     revision: di.inject(skillsRevisionInjectable),
     pickPaths: di.inject(openPathPickingDialogInjectable),
     showError: di.inject(showErrorNotificationInjectable),
+    showInfo: di.inject(showInfoNotificationInjectable),
   }),
 });

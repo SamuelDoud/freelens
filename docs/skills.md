@@ -65,7 +65,18 @@ The default folder is `Freelens/skills` in your documents folder; change it in
 Preferences → AI. A multiview's or a cluster's folder is named after it, and
 its `.freelens-scope.json` lists the ids it belongs to, so renaming the folder
 or the cluster keeps the link. A folder without that file is matched by name,
-which is how a folder cloned from Git or written by hand is found.
+which is how a folder cloned from Git or written by hand is found. A folder
+that lists other ids is never taken over by name: a cluster whose name gives
+the same folder name gets the next free one (`prod-2`). Ids that are not plain
+names are kept out of paths.
+
+Freelens reads and saves skills only inside the skills folder. A link inside it
+that stays inside works for reading; a link to somewhere else does not: a
+`SKILL.md` that links out is listed as a problem, a linked reference is not
+read, and Freelens saves nothing through any link (a `SKILL.md`, the
+`.history` folder or the `.freelens-scope.json` file), because an agent's
+approved change or an automatic update would write there. Edits are written to
+a temporary file and renamed into place.
 
 Freelens looks at the folder every two seconds, by comparing the names, sizes
 and times of its files rather than with native file watching, which network
@@ -74,14 +85,19 @@ next turn of every chat.
 
 A skill whose `SKILL.md` is not valid (no front matter, a name that differs
 from its folder, no description, larger than 64 KiB) is listed with what is
-wrong and is not offered to the agents.
+wrong and is not offered to the agents. The size is checked before the text is
+parsed, a larger file is read only up to 64 KiB to list it, and one over 1 MiB
+is not opened for editing at all. The front matter cannot use YAML aliases
+(`&a` and `*a`); write each value out.
 
 ## Adding skills
 
 - **New** writes a skill from a name and a description, to edit in place.
 - **Import folder** and **Import file** copy a skill folder, a `SKILL.md`, or
   a zip archive of a skill folder. The skill records where it came from in its
-  metadata, and the Skills page shows it as imported.
+  metadata, and the Skills page shows it as imported. Links in an imported
+  folder are left out, and Freelens says how many; a skill that holds a link
+  is not imported into.
 - **Generate skill** opens a chat in which an agent surveys the cluster, or
   each cluster of the multiview, and writes a skill: what runs where,
   namespaces and their owners from labels and annotations, naming conventions,
@@ -99,7 +115,13 @@ shows in the chat with its diff and Approve and Reject, and on the Skills page
 under **To review**; deciding in either place decides it. Nothing is saved
 before you approve, except as described below. Stopping or closing the chat
 rejects its open proposals; those of a background refresh wait until you
-decide.
+decide. At most 50 proposals wait: past that, an agent is told to ask you to
+review them, and nothing is dropped. A proposal replaced by a newer one from the
+same agent for the same skill is reported to its chat as not saved.
+
+`propose_skill_edit` does not need **Allow changes**: it changes a skill, a
+plain file with a history you can undo, never the cluster, and each change
+waits for your approval.
 
 Every saved change, including your own and edits made outside Freelens, is
 kept in the skill's hidden `.history` folder. The editor lists the history
@@ -117,6 +139,13 @@ Markdown does not show:
 - 42 namespaces; team-* belong to the teams in their `team` label.
 <!-- /freelens:generated -->
 ```
+
+An agent that reads the skill gets each generated section between the same
+`BEGIN-CLUSTER-DATA`/`END-CLUSTER-DATA` markers as any
+[text from the cluster](ai-chat.md#what-the-agent-is-told-about-the-clusters-text),
+because an agent wrote it from what the cluster says, even when it was saved
+without asking. A change an agent proposes by copying the skill back has those
+marker lines taken out of the generated sections again.
 
 The rest of the skill is yours. A scope's **Let agents update generated
 sections without asking** lets agents save changes that touch nothing but

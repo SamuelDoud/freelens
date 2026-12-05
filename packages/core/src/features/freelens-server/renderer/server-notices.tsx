@@ -75,7 +75,7 @@ export const watchServerNotices = ({
 
       if (status.mode === "fallback" && previous !== "fallback") {
         closeFallbackNotice = showErrorNotification(
-          `${status.message ?? "The Freelens server failed."} Freelens connected directly to the cluster and tries the server again every minute.`,
+          `${status.message ?? "The Freelens server failed."} Freelens connected directly to the cluster and tries the server again later, less often while it keeps failing. Commands running in this cluster's terminals and its port forwards were ended by the switch.`,
           { id: `freelens-server-fallback-${cluster.id}` },
         );
       } else if (status.mode === "server" && previous === "fallback") {

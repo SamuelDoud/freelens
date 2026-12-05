@@ -310,6 +310,24 @@ describe("PodRowStore.start", () => {
     stop();
   });
 
+  it("marks the store unavailable on a 404, which an old or foreign server answers, and asks once", async () => {
+    const fakeFetch = vi.fn(async () => new Response("404 page not found", { status: 404 }));
+    const store = new PodRowStore({
+      fetch: fakeFetch as unknown as typeof fetch,
+      baseUrl: "/api-rows",
+      getContextNamespaces: () => ["default"],
+      hideCompletedPods: () => false,
+      publishDelayMs: 0,
+    });
+    const stop = store.start();
+
+    await vi.waitFor(() => expect(store.unavailable).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(fakeFetch).toHaveBeenCalledTimes(1);
+
+    stop();
+  });
+
   it("loads the snapshot again when a batch is missing from the stream", async () => {
     const pushers: ((line: string) => void)[] = [];
     let snapshots = 0;

@@ -40,6 +40,57 @@ describe("skill documents", () => {
     expect(parseSkill("---\nname: [\n---\n").problems[0]).toMatch(/not valid YAML/);
   });
 
+  describe("hostile front matter", () => {
+    const bomb = (levels: number) => {
+      const lines = ["lol0: &a0 [x, x, x, x, x, x, x, x, x]"];
+
+      for (let level = 1; level < levels; level += 1) {
+        lines.push(`lol${level}: &a${level} [${Array.from({ length: 9 }, () => `*a${level - 1}`).join(", ")}]`);
+      }
+
+      return skill("Body\n", `${lines.join("\n")}\n`);
+    };
+
+    it("is refused when it has aliases, without expanding them", () => {
+      const started = Date.now();
+      const parsed = parseSkill(bomb(9));
+
+      expect(parsed.problems.join(" ")).toMatch(/aliases, which are not supported/);
+      expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it("is left as it is by withSkillMetadata, which would serialise the expansion", () => {
+      const text = bomb(5);
+
+      expect(withSkillMetadata(text, { [skillMetadataKeys.updated]: "now" })).toBe(text);
+    });
+
+    it("is refused over 64 KiB before it is parsed", () => {
+      const parsed = parseSkill(skill("Body\n", `padding: ${"x".repeat(70 * 1024)}\n`));
+
+      expect(parsed.problems.join(" ")).toMatch(/larger than 64 KiB/);
+      expect(parsed.frontMatter.fields).toEqual({});
+    });
+
+    it("counts bytes, not characters", () => {
+      expect(parseSkill(skill(`${"é".repeat(40 * 1024)}\n`)).problems.join(" ")).toMatch(/larger than 64 KiB/);
+    });
+
+    it("still reads a byte order mark and CRLF line ends", () => {
+      const parsed = parseSkill("\uFEFF---\r\nname: team-map\r\ndescription: Who owns what.\r\n---\r\n\r\nBody\r\n");
+
+      expect(parsed.problems).toEqual([]);
+      expect(parsed.frontMatter.name).toBe("team-map");
+    });
+
+    it("keeps a __proto__ key from polluting objects", () => {
+      const parsed = parseSkill(skill("Body\n", "metadata:\n  __proto__:\n    polluted: yes\n"));
+
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(Object.keys(parsed.frontMatter.metadata)).not.toContain("polluted");
+    });
+  });
+
   it("follows the naming rule of the format", () => {
     expect(isValidSkillName("pdf-processing")).toBe(true);
     expect(isValidSkillName("pdf--processing")).toBe(false);

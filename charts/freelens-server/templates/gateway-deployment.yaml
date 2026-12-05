@@ -60,6 +60,8 @@ spec:
             - --tls-key-file=/etc/freelens-server/tls/tls.key
             - --max-connection-age={{ $g.maxConnectionAge }}
             - --connection-age-grace={{ $g.connectionAgeGrace }}
+            - --shutdown-delay={{ $g.shutdownDelay }}
+            - --shutdown-timeout={{ $g.shutdownTimeout }}
             - --authorization-cache-ttl={{ $g.authorizationCacheTTL }}
             - --rows={{ $g.rows.enabled }}
             - --rows-access-recheck={{ $g.rows.accessRecheck }}

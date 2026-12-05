@@ -14,17 +14,19 @@ import { globalScope, layerSkills, scopeKey, scopeLabel, scopesOf } from "../com
 import {
   changesOnlyGeneratedSections,
   generatedSections,
+  mapGeneratedSections,
   newSkillText,
   parseSkill,
   skillMetadataKeys,
   withSkillMetadata,
 } from "../common/skill-document";
+import { SkillChangedError } from "./skills-library";
 
 import type { SharedSkillOverview, SkillRefreshInterval, SkillsOverview, SkillVersionView } from "../common/channels";
 import type { ClusterFingerprint } from "../common/drift";
 import type { SkillEditRequest, SkillProposal } from "../common/proposals";
 import type { SkillContext, SkillScope, SkillSummary } from "../common/scopes";
-import type { SkillsLibrary } from "./skills-library";
+import type { LocalSkill, SkillsLibrary } from "./skills-library";
 
 /** A skill in a ConfigMap of a cluster. */
 export interface SharedSkill {
@@ -106,6 +108,20 @@ const summaryOf = (text: string, name: string, origin: SkillSummary["origin"], l
   };
 };
 
+/** Generated sections are written by agents from what a cluster says, so a reader gets them as data. */
+const markGeneratedSections = (text: string, name: string) =>
+  mapGeneratedSections(
+    text,
+    ({ id, content }) =>
+      `\n${wrapClusterData(content.replace(/^\n|\n$/g, ""), `generated section ${id} of the skill ${name}, written by an agent from the cluster`)}\n`,
+  );
+
+const localSummary = (skill: LocalSkill, scope: SkillScope): SkillSummary => {
+  const summary = summaryOf(skill.text, skill.name, scope.kind, scopeLabel(scope));
+
+  return skill.problem ? { ...summary, problems: [skill.problem] } : summary;
+};
+
 /**
  * The user's skills as the agents and the views use them: the layered list a chat gets, reading
  * one on demand, the changes agents propose and the user decides, trust in shared skills, and
@@ -179,7 +195,7 @@ export class SkillsService {
     const files = await this.dependencies.library.files(scope, name);
 
     return [
-      local?.text ?? "",
+      markGeneratedSections(local?.text ?? "", name),
       ...(files.length > 0 ? [`\n[Files of this skill, read with read_skill(name, file): ${files.join(", ")}]`] : []),
     ].join("");
   }
@@ -194,7 +210,14 @@ export class SkillsService {
     request: SkillEditRequest & { reason: string },
     origin: ProposalOrigin,
   ): Promise<ProposeResult> {
-    const current = (await this.dependencies.library.read(scope, name))?.text;
+    let current: string | undefined;
+
+    try {
+      current = (await this.dependencies.library.read(scope, name))?.text;
+    } catch (error) {
+      return { kind: "error", text: error instanceof Error ? error.message : String(error) };
+    }
+
     const result = proposedSkillText(name, current, request);
 
     if ("error" in result) {
@@ -222,7 +245,11 @@ export class SkillsService {
     };
 
     if (proposal.generatedOnly && this.state.autoUpdate[scopeKey(scope)]) {
-      await this.apply(proposal, `${origin.author}, without asking (generated sections only)`);
+      try {
+        await this.apply(proposal, `${origin.author}, without asking (generated sections only)`);
+      } catch (error) {
+        return { kind: "error", text: error instanceof Error ? error.message : String(error) };
+      }
 
       return { kind: "saved", proposal: { ...proposal, state: "approved" } };
     }
@@ -231,7 +258,18 @@ export class SkillsService {
       (other) => !(skillKey(other.scope, other.skill) === skillKey(scope, name) && other.author === origin.author),
     );
 
-    this.update({ proposals: [...others, proposal].slice(-maxPendingProposals) });
+    if (others.length >= maxPendingProposals) {
+      return {
+        kind: "error",
+        text: `${maxPendingProposals} changes wait for review on the Skills page; nothing was saved. Tell the user to review them there.`,
+      };
+    }
+
+    for (const replaced of this.state.proposals.filter((other) => !others.includes(other))) {
+      this.settle(replaced.id, false);
+    }
+
+    this.update({ proposals: [...others, proposal] });
     this.dependencies.notifyChanged();
 
     return { kind: "pending", proposal };
@@ -241,6 +279,10 @@ export class SkillsService {
   decision(proposalId: string): Promise<boolean> {
     let promise = this.decided.get(proposalId);
 
+    if (!promise && !this.state.proposals.some((proposal) => proposal.id === proposalId)) {
+      return Promise.resolve(false);
+    }
+
     if (!promise) {
       promise = new Promise<boolean>((resolve) => this.decisions.set(proposalId, resolve));
       this.decided.set(proposalId, promise);
@@ -249,11 +291,15 @@ export class SkillsService {
     return promise;
   }
 
-  async decide(proposalId: string, approved: boolean): Promise<void> {
+  /** Whether the change was saved; undefined when the proposal was not waiting any more, because it was decided elsewhere. */
+  async decide(proposalId: string, approved: boolean): Promise<boolean | undefined> {
     const proposal = this.state.proposals.find((candidate) => candidate.id === proposalId);
 
     if (!proposal) {
-      return;
+      // Nobody can decide it now: a chat still waiting is told it was not saved.
+      this.settle(proposalId, false);
+
+      return undefined;
     }
 
     this.update({ proposals: this.state.proposals.filter((candidate) => candidate !== proposal) });
@@ -262,24 +308,33 @@ export class SkillsService {
 
     try {
       if (approved) {
-        const current = (await this.dependencies.library.read(proposal.scope, proposal.skill))?.text;
+        try {
+          await this.apply(proposal, `${proposal.author}, approved by you`, { text: proposal.before });
+        } catch (error) {
+          if (error instanceof SkillChangedError) {
+            throw new Error(
+              `The skill ${proposal.skill} changed since the agent proposed this; ask it to propose it again.`,
+            );
+          }
 
-        if (current !== proposal.before) {
-          throw new Error(
-            `The skill ${proposal.skill} changed since the agent proposed this; ask it to propose it again.`,
-          );
+          throw error;
         }
 
-        await this.apply(proposal, `${proposal.author}, approved by you`);
         saved = true;
       }
     } finally {
-      // A chat waiting for it learns whether the change was saved.
-      this.decisions.get(proposalId)?.(saved);
-      this.decisions.delete(proposalId);
-      this.decided.delete(proposalId);
+      this.settle(proposalId, saved);
       this.dependencies.notifyChanged();
     }
+
+    return saved;
+  }
+
+  /** A chat waiting for a proposal learns whether the change was saved. */
+  private settle(proposalId: string, saved: boolean) {
+    this.decisions.get(proposalId)?.(saved);
+    this.decisions.delete(proposalId);
+    this.decided.delete(proposalId);
   }
 
   pending(scopes: readonly SkillScope[]): SkillProposal[] {
@@ -292,9 +347,7 @@ export class SkillsService {
   async summaries(scope: SkillScope): Promise<SkillSummary[]> {
     const skills = await this.dependencies.library.list(scope);
 
-    return skills.map((skill) =>
-      this.withDrift(scope, summaryOf(skill.text, skill.name, scope.kind, scopeLabel(scope))),
-    );
+    return skills.map((skill) => this.withDrift(scope, localSummary(skill, scope)));
   }
 
   async overview(scopes: readonly SkillScope[], context: SkillContext | undefined): Promise<SkillsOverview> {
@@ -381,11 +434,11 @@ export class SkillsService {
   }
 
   async importSkill(scope: SkillScope, path: string) {
-    const name = await this.dependencies.library.importFrom(scope, path, "you");
+    const imported = await this.dependencies.library.importFrom(scope, path, "you");
 
     this.dependencies.notifyChanged();
 
-    return name;
+    return imported;
   }
 
   setAutoUpdate(scope: SkillScope, enabled: boolean) {
@@ -457,11 +510,14 @@ export class SkillsService {
     return drift ? { ...summary, drift } : summary;
   }
 
-  private async apply(proposal: SkillProposal, author: string) {
-    await this.dependencies.library.write(proposal.scope, proposal.skill, proposal.after, {
-      author,
-      reason: proposal.reason,
-    });
+  private async apply(proposal: SkillProposal, author: string, expectBefore?: { text: string | undefined }) {
+    await this.dependencies.library.write(
+      proposal.scope,
+      proposal.skill,
+      proposal.after,
+      { author, reason: proposal.reason },
+      expectBefore,
+    );
 
     if (generatedSections(proposal.after).length > 0) {
       const baselines: Record<string, ClusterFingerprint> = {

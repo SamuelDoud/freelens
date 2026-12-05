@@ -2,6 +2,9 @@
 {{- if not .Values.discovery.url }}
 {{- fail "discovery.url is required: the https URL at which laptops reach the gateway (a LoadBalancer address or the Ingress host). Set discovery.enabled=false to install without the marker." }}
 {{- end }}
+{{- if ne .Values.discovery.namespace "kube-public" }}
+{{- fail "discovery.namespace must be kube-public: the desktop app looks for the marker only there. Set discovery.enabled=false to install without the marker." }}
+{{- end }}
 {{- $caBundle := include "freelens-server.caBundle" . }}
 # The discovery marker: its presence tells the Freelens desktop app that this cluster has a Freelens
 # server, which a user may then turn on for the cluster.

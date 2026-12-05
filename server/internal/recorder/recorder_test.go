@@ -4,7 +4,10 @@
 package recorder
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,12 +17,23 @@ import (
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/tools/cache"
 
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
+
+	"freelens-server/internal/metrics"
 	"freelens-server/internal/store"
 	"freelens-server/internal/timeline"
 )
+
+func init() {
+	// The informers of the tests list from a fixed list, which is not a stream with a closing bookmark.
+	_ = os.Setenv("KUBE_FEATURE_WatchListClient", "false")
+}
 
 func newTestRecorder(t *testing.T) *Recorder {
 	t.Helper()
@@ -213,11 +227,214 @@ func TestChangesWhileDownAndDeletionsAreFoundAfterARestart(t *testing.T) {
 	restarted.trackAdd(configMapTracker, now, true)
 	restarted.sweepDeleted()
 	records, _ := drain(t, restarted)
-	if len(records) != 2 {
-		t.Fatalf("want a change and a deletion, got %+v", records)
+	if len(records) != 1 || !strings.Contains(records[0].Entry.Detail, "while the recorder was not running") {
+		t.Fatalf("want the change, got %+v", records)
 	}
-	if !strings.Contains(records[0].Entry.Detail, "while the recorder was not running") || records[1].Entry.ID != "deleted:g1" {
-		t.Fatalf("got %+v", records)
+	deleted := deletedIDs(t, r.store)
+	if len(deleted) != 1 || deleted[0] != "deleted:g1" {
+		t.Fatalf("want the deletion of g1 in the store, got %v", deleted)
+	}
+}
+
+func deletedIDs(t *testing.T, st *store.Store) []string {
+	t.Helper()
+	page, err := st.Query(timeline.Query{Limit: 10000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, r := range page.Records {
+		if r.Entry.Kind == timeline.KindDeleted {
+			ids = append(ids, r.Entry.ID)
+		}
+	}
+	return ids
+}
+
+// firstListFor runs an informer of ConfigMaps over a fixed list, as the recorder's own do.
+func firstListFor(t *testing.T, r *Recorder, ctx context.Context, items []corev1.ConfigMap) {
+	t.Helper()
+	fake := watch.NewFake()
+	t.Cleanup(fake.Stop)
+	lw := &cache.ListWatch{
+		ListFunc:  func(metav1.ListOptions) (runtime.Object, error) { return &corev1.ConfigMapList{Items: items}, nil },
+		WatchFunc: func(metav1.ListOptions) (watch.Interface, error) { return fake, nil },
+	}
+	inf := r.track(configMapTracker, lw, &corev1.ConfigMap{})
+	go inf.Run(ctx.Done())
+}
+
+func configMaps(n int) []corev1.ConfigMap {
+	items := make([]corev1.ConfigMap, n)
+	for i := range items {
+		items[i] = corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprint("c", i), Namespace: "n", UID: types.UID(fmt.Sprint("u", i))}}
+	}
+	return items
+}
+
+func saveConfigMaps(t *testing.T, st *store.Store, items []corev1.ConfigMap) {
+	t.Helper()
+	var states []store.StateOp
+	for _, c := range items {
+		states = append(states, store.StateOp{Key: stateKey("ConfigMap", c.UID), Value: (&Snapshot{ObjectMeta: meta(c.ObjectMeta)}).saved()})
+	}
+	if err := st.Apply(nil, states); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheSweepWaitsForTheHandlersOfTheFirstList(t *testing.T) {
+	r := newTestRecorder(t)
+	all := configMaps(2005)
+	saveConfigMaps(t, r.store, all)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// The handlers are held: the informer has listed, they have not yet seen the list.
+	r.mu.Lock()
+	firstListFor(t, r, ctx, all[:2000])
+	synced := make(chan bool, 1)
+	go func() { synced <- r.waitSynced(ctx) }()
+	select {
+	case <-synced:
+		t.Fatal("waitSynced returned while the handlers had not seen the first list")
+	case <-time.After(100 * time.Millisecond):
+	}
+	r.mu.Unlock()
+	select {
+	case ok := <-synced:
+		if !ok {
+			t.Fatal("waitSynced was cancelled")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("waitSynced did not return once the handlers had run")
+	}
+	go func() {
+		for range r.queue {
+		}
+	}()
+	r.sweepDeleted()
+	if got := len(deletedIDs(t, r.store)); got != 5 {
+		t.Fatalf("want the 5 objects the list lacks recorded as deleted, got %d", got)
+	}
+}
+
+func TestARestartDoesNotRewriteUnchangedState(t *testing.T) {
+	r := newTestRecorder(t)
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "c", Namespace: "n", UID: "c1"}, Data: map[string]string{"k": "1"}}
+	r.trackAdd(configMapTracker, snap(t, configMapTracker, cm), false)
+	drain(t, r)
+
+	restarted := New(Config{}, nil, nil, nil, r.store)
+	restarted.trackAdd(configMapTracker, snap(t, configMapTracker, cm), true)
+	if records, states := drain(t, restarted); len(records) != 0 || len(states) != 0 {
+		t.Fatalf("an object that did not change was written again: %d records, %d states", len(records), len(states))
+	}
+}
+
+func TestADeletionAlreadyRecordedIsNotRecordedAgain(t *testing.T) {
+	r := newTestRecorder(t)
+	gone := snap(t, configMapTracker, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "g", Namespace: "n", UID: "g1"}})
+	r.trackAdd(configMapTracker, gone, false)
+	drain(t, r)
+	// The deletion was recorded but its state was not removed before the recorder stopped.
+	first := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	_ = r.store.Apply([]timeline.Record{{Entry: timeline.Entry{
+		ID: "deleted:g1", Time: first, Kind: timeline.KindDeleted, Object: timeline.Object{Kind: "ConfigMap", Namespace: "n", Name: "g", UID: "g1"}, Summary: "gone",
+	}}}, nil)
+
+	restarted := New(Config{}, nil, nil, nil, r.store)
+	restarted.sweepDeleted()
+	page, _ := r.store.Query(timeline.Query{})
+	if len(page.Records) != 1 || !page.Records[0].Entry.Time.Equal(first) {
+		t.Fatalf("the deletion was dated again: %+v", page.Records)
+	}
+	if r.store.State(stateKey("ConfigMap", "g1")) != nil {
+		t.Fatal("the state of a deleted object should still be removed")
+	}
+}
+
+func TestAnObjectAddedAfterTheFirstListIsNotSwept(t *testing.T) {
+	r := newTestRecorder(t)
+	// The store knows the object from before, and the first list did not hold it: it came back, or was
+	// created, while the informers were still handling the first list.
+	late := snap(t, configMapTracker, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "late", Namespace: "n", UID: "late1"}})
+	_ = r.store.Apply(nil, []store.StateOp{{Key: stateKey("ConfigMap", "late1"), Value: late.saved()}})
+	r.trackAdd(configMapTracker, late, false)
+	r.sweepDeleted()
+	if got := deletedIDs(t, r.store); len(got) != 0 {
+		t.Fatalf("an object that is there was recorded as deleted: %v", got)
+	}
+}
+
+func TestAnOwnedReplicaSetIsNotSwept(t *testing.T) {
+	r := newTestRecorder(t)
+	isController := true
+	owned := appsv1.ReplicaSet{ObjectMeta: metav1.ObjectMeta{
+		Name: "rs", Namespace: "n", UID: "rs1",
+		OwnerReferences: []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "Deployment", Name: "web", UID: "d1", Controller: &isController}},
+	}}
+	_ = r.store.Apply(nil, []store.StateOp{{Key: stateKey("ReplicaSet", "rs1"), Value: (&Snapshot{ObjectMeta: meta(owned.ObjectMeta)}).saved()}})
+	fake := watch.NewFake()
+	t.Cleanup(fake.Stop)
+	lw := &cache.ListWatch{
+		ListFunc: func(metav1.ListOptions) (runtime.Object, error) {
+			return &appsv1.ReplicaSetList{Items: []appsv1.ReplicaSet{owned}}, nil
+		},
+		WatchFunc: func(metav1.ListOptions) (watch.Interface, error) { return fake, nil },
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go r.track(replicaSetTracker, lw, &appsv1.ReplicaSet{}).Run(ctx.Done())
+	if !r.waitSynced(ctx) {
+		t.Fatal("not synced")
+	}
+	r.sweepDeleted()
+	if got := deletedIDs(t, r.store); len(got) != 0 {
+		t.Fatalf("an owned ReplicaSet, which the recorder skips, was recorded as deleted: %v", got)
+	}
+}
+
+func TestAFullQueueHoldsStateWrites(t *testing.T) {
+	r := New(Config{QueueSize: 1}, nil, nil, nil, nil)
+	r.saveState("obj/ConfigMap/a", []byte("1"))
+	written := make(chan struct{})
+	go func() {
+		r.saveState("obj/ConfigMap/b", []byte("2"))
+		close(written)
+	}()
+	select {
+	case <-written:
+		t.Fatal("a state write was dropped or did not wait for room")
+	case <-time.After(150 * time.Millisecond):
+	}
+	<-r.queue
+	select {
+	case <-written:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the state write did not go through once there was room")
+	}
+	if o := <-r.queue; o.state == nil || o.state.Key != "obj/ConfigMap/b" {
+		t.Fatalf("unexpected op %+v", o)
+	}
+}
+
+func TestAFullQueueDropsARecordAfterAWait(t *testing.T) {
+	r := New(Config{QueueSize: 1}, nil, nil, nil, nil)
+	rec := timeline.Record{Entry: timeline.Entry{ID: "a", Time: time.Now(), Kind: timeline.KindEvent}}
+	r.emit(rec)
+	before := counterValue(t, metrics.RecorderDropped)
+	start := time.Now()
+	rec.Entry.ID = "b"
+	r.emit(rec)
+	if waited := time.Since(start); waited < recordWait-100*time.Millisecond || waited > recordWait+time.Second {
+		t.Fatalf("a record should wait about %s for room, waited %s", recordWait, waited)
+	}
+	if got := counterValue(t, metrics.RecorderDropped) - before; got != 1 {
+		t.Fatalf("want 1 dropped record counted, got %v", got)
+	}
+	if len(r.queue) != 1 {
+		t.Fatal("the queue should hold only the first record")
 	}
 }
 
@@ -364,5 +581,109 @@ func TestAScaleThatLeavesTheManagedFieldsIsDatedNowWithoutAnActor(t *testing.T) 
 	records, _ := drain(t, r)
 	if len(records) != 1 || records[0].Entry.Actor != "" || time.Since(records[0].Entry.Time) > time.Minute {
 		t.Fatalf("got %+v", records)
+	}
+}
+
+func TestWhatIsQueuedWhenTheRecorderStopsIsStoredBeforeTheStoreCloses(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.db")
+	st, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := New(Config{}, nil, nil, nil, st)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := r.startWriter(ctx)
+	for i := 0; i < 50; i++ {
+		r.emit(timeline.Record{Entry: timeline.Entry{
+			ID: fmt.Sprintf("e%d", i), Time: time.Now(), Kind: timeline.KindEvent, Severity: timeline.Info,
+			Object: timeline.Object{Kind: "Pod", Namespace: "n", Name: "p"}, Summary: "s",
+		}})
+	}
+	cancel()
+	<-done
+	if err := st.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	page, err := reopened.Query(timeline.Query{Limit: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Records) != 50 {
+		t.Fatalf("want the 50 queued records stored, got %d", len(page.Records))
+	}
+}
+
+func TestTheWriterIsStalledWhenNothingIsStoredForLong(t *testing.T) {
+	r := newTestRecorder(t)
+	r.flushedAt.Store(time.Now().UnixNano())
+	if r.WriterStalled() {
+		t.Fatal("a writer that just stored is not stalled")
+	}
+	r.flushedAt.Store(time.Now().Add(-stalledAfter - time.Second).UnixNano())
+	if !r.WriterStalled() {
+		t.Fatal("a writer that stored nothing for longer than the limit is stalled")
+	}
+}
+
+func counterValue(t *testing.T, c prometheus.Counter) float64 {
+	t.Helper()
+	var m dto.Metric
+	if err := c.Write(&m); err != nil {
+		t.Fatal(err)
+	}
+	return m.GetCounter().GetValue()
+}
+
+func gaugeValue(t *testing.T, g prometheus.Gauge) float64 {
+	t.Helper()
+	var m dto.Metric
+	if err := g.Write(&m); err != nil {
+		t.Fatal(err)
+	}
+	return m.GetGauge().GetValue()
+}
+
+func TestTheStoreGaugesFollowTheWritesWithinASecond(t *testing.T) {
+	r := newTestRecorder(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := r.startWriter(ctx)
+	defer func() { cancel(); <-done }()
+	for i := 0; i < 7; i++ {
+		r.emit(timeline.Record{Entry: timeline.Entry{
+			ID: fmt.Sprintf("g%d", i), Time: time.Now(), Kind: timeline.KindEvent, Object: timeline.Object{Kind: "Pod", Namespace: "n", Name: "p"},
+		}})
+	}
+	deadline := time.Now().Add(4 * time.Second)
+	for gaugeValue(t, metrics.StoreEntries) != 7 {
+		if time.Now().After(deadline) {
+			t.Fatalf("the entries gauge is %v after the write, want 7", gaugeValue(t, metrics.StoreEntries))
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func TestAFailedWriteIsCountedAndDropsItsRecords(t *testing.T) {
+	r := newTestRecorder(t)
+	if err := r.store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	errorsBefore, droppedBefore := counterValue(t, metrics.RecorderWriteErrors), counterValue(t, metrics.RecorderDropped)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := r.startWriter(ctx)
+	r.emit(timeline.Record{Entry: timeline.Entry{ID: "x", Time: time.Now(), Kind: timeline.KindEvent}})
+	cancel()
+	<-done
+	if got := counterValue(t, metrics.RecorderWriteErrors) - errorsBefore; got < 1 {
+		t.Fatalf("the failed write was not counted as an error: %v", got)
+	}
+	if got := counterValue(t, metrics.RecorderDropped) - droppedBefore; got < 1 {
+		t.Fatalf("the records of the failed write were not counted as dropped: %v", got)
 	}
 }

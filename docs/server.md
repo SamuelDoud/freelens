@@ -20,8 +20,10 @@ turn it on: Freelens then talks to the API server as it always has.
 
 When Freelens connects to a cluster, it reads one ConfigMap,
 `kube-public/freelens-server`, which the server's Helm chart creates and every
-signed-in user may read. When it is there, Freelens tells you once that the
-cluster has a Freelens server, with a button to use it.
+signed-in user may read, and reads it again regularly while the cluster is
+connected. When it is there, Freelens tells you once that the cluster has a
+Freelens server, with a button to use it. Freelens does not check the version
+in the marker.
 
 The choice is per cluster and per computer, and is off until you turn it on:
 **Cluster Settings → Freelens server → Use the Freelens server**. The same
@@ -37,8 +39,21 @@ Each connection to the cluster starts on the API server; once the cluster
 answers, Freelens checks that the server answers too and moves to it. While
 on the server, Freelens asks it regularly whether it still answers, and at
 once when a request to the cluster fails. When it stops answering, Freelens
-goes back to the API server by itself, says so, and tries the server again
-every minute.
+goes back to the API server by itself and says so. It reads the marker again
+at every new try, and tries the server again after a minute, then after two,
+four and so on up to ten minutes while it keeps failing. It returns to the
+server only after the server has answered several times in a row, so a server
+that comes and goes does not move the cluster back and forth.
+
+The marker is followed while the cluster uses the server: a new address or CA
+certificate in it moves the cluster to the new server after a check, and a
+marker that is gone at two reads in a row, within about two minutes, sends the
+cluster back to the API server.
+
+Moving between the server and the API server restarts the cluster's proxy,
+which ends every request in flight. Commands running in the cluster's
+terminals, such as `kubectl -w`, and its port forwards, end with the switch,
+and Freelens says so when it falls back.
 
 The server is not used for a cluster reached through a remote host, nor for a
 kubeconfig that signs in with a client certificate when the server does not
@@ -150,26 +165,33 @@ without anything installed on the computers. Alternatives:
   the certificate. Set `discovery.caBundle` unless the issuer is publicly
   trusted.
 
+To rotate the CA, publish the new CA in the marker first, or both the old and
+the new in one bundle, and move the server's certificate to the new CA after
+the apps have read the marker. The apps follow a new CA in the marker without
+reconnecting; a server whose certificate changes before the marker does is
+not trusted until they have.
+
 ### Values
 
 The chart's [`values.yaml`](../charts/freelens-server/values.yaml) describes
 every value. The ones most installations set:
 
-| Value                                                           | What it does                                                                                 |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                             |
-| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.       |
-| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                       |
-| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).   |
-| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                     |
-| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                        |
-| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                         |
-| `recorder.enabled`                                              | Record the timeline history (default on).                                                    |
-| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                       |
-| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata. |
-| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                               |
-| `tls.*`                                                         | Where the certificate comes from.                                                            |
-| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                    |
+| Value                                                           | What it does                                                                                    |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                                |
+| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.          |
+| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                          |
+| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).      |
+| `gateway.shutdownDelay`, `gateway.shutdownTimeout`              | How long a stopping replica reports not ready, then waits for sessions in flight (`5s`, `20s`). |
+| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                        |
+| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                           |
+| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                            |
+| `recorder.enabled`                                              | Record the timeline history (default on).                                                       |
+| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                          |
+| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata.    |
+| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                                  |
+| `tls.*`                                                         | Where the certificate comes from.                                                               |
+| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                       |
 
 ## Scaling
 
@@ -191,7 +213,19 @@ age (`gateway.maxConnectionAge`, with a random spread of a tenth):
   client opens a new connection, which the Service may give to another
   replica;
 - the rows stream ends too, and the app loads the rows again;
-- terminals, `exec`, `attach` and port forwards are never cut.
+- terminals, `exec`, `attach` and port forwards are not cut at their age;
+  they end when the replica stops, after the drain below, or when the
+  connection breaks.
+
+When a gateway replica stops (an upgrade, a node drain, a scale-down), it first
+reports itself not ready for `gateway.shutdownDelay`, so that the Service stops
+sending it connections. Then it ends its watches and rows streams, which the
+apps start again on another replica, and waits up to `gateway.shutdownTimeout`
+for the requests and the `exec`, `attach` and port-forward sessions in flight.
+Sessions still open at the end of the timeout are cut. A rollout therefore
+takes a few seconds longer per replica, and a session longer than the timeout
+does not survive it; keep `gateway.terminationGracePeriodSeconds` at least five
+seconds above the two together.
 
 Each gateway replica keeps its own copy of the pods' rows, so memory grows
 with the size of the cluster rather than with the number of users. The
@@ -224,19 +258,38 @@ Among the metrics:
 - `freelens_gateway_active_connections`: open connections, including those of
   terminals and port forwards;
 - `freelens_gateway_active_watches` and `freelens_gateway_rows_streams`;
+- `freelens_gateway_upstream_up`: 1 while the API server answers the gateway's
+  readiness checks (every 10 seconds);
 - `freelens_gateway_requests_total` by endpoint and status;
 - `freelens_gateway_rotated_connections_total`: connections closed at their
   maximum age;
 - `freelens_recorder_leader`, `freelens_recorder_lag_seconds`,
   `freelens_recorder_queue_records`, `freelens_recorder_dropped_records_total`;
 - `freelens_recorder_store_entries`, `freelens_recorder_store_record_bytes`
-  and `freelens_recorder_store_file_bytes`.
+  and `freelens_recorder_store_file_bytes`, refreshed after the writes, once a
+  second at most (the file does not shrink when records are pruned: its space
+  is reused, not returned);
+- `freelens_recorder_store_write_errors_total`: writes to the store that
+  failed; their records count in `freelens_recorder_dropped_records_total`;
+- `freelens_recorder_store_resets_total`: times a corrupt history file was
+  set aside.
+
+The recorder's `/healthz` fails when it is the leader and has stored nothing
+for two minutes although records wait, so that a disk that cannot be written
+restarts the pod. When the recorder cannot open its store or its history API,
+or the store fails while it records, it logs the error, releases the lease and
+exits, and the pod restarts (and, while the cause lasts, backs off); the other
+replica, if any, takes the lease over at once rather than after the lease
+expires.
 
 ## The server's endpoints
 
 Besides the Kubernetes API, the gateway serves:
 
-- `GET /freelens/v1/healthz`: whether it answers, without credentials;
+- `GET /freelens/v1/healthz`: whether it answers, without credentials. It
+  answers 503 with `"status": "upstream-unavailable"` when its API server has
+  failed its readiness checks for 20 seconds, so that apps go back to the API
+  server; the pod's `/readyz` follows it;
 - `GET /freelens/v1/rows` and `GET /freelens/v1/rows/watch`: the shared Pods
   rows, in the protocol of the app's rows service, with the header
   `X-Freelens-Rows-Epoch` that names the replica's stream;
@@ -248,12 +301,28 @@ Besides the Kubernetes API, the gateway serves:
 ## Limits
 
 - A user's access to the shared rows is checked again every half minute while
-  the rows stream is open; a change of access ends the stream, and the app
-  loads the rows again.
+  the rows stream is open, and so is the token: a change of access or a revoked
+  token ends the stream, and the app loads the rows again. The answers of the
+  token review and the access review are kept for `gateway.authorizationCacheTTL`
+  (30 seconds), so a revoked token still gets rows and timeline for that long.
+- The recorder answers at most four history queries at once; another is told
+  to retry after a second, which the gateway reports as a 503.
 - The history starts when the recorder first runs. It records what changes
   from then on, and what changed while it was not running only as far as the
   cluster still shows it: a change to a Secret while the recorder was down is
   known by the keys that came or went, not by the values that changed.
+- A history file that is corrupt, for example cut short by a full or failing
+  disk, is not read: the recorder renames it to `timeline.db.corrupt-<time>`
+  next to it, keeps only the newest such file, logs it, and starts with an
+  empty history. A file that is only locked by another process, or that
+  cannot be read, is not set aside: the recorder reports the error and exits.
+- An object deleted while the recorder was not running is recorded once, dated
+  at the recorder's next start, with the time it was last known alive and the
+  time of the start in its detail. The recorder is ready, and the sweep for
+  such objects runs, only after it has handled the first list of every kind.
+- Records that the store cannot take within a second are dropped and counted;
+  the last known state of objects is never dropped, so a slow store slows the
+  recorder down instead.
 - Repeated warnings are counted per object, reason and message: after a
   recorder restart, a warning that goes on starts a new entry.
 - A second recorder replica waits for the Lease, but has its own empty volume:
