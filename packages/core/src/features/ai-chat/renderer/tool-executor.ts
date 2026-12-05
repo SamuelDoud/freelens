@@ -182,6 +182,9 @@ const clusterTextTools = new Set([
   "survey_cluster",
 ]);
 
+// Custom resources name their columns after condition types, which whoever runs the cluster chooses.
+const plainColumn = /^[A-Za-z0-9._/-]{1,63}$/;
+
 const patchTypes = new Set(["merge", "strategic", "json"]);
 
 const scalableKinds: Record<string, string> = {
@@ -468,7 +471,8 @@ export class AiToolExecutor {
             if (used && !columns.some((column) => available.has(column))) {
               throw new ToolError(
                 `"${filter}" filters the ${columns.join(" or ")} column, which ${resource.kind} does not have. Its columns: ${
-                  [...available].join(", ") || "none besides name, namespace and age"
+                  [...available].filter((column) => plainColumn.test(column)).join(", ") ||
+                  "none besides name, namespace and age"
                 }.`,
               );
             }
