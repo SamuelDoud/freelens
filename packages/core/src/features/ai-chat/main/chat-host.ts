@@ -431,7 +431,13 @@ export class AiChatHost {
         );
       }
 
-      entry = run.finish(budgetStop ? { event: "stopped", note: budgetStop } : {});
+      entry = run.finish(
+        budgetStop
+          ? { event: "stopped", note: budgetStop }
+          : error
+            ? { event: "failed", note: `failed: ${error.split("\n")[0].slice(0, 200)}` }
+            : {},
+      );
     }
 
     if (chat.background) {

@@ -56,8 +56,11 @@ export interface AiLedgerEntry {
   readonly cost: "reported" | "estimated" | "none";
   /** Freelens's share of each plan window this run used, from 0 to 1. */
   readonly planShare?: readonly { readonly window: string; readonly share: number; readonly resetsAt?: number }[];
-  /** `stopped`: the limiter ended the run; `skipped`: it did not start one; `allowed`: the user let a chat go on. */
-  readonly event?: "stopped" | "skipped" | "allowed";
+  /**
+   * `stopped`: the limiter ended the run; `skipped`: it did not start one; `allowed`: the user let a chat go
+   * on; `failed`: the call failed, `note` says how, and what the tool reported before it failed is counted.
+   */
+  readonly event?: "stopped" | "skipped" | "allowed" | "failed";
   readonly note?: string;
 }
 

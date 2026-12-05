@@ -100,13 +100,15 @@ const LedgerRow = ({ entry }: { entry: AiLedgerEntry }) => {
       <td className={styles.model}>{entry.model || "default"}</td>
       <td>{aiFeatureLabels[entry.feature] ?? entry.feature}</td>
       <td>{entry.clusterName ?? ""}</td>
-      <td className={styles.number}>{entry.event ? "" : formatTokens(tokens)}</td>
+      <td className={styles.number}>{entry.event && entry.event !== "failed" ? "" : formatTokens(tokens)}</td>
       <td className={styles.number}>
-        {entry.event
+        {entry.event && entry.event !== "failed"
           ? entry.event
-          : entry.costUsd !== undefined
-            ? `$${entry.costUsd.toFixed(4)}${entry.cost === "estimated" ? " (est.)" : ""}`
-            : (entry.planShare ?? []).map((part) => `${(part.share * 100).toFixed(1)}% ${part.window}`).join(", ")}
+          : entry.event === "failed"
+            ? "failed"
+            : entry.costUsd !== undefined
+              ? `$${entry.costUsd.toFixed(4)}${entry.cost === "estimated" ? " (est.)" : ""}`
+              : (entry.planShare ?? []).map((part) => `${(part.share * 100).toFixed(1)}% ${part.window}`).join(", ")}
       </td>
     </tr>
   );
