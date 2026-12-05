@@ -639,3 +639,51 @@ func counterValue(t *testing.T, c prometheus.Counter) float64 {
 	}
 	return m.GetCounter().GetValue()
 }
+
+func gaugeValue(t *testing.T, g prometheus.Gauge) float64 {
+	t.Helper()
+	var m dto.Metric
+	if err := g.Write(&m); err != nil {
+		t.Fatal(err)
+	}
+	return m.GetGauge().GetValue()
+}
+
+func TestTheStoreGaugesFollowTheWritesWithinASecond(t *testing.T) {
+	r := newTestRecorder(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := r.startWriter(ctx)
+	defer func() { cancel(); <-done }()
+	for i := 0; i < 7; i++ {
+		r.emit(timeline.Record{Entry: timeline.Entry{
+			ID: fmt.Sprintf("g%d", i), Time: time.Now(), Kind: timeline.KindEvent, Object: timeline.Object{Kind: "Pod", Namespace: "n", Name: "p"},
+		}})
+	}
+	deadline := time.Now().Add(4 * time.Second)
+	for gaugeValue(t, metrics.StoreEntries) != 7 {
+		if time.Now().After(deadline) {
+			t.Fatalf("the entries gauge is %v after the write, want 7", gaugeValue(t, metrics.StoreEntries))
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func TestAFailedWriteIsCountedAndDropsItsRecords(t *testing.T) {
+	r := newTestRecorder(t)
+	if err := r.store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	errorsBefore, droppedBefore := counterValue(t, metrics.RecorderWriteErrors), counterValue(t, metrics.RecorderDropped)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := r.startWriter(ctx)
+	r.emit(timeline.Record{Entry: timeline.Entry{ID: "x", Time: time.Now(), Kind: timeline.KindEvent}})
+	cancel()
+	<-done
+	if got := counterValue(t, metrics.RecorderWriteErrors) - errorsBefore; got < 1 {
+		t.Fatalf("the failed write was not counted as an error: %v", got)
+	}
+	if got := counterValue(t, metrics.RecorderDropped) - droppedBefore; got < 1 {
+		t.Fatalf("the records of the failed write were not counted as dropped: %v", got)
+	}
+}

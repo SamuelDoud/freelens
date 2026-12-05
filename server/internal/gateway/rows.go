@@ -166,14 +166,15 @@ func (g *Gateway) serveRows(w http.ResponseWriter, r *http.Request, watch bool) 
 	stop := make(chan struct{})
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	go g.watchRowsAccess(ctx, user, a, stop)
+	go g.watchRowsAccess(ctx, user, auth.BearerToken(r), a, stop)
 	podrows.ServeWatch(w, r, g.rows.stream, a.filter(), stop)
 }
 
-// watchRowsAccess closes stop when the stream should end: its user's access changed, or its
-// connection reached its age. The client then loads the rows again, on a connection that may reach
-// another replica.
-func (g *Gateway) watchRowsAccess(ctx context.Context, user *auth.User, a access, stop chan struct{}) {
+// watchRowsAccess closes stop when the stream should end: its user's token was revoked or its access
+// changed, or its connection reached its age, or the gateway drains. The client then loads the rows
+// again, on a connection that may reach another replica. A token is reviewed again with each check,
+// and the answer is as old as the authentication cache allows.
+func (g *Gateway) watchRowsAccess(ctx context.Context, user *auth.User, token string, a access, stop chan struct{}) {
 	var deadline <-chan time.Time
 	if left, ok := remaining(ctx); left != 0 || ok {
 		timer := time.NewTimer(max(left, g.cfg.ConnectionAgeGrace))
@@ -193,6 +194,12 @@ func (g *Gateway) watchRowsAccess(ctx context.Context, user *auth.User, a access
 			close(stop)
 			return
 		case <-t.C:
+			if token != "" {
+				if _, err := g.authn.ReviewToken(ctx, token); errors.Is(err, auth.ErrUnauthenticated) {
+					close(stop)
+					return
+				}
+			}
 			now, err := g.rowsAccess(ctx, user, "watch")
 			if err != nil && !errors.Is(err, errNoNamespaces) {
 				// Asked again at the next tick; the stream goes on meanwhile.

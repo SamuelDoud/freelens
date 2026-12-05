@@ -214,6 +214,7 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 	index := map[string]int{}
 	var oldest time.Time
 	lastAliveWritten := time.Time{}
+	gaugesAt := time.Time{}
 	flush := func() {
 		if time.Since(lastAliveWritten) > time.Minute {
 			now, _ := time.Now().MarshalText()
@@ -228,6 +229,10 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 			r.writeFailed(err, len(records))
 		} else {
 			r.flushedAt.Store(time.Now().UnixNano())
+			if time.Since(gaugesAt) >= time.Second {
+				r.updateStoreGauges()
+				gaugesAt = time.Now()
+			}
 			for _, rec := range records {
 				metrics.RecorderRecords.WithLabelValues(rec.Entry.Kind).Inc()
 			}
@@ -301,6 +306,12 @@ func (r *Recorder) prune() {
 	} else if n > 0 {
 		log.Printf("recorder: pruned %d records", n)
 	}
+	r.updateStoreGauges()
+}
+
+// updateStoreGauges publishes what the store holds. The writer does it after a write, at most once a
+// second, so that the gauges follow the store rather than the last prune.
+func (r *Recorder) updateStoreGauges() {
 	entries, recordBytes, fileBytes := r.store.Stats()
 	metrics.StoreEntries.Set(float64(entries))
 	metrics.StoreRecordBytes.Set(float64(recordBytes))
@@ -425,6 +436,7 @@ func (r *Recorder) sweepDeleted() {
 		}
 	}
 	write()
+	r.updateStoreGauges()
 }
 
 // writeFailed counts and logs a failed write to the store.

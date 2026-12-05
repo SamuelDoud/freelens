@@ -264,7 +264,11 @@ Among the metrics:
 - `freelens_recorder_leader`, `freelens_recorder_lag_seconds`,
   `freelens_recorder_queue_records`, `freelens_recorder_dropped_records_total`;
 - `freelens_recorder_store_entries`, `freelens_recorder_store_record_bytes`
-  and `freelens_recorder_store_file_bytes`;
+  and `freelens_recorder_store_file_bytes`, refreshed after the writes, once a
+  second at most (the file does not shrink when records are pruned: its space
+  is reused, not returned);
+- `freelens_recorder_store_write_errors_total`: writes to the store that
+  failed; their records count in `freelens_recorder_dropped_records_total`;
 - `freelens_recorder_store_resets_total`: times a corrupt history file was
   set aside.
 
@@ -292,8 +296,12 @@ Besides the Kubernetes API, the gateway serves:
 ## Limits
 
 - A user's access to the shared rows is checked again every half minute while
-  the rows stream is open; a change of access ends the stream, and the app
-  loads the rows again.
+  the rows stream is open, and so is the token: a change of access or a revoked
+  token ends the stream, and the app loads the rows again. The answers of the
+  token review and the access review are kept for `gateway.authorizationCacheTTL`
+  (30 seconds), so a revoked token still gets rows and timeline for that long.
+- The recorder answers at most four history queries at once; another is told
+  to retry after a second, which the gateway reports as a 503.
 - The history starts when the recorder first runs. It records what changes
   from then on, and what changed while it was not running only as far as the
   cluster still shows it: a change to a Secret while the recorder was down is

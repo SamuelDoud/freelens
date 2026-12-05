@@ -136,6 +136,9 @@ func apiServer(t *testing.T) (*httptest.Server, *seen) {
 	return srv, got
 }
 
+// testAuthTTL is how long the gateways of the tests keep token reviews.
+var testAuthTTL = time.Minute
+
 type harness struct {
 	gw      *Gateway
 	server  *httptest.Server
@@ -166,7 +169,7 @@ func newHarness(t *testing.T, cfg Config, client *fake.Clientset, rows *Rows, tl
 		return path
 	}
 	certFile, keyFile, caFile := write("tls.crt", certPEM), write("tls.key", keyPEM), write("ca.crt", p.caPEM)
-	authn := auth.NewAuthenticator(client, nil, time.Minute, cfg.ClientCertificates)
+	authn := auth.NewAuthenticator(client, nil, testAuthTTL, cfg.ClientCertificates)
 	authz := auth.NewAuthorizer(client, time.Minute, 4)
 	gw, err := New(cfg, authn, authz, rows, tl)
 	if err != nil {
@@ -547,6 +550,59 @@ func TestDrainEndsWatchesAndRowsStreams(t *testing.T) {
 		case <-ended:
 		case <-time.After(5 * time.Second):
 			t.Fatalf("the %s did not end when the gateway drained", name)
+		}
+	}
+}
+
+func TestARevokedTokenEndsItsRowsStream(t *testing.T) {
+	defer func(old time.Duration) { testAuthTTL = old }(testAuthTTL)
+	testAuthTTL = 100 * time.Millisecond
+	cluster := fakeCluster(map[string][]string{"viewer": {"watch pods team-a", "list pods team-a"}})
+	var revoked atomic.Bool
+	cluster.PrependReactor("create", "tokenreviews", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		if !revoked.Load() {
+			return false, nil, nil
+		}
+		tr := a.(k8stesting.CreateAction).GetObject().(*authenticationv1.TokenReview)
+		tr.Status = authenticationv1.TokenReviewStatus{Authenticated: false}
+		return true, tr, nil
+	})
+	rows := rowsWith(podIn("team-a", "one"))
+	rows.recheck = 50 * time.Millisecond
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/rows/watch", nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	resp, err := h.client(t, nil, false).Do(req.WithContext(ctx))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	ended := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		close(ended)
+	}()
+	select {
+	case <-ended:
+		t.Fatal("the stream ended while the token was valid")
+	case <-time.After(400 * time.Millisecond):
+	}
+	revoked.Store(true)
+	select {
+	case <-ended:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the stream of a revoked token is still open")
+	}
+}
+
+func TestTheRowsAreUnavailableWhenOff(t *testing.T) {
+	h := newHarness(t, Config{}, fakeCluster(nil), nil, nil)
+	for _, path := range []string{"/rows", "/rows/watch"} {
+		resp := get(t, h.client(t, nil, false), h.server.URL+Prefix+path, map[string]string{"Authorization": "Bearer viewer-token"})
+		if resp.StatusCode != http.StatusNotImplemented {
+			t.Fatalf("%s: %d, want 501", path, resp.StatusCode)
 		}
 	}
 }
