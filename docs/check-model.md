@@ -146,6 +146,8 @@ name, and **Edit** opens it in the check editor first.
 ## What the model is told
 
 Everything read from the cluster reaches the model marked as data that it
-must not take instructions from, and Secret values never reach it. Its
+must not take instructions from, and Secret values never reach it. That
+includes the cluster's name (cut to 100 characters), the titles of its
+checks and the previous digest, which the model wrote from cluster text. Its
 answer is read as data too: a fix that is not one of the kinds above, or
 that would rename an object or change its status, is dropped.

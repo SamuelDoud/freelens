@@ -73,6 +73,9 @@ export const maxDigests = 20;
 const limitText = (value: unknown, length: number) =>
   typeof value === "string" ? value.trim().slice(0, length) : undefined;
 
+/** The most of a cluster's name a prompt carries: it names the cluster, not a place for text. */
+export const maxClusterNameLength = 100;
+
 export const checkModelSystemPrompt = `You are the check model of Freelens, a Kubernetes desktop application. You read the problems of one cluster, grouped into themes: each theme is many findings of Freelens's checks, or many Warning Events, that are one problem (the same check or reason, the same message once names and numbers are taken out, in the same namespace and workload). You write a short digest of the cluster and, for each theme you are asked to analyse, what is happening, its likely cause and, when a change would fix it, one suggested fix.
 
 Rules:
@@ -184,13 +187,19 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): { prompt: strin
     ...(tail.length ? ["The long tail, by check or reason:", ...tail] : []),
     ...(trends.length ? ["Changes since the previous digest:", ...trends] : []),
   ].join("\n");
-  const prompt = [
-    `Cluster "${input.clusterName}", ${new Date(input.now).toISOString()}.`,
-    `Totals: ${input.totals.findings} findings and ${input.totals.events} Warning Events in ${input.totals.themes} themes.`,
+  // The name of a cluster is set by whoever created it, and the previous digest is what the model made of the cluster's text.
+  const context = [
+    `Cluster name: ${input.clusterName.slice(0, maxClusterNameLength)}`,
     input.previous
       ? `The previous digest (${new Date(input.previous.at).toISOString()}): ${input.previous.summary}`
       : "There is no previous digest.",
+  ].join("\n");
+  const prompt = [
+    `${new Date(input.now).toISOString()}.`,
+    `Totals: ${input.totals.findings} findings and ${input.totals.events} Warning Events in ${input.totals.themes} themes.`,
     `You may make at most ${input.toolCalls} tool calls.`,
+    "",
+    wrapClusterData(context, "the cluster's name and the previous digest"),
     "",
     wrapClusterData(data, "the cluster's checks and Warning Events, as themes"),
     "",
