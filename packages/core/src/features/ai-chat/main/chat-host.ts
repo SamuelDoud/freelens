@@ -152,6 +152,8 @@ interface ChatRecord {
   warned: boolean;
 
   multiview?: AiChatMultiview;
+  /** A chat about all the connected clusters, kept in the place of the cluster it was opened from. */
+  fleet?: boolean;
   /** The names of the skills the chat's instructions listed last. */
   skills: readonly string[];
   /** Background work: a chat no view shows, which ends with its first turn. */
@@ -198,7 +200,11 @@ export class AiChatHost {
    * A new chat on a cluster; opened in a pane of a multiview, it gets the multiview's skills too. A
    * chat of a Combined multiview covers its `clusters`, and its tools pick one of them.
    */
-  create({ clusterId, clusterName, clusters, placement }: CreateAiChat, multiview?: AiChatMultiview): AiChatSnapshot {
+  create(
+    { clusterId, clusterName, clusters: candidates, fleet, placement }: CreateAiChat,
+    multiview?: AiChatMultiview,
+  ): AiChatSnapshot {
+    const clusters = fleet ? candidates?.filter(({ id }) => this.dependencies.hasClusterFrame(id)) : candidates;
     const preferences = this.dependencies.preferences();
     // The OpenAI-compatible backend is a choice only while a server is set up; without one a new chat
     // would fail on its first message.
@@ -211,8 +217,9 @@ export class AiChatHost {
       clusterId,
       clusterName,
       ...(clusters?.length ? { clusters } : {}),
+      ...(fleet ? { fleet } : {}),
       // A chat of several clusters shows in no cluster's frame.
-      placement: clusters?.length ? "window" : (placement ?? preferences.placement),
+      placement: clusters?.length && !fleet ? "window" : (placement ?? preferences.placement),
       provider,
       model: preferences.providers[provider].defaultModel,
       effort: preferences.providers[provider].defaultEffort,
@@ -934,11 +941,13 @@ export class AiChatHost {
     }
 
     const custom = this.dependencies.preferences().systemPrompt.trim();
-    const where = chat.clusters
-      ? `This chat covers the clusters of the multiview "${chat.clusterName}": ${chat.clusters.map(({ name }) => `"${name}"`).join(", ")}. Every tool takes the cluster it reads or changes as \`cluster\`; each cluster is reached with its own connection and permissions. Name the cluster of everything you report.`
-      : chat.multiview
-        ? `The cluster open in Freelens is "${chat.clusterName}", in the multiview "${chat.multiview.name}" with the clusters ${chat.multiview.clusters.map((cluster) => `"${cluster.name}"`).join(", ")}.`
-        : `The cluster open in Freelens is "${chat.clusterName}".`;
+    const where = chat.fleet
+      ? `This chat covers the clusters connected in Freelens: ${chat.clusters?.map(({ name }) => `"${name}"`).join(", ")}. Every tool takes the cluster it reads as \`cluster\`; each cluster is reached with its own connection and permissions. Name the cluster of everything you report.`
+      : chat.clusters
+        ? `This chat covers the clusters of the multiview "${chat.clusterName}": ${chat.clusters.map(({ name }) => `"${name}"`).join(", ")}. Every tool takes the cluster it reads or changes as \`cluster\`; each cluster is reached with its own connection and permissions. Name the cluster of everything you report.`
+        : chat.multiview
+          ? `The cluster open in Freelens is "${chat.clusterName}", in the multiview "${chat.multiview.name}" with the clusters ${chat.multiview.clusters.map((cluster) => `"${cluster.name}"`).join(", ")}.`
+          : `The cluster open in Freelens is "${chat.clusterName}".`;
     const skills = await this.dependencies
       .skills?.()
       .instructions(this.skillsChat(chat))

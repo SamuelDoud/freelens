@@ -16,12 +16,19 @@ export const generatedSkillNames: Readonly<Record<SkillScope["kind"], string>> =
   cluster: "cluster-overview",
 };
 
+/** What the button says it does, for each kind of scope. */
+export const generateTooltips: Readonly<Record<SkillScope["kind"], string>> = {
+  global: "An agent surveys your connected clusters and writes what they share, for you to review",
+  multiview: "An agent surveys this multiview's clusters and writes a skill about them, for you to review",
+  cluster: "An agent surveys this cluster and writes a skill about it, for you to review",
+};
+
 /** What "Generate skill" asks of the agent; the procedure is in the built-in skill, read on demand. */
 export const generatePrompt = (scope: SkillScope): string => {
   const name = generatedSkillNames[scope.kind];
   const what =
     scope.kind === "global"
-      ? "Survey this cluster and keep only what holds beyond it: naming conventions, labels, the tools every cluster runs."
+      ? "Call list_clusters, then survey every cluster connected in Freelens with survey_cluster, one call each. Keep only what holds across them: naming conventions, labels, the tools they share, and the differences worth knowing. If only one cluster is connected, say so in the skill and in your answer, and keep only what is unlikely to be that cluster's alone."
       : scope.kind === "multiview"
         ? `Survey each cluster of the multiview "${scope.name}" and describe them together.`
         : `Survey the cluster "${scope.name}".`;
