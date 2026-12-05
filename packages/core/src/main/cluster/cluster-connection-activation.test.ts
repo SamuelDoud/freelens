@@ -57,7 +57,12 @@ describe("ClusterConnection activation", () => {
   let detectResolvers: (() => void)[] | undefined;
   let listNamespaces: () => Promise<string[]>;
   let fingerprintCount: number;
-  let fingerprint: () => { cluster: string; user: string };
+  let fingerprint: (request?: { signal?: AbortSignal }) =>
+    | { cluster: string; user: string }
+    | Promise<{
+        cluster: string;
+        user: string;
+      }>;
   let notices: unknown[];
 
   const countOf = (event: string) => events.filter((each) => each === event).length;
@@ -100,7 +105,7 @@ describe("ClusterConnection activation", () => {
     fingerprint = () => ({ cluster: `cluster-${fingerprintCount++}`, user: "user" });
     notices = [];
 
-    di.override(requestConnectionFingerprintInjectable, () => async () => fingerprint());
+    di.override(requestConnectionFingerprintInjectable, () => async (request) => fingerprint(request));
     di.override(broadcastMessageInjectable, () => (channel, notice) => {
       notices.push({ channel, notice });
     });
@@ -460,6 +465,52 @@ describe("ClusterConnection activation", () => {
       fingerprint = () => ({ cluster: "uid:1", user: "review:b" });
       await activate(clusterConnection);
 
+      expect(cluster.disconnected.get()).toBe(false);
+    });
+  });
+
+  describe("when the cluster is disconnected during the duplicate check", () => {
+    let signal: AbortSignal | undefined;
+    let release: () => void;
+    let activation: Promise<void>;
+
+    beforeEach(async () => {
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      fingerprint = async (request) => {
+        signal = request?.signal;
+        await held;
+
+        return { cluster: "uid:1", user: "review:a" };
+      };
+      activation = clusterConnection.activate();
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await vi.advanceTimersByTimeAsync(0);
+      clusterConnection.disconnect();
+    });
+
+    it("aborts the check", () => {
+      expect(signal?.aborted).toBe(true);
+    });
+
+    it("ends the activation without marking it activated, so that a later non-forced activation connects again", async () => {
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      await activation;
+
+      events = [];
+      fingerprint = () => ({ cluster: "uid:1", user: "review:a" });
+
+      const again = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await again;
+
+      expect(countOf("[CLUSTER]: activate")).toBe(1);
       expect(cluster.disconnected.get()).toBe(false);
     });
   });

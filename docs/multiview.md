@@ -104,7 +104,11 @@ own name in the Cluster filter and the Cluster column. A Combined view never
 lists the same object twice because of duplicate entries.
 
 A cluster is told apart by the UID of its `kube-system` namespace and a user
-by the API server's own answer to who they are.
+by the API server's own answer to who they are. The check waits at most five
+seconds: a cluster that does not answer in time is connected anyway, so a slow
+cluster never holds a connection back, and a duplicate may get through in that
+case. Disconnecting while the check runs ends the connection attempt, and the
+entry can be connected again.
 
 ## How Combined works
 
