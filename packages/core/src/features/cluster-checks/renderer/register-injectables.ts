@@ -20,6 +20,7 @@ import customChecksInjectable from "./custom-checks.injectable";
 import explainFindingInjectable from "./explain-finding.injectable";
 import findingSeverityByUidInjectable from "./finding-severity-by-uid.injectable";
 import clusterCheckFindingsInjectable from "./findings.injectable";
+import intelligenceSidebarItemInjectable from "./intelligence-sidebar-item.injectable";
 import preflightInjectable from "./preflight.injectable";
 import startBackgroundChecksInjectable from "./start-background-checks.injectable";
 import testCheckInjectable from "./test-check.injectable";
@@ -95,6 +96,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(findingSeverityByUidInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(intelligenceSidebarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
