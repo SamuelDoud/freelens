@@ -175,7 +175,7 @@ describe("CombinedPublisher", () => {
 
     publisher = new CombinedPublisher({
       post: (message) => posted.push(message),
-      storeOf: () => ({ items: [], isLoaded: true }),
+      storeOf: () => ({ items: [], isLoaded: true, isLoading: false }),
       subscribe,
       allNamespaces: () => namespaces,
       namespacesKnown: () => known.get(),

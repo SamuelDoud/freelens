@@ -14,12 +14,15 @@ import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import { renderFor } from "../test-utils/renderFor";
 import { NamespacesForbiddenNotice } from "./namespaces-forbidden-notice";
 
+import type { Mock } from "vitest";
+
 import type { Cluster } from "../../../common/cluster/cluster";
+import type { NavigateToEntitySettings } from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import type { DiRender } from "../test-utils/renderFor";
 
 describe("NamespacesForbiddenNotice", () => {
   let render: DiRender;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: Mock<NavigateToEntitySettings>;
   let cluster: {
     id: string;
     namespaceListForbidden: ReturnType<typeof observable.box<boolean>>;
@@ -30,7 +33,7 @@ describe("NamespacesForbiddenNotice", () => {
   beforeEach(() => {
     const di = getDiForUnitTesting();
 
-    navigate = vi.fn();
+    navigate = vi.fn<NavigateToEntitySettings>();
     cluster = {
       id: "some-cluster",
       namespaceListForbidden: observable.box(true),
