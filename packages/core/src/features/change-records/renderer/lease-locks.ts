@@ -77,6 +77,33 @@ export class LeaseLocks {
       .filter((lock): lock is Lock => lock !== undefined);
   }
 
+  /**
+   * The locks Freelens took in the namespace that holds the lease of `target`: the object's own, its
+   * owners' and the namespace's all live there. One namespaced list, so it works for a user who may
+   * not list leases cluster-wide. A cluster without the coordination API has no locks.
+   */
+  async listFor(target: LockTarget): Promise<Lock[]> {
+    const { namespace } = this.placement(target);
+
+    try {
+      const list = await this.dependencies.kube({
+        method: "GET",
+        path: leasesPath(namespace),
+        query: { labelSelector: `${lockLabel}=true` },
+      });
+
+      return ((list?.items ?? []) as RawObject[])
+        .map((lease) => lockFromLease(lease))
+        .filter((lock): lock is Lock => lock !== undefined);
+    } catch (error) {
+      if (isNotFound(error)) {
+        return [];
+      }
+
+      throw toKubeRequestError(error);
+    }
+  }
+
   placement(target: LockTarget) {
     return {
       name: lockLeaseName(target),

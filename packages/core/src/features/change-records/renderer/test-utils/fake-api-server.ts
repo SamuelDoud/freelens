@@ -71,8 +71,12 @@ export const fakeApiServer = () => {
     switch (request.method) {
       case "GET": {
         if (request.path.endsWith("/leases") || request.path.endsWith("/v1/leases")) {
+          const inNamespace = request.path.match(/^(.*\/namespaces\/[^/]+\/leases)$/)?.[1];
+
           return {
-            items: [...objects.entries()].filter(([key]) => key.includes("/leases/")).map(([, object]) => object),
+            items: [...objects.entries()]
+              .filter(([key]) => key.includes("/leases/") && (!inNamespace || key.startsWith(`${inNamespace}/`)))
+              .map(([, object]) => object),
           };
         }
 

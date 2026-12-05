@@ -175,6 +175,15 @@ never goes ahead on its own: its tool changes nothing and tells it to ask you,
 and only when you say so does it try again, which asks for your approval even
 in a chat that does not ask for each change.
 
+The locks are read before every change, from the leases in the object's own
+namespace (or the settings' namespace for a cluster-scoped object), so a user
+who may not list leases cluster-wide still hears about a lock. When the locks
+cannot be read at all, for example because the user may not list leases in that
+namespace, Freelens says "could not check for locks" and asks the same way, and
+an AI agent is refused until you say to go ahead. In a dialog that is its own
+confirmation, such as Scale, the first press of the button shows the lock or the
+failed check and the button then reads "Scale anyway".
+
 A lock ends on its own when its time is up: the lease of a laptop that went to
 sleep runs out. While a change is being made, and while an AI agent is about
 to change an object, Freelens holds a short lock on it, which it renews and

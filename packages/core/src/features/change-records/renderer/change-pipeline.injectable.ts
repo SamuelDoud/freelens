@@ -23,7 +23,7 @@ const changePipelineInjectable = getInjectable({
       kube: di.inject(changeKubeAccessInjectable),
       actor: identity.actor,
       host: identity.host,
-      locks: () => lockStore.refresh(),
+      locks: (target) => lockStore.leases.listFor(target),
       holdLock: (target, holder) => lockStore.leases.hold(target, holder),
       record: di.inject(recordChangeInjectable),
       ask: confirmChange(),

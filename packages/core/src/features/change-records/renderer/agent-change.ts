@@ -96,6 +96,15 @@ export const runAgentChange = async (
   try {
     const prepared = await pipeline.prepare(request);
 
+    if (prepared.locksUnknown !== undefined && !options.overrideLock) {
+      await pipeline.cancel(prepared, "Stopped: the locks of the object could not be checked");
+
+      return {
+        ok: false,
+        text: `Not changed, Freelens could not check whether the object is locked:\n${asData(prepared.locksUnknown, "lock check")}\nDo not go ahead on your own: tell the user the locks could not be checked, and ask whether to change it anyway. Only if the user agrees, call this tool again with overrideLock: true.`,
+      };
+    }
+
     if (prepared.locks.length > 0 && !options.overrideLock) {
       await pipeline.cancel(prepared, "Stopped: the object is locked by someone else");
 
@@ -115,7 +124,11 @@ export const runAgentChange = async (
     }
 
     const details = detailsOf(prepared);
-    const decision = await dependencies.approve(request.summary, details, prepared.locks.length > 0);
+    const decision = await dependencies.approve(
+      request.summary,
+      details,
+      prepared.locks.length > 0 || prepared.locksUnknown !== undefined,
+    );
 
     if (!decision.approved) {
       await pipeline.cancel(prepared, "Rejected by the user");
@@ -138,7 +151,12 @@ export const runAgentChange = async (
       latest = await prepareAgain();
 
       // Only the status changed (a rollout went on, say): what the user approved still holds.
-      if (!latest.conflict && latest.locks.length === 0 && latest.dryRun.result === prepared.dryRun.result) {
+      if (
+        !latest.conflict &&
+        latest.locks.length === 0 &&
+        latest.locksUnknown === undefined &&
+        latest.dryRun.result === prepared.dryRun.result
+      ) {
         result = await pipeline.commit(latest, approval);
 
         if (result.conflict) {

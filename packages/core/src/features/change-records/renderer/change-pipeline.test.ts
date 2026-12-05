@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChangePipeline, changeTagOf, classifyDryRunError } from "./change-pipeline";
 import { KubeRequestError } from "./kube-access";
+import { LeaseLocks } from "./lease-locks";
 import { deleteChange, scaleChange } from "./requests";
 import { fakeApiServer } from "./test-utils/fake-api-server";
 
@@ -309,6 +310,58 @@ describe("the change pipeline", () => {
       { kind: "Deployment", name: "web" },
     ]);
     expect(prepared.locks).toHaveLength(1);
+  });
+
+  describe("when the user may not list leases cluster-wide", () => {
+    let leaseLocks: LeaseLocks;
+
+    beforeEach(() => {
+      leaseLocks = new LeaseLocks({
+        kube: async (request) => {
+          if (request.path === "/apis/coordination.k8s.io/v1/leases") {
+            throw new KubeRequestError("leases is forbidden", 403, "Forbidden");
+          }
+
+          return server.kube(request);
+        },
+        now: () => now,
+        clusterScopedNamespace: () => "default",
+      });
+
+      dependencies = { ...dependencies, locks: (target) => leaseLocks.listFor(target) };
+      pipeline = new ChangePipeline(dependencies);
+    });
+
+    it("a change under a lock in its namespace asks", async () => {
+      await leaseLocks.take({
+        target: { apiVersion: "v1", kind: "Namespace", name: "shop" },
+        holder: { user: "alex", via: "user", host: "desk" },
+        durationSeconds: 900,
+        reason: "Upgrading",
+      });
+
+      const prepared = await pipeline.prepare(scaleChange(web(), 5, 2));
+
+      expect(prepared.locks).toHaveLength(1);
+      expect(prepared.locksUnknown).toBeUndefined();
+    });
+  });
+
+  it("a lock read that fails asks with the reason", async () => {
+    dependencies = {
+      ...dependencies,
+      locks: async () => {
+        throw new KubeRequestError("leases is forbidden", 403, "Forbidden");
+      },
+    };
+    pipeline = new ChangePipeline(dependencies);
+    const ask = dependencies.ask as ReturnType<typeof vi.fn>;
+
+    const prepared = await pipeline.prepare(scaleChange(web(), 5, 2));
+    await pipeline.run(scaleChange(web(), 5, 2));
+
+    expect(prepared.locksUnknown).toBe("leases is forbidden");
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
   it("never records a Secret's values", async () => {

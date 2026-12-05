@@ -5,6 +5,7 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import confirmInjectable from "../../../renderer/components/confirm-dialog/confirm.injectable";
+import { needsSayOf } from "./change-pipeline";
 import { ChangePreview } from "./change-preview";
 
 import type { StrictReactNode } from "@freelensapp/utilities";
@@ -30,7 +31,7 @@ const confirmChangeInjectable = getInjectable({
 
     return (confirmation = {}) =>
       (prepared) => {
-        const asksAboutOthers = prepared.locks.length > 0 || prepared.conflict !== undefined;
+        const asksAboutOthers = needsSayOf(prepared);
 
         return confirm({
           message: (

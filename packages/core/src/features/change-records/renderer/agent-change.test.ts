@@ -21,6 +21,7 @@ describe("an agent's change", () => {
   let server: ReturnType<typeof fakeApiServer>;
   let records: ChangeRecord[];
   let locks: Lock[];
+  let locksFailure: string | undefined;
   let dependencies: AgentChangeDependencies;
 
   beforeEach(() => {
@@ -33,12 +34,17 @@ describe("an agent's change", () => {
     });
     records = [];
     locks = [];
+    locksFailure = undefined;
 
     const pipeline = new ChangePipeline({
       kube: server.kube,
       actor: async () => ({ username: "sam", source: "api-server" }),
       host: async () => "laptop",
-      locks: async () => locks,
+      locks: async () => {
+        if (locksFailure) throw new Error(locksFailure);
+
+        return locks;
+      },
       holdLock: async () => async () => {},
       record: async (record) => void records.push(record),
       ask: async () => true,
@@ -59,6 +65,22 @@ describe("an agent's change", () => {
     ...scaleChange({ ...server.objects.get(path)!, selfLink: path } as never, replicas, 2),
     seenResourceVersion: undefined,
     via,
+  });
+
+  it("does not go ahead when the locks could not be read, unless the user said to", async () => {
+    locksFailure = "leases is forbidden";
+
+    const refused = await runAgentChange(dependencies, request(3), { overrideLock: false });
+
+    expect(refused.ok).toBe(false);
+    expect(refused.text).toMatch(/could not check whether the object is locked/);
+    expect(dependencies.approve).not.toHaveBeenCalled();
+    expect(server.objects.get(path)?.spec.replicas).toBe(2);
+
+    const forced = await runAgentChange(dependencies, request(3), { overrideLock: true });
+
+    expect(forced.ok).toBe(true);
+    expect(dependencies.approve).toHaveBeenCalledWith(expect.any(String), expect.anything(), true);
   });
 
   it("asks the user with the dry run and diff, and records who approved it", async () => {
