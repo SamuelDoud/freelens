@@ -8,7 +8,10 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { beforeClusterFrameStartsSecondInjectionToken } from "../../../renderer/before-frame-starts/tokens";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import changeSettingsInjectable from "./change-settings.injectable";
-import { isPruneDue } from "./cluster-records";
+import { isPruneDue, prunePeriodMs } from "./cluster-records";
+
+/** After a run that left records, the next is due in this long. */
+const pruneRetryAfterMoreMs = prunePeriodMs - 60 * 60 * 1000;
 
 /** How long after the cluster opens the pruning runs, so as not to compete with the first view. */
 const startDelayMs = 60_000;
@@ -36,11 +39,14 @@ const pruneClusterRecordsInjectable = getInjectable({
             return;
           }
 
-          settings.update({ lastPrunedAt: Date.now() });
+          const result = await settings.records.prune(settings.shared().retentionDays, Date.now());
 
-          const deleted = await settings.records.prune(settings.shared().retentionDays, Date.now());
-
-          logger.info(`[CHANGE-RECORDS]: pruned ${deleted} change records older than the retention`);
+          // Only a run that got to read the records counts, so that a failed one is tried again; and
+          // when there is more to delete than a run does, the next comes within the hour
+          settings.update({ lastPrunedAt: result.more ? Date.now() - pruneRetryAfterMoreMs : Date.now() });
+          logger.info(
+            `[CHANGE-RECORDS]: pruned ${result.deleted} change records older than the retention${result.more ? ", more are left" : ""}${result.forbidden ? ", the user may not delete them" : ""}`,
+          );
         })().catch((error) => logger.warn("[CHANGE-RECORDS]: could not prune the change records", String(error)));
       }, startDelayMs);
     },

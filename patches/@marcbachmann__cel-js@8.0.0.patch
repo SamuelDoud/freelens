@@ -1,0 +1,73 @@
+diff --git a/lib/index.d.ts b/lib/index.d.ts
+index 9cdfc60bb34785ae8273c2744beb5cfd09d6d75a..4cc7c6b581519c553f42750b45ef0c69da7f6b33 100644
+--- a/lib/index.d.ts
++++ b/lib/index.d.ts
+@@ -610,3 +610,6 @@ declare const cel: {
+ }
+ 
+ export default cel
++
++/** Freelens patch: called before every iteration of a comprehension or quantifier loop; undefined removes it. */
++export function setLoopStep(hook: (() => void) | undefined): void
+diff --git a/lib/index.js b/lib/index.js
+index 6ca00f9721dcea5711693b5a7b42fd29a0ca63c0..674ebe153907e498f8661679980815dbec52821f 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -3,6 +3,7 @@ import {parse, evaluate, check, Environment} from './evaluator.js'
+ import {serialize} from './serialize.js'
+ import {Optional} from './optional.js'
+ 
++export {setLoopStep} from './operators.js'
+ export {parse, evaluate, check, Environment, ParseError, EvaluationError, TypeError, serialize, Optional}
+ 
+ export default {
+diff --git a/lib/operators.js b/lib/operators.js
+index 3c2c2af67409635c6e963493fa5701ca9ad5e975..8e2425cffa43134bf55137f01dd571670b72ae1e 100644
+--- a/lib/operators.js
++++ b/lib/operators.js
+@@ -3,6 +3,13 @@ import {objKeys, isArray, hasOwn} from './globals.js'
+ import {attachErrorAst} from './errors.js'
+ const dynType = celTypes.dyn
+ 
++// Freelens patch: a hook called before every iteration of a comprehension or quantifier loop, so a
++// host can meter the work of loops over lists the expression builds itself
++let loopStep
++export function setLoopStep(hook) {
++  loopStep = hook
++}
++
+ export class Base {
+   dynType = celTypes.dyn
+   optionalType = celTypes.optional
+@@ -401,6 +408,7 @@ function iterateLoop(ev, ctx, args, items, accu, i) {
+   const len = items.length
+   while (i < len) {
+     if (condition && !condition(accu)) break
++    if (loopStep) loopStep()
+     accu = ev.run(step, ctx.setIterValue(items[i++], ev))
+     if (accu instanceof Promise) return continueLoop(ev, ctx, args, items, accu, i)
+   }
+@@ -415,6 +423,7 @@ async function continueLoop(ev, ctx, args, items, accu, i) {
+   accu = await accu
+   while (i < len) {
+     if (condition && !condition(accu)) return args.result(accu)
++    if (loopStep) loopStep()
+     accu = ev.run(step, ctx.setIterValue(items[i++], ev))
+     if (accu instanceof Promise) accu = await accu
+   }
+@@ -427,6 +436,7 @@ function iterateQuantifier(ev, ctx, args, items, accu, i, error, stp) {
+   const len = items.length
+   while (i < len) {
+     if (!condition(accu)) return args.result(accu)
++    if (loopStep) loopStep()
+     stp = ev.tryEval(step, ctx.setIterValue(items[i++], ev))
+     if (stp instanceof Promise) return continueQuantifier(ev, ctx, args, items, accu, i, error, stp)
+     if (stp instanceof Error && (error ??= stp)) continue
+@@ -449,6 +459,7 @@ async function continueQuantifier(ev, ctx, args, items, accu, i, error, stp) {
+ 
+   while (i < len) {
+     if (!condition(accu)) return args.result(accu)
++    if (loopStep) loopStep()
+     stp = ev.tryEval(step, ctx.setIterValue(items[i++], ev))
+     if (stp instanceof Promise) stp = await stp
+     if (stp instanceof Error && (error ??= stp)) continue

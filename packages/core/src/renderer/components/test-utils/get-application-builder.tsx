@@ -273,6 +273,7 @@ export const getApplicationBuilder = () => {
     return {
       show: () => {},
       close: () => {},
+      getLocation: () => "",
       loadFile: async () => {},
       loadUrl: async () => {
         for (const callback of beforeWindowStartCallbacks) {

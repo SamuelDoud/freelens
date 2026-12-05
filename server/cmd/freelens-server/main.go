@@ -126,7 +126,7 @@ func runGateway(ctx context.Context, args []string) error {
 	rowsRecheck := fs.Duration("rows-access-recheck", 30*time.Second, "how often an open rows stream checks its user's access again")
 	authzTTL := fs.Duration("authorization-cache-ttl", 30*time.Second, "how long token reviews and access decisions are kept")
 	shutdownDelay := fs.Duration("shutdown-delay", 5*time.Second, "how long after SIGTERM the gateway only reports itself not ready, so that the Service stops sending it connections")
-	shutdownTimeout := fs.Duration("shutdown-timeout", 20*time.Second, "how long the gateway then waits for requests and sessions to end before it exits")
+	shutdownTimeout := fs.Duration("shutdown-timeout", 2*time.Minute, "how long the gateway then waits for requests and sessions to end before it exits")
 	recorderURL := fs.String("recorder-url", "", "base URL of the recorder's history API; empty turns the timeline history off")
 	recorderToken := fs.String("recorder-token-file", "/var/run/secrets/freelens-server/recorder/token", "projected ServiceAccount token for the recorder")
 	_ = fs.Parse(args)

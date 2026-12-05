@@ -449,10 +449,14 @@ describe("ClusterConnection activation", () => {
       expect(cluster.disconnected.get()).toBe(false);
     });
 
-    it("keeps the fingerprint with the cluster, for the views to warn before connecting", async () => {
+    it("keeps the fingerprint with the cluster, with the identity of the context it was learned for, for the views to warn before connecting", async () => {
       await activate(clusterConnection);
 
-      expect(cluster.metadata.connectionFingerprint).toEqual({ cluster: "uid:1", user: "review:a" });
+      expect(cluster.metadata.connectionFingerprint).toEqual({
+        cluster: "uid:1",
+        user: "review:a",
+        identity: expect.stringMatching(/^[0-9a-f]{16}$/),
+      });
     });
 
     it("connects the second entry once the first has disconnected", async () => {

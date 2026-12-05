@@ -22,7 +22,8 @@ leave alone.
   revision of each release is decoded one release at a time, reduced to the
   objects that use a removed API version, and dropped. Releases are found by the
   labels Helm puts on its Secrets and ConfigMaps, so nothing is decoded to find
-  the deployed revision.
+  the deployed revision. A release that unpacks to more than 32 MiB is not read,
+  and the preflight says how many were skipped for that.
 - **Clients still calling a removed API.** When the account may read the API
   server's `/metrics`, the `apiserver_requested_deprecated_apis` series name the
   APIs that some client, a controller or a script, called, with the release that
@@ -63,3 +64,6 @@ Two checks of the Findings tab come with this: **Privileged containers** and
 **Host network, PID or paths**, for workloads outside `kube-system`. Charts
 often default to these. The existing checks already cover containers without
 requests or a memory limit.
+
+A kind of which the cluster has more than 5,000 objects (APIServices, PodSecurityPolicies,
+PersistentVolumes) is read up to that many, and the preflight says that the rest were not checked.

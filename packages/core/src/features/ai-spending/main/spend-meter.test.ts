@@ -115,6 +115,21 @@ describe("AiSpendMeter", () => {
     ]);
   });
 
+  it("an identical skipped event is written once an hour", async () => {
+    const test = memorySpendMeter();
+
+    await test.meter.ready();
+    test.meter.logEvent(backgroundRun, "skipped", "over the limit");
+    test.meter.logEvent(backgroundRun, "skipped", "over the limit");
+    test.meter.logEvent({ ...backgroundRun, clusterName: "other" }, "skipped", "over the limit");
+    test.meter.logEvent(backgroundRun, "skipped", "over another limit");
+    expect(test.ledger).toHaveLength(3);
+
+    test.now += 61 * 60_000;
+    test.meter.logEvent(backgroundRun, "skipped", "over another limit");
+    expect(test.ledger).toHaveLength(4);
+  });
+
   it("starts from the ledger on disk", async () => {
     const test = memorySpendMeter({
       detected: { codex: { kind: "pay-per-use", detail: "key" } },

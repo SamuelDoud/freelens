@@ -46,9 +46,14 @@ interface Dependencies {
 }
 
 export const selectAllNamespaces = Symbol("all-namespaces-selected");
+export const moreNamespacesInfo = Symbol("more-namespaces-info");
 
 export type SelectAllNamespaces = typeof selectAllNamespaces;
-export type NamespaceSelectFilterOption = SelectOption<string | SelectAllNamespaces>;
+export type NamespaceSelectFilterValue = string | SelectAllNamespaces | typeof moreNamespacesInfo;
+export type NamespaceSelectFilterOption = SelectOption<NamespaceSelectFilterValue>;
+
+/** How many matches the menu lists: a thousand rows is a freeze on every keystroke, and no list to read. */
+export const maxListedOptions = 200;
 
 export interface NamespaceSelectFilterModel {
   readonly options: IComputedValue<readonly NamespaceSelectFilterOption[]>;
@@ -61,6 +66,9 @@ export interface NamespaceSelectFilterModel {
     newValue: MultiValue<NamespaceSelectFilterOption>,
     actionMeta: ActionMeta<NamespaceSelectFilterOption>,
   ) => void;
+  /** What is typed in the filter; the options are the namespaces that contain it. */
+  readonly inputValue: IComputedValue<string>;
+  onInputChange: (value: string) => void;
   onClick: () => void;
   onKeyDown: React.KeyboardEventHandler;
   onKeyUp: React.KeyboardEventHandler;
@@ -89,9 +97,13 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
       },
     },
   ]);
+  // react-select asks about every option on every render, and outside a reaction a computed is
+  // worked out again for each of those asks
   const selectedNames = computed(() => new Set(context.contextNamespaces), {
     equals: compareStructural,
+    keepAlive: true,
   });
+  const typed = observable.box("");
   const optionsSortingSelected = observable.set(selectedNames.get());
   const sortNamespacesByIfTheyHaveBeenSelected = (left: string, right: string) => {
     const isLeftSelected = optionsSortingSelected.has(left);
@@ -103,21 +115,44 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
 
     return isRightSelected ? 1 : -1;
   };
-  const options = computed((): readonly NamespaceSelectFilterOption[] => [
-    {
-      value: selectAllNamespaces,
-      label: presentation.allLabel,
-      id: "all-namespaces",
-    },
-    ...[...context.allNamespaces].sort(sortNamespacesByIfTheyHaveBeenSelected).map((namespace) => ({
-      value: namespace,
-      label: presentation.labelOf(namespace),
-      id: namespace,
-    })),
-  ]);
+  const sortedNamespaces = computed(() => {
+    const names = [...context.allNamespaces].sort(sortNamespacesByIfTheyHaveBeenSelected);
+
+    return names.map((name) => ({ name, lowered: name.toLowerCase() }));
+  });
+  const options = computed((): readonly NamespaceSelectFilterOption[] => {
+    const needle = typed.get().trim().toLowerCase();
+    const matches = needle
+      ? sortedNamespaces.get().filter(({ lowered }) => lowered.includes(needle))
+      : sortedNamespaces.get();
+    const all: NamespaceSelectFilterOption[] =
+      !needle || presentation.allLabel.toLowerCase().includes(needle)
+        ? [{ value: selectAllNamespaces, label: presentation.allLabel, id: "all-namespaces" }]
+        : [];
+    const listed: NamespaceSelectFilterOption[] = matches.slice(0, maxListedOptions).map(({ name }) => ({
+      value: name,
+      label: presentation.labelOf(name),
+      id: name,
+    }));
+    const hidden = matches.length - listed.length;
+
+    const more: NamespaceSelectFilterOption[] =
+      hidden > 0
+        ? [
+            {
+              value: moreNamespacesInfo,
+              label: `${hidden.toLocaleString()} more: type to narrow`,
+              id: "more-namespaces",
+              isDisabled: true,
+            },
+          ]
+        : [];
+
+    return [...all, ...listed, ...more];
+  });
   const menuIsOpen = computed(() => menuState.get() === SelectMenuState.Open);
   const isOptionSelected: NamespaceSelectFilterModel["isOptionSelected"] = (option) => {
-    if (option.value === selectAllNamespaces) {
+    if (option.value === selectAllNamespaces || option.value === moreNamespacesInfo) {
       return false;
     }
 
@@ -126,6 +161,8 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
 
   const model: NamespaceSelectFilterModel = {
     options,
+    inputValue: computed(() => typed.get()),
+    onInputChange: action((value) => typed.set(value)),
     menu: {
       close: action(() => {
         menuState.set(SelectMenuState.Close);
@@ -142,7 +179,7 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
           break;
         case "deselect-option":
         case "select-option":
-          if (action.option) {
+          if (action.option && action.option.value !== moreNamespacesInfo) {
             didToggle = true;
 
             if (action.option.value === selectAllNamespaces) {
@@ -187,10 +224,14 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
         return <>{presentation.allLabel}</>;
       }
 
+      if (option.value === moreNamespacesInfo) {
+        return <>{option.label}</>;
+      }
+
       return (
         <div className="flex gap-2 items-center">
           <Icon small material={presentation.icon} />
-          <span>{presentation.labelOf(option.value)}</span>
+          <span>{presentation.labelOf(option.value as string)}</span>
           {isOptionSelected(option) && (
             <Icon
               small

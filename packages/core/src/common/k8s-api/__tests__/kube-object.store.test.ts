@@ -9,12 +9,14 @@ import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observe } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KubeObjectStore, slowLoadMs } from "../kube-object.store";
+import { createNamespaceWatchBudget, namespaceListConcurrency, namespaceListLanes } from "../namespace-watch-budget";
 
 import type { FetchRequestInit as RequestInit } from "@freelensapp/json-api";
 import type { KubeApi, KubeApiWatchOptions } from "@freelensapp/kube-api";
 import type { KubeJsonApiDataFor } from "@freelensapp/kube-object";
 
 import type { KubeObjectStoreLoadingParams, KubeObjectStoreOptions } from "../kube-object.store";
+import type { NamespaceWatchBudget } from "../namespace-watch-budget";
 import type { WatchReconnect } from "../watch-reconnect";
 
 class FakeKubeObjectStore extends KubeObjectStore<KubeObject> {
@@ -61,10 +63,12 @@ class RealLoadItemsKubeObjectStore extends KubeObjectStore<KubeObject> {
     api: Partial<KubeApi<KubeObject>>,
     isLoadingAll: (namespaces: string[]) => boolean = () => true,
     permissions: { list?: boolean; watch?: boolean } = {},
+    namespaceWatchBudget?: NamespaceWatchBudget,
   ) {
     super(
       {
         context: {
+          namespaceWatchBudget,
           allNamespaces: [],
           contextNamespaces: [],
           hasSelectedAll: false,
@@ -845,6 +849,44 @@ describe("KubeObjectStore", () => {
 
       expect(namespaceLists()).toBe(20);
       expect(maxInFlight).toBeLessThanOrEqual(16);
+    });
+
+    it("the fan-out of two stores over 1,500 namespaces shares the cluster's lane", async () => {
+      const namespaces = Array.from({ length: 1500 }, (_, index) => `ns-${index}`);
+      const budget = createNamespaceWatchBudget();
+      const started: number[] = [];
+      const storeOf = () =>
+        new RealLoadItemsKubeObjectStore(
+          {
+            isNamespaced: true,
+            list: vi.fn(async ({ namespace }: { namespace?: string }) => {
+              if (namespace !== undefined) {
+                started.push(Date.now());
+              }
+
+              return [];
+            }),
+            setResourceVersion: () => {},
+            getResourceVersion: () => undefined,
+          } as Partial<KubeApi<KubeObject>>,
+          () => true,
+          {},
+          budget,
+        );
+
+      void storeOf().loadAll({ namespaces });
+      void storeOf().loadAll({ namespaces });
+      await vi.advanceTimersByTimeAsync(0);
+
+      // The burst of the lane of the screen, shared by both stores
+      expect(started.length).toBeLessThanOrEqual(namespaceListLanes.onScreen.burst + namespaceListConcurrency);
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(started.length).toBeLessThanOrEqual(
+        namespaceListLanes.onScreen.burst + namespaceListConcurrency + 2 * namespaceListLanes.onScreen.perSecond,
+      );
+      expect(started.length).toBeGreaterThan(namespaceListLanes.onScreen.burst);
     });
 
     describe("watching all namespaces from before they are listed", () => {

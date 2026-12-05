@@ -27,6 +27,15 @@ the background, which the switch at the top of the page turns off. In the
 background, the checks do not load ConfigMaps or Secrets, which can be many
 and large: the checks that read them run only while the page is open.
 
+## How often the checks run
+
+While the Checks page is open the checks run again, when objects change, at
+most once a second; in the background, at most every thirty seconds. On a
+large cluster a run that takes long waits at least three times as long as it
+took before the next one, so that the checks never keep the window busy. A
+namespace that appears is listed and watched on its own; one that goes away
+makes the checks list the namespaces again at most once in thirty seconds.
+
 ## Clearing findings
 
 A finding that is known, or already dealt with, can be cleared: from its row
@@ -103,12 +112,23 @@ of the cluster runs: share only what you trust the writers of the cluster's
 ConfigMaps with. The expressions cannot reach anything but the objects the
 check reads, and each check is bounded:
 
-- A check may read at most two million objects of its related kinds, and run
-  for at most half a second, in one run. A check over that is stopped, its
+- A check may read at most two million objects of its related kinds, make at
+  most two million iterations of the loops of its expressions (`exists`,
+  `all`, `map`, `filter`, also over lists the expression builds itself), and
+  run for at most half a second, in one run. A check over that is stopped, its
   findings so far are kept, and the Checks page says "stopped" on it. A
   quadratic check, such as every pod compared with every pod, hits the limit
   on a large cluster; ask the related kind a narrower question, or match
   fewer objects.
+- A check that is stopped in two runs in a row is paused, for a minute, then
+  two, then four, up to half an hour, and the page says "paused" on it. It
+  runs normally again once it fits, or when its text changes. A stopped check
+  therefore costs half a second of a run, a few times, not of every run.
+- Together, the checks of the user get a second and a half of each run; the
+  checks that did not fit wait for the next run, first in line.
+- At most 20 shared ConfigMaps are read, the oldest first, and the page says
+  how many were left out.
+- A list or map written out in an expression has at most 100 elements.
 - A shared ConfigMap is read up to 64 KiB, a file in the checks folder up to
   1 MiB, and a source holds at most 50 checks. A text over these limits, or
   with more than 50 YAML aliases or deeper than 32 levels, is reported as not

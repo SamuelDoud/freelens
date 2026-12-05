@@ -63,9 +63,11 @@ export const describeTimeline = (result: TimelineResult, maxEntries = 60): strin
     `What changed: ${describeObject(result.target)}, ${seconds(result.window.since)} to ${seconds(result.window.until)} (${minutes} min).`,
     read.length ? `Read: ${read.join("; ")}.` : "",
     failed.length ? `Not available: ${failed.join("; ")}.` : "",
-    result.historySince
-      ? `The Freelens server keeps history since ${result.historySince}.`
-      : "Only what the cluster keeps: Events for about an hour by default, a container's last termination, the revisions a workload keeps.",
+    result.historyReachesBackTo !== undefined
+      ? `The Freelens server's answer was cut: only its newest entries${result.historyReachesBackTo ? `, back to ${result.historyReachesBackTo},` : ""} are here, older changes may be missing.`
+      : result.historySince
+        ? `The Freelens server keeps history since ${result.historySince}.`
+        : "Only what the cluster keeps: Events for about an hour by default, a container's last termination, the revisions a workload keeps.",
     first
       ? `First ${first.problem.severity} problem: ${seconds(timeOf(first.problem))} ${describeObject(first.problem.object)}: ${oneLine(first.problem.summary, 200)}. ${
           first.changes.length

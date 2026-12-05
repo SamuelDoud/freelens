@@ -129,7 +129,12 @@ a cluster admin can apply it with `kubectl apply -f` as well. It holds:
 Once the kind exists, every Freelens client records its changes there, unless
 its user turns off **Record changes in the cluster** on the Changes page. Any
 client deletes the records older than the retention, at most once a day each,
-so the records do not pile up even when nobody runs a job for it.
+so the records do not pile up even when nobody runs a job for it. A record's
+age is the time the cluster made it, not the time written inside it. A run
+reads the records in pages and deletes at most 2,000 of them, ten a second;
+when more are left, the next run is due within the hour. A user who may not
+delete them stops after the first refusal in a namespace, and a run that could
+not read the records does not count as made.
 
 The requests of a change carry it in their `User-Agent`, for example
 `Freelens/<version> (via=agent; agent=claude-code; model=…; record=<id>)`, so

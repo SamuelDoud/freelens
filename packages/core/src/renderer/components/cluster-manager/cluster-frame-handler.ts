@@ -58,6 +58,8 @@ export class ClusterFrameHandler {
   private readonly hiddenSince = new Map<ClusterId, number>();
   /** What ends the watching of a frame for its cluster going away */
   private readonly stopWatching = new Map<ClusterId, () => void>();
+  /** What waits for a shown cluster whose frame was removed on disconnect to connect again, to give it a new frame */
+  private readonly reviving = new Map<ClusterId, () => void>();
   /** What was last asked to be shown, to show again a frame that has been replaced */
   private lastShown?: Shown;
 
@@ -157,6 +159,12 @@ export class ClusterFrameHandler {
             this.dependencies.logger.info(`[LENS-VIEW]: remove dashboard, clusterId=${clusterId}`);
             this.removeView(clusterId, iframe, parentElem);
             dispose();
+
+            // Nothing else creates the frame again: the route of a shown cluster does not change
+            // when its connection is retried, for example after "Disconnect other and connect this one"
+            if (this.shown.has(clusterId)) {
+              this.reviveWhenConnected(clusterId);
+            }
           },
         );
       },
@@ -167,6 +175,44 @@ export class ClusterFrameHandler {
       stopInner?.();
       dispose();
     });
+  }
+
+  private reviveWhenConnected(clusterId: ClusterId) {
+    const cluster = this.dependencies.getClusterById(clusterId);
+
+    this.stopReviving(clusterId);
+
+    if (!cluster) {
+      return;
+    }
+
+    this.reviving.set(
+      clusterId,
+      when(
+        () => !cluster.disconnected.get(),
+        action(() => {
+          this.reviving.delete(clusterId);
+
+          if (this.shown.has(clusterId) && !this.views.has(clusterId)) {
+            this.initView(clusterId);
+            this.showLastShownAgain();
+          }
+        }),
+      ),
+    );
+  }
+
+  private stopReviving(clusterId: ClusterId) {
+    this.reviving.get(clusterId)?.();
+    this.reviving.delete(clusterId);
+  }
+
+  private showLastShownAgain() {
+    if (this.lastShown?.kind === "one") {
+      this.setVisibleCluster(this.lastShown.clusterId);
+    } else if (this.lastShown) {
+      this.setVisibleClusters(this.lastShown.panes, this.lastShown.titleHeight, this.lastShown.working);
+    }
   }
 
   private now() {
@@ -203,6 +249,12 @@ export class ClusterFrameHandler {
   private markShown(clusterIds: ClusterId[]) {
     this.shown = new Set(clusterIds);
 
+    for (const clusterId of [...this.reviving.keys()]) {
+      if (!this.shown.has(clusterId)) {
+        this.stopReviving(clusterId);
+      }
+    }
+
     const now = this.now();
 
     for (const clusterId of this.views.keys()) {
@@ -236,6 +288,7 @@ export class ClusterFrameHandler {
     }
 
     this.dependencies.logger.info(`[LENS-VIEW]: evict hidden dashboard, clusterId=${clusterId}`);
+    this.stopReviving(clusterId);
     this.stopWatching.get(clusterId)?.();
     this.removeView(clusterId, view.frame, parentElem);
 
@@ -257,17 +310,13 @@ export class ClusterFrameHandler {
     }
 
     this.dependencies.logger.warn(`[LENS-VIEW]: the frame of clusterId=${clusterId} is gone, replacing it`);
+    this.stopReviving(clusterId);
     this.stopWatching.get(clusterId)?.();
     this.removeView(clusterId, view.frame, parentElem, true);
 
     if (this.shown.has(clusterId) && this.lastShown) {
       this.initView(clusterId);
-
-      if (this.lastShown.kind === "one") {
-        this.setVisibleCluster(this.lastShown.clusterId);
-      } else {
-        this.setVisibleClusters(this.lastShown.panes, this.lastShown.titleHeight, this.lastShown.working);
-      }
+      this.showLastShownAgain();
     }
 
     return true;

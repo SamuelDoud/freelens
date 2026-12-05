@@ -113,9 +113,16 @@ type txBuckets struct {
 	entries, ids, namespaces, objects, state, meta *bolt.Bucket
 }
 
+// entriesFillPercent is how full bbolt leaves a page of records when it splits one (its default is 0.5).
+const entriesFillPercent = 0.9
+
 func buckets(tx *bolt.Tx) txBuckets {
+	entries := tx.Bucket(entriesBucket)
+	// Keys start with the time, so records arrive at the end and leave from the start: a page that
+	// is split half full is never filled, and the file would hold twice what the records need.
+	entries.FillPercent = entriesFillPercent
 	return txBuckets{
-		entries: tx.Bucket(entriesBucket), ids: tx.Bucket(idsBucket), namespaces: tx.Bucket(namespacesBucket),
+		entries: entries, ids: tx.Bucket(idsBucket), namespaces: tx.Bucket(namespacesBucket),
 		objects: tx.Bucket(objectsBucket), state: tx.Bucket(stateBucket), meta: tx.Bucket(metaBucket),
 	}
 }

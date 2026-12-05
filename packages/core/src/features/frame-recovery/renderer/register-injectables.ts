@@ -7,7 +7,10 @@
  */
 
 import clusterFrameGoneListenerInjectable from "./cluster-frame-gone-listener.injectable";
+import framePingListenerInjectable from "./frame-ping-listener.injectable";
+import frameUnresponsiveListenerInjectable from "./frame-unresponsive-listener.injectable";
 import rendererMemoryInjectable from "./renderer-memory.injectable";
+import unresponsiveFramesInjectable from "./unresponsive-frames.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -18,7 +21,22 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(framePingListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(frameUnresponsiveListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(rendererMemoryInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(unresponsiveFramesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

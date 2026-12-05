@@ -76,27 +76,29 @@ const helmReleaseName = /^sh\.helm\.release\.v1\./;
  * and the rendered manifests (Secrets among them) included.
  */
 export const redactHelmReleaseInPlace = (object: Record<string, any>): void => {
-  if (
-    object.metadata?.labels?.owner === "helm" &&
-    helmReleaseName.test(String(object.metadata?.name ?? "")) &&
-    object.data &&
-    typeof object.data === "object"
-  ) {
+  if (isHelmRelease(object) && object.data && typeof object.data === "object") {
     object.data = Object.fromEntries(Object.keys(object.data).map((key) => [key, redactedValue]));
   }
 };
+
+const isHelmRelease = (object: Record<string, any>) =>
+  object.metadata?.labels?.owner === "helm" && helmReleaseName.test(String(object.metadata?.name ?? ""));
 
 const holdsSecret = (manifest: unknown): boolean => {
   if (!manifest || typeof manifest !== "object") return false;
 
   const { kind, items } = manifest as { kind?: unknown; items?: unknown };
 
-  return kind === "Secret" || (Array.isArray(items) && items.some(holdsSecret));
+  return (
+    kind === "Secret" ||
+    isHelmRelease(manifest as Record<string, any>) ||
+    (Array.isArray(items) && items.some(holdsSecret))
+  );
 };
 
 /**
- * Any kind's last applied configuration is a copy of what was applied; when that is a Secret (or a
- * List with one), it holds the values, so the annotation goes the way a Secret's own does.
+ * Any kind's last applied configuration is a copy of what was applied; when that is a Secret, a Helm
+ * release (whose blob holds the Secrets it renders) or a List with one, it holds the values, so the annotation goes the way a Secret's own does.
  */
 export const redactAppliedSecretInPlace = (object: Record<string, any>): void => {
   const applied = object.metadata?.annotations?.[lastAppliedAnnotation];

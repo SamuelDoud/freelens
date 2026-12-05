@@ -202,10 +202,10 @@ describe("ClusterConnection auth failure backoff", () => {
         detectMock.mockClear();
       });
 
-      it("should apply backoff for credential fetch failures", async () => {
+      it("should retry credential fetch failures at the next tick, without a backoff", async () => {
         await vi.advanceTimersByTimeAsync(30_000);
 
-        expect(detectMock).not.toHaveBeenCalled();
+        expect(detectMock).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -220,14 +220,61 @@ describe("ClusterConnection auth failure backoff", () => {
         expect(broadcastMock).toHaveBeenCalledWith(
           expect.objectContaining({
             level: "error",
-            message: `Failed to fetch credentials: ${credentialPluginFailure}`,
+            message: `Failed to fetch credentials: ${credentialPluginFailure} (next attempt in 30 s)`,
           }),
         );
       });
 
-      it("does not attempt a refresh during the 1-minute backoff period", async () => {
+      it("a credential plugin failure is retried at the next 30 s tick", async () => {
         await vi.advanceTimersByTimeAsync(30_000);
+        expect(detectMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("after 20 plugin failures it retries every 5 min and never pauses", async () => {
+        for (let failure = 0; failure < 19; failure++) {
+          await vi.advanceTimersByTimeAsync(30_000);
+        }
+
+        detectMock.mockClear();
+        await vi.advanceTimersByTimeAsync(4 * 60_000);
         expect(detectMock).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(detectMock).toHaveBeenCalledTimes(1);
+
+        // and again after the next five minutes: no pause after any number of failures
+        await vi.advanceTimersByTimeAsync(300_000);
+        expect(detectMock).toHaveBeenCalledTimes(2);
+        expect(broadcastMock).not.toHaveBeenCalledWith(
+          expect.objectContaining({ message: expect.stringContaining("paused") }),
+        );
+      });
+
+      it("recovers at the next tick once the plugin works again", async () => {
+        detectMock.mockResolvedValue({ value: "v1.28.0", accuracy: 100 });
+        await vi.advanceTimersByTimeAsync(30_000);
+        detectMock.mockClear();
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(detectMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("focus retries a cluster in backoff at once, at most once per 30 s", async () => {
+        // a 401 puts the cluster in a backoff the tick would wait out
+        detectMock.mockRejectedValue(createRequestError({ statusCode: 401 }));
+        await vi.advanceTimersByTimeAsync(30_000);
+        detectMock.mockClear();
+
+        await clusterConnection.retryNow();
+        expect(detectMock).toHaveBeenCalledTimes(1);
+
+        await clusterConnection.retryNow();
+        expect(detectMock).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(31_000);
+        detectMock.mockClear();
+        await clusterConnection.retryNow();
+        expect(detectMock).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -414,6 +461,21 @@ describe("ClusterConnection auth failure backoff", () => {
         detectMock.mockRejectedValue(requestTimeout);
         await vi.advanceTimersByTimeAsync(30_000);
         detectMock.mockClear();
+      });
+
+      it("an exec timeout still backs off, and a 401 still pauses after 3", async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(detectMock).not.toHaveBeenCalled();
+      });
+
+      it("focus does not retry a cluster that a 401 paused unless its user logs in through a plugin", async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+        await vi.advanceTimersByTimeAsync(300_000);
+        detectMock.mockClear();
+
+        // the user of this cluster is an exec user: a login in the meantime is what focus is for
+        await clusterConnection.retryNow();
+        expect(detectMock).toHaveBeenCalledTimes(1);
       });
 
       it("tells the user that the credential plugin may be waiting for a login", () => {

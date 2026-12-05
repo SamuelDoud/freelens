@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { inflateGzipCapped, maxUnpackedReleaseBytes } from "../../../common/utils/inflate-gzip-capped";
 import { helmSecretName } from "../common/sources/helm";
 
 import type { TimelineKubeGet } from "../common/collect";
@@ -18,9 +19,7 @@ const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (character) =>
 export const decodeHelmRelease = async (secretData: string): Promise<RawObject> => {
   const bytes = bytesOf(atob(secretData));
   const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const json = gzipped
-    ? await new Response(new Response(bytes).body?.pipeThrough(new DecompressionStream("gzip"))).text()
-    : new TextDecoder().decode(bytes);
+  const json = gzipped ? await inflateGzipCapped(bytes, maxUnpackedReleaseBytes) : new TextDecoder().decode(bytes);
 
   return JSON.parse(json);
 };

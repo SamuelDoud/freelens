@@ -81,6 +81,9 @@ type Page struct {
 type Response struct {
 	Entries []Entry    `json:"entries"`
 	Oldest  *time.Time `json:"oldest,omitempty"`
+	// Truncated says that there was more to answer than the entries show: the request's limit, or the
+	// pages the gateway reads, ended first. Then Oldest is not how far back the answer reaches.
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 // Query selects entries. Namespace, ObjectKind and Name match the entry's object; the times bound the

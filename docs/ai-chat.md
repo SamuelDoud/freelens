@@ -49,7 +49,7 @@ No tool returns the values of a Secret, and nothing turns this off. The
 single object, in a list, and in the last-applied configuration annotation. The
 same holds for what is known to carry Secrets in other places: a Helm release
 kept in a ConfigMap (`data.release`), and the last-applied annotation of any
-kind that applied a Secret. A request for a Secret whose name or namespace is
+kind that applied a Secret or a Helm release. A request for a Secret whose name or namespace is
 `.` or `..` is refused, as is any answer that is a list where one object was
 asked for.
 The diff a change shows and records redacts them too, and the messages of

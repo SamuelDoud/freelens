@@ -29,6 +29,7 @@ import requestApiResourcesInjectable from "./request-api-resources.injectable";
 import requestCoreApiVersionsInjectable from "./request-core-api-versions.injectable";
 import requestKubeApiResourcesForInjectable from "./request-kube-api-resources-for.injectable";
 import requestNonCoreApiVersionsInjectable from "./request-non-core-api-versions.injectable";
+import retryClustersOnFocusInjectable from "./retry-clusters-on-focus.injectable";
 import startDisconnectingClustersRemovedFromCatalogInjectable from "./start-disconnecting-clusters-removed-from-catalog.injectable";
 import stopAllClusterConnectionsOnQuitInjectable from "./stop-cluster-connections-on-quit.injectable";
 import stopDisconnectingClustersRemovedFromCatalogInjectable from "./stop-disconnecting-clusters-removed-from-catalog.injectable";
@@ -153,6 +154,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(requestNonCoreApiVersionsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(retryClustersOnFocusInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

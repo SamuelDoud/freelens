@@ -136,6 +136,29 @@ describe("redactAppliedSecretInPlace", () => {
     expect(object.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toBe("<redacted>");
   });
 
+  it("a Helm release ConfigMap applied with kubectl: its last-applied is redacted", () => {
+    const object = annotated(
+      JSON.stringify({
+        apiVersion: "v1",
+        kind: "ConfigMap",
+        metadata: { name: "sh.helm.release.v1.web.v1", labels: { owner: "helm" } },
+        data: { release: "H4sIAAAA-canary" },
+      }),
+    );
+
+    redactAppliedSecretInPlace(object);
+    expect(object.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toBe("<redacted>");
+  });
+
+  it("keeps the annotation of a ConfigMap that is not a Helm release", () => {
+    const object = annotated(
+      JSON.stringify({ kind: "ConfigMap", metadata: { name: "settings", labels: { owner: "helm" } } }),
+    );
+
+    redactAppliedSecretInPlace(object);
+    expect(object.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toContain("settings");
+  });
+
   it("keeps the annotation of what holds no Secret, and what is not JSON", () => {
     const deployment = annotated(JSON.stringify({ kind: "Deployment", spec: {} }));
     const other = annotated("not json");

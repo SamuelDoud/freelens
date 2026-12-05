@@ -5,6 +5,7 @@
 
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { TooLargeWhenUnpackedError } from "../../../../common/utils/inflate-gzip-capped";
 import { runChecks } from "../all-checks";
 import { lastAppliedApiVersion, objectsOfManifest, parseDeprecatedApiMetric } from "./api-usage";
 import { decodeReleaseManifest, deployedReleases } from "./helm-release";
@@ -144,6 +145,21 @@ describe("removed APIs found in Helm releases", () => {
     ).toEqual([
       "critical preflight-removed-api-helm Secret/sh.helm.release.v1.app.v2: Release app (revision 2) has CronJob report as batch/v1beta1, removed in 1.25: use batch/v1",
     ]);
+  });
+
+  it("refuses a release that unpacks past the cap, and stops decoding when aborted", async () => {
+    const bomb = object(
+      "ConfigMap",
+      "sh.helm.release.v1.bomb.v1",
+      { data: { release: gzipSync(Buffer.alloc(64 * 1024 * 1024, "a")).toString("base64") } },
+      { labels: { owner: "helm", name: "bomb", version: "1", status: "deployed" } },
+    );
+    await expect(decodeReleaseManifest(bomb)).rejects.toBeInstanceOf(TooLargeWhenUnpackedError);
+
+    const controller = new AbortController();
+
+    controller.abort();
+    await expect(decodeReleaseManifest(bomb, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("reads names in a manifest without parsing it", () => {

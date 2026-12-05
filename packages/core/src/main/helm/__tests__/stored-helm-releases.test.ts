@@ -61,6 +61,26 @@ describe("reading helm releases from their secrets and configmaps", () => {
     ]);
   });
 
+  it("skips a release that unpacks to more than the cap and lists the others", async () => {
+    const di = getDiForUnitTesting();
+    const warn = vi.spyOn(di.inject(loggerInjectionToken), "warn");
+    const bomb = {
+      metadata: { namespace: "ns", name: "sh.helm.release.v1.bomb.v1" },
+      data: {
+        release: secret({ name: "bomb", namespace: "ns", version: 1, pad: "a".repeat(64 * 1024 * 1024) }).data.release,
+      },
+    };
+
+    di.override(k8sRequestInjectable, () => async (_cluster, path) => ({
+      items: path.includes("/secrets?") ? [bomb, secret({ name: "a", namespace: "ns", version: 1 })] : [],
+    }));
+
+    expect(await di.inject(requestStoredHelmReleasesInjectable)({ id: "some-cluster" })).toEqual([
+      { name: "a", namespace: "ns", version: 1 },
+    ]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("sh.helm.release.v1.bomb.v1"), expect.anything());
+  });
+
   it("still returns the secrets when the configmaps cannot be read, and logs it", async () => {
     const di = getDiForUnitTesting();
     const warn = vi.spyOn(di.inject(loggerInjectionToken), "warn");

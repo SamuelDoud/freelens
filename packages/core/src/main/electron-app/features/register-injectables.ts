@@ -7,6 +7,7 @@
  */
 
 import disableHardwareAccelerationInjectable from "./disable-hardware-acceleration.injectable";
+import electronCrashReporterInjectable from "./electron-crash-reporter.injectable";
 import electronDialogInjectable from "./electron-dialog.injectable";
 import focusApplicationInjectable from "./focus-application.injectable";
 import forceAppExitInjectable from "./force-app-exit.injectable";
@@ -30,6 +31,11 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(disableHardwareAccelerationInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(electronCrashReporterInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

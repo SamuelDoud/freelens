@@ -65,7 +65,10 @@ themes; a run that would go past the day's tokens does not start. A run that
 is already going is stopped when it has used what a run, or the rest of the
 day, allows: the caps count the tokens a run actually used, not only its
 estimate, and a run that fails or is stopped counts what it used. The AI
-digest tab shows the caps and what today's runs used.
+digest tab shows the caps and what today's runs used. "Today" for these caps
+is the UTC day, while the spending periods of the [AI spending](ai-spending.md)
+limits are in local time. A call that fails is in the usage ledger as "failed",
+with the first line of the error.
 
 A run that fails, or whose answer is not the JSON asked for, is not asked for
 again at once: after each failure in a row the wait for the next scheduled run

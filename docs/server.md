@@ -78,9 +78,12 @@ API server sees every request as yours, in its decisions and in its audit log.
 For its own endpoints, the shared rows and the timeline, the server asks the
 API server who you are (a TokenReview, or your verified certificate) and what
 you may see (SubjectAccessReviews), and keeps the answers for a short time.
-You see the rows of the namespaces where you may list pods, and the timeline
-entries of the objects you may list. A user who may list pods nowhere gets no
-shared rows, and the app uses its own lists.
+You see the rows of the namespaces where you may list pods, also those that
+have no pods yet, whose first pod then arrives on the open stream, and the
+timeline entries of the objects you may list. A user who may list pods nowhere
+gets no shared rows, and the app uses its own lists. The server knows the
+namespaces from its own list of them; where it may not list them, it uses the
+namespaces that have pods.
 
 ### The client certificate mode
 
@@ -176,22 +179,22 @@ not trusted until they have.
 The chart's [`values.yaml`](../charts/freelens-server/values.yaml) describes
 every value. The ones most installations set:
 
-| Value                                                           | What it does                                                                                    |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                                |
-| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.          |
-| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                          |
-| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).      |
-| `gateway.shutdownDelay`, `gateway.shutdownTimeout`              | How long a stopping replica reports not ready, then waits for sessions in flight (`5s`, `20s`). |
-| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                        |
-| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                           |
-| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                            |
-| `recorder.enabled`                                              | Record the timeline history (default on).                                                       |
-| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                          |
-| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata.    |
-| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                                  |
-| `tls.*`                                                         | Where the certificate comes from.                                                               |
-| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                       |
+| Value                                                           | What it does                                                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                               |
+| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.         |
+| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                         |
+| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).     |
+| `gateway.shutdownDelay`, `gateway.shutdownTimeout`              | How long a stopping replica reports not ready, then waits for sessions in flight (`5s`, `2m`). |
+| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                       |
+| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                          |
+| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                           |
+| `recorder.enabled`                                              | Record the timeline history (default on).                                                      |
+| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                         |
+| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata.   |
+| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                                 |
+| `tls.*`                                                         | Where the certificate comes from.                                                              |
+| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                      |
 
 ## Scaling
 
@@ -222,22 +225,43 @@ reports itself not ready for `gateway.shutdownDelay`, so that the Service stops
 sending it connections. Then it ends its watches and rows streams, which the
 apps start again on another replica, and waits up to `gateway.shutdownTimeout`
 for the requests and the `exec`, `attach` and port-forward sessions in flight.
-Sessions still open at the end of the timeout are cut. A rollout therefore
-takes a few seconds longer per replica, and a session longer than the timeout
-does not survive it; keep `gateway.terminationGracePeriodSeconds` at least five
-seconds above the two together.
+Sessions still open at the end of the timeout are cut. A replica without
+sessions does not wait: it exits when the last request has ended, a few seconds
+after it stopped being ready.
+
+The timeout is two minutes, so that a terminal or a port forward that ends
+within two minutes survives a rollout or a scale-down. The cost: an old
+replica stays Terminating for up to two minutes while sessions are open on it,
+and a node drain waits for it, replica by replica, because of the
+PodDisruptionBudget. Lower `gateway.shutdownTimeout` to roll out faster at the
+cost of cutting longer sessions. A session that is cut ends with the client's
+own message: `kubectl exec` prints `close 1006`, `kubectl port-forward` "lost
+connection to pod", and `kubectl logs -f` just ends. The app's own views start
+again by themselves. Keep `gateway.terminationGracePeriodSeconds` at least five
+seconds above the delay and the timeout together; it is 130 seconds.
 
 Each gateway replica keeps its own copy of the pods' rows, so memory grows
 with the size of the cluster rather than with the number of users. The
 recorder's memory does not hold whole objects: its caches keep only the fields
 it compares.
 
+### The size of the history
+
+`recorder.maxSize` bounds the bytes of the records the recorder keeps. When the
+recorder finds the store over it, it prunes the oldest records within seconds
+(at most once every ten seconds), not at the next five-minute round. The limit
+counts the records alone: the store also holds indexes of them, about as much
+again, and the file of the database does not shrink when records are removed;
+it only stops growing. Size the volume for roughly three times `maxSize`.
+Compacting the file at start is not done yet.
+
 ## Security
 
 - The server runs with a restricted security context, as a non-root user, on
   a read-only file system.
 - The gateway's own rights are to review tokens and access, to list and watch
-  pods for the shared rows, and, in the client certificate mode only, to
+  pods and namespaces for the shared rows (it keeps the names of the namespaces
+  only), and, in the client certificate mode only, to
   impersonate the users and groups you allow.
 - The recorder reads, cluster-wide, the kinds the timeline records. It never
   writes to the cluster other than its Lease. It never stores the values of
@@ -294,9 +318,12 @@ Besides the Kubernetes API, the gateway serves:
   rows, in the protocol of the app's rows service, with the header
   `X-Freelens-Rows-Epoch` that names the replica's stream;
 - `GET /freelens/v1/timeline?namespace=&kind=&name=&since=&until=&limit=`:
-  `{ "entries": [...], "oldest": "<time>" }`, the entries newest first, where
-  `kind` is the kind of the object, `since` and `until` are RFC 3339 times,
-  and `oldest` is the time of the oldest entry the server holds.
+  `{ "entries": [...], "oldest": "<time>", "truncated": true }`, the entries
+  newest first, where `kind` is the kind of the object, `since` and `until` are
+  RFC 3339 times, `limit` is at most 2000, `oldest` is the time of the oldest
+  entry the server holds, and `truncated` is present, true, when more entries
+  matched than the answer holds: `oldest` then says nothing of how far back the
+  answer reaches.
 
 ## Limits
 

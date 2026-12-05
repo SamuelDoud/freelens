@@ -266,8 +266,15 @@ peerDependencyRules:
 # with the props of the update before, and once as a placeholder on mount. An asynchronous
 # getProps still uses the state and the placeholder. The patch is keyed by the exact version, so
 # a version bump reports it as unused: port it, or drop it if the library has fixed this.
+#
+# The patch of @marcbachmann/cel-js adds `setLoopStep`, a hook called before every iteration of a
+# comprehension or quantifier loop (`exists`, `map`, ...). The checks of the user meter their run
+# with it: the library has no evaluation limits, and a loop over a list the expression builds itself
+# is otherwise free. Four calls in lib/operators.js and one export; drop it if the library offers
+# an evaluation budget of its own.
 patchedDependencies:
   '@async-fn/vitest': patches/@async-fn__vitest.patch
+  '@marcbachmann/cel-js@8.0.0': patches/@marcbachmann__cel-js@8.0.0.patch
   '@ogre-tools/injectable-react@27.0.0': patches/@ogre-tools__injectable-react@27.0.0.patch
   '@xterm/xterm@6.0.0': patches/@xterm__xterm@6.0.0.patch
   monaco-editor@0.57.0: patches/monaco-editor@0.57.0.patch

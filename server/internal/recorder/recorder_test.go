@@ -687,3 +687,32 @@ func TestAFailedWriteIsCountedAndDropsItsRecords(t *testing.T) {
 		t.Fatalf("the records of the failed write were not counted as dropped: %v", got)
 	}
 }
+
+func TestTheSizeLimitHoldsSoonAfterABurst(t *testing.T) {
+	r := newTestRecorder(t)
+	r.cfg.MaxBytes = 200_000
+	r.cfg.PruneMinInterval = 100 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := r.startWriter(ctx)
+	go r.pruneLoop(ctx)
+	defer func() { cancel(); <-done }()
+	time.Sleep(200 * time.Millisecond) // the loop's first prune finds nothing
+	for i := 0; i < 3000; i++ {
+		r.emit(timeline.Record{Entry: timeline.Entry{
+			ID: fmt.Sprintf("b%d", i), Time: time.Now(), Kind: timeline.KindEvent, Summary: strings.Repeat("x", 300),
+			Object: timeline.Object{Kind: "Pod", Namespace: "n", Name: "p"},
+		}})
+	}
+	deadline := time.Now().Add(8 * time.Second)
+	for {
+		_, recordBytes, _ := r.store.Stats()
+		if recordBytes > 0 && recordBytes <= r.cfg.MaxBytes {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the store holds %d bytes of records %s after a burst, limit %d", recordBytes, "8s", r.cfg.MaxBytes)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}

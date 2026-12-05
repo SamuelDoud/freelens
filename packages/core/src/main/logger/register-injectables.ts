@@ -12,6 +12,7 @@ import ignoreBrokenPipeErrorsInjectable from "./ignore-broken-pipe-errors.inject
 import logLevelInjectable from "./level.injectable";
 import logOnQuitOfBackendInjectable from "./log-on-quit.injectable";
 import logVersionOnStartInjectable from "./log-on-start.injectable";
+import logUncaughtExceptionsInjectable from "./log-uncaught-exceptions.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -38,6 +39,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(logOnQuitOfBackendInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(logUncaughtExceptionsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

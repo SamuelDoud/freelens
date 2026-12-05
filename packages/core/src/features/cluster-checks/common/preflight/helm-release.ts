@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { inflateGzipCapped, maxUnpackedReleaseBytes } from "../../../../common/utils/inflate-gzip-capped";
 import { objectsOfManifest } from "./api-usage";
 
 import type { KubeObject } from "@freelensapp/kube-object";
@@ -53,28 +54,12 @@ export const deployedReleases = (holders: readonly KubeObject[]): HelmReleaseRec
 
 const bytesOf = (binary: string): Uint8Array => Uint8Array.from(binary, (character) => character.charCodeAt(0));
 
-const gunzip = async (bytes: Uint8Array): Promise<string> => {
-  const stream = new DecompressionStream("gzip");
-  const writer = stream.writable.getWriter();
-  const decoder = new TextDecoder();
-  let text = "";
-
-  void writer.write(bytes as never).then(() => writer.close());
-
-  const reader = stream.readable.getReader();
-
-  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-    text += decoder.decode(chunk.value, { stream: true });
-  }
-
-  return text + decoder.decode();
-};
-
 /**
  * The manifest objects of a release, decoded from its record: base64, then gzip, then JSON. A Secret
  * is base64 once more, as every Secret is. Decoded on demand, one release at a time, and not kept.
+ * A release that unpacks to more than the cap is refused with `TooLargeWhenUnpackedError`.
  */
-export const decodeReleaseManifest = async (holder: KubeObject): Promise<ManifestObject[]> => {
+export const decodeReleaseManifest = async (holder: KubeObject, signal?: AbortSignal): Promise<ManifestObject[]> => {
   const encoded: string | undefined = (holder as unknown as { data?: Record<string, string> }).data?.release;
 
   if (!encoded) {
@@ -83,7 +68,10 @@ export const decodeReleaseManifest = async (holder: KubeObject): Promise<Manifes
 
   const helmText = holder.kind === "Secret" ? atob(encoded) : encoded;
   const packed = bytesOf(atob(helmText));
-  const json = packed[0] === 0x1f && packed[1] === 0x8b ? await gunzip(packed) : new TextDecoder().decode(packed);
+  const json =
+    packed[0] === 0x1f && packed[1] === 0x8b
+      ? await inflateGzipCapped(packed, maxUnpackedReleaseBytes, signal)
+      : new TextDecoder().decode(packed);
   const manifest = (JSON.parse(json) as { manifest?: string }).manifest ?? "";
 
   return objectsOfManifest(manifest);

@@ -29,6 +29,9 @@ export const sharedCheckLabel = "freelens.app/check";
 /** The key of the shared ConfigMap that holds its checks. */
 export const sharedCheckKey = "checks.yaml";
 
+/** How many shared ConfigMaps are read: a cluster where anyone may create one must not decide the cost of every run. */
+export const maxSharedSources = 20;
+
 /** One file or ConfigMap of checks, with what is wrong in it. */
 export interface CheckSourceFile {
   readonly source: CheckSource;
@@ -40,6 +43,8 @@ export interface CheckSourceFile {
 export interface CustomChecks {
   /** Every file of the user and every shared ConfigMap of this cluster, valid or not. */
   readonly files: IComputedValue<readonly CheckSourceFile[]>;
+  /** How many shared ConfigMaps beyond the limit were left unread. */
+  readonly skippedSharedSources: IComputedValue<number>;
   readonly definitions: IComputedValue<readonly CheckDefinition[]>;
   readonly localDirectory: IComputedValue<string | undefined>;
   readonly reloadLocal: () => Promise<void>;
@@ -80,17 +85,29 @@ const customChecksInjectable = getInjectable({
     const parsedLocal = computed(() =>
       localFiles.get().map(({ file, text }) => sourceFile({ type: "local", file }, text)),
     );
+    const sharedTexts = computed(() => {
+      const shared: { configMap: (typeof configMaps.items)[number]; text: string }[] = [];
+
+      for (const configMap of configMaps.items) {
+        const text = (configMap as unknown as { data?: Partial<Record<string, string>> }).data?.[sharedCheckKey];
+
+        if (text !== undefined && configMap.metadata.labels?.[sharedCheckLabel] === "true") {
+          shared.push({ configMap, text });
+        }
+      }
+
+      // Oldest first, so that a ConfigMap created later cannot push out the ones the cluster has relied on
+      return shared.sort((left, right) =>
+        (left.configMap.metadata.creationTimestamp ?? "").localeCompare(
+          right.configMap.metadata.creationTimestamp ?? "",
+        ),
+      );
+    });
     const parsedShared = computed(
       () => {
         const current = new Map<string, CheckSourceFile>();
 
-        for (const configMap of configMaps.items) {
-          const text = (configMap as unknown as { data?: Partial<Record<string, string>> }).data?.[sharedCheckKey];
-
-          if (text === undefined || configMap.metadata.labels?.[sharedCheckLabel] !== "true") {
-            continue;
-          }
-
+        for (const { configMap, text } of sharedTexts.get().slice(0, maxSharedSources)) {
           const namespace = configMap.metadata.namespace ?? "";
           const key = `${namespace}/${configMap.metadata.name}`;
           const known = parsedSharedByKey.get(key);
@@ -123,6 +140,7 @@ const customChecksInjectable = getInjectable({
 
     return {
       files,
+      skippedSharedSources: computed(() => Math.max(0, sharedTexts.get().length - maxSharedSources)),
       definitions: computed(() => files.get().flatMap((file) => file.checks), { equals: compareShallow }),
       localDirectory: computed(() => localDirectory.get()),
       reloadLocal,

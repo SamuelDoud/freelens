@@ -175,6 +175,19 @@ describe("KubeObjectStore watches of single namespaces past the cluster's budget
     expect(list.mock.calls.map(([options]) => options.namespace)).toEqual(["ns3", "ns3"]);
   });
 
+  it("first polls are spread over the interval", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.25);
+    const { list } = await subscribed();
+
+    await vi.advanceTimersByTimeAsync(pollIntervalMs * 0.25 - 1);
+    expect(list).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(list).toHaveBeenCalledTimes(1);
+
+    random.mockRestore();
+  });
+
   it("shows what changed in a listed namespace, and keeps the objects that did not", async () => {
     const { store, held } = await subscribed();
     const unchanged = store.items.find((item) => item.getNs() === "ns3");

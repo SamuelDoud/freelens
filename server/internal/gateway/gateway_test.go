@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -382,6 +383,13 @@ func rowsWith(pods ...*corev1.Pod) *Rows {
 	return r
 }
 
+// withNamespaces makes the rows know the cluster's namespaces, as the namespace informer does once it
+// has synced: some of them have no pods.
+func withNamespaces(r *Rows, names ...string) *Rows {
+	r.namespaces = func() ([]string, bool) { return names, true }
+	return r
+}
+
 func podIn(ns, name string) *corev1.Pod {
 	return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, UID: types.UID("uid-" + ns + name)}}
 }
@@ -452,6 +460,152 @@ func TestTheTimelineShowsOnlyEntriesAboutWhatTheUserMayList(t *testing.T) {
 	}
 	if gotToken.Load() != "Bearer recorder-audience-token" {
 		t.Fatalf("the recorder got %v", gotToken.Load())
+	}
+}
+
+// timelineAnswer asks the gateway, as a viewer of team-a, for a timeline of a recorder that holds
+// `held` entries about team-a in one page.
+func timelineAnswer(t *testing.T, held int, limit string) timeline.Response {
+	t.Helper()
+	recorder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		records := make([]timeline.Record, 0, held)
+		for i := range held {
+			records = append(records, timeline.Record{
+				Entry:  timeline.Entry{ID: strconv.Itoa(i), Kind: timeline.KindRollout, Object: timeline.Object{Kind: "Deployment", Namespace: "team-a", Name: "web"}},
+				Access: timeline.Access{Group: "apps", Resource: "deployments", Namespace: "team-a"},
+			})
+		}
+		_ = json.NewEncoder(w).Encode(timeline.Page{Records: records})
+	}))
+	t.Cleanup(recorder.Close)
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	_ = os.WriteFile(tokenFile, []byte("recorder-audience-token\n"), 0o600)
+	cluster := fakeCluster(map[string][]string{"viewer": {"list deployments team-a"}})
+	h := newHarness(t, Config{}, cluster, nil, NewTimelineSource(recorder.URL, tokenFile))
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/timeline?limit="+limit, nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	resp, err := h.client(t, nil, false).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var body timeline.Response
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	return body
+}
+
+func TestATimelineCutAtItsLimitSaysSo(t *testing.T) {
+	body := timelineAnswer(t, 5, "3")
+	if len(body.Entries) != 3 || !body.Truncated {
+		t.Fatalf("%d entries, truncated %v; want 3 entries and truncated", len(body.Entries), body.Truncated)
+	}
+}
+
+func TestATimelineThatFitsIsNotTruncated(t *testing.T) {
+	for _, limit := range []string{"10", "3"} {
+		body := timelineAnswer(t, 3, limit)
+		if len(body.Entries) != 3 || body.Truncated {
+			t.Fatalf("limit %s: %d entries, truncated %v; want 3 entries and not truncated", limit, len(body.Entries), body.Truncated)
+		}
+	}
+}
+
+func TestTheTimelineAcceptsTheAppsLimit(t *testing.T) {
+	q, err := ParseTimelineQuery(url.Values{"limit": {"2000"}})
+	if err != nil || q.Limit != 2000 {
+		t.Fatalf("limit %d, %v; want 2000", q.Limit, err)
+	}
+	if q, _ = ParseTimelineQuery(url.Values{"limit": {"5000"}}); q.Limit != 2000 {
+		t.Fatalf("limit %d, want the cap of 2000", q.Limit)
+	}
+}
+
+func rowsOf(t *testing.T, h *harness, token string) (*http.Response, int) {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/rows", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := h.client(t, nil, false).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var snapshot struct {
+		Rows []json.RawMessage `json:"rows"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&snapshot)
+	return resp, len(snapshot.Rows)
+}
+
+func TestAUserWhoseNamespaceHasNoPodsGetsAnEmptyStream(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"list pods team-c"}})
+	rows := withNamespaces(rowsWith(podIn("team-a", "one")), "team-a", "team-c")
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	resp, n := rowsOf(t, h, "viewer-token")
+	if resp.StatusCode != http.StatusOK || n != 0 {
+		t.Fatalf("status %d with %d rows, want 200 with none", resp.StatusCode, n)
+	}
+	if resp, _ := rowsOf(t, h, "nobody-token"); resp.StatusCode != http.StatusNotImplemented {
+		t.Fatalf("a user without access: %d, want 501", resp.StatusCode)
+	}
+}
+
+func TestTheFirstPodOfAnEmptyNamespaceArrivesOnTheOpenStream(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"watch pods team-c"}})
+	rows := withNamespaces(rowsWith(podIn("team-a", "one")), "team-a", "team-c")
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/rows/watch", nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	resp, err := h.client(t, nil, false).Do(req.WithContext(ctx))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("the stream did not open: %v %v", resp, err)
+	}
+	defer resp.Body.Close()
+	rows.stream.Upsert(podIn("team-c", "first"))
+	rows.stream.Flush()
+	line, err := bufio.NewReader(resp.Body).ReadString('\n')
+	if err != nil || !strings.Contains(line, `"first"`) {
+		t.Fatalf("batch %q, %v", line, err)
+	}
+}
+
+func TestTheLastPodLeavingDoesNotEndTheStream(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"watch pods team-a"}})
+	only := podIn("team-a", "only")
+	rows := withNamespaces(rowsWith(only), "team-a")
+	rows.recheck = 50 * time.Millisecond
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/rows/watch", nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	resp, err := h.client(t, nil, false).Do(req.WithContext(ctx))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("the stream did not open: %v %v", resp, err)
+	}
+	defer resp.Body.Close()
+	rows.stream.Remove(only)
+	rows.stream.Flush()
+	ended := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		close(ended)
+	}()
+	select {
+	case <-ended:
+		t.Fatal("the stream ended when the last pod of the namespace left")
+	case <-time.After(500 * time.Millisecond):
+	}
+}
+
+func TestTheRowsFallBackToPodNamespacesWhenNamespacesCannotBeListed(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"list pods team-a"}})
+	rows := rowsWith(podIn("team-a", "one"), podIn("team-b", "two"))
+	rows.namespaces = func() ([]string, bool) { return nil, false }
+	h := newHarness(t, Config{}, cluster, rows, nil)
+	if resp, n := rowsOf(t, h, "viewer-token"); resp.StatusCode != http.StatusOK || n != 1 {
+		t.Fatalf("status %d with %d rows, want 200 with 1", resp.StatusCode, n)
 	}
 }
 

@@ -5,11 +5,13 @@
 
 import { getMessageChannelListenerInjectable } from "@freelensapp/messaging";
 import { showInfoNotificationInjectable } from "@freelensapp/notifications";
+import { runInAction } from "mobx";
 import clusterFrameHandlerInjectable from "../../../renderer/components/cluster-manager/cluster-frame-handler.injectable";
 import currentlyInClusterFrameInjectable from "../../../renderer/routes/currently-in-cluster-frame.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
 import historyControllerInjectable from "../../history/renderer/history-controller.injectable";
 import { clusterFrameGoneChannel } from "../common/channels";
+import unresponsiveFramesInjectable from "./unresponsive-frames.injectable";
 
 /**
  * The window replaces the frame of a cluster whose renderer process has gone,
@@ -33,6 +35,8 @@ const clusterFrameGoneListenerInjectable = getMessageChannelListenerInjectable({
         return;
       }
 
+      // The frame that did not answer is the one being replaced
+      runInAction(() => di.inject(unresponsiveFramesInjectable).since.delete(clusterId));
       di.inject(historyControllerInjectable).deferRestore(clusterId);
       frames.restartView(clusterId);
 

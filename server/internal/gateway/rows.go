@@ -29,10 +29,27 @@ import (
 type Rows struct {
 	stream   *podrows.Stream
 	informer cache.SharedIndexInformer
-	synced   chan struct{}
+	// nsInformer lists the namespaces; the rows do not wait for it, and without the right to list them
+	// it never syncs and the namespaces of the pods are used.
+	nsInformer cache.SharedIndexInformer
+	synced     chan struct{}
 	// recheck is how often an open stream asks again where its user may watch pods: a change ends
 	// the stream, and the client loads its rows again.
 	recheck time.Duration
+	// namespaces are the names of the cluster's namespaces, and whether they are known: a user may
+	// see rows in a namespace that has no pods yet. Until they are known, and where the gateway may
+	// not list namespaces, the namespaces of the pods stand for them.
+	namespaces func() (names []string, known bool)
+}
+
+// candidates are the namespaces the access of a user is asked about.
+func (r *Rows) candidates() []string {
+	if r.namespaces != nil {
+		if names, known := r.namespaces(); known {
+			return names
+		}
+	}
+	return r.stream.Namespaces()
 }
 
 func NewRows(client kubernetes.Interface, recheck time.Duration) *Rows {
@@ -52,12 +69,27 @@ func NewRows(client kubernetes.Interface, recheck time.Duration) *Rows {
 			}
 		},
 	})
-	return &Rows{stream: s, informer: inf, synced: make(chan struct{}), recheck: recheck}
+	// Only the names: a namespace carries labels and annotations the gateway has no use for.
+	nsLW := cache.NewListWatchFromClient(client.CoreV1().RESTClient(), "namespaces", metav1.NamespaceAll, fields.Everything())
+	nsInf := cache.NewSharedIndexInformer(nsLW, &corev1.Namespace{}, 0, cache.Indexers{})
+	_ = nsInf.SetTransform(func(o any) (any, error) {
+		if ns, ok := o.(*corev1.Namespace); ok {
+			return &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns.Name, ResourceVersion: ns.ResourceVersion}}, nil
+		}
+		return o, nil
+	})
+	return &Rows{
+		stream: s, informer: inf, nsInformer: nsInf, synced: make(chan struct{}), recheck: recheck,
+		namespaces: func() ([]string, bool) { return nsInf.GetStore().ListKeys(), nsInf.HasSynced() },
+	}
 }
 
 // Run fills the cache and sends a batch of changes every 100 ms until ctx ends.
 func (r *Rows) Run(ctx context.Context) {
 	go r.informer.Run(ctx.Done())
+	if r.nsInformer != nil {
+		go r.nsInformer.Run(ctx.Done())
+	}
 	if !cache.WaitForCacheSync(ctx.Done(), r.informer.HasSynced) {
 		return
 	}
@@ -109,7 +141,7 @@ func (a access) equal(b access) bool {
 }
 
 func (g *Gateway) rowsAccess(ctx context.Context, user *auth.User, verb string) (access, error) {
-	all, allowed, err := g.authz.AllowedNamespaces(ctx, user, verb, "", "pods", g.rows.stream.Namespaces())
+	all, allowed, err := g.authz.AllowedNamespaces(ctx, user, verb, "", "pods", g.rows.candidates())
 	if err != nil {
 		return access{}, err
 	}

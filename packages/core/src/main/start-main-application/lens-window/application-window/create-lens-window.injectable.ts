@@ -13,6 +13,7 @@ import type { ContentSource, ElectronWindowTitleBarStyle } from "./create-electr
 export interface ElectronWindow {
   show: () => void;
   close: () => void;
+  getLocation: () => string;
   send: (args: SendToViewArgs) => void;
   loadFile: (filePath: string) => Promise<void>;
   loadUrl: (url: string) => Promise<void>;
@@ -30,6 +31,7 @@ export interface LensWindow {
   start: () => Promise<void>;
   close: () => void;
   show: () => void;
+  getLocation: () => string;
   send: (args: SendToViewArgs) => void;
   isVisible: boolean;
   isStarting: boolean;
@@ -55,6 +57,9 @@ export interface LensWindowConfiguration {
   onFocus?: () => void;
   onBlur?: () => void;
   onDomReady?: () => void;
+  onRenderProcessGone?: (details: { reason: string; exitCode: number }) => void;
+  onUnresponsive?: () => void;
+  onResponsive?: () => void;
   onClose?: () => void;
 }
 
@@ -121,6 +126,8 @@ const createLensWindowInjectable = getInjectable({
         },
 
         show: showWindow,
+
+        getLocation: () => browserWindow?.getLocation() ?? "",
 
         close: () => {
           browserWindow?.close();

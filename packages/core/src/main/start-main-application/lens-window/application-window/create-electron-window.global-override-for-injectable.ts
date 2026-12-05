@@ -11,6 +11,7 @@ export default getGlobalOverride(createElectronWindowInjectable, () => () => ({
   loadFile: async () => {},
   loadUrl: async () => {},
   show: () => {},
+  getLocation: () => "",
   close: () => {},
   send: () => {},
   reload: () => {},

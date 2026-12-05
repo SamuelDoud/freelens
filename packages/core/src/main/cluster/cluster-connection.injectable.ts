@@ -21,6 +21,7 @@ import {
   isKnownFingerprint,
 } from "../../features/cluster/connection-guard/common/duplicate-connection";
 import connectionGuardInjectable from "../../features/cluster/connection-guard/main/connection-guard.injectable";
+import { contextIdentity } from "../../features/cluster/connection-guard/main/context-identity";
 import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
 import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shell-environment-ready.injectable";
@@ -110,6 +111,17 @@ const maxAutoAuthRetries = 3;
 const authBackoffIntervalsMs = [60_000, 300_000];
 
 /**
+ * A credential plugin that fails, rather than waits for a login, is retried at the next 30 s tick:
+ * it fails as fast as it is asked, and a user whose VPN or login came back should not wait minutes
+ * for it. After this many failures in a row it is retried every five minutes, and never paused.
+ */
+const quickPluginRetries = 20;
+const slowPluginRetryMs = 300_000;
+
+/** Opening a window again retries a cluster in backoff at once, but not more often than this. */
+const focusRetryMinIntervalMs = 30_000;
+
+/**
  * The proxy reports a credential plugin failure with the client-go wording,
  * e.g. "getting credentials: exec: executable kubelogin failed with exit code 1".
  */
@@ -175,12 +187,55 @@ class ClusterConnection {
     private readonly cluster: Cluster,
   ) {}
 
+  /** How many times in a row a credential plugin has failed, apart from the authentication failures */
+  private consecutivePluginFailures = 0;
+
+  private lastFocusRetryAt = 0;
+
   private shouldAttemptAutoRefresh(): boolean {
     if (this.consecutiveAuthFailures >= maxAutoAuthRetries) {
       return false;
     }
 
-    return this.consecutiveAuthFailures === 0 || Date.now() >= this.nextRefreshAllowedAt;
+    return (
+      (this.consecutiveAuthFailures === 0 && this.consecutivePluginFailures === 0) ||
+      Date.now() >= this.nextRefreshAllowedAt
+    );
+  }
+
+  /**
+   * The user came back to the window: a cluster that waits out a backoff is tried now, at most once
+   * in 30 s. A cluster that an authentication failure paused is tried only when its user logs in
+   * through a plugin, the case a login in the meantime would have fixed.
+   */
+  async retryNow(): Promise<void> {
+    const inBackoff = this.consecutiveAuthFailures > 0 || this.consecutivePluginFailures > 0;
+
+    if (this.cluster.disconnected.get() || !inBackoff || Date.now() - this.lastFocusRetryAt < focusRetryMinIntervalMs) {
+      return;
+    }
+
+    if (this.consecutiveAuthFailures >= maxAutoAuthRetries && !(await this.usesExecCredentialPlugin())) {
+      return;
+    }
+
+    this.lastFocusRetryAt = Date.now();
+    await this.refresh();
+  }
+
+  /**
+   * A credential plugin failed: the next attempt is at the next tick, and the plugin gets no pause.
+   * Returns what to tell the user about it.
+   */
+  private onCredentialPluginFailure(): string {
+    this.consecutiveAuthFailures = 0;
+    this.consecutivePluginFailures++;
+
+    const waitMs = this.consecutivePluginFailures >= quickPluginRetries ? slowPluginRetryMs : 0;
+
+    this.nextRefreshAllowedAt = Date.now() + waitMs;
+
+    return waitMs > 0 ? `next attempt in ${waitMs / 60_000} min` : "next attempt in 30 s";
   }
 
   /**
@@ -188,6 +243,7 @@ class ClusterConnection {
    * schedules the next automatic attempt, or pauses them at the last retry.
    */
   private onAuthFailure(): void {
+    this.consecutivePluginFailures = 0;
     this.consecutiveAuthFailures++;
 
     const backoffMs =
@@ -211,9 +267,9 @@ class ClusterConnection {
   }
 
   private onAuthSuccess(): void {
-    if (this.consecutiveAuthFailures > 0) {
+    if (this.consecutiveAuthFailures + this.consecutivePluginFailures > 0) {
       this.dependencies.logger.info(
-        `[CLUSTER]: authentication succeeded after ${this.consecutiveAuthFailures} consecutive failure(s)`,
+        `[CLUSTER]: authentication succeeded after ${this.consecutiveAuthFailures + this.consecutivePluginFailures} consecutive failure(s)`,
         this.cluster.getMeta(),
       );
     }
@@ -224,6 +280,7 @@ class ClusterConnection {
   /** Called on reconnect and disconnect, so that a manual action always gets a fresh attempt. */
   private resetAuthFailureTracking(): void {
     this.consecutiveAuthFailures = 0;
+    this.consecutivePluginFailures = 0;
     this.nextRefreshAllowedAt = 0;
   }
 
@@ -465,7 +522,10 @@ class ClusterConnection {
 
       if (isKnownFingerprint(fingerprint)) {
         runInAction(() => {
-          this.cluster.metadata[connectionFingerprintMetadataKey] = fingerprint;
+          this.cluster.metadata[connectionFingerprintMetadataKey] = {
+            ...fingerprint,
+            identity: contextIdentity(kubeConfig, this.cluster.contextName.get()),
+          };
         });
       }
 
@@ -906,9 +966,8 @@ class ClusterConnection {
           if (isCredentialPluginError(message)) {
             this.dependencies.broadcastConnectionUpdate({
               level: "error",
-              message: `Failed to fetch credentials: ${message}`,
+              message: `Failed to fetch credentials: ${message} (${this.onCredentialPluginFailure()})`,
             });
-            this.onAuthFailure();
 
             return ClusterStatus.AccessDenied;
           }
@@ -928,9 +987,8 @@ class ClusterConnection {
 
           this.dependencies.broadcastConnectionUpdate({
             level: "error",
-            message: "Failed to fetch credentials",
+            message: `Failed to fetch credentials (${this.onCredentialPluginFailure()})`,
           });
-          this.onAuthFailure();
 
           return ClusterStatus.AccessDenied;
         }

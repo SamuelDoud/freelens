@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { runChecksDetailed } from "../all-checks";
-import { parseQuantity } from "./cel";
+import { compileExpression, parseQuantity } from "./cel";
 import { customCheckDefinition } from "./custom-check-definition";
 import {
   formatCustomCheck,
@@ -240,6 +240,41 @@ describe("the budget of a check of the user", () => {
 
     expect(found).toEqual([]);
     expect(stats[0].stopped).toBeDefined();
+  });
+
+  it("stops a quadratic check over a cel.bind list, which reads each related object once", () => {
+    const bound = check(`  resources: [Namespace]
+  related: [Pod]
+  problem: 'cel.bind(names, related.Pod.map(p, p.metadata.name), names.exists(a, names.exists(b, a == b + "x")))'`);
+    const { stats } = run(bound, [object("Namespace", "default"), ...pods(1500)], { steps: 100_000 });
+
+    expect(stats[0].stopped).toMatch(/loop iterations/);
+    expect(stats[0].ms).toBeLessThan(2000);
+  });
+
+  it("stops nested comprehensions over list literals", () => {
+    const literal = `[${Array.from({ length: 100 }, (_, index) => index).join(", ")}]`;
+    const nested = check(`  resources: [Namespace]
+  problem: '${literal}.exists(a, ${literal}.exists(b, ${literal}.exists(c, ${literal}.exists(d, a + b + c + d < 0))))'`);
+    const { stats } = run(nested, [object("Namespace", "default")], { steps: 100_000 });
+
+    expect(stats[0].stopped).toMatch(/loop iterations/);
+  });
+
+  it("refuses a list literal of 101 elements", () => {
+    const parsed = parseCustomChecks(
+      check(`  resources: [Namespace]
+  problem: '[${Array.from({ length: 101 }, (_, index) => index).join(", ")}].size() > 0'`),
+    );
+
+    expect(parsed.checks).toEqual([]);
+    expect(parsed.problems.join("\n")).toMatch(/maxListElements|list/i);
+  });
+
+  it("does not leave the loop meter behind for expressions evaluated elsewhere", () => {
+    run(linear, [object("Namespace", "default"), ...pods(10)]);
+
+    expect(compileExpression("[1, 2, 3].exists(a, a == 2)")({})).toBe(true);
   });
 
   it("keeps the findings of the objects it evaluated before it stopped", () => {

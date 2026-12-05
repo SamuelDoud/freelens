@@ -206,6 +206,38 @@ class NonInjectedSelect<
     return this.findSelectedSingleValue(value as SingleValue<Value>, options);
   }
 
+  private menuCache?: { key: unknown[]; component: React.ComponentType<any> };
+
+  /**
+   * The same component for as long as what it is made of is the same: a new function for each render
+   * would unmount the menu and mount it again, with every option in it, on every keystroke.
+   */
+  private menuComponent(
+    WrappedMenu: React.ComponentType<any>,
+    menuClass: string | undefined,
+    inputId: string | undefined,
+  ) {
+    const key = [WrappedMenu, menuClass, this.themeClass, inputId];
+
+    if (!this.menuCache || this.menuCache.key.some((part, index) => part !== key[index])) {
+      const themeClass = this.themeClass;
+
+      this.menuCache = {
+        key,
+        component: ({ className, ...props }: { className?: string }) => (
+          <WrappedMenu
+            {...props}
+            className={cssNames(menuClass, themeClass, className, {
+              [`${inputId}-options`]: !!inputId,
+            })}
+          />
+        ),
+      };
+    }
+
+    return this.menuCache.component;
+  }
+
   render() {
     const {
       className,
@@ -217,6 +249,8 @@ class NonInjectedSelect<
       isMulti,
       id: inputId,
       onChange,
+      // Without a filter of its own, a select whose options are already the matches takes them as they are
+      filterOption = defaultFilter,
       ...props
     } = this.props;
 
@@ -245,7 +279,7 @@ class NonInjectedSelect<
         }}
         instanceId={inputId}
         inputId={inputId}
-        filterOption={defaultFilter} // This is done because the default filter crashes on symbols
+        filterOption={filterOption} // The default is ours because react-select's crashes on symbols
         isMulti={isMulti}
         options={convertedOptions}
         value={this.findSelectedPropsValue(value, convertedOptions, isMulti)}
@@ -255,14 +289,7 @@ class NonInjectedSelect<
         onChange={action(onChange)} // This is done so that all changes are actionable
         components={{
           ...components,
-          Menu: ({ className, ...props }) => (
-            <WrappedMenu
-              {...props}
-              className={cssNames(menuClass, this.themeClass, className, {
-                [`${inputId}-options`]: !!inputId,
-              })}
-            />
-          ),
+          Menu: this.menuComponent(WrappedMenu, menuClass, inputId),
         }}
       />
     );

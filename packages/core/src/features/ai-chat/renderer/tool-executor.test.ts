@@ -694,6 +694,31 @@ describe("AiToolExecutor", () => {
       );
     });
 
+    it("are redacted from the last-applied annotation of a Helm release ConfigMap applied with kubectl", async () => {
+      const release = {
+        kind: "ConfigMap",
+        metadata: {
+          name: "sh.helm.release.v1.web.v1",
+          namespace: "a",
+          labels: { owner: "helm" },
+          annotations: {
+            "kubectl.kubernetes.io/last-applied-configuration": JSON.stringify({
+              kind: "ConfigMap",
+              metadata: { name: "sh.helm.release.v1.web.v1", labels: { owner: "helm" } },
+              data: { release: "helmcm-canary" },
+            }),
+          },
+        },
+        data: { release: "helmcm-canary" },
+      };
+
+      vi.mocked(dependencies.kube.get).mockResolvedValueOnce({ items: [release] });
+
+      expect((await run("list_resources", { kind: "ConfigMap", namespace: "a" }, readOnly)).text).not.toContain(
+        "helmcm-canary",
+      );
+    });
+
     it("are not reachable by a name or namespace that collapses into a collection path", async () => {
       for (const args of [
         { kind: "Secret", name: ".", namespace: "a" },

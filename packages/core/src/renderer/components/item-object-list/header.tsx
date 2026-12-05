@@ -44,6 +44,22 @@ export const formatLoadingProgress = ({ loaded, total, namespaces }: LoadingProg
   return `${counted}, waiting on ${noun} ${formatNames(namespaces.waitingOn)}`;
 };
 
+export const formatInterval = (ms: number) => {
+  const seconds = Math.round(ms / 1000);
+
+  if (seconds < 90) {
+    return `${seconds} s`;
+  }
+
+  const minutes = Math.floor(seconds / 60);
+
+  return `${minutes}${seconds % 60 >= 30 ? "½" : ""} min`;
+};
+
+/** Says that some namespaces lag: they are listed again now and then instead of watched. */
+export const formatListedNamespaces = ({ count, intervalMs }: { count: number; intervalMs: number }): string =>
+  `${count.toLocaleString()} ${count === 1 ? "namespace is" : "namespaces are"} listed again every ${formatInterval(intervalMs)} instead of watched; select fewer namespaces to watch them live`;
+
 export interface ItemListLayoutHeaderProps<I extends ItemObject, PreLoadStores extends boolean> {
   getItems: () => I[];
   getFilters: () => Filter[];
@@ -87,22 +103,34 @@ export class ItemListLayoutHeader<I extends ItemObject, PreLoadStores extends bo
     const renderInfo = () => {
       const allItemsCount = store.getTotalCount();
       const itemsCount = getItems().length;
-      const { loadingProgress } = store;
+      const { loadingProgress, listedNamespaces } = store;
 
       if (loadingProgress && getFilters().length === 0) {
         return formatLoadingProgress(loadingProgress);
       }
+
+      const lag = listedNamespaces ? (
+        <span className="warning" data-testid="listed-namespaces-lag">
+          {` · ${formatListedNamespaces(listedNamespaces)}`}
+        </span>
+      ) : null;
 
       if (getFilters().length > 0 || getHasAdvancedSearchFilter()) {
         return (
           <>
             <a onClick={toggleFilters}>Filtered</a>
             {`: ${itemsCount.toLocaleString()} / ${allItemsCount.toLocaleString()}`}
+            {lag}
           </>
         );
       }
 
-      return allItemsCount === 1 ? `${allItemsCount} item` : `${allItemsCount.toLocaleString()} items`;
+      return (
+        <>
+          {allItemsCount === 1 ? `${allItemsCount} item` : `${allItemsCount.toLocaleString()} items`}
+          {lag}
+        </>
+      );
     };
 
     const customizeHeaderFunctions = [customizeHeader].flat().filter(isDefined);

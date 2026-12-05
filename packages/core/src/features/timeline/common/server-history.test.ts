@@ -14,6 +14,7 @@ describe("the Freelens server's timeline history", () => {
   let baseUrl: string;
   const requests: URL[] = [];
   let status = 200;
+  let truncated = false;
 
   beforeAll(async () => {
     server = createServer((request, response) => {
@@ -43,6 +44,7 @@ describe("the Freelens server's timeline history", () => {
             { id: "broken" },
           ],
           oldest: "2026-11-01T00:00:00Z",
+          ...(truncated && { truncated: true }),
         }),
       );
     });
@@ -81,7 +83,18 @@ describe("the Freelens server's timeline history", () => {
       limit: "2000",
     });
     expect(answer.oldest).toBe("2026-11-01T00:00:00Z");
+    expect(answer.truncated).toBe(false);
     expect(answer.entries).toMatchObject([{ id: "rollout:d-1:5", actor: "alice", source: "server" }]);
+  });
+
+  it("reads that the server cut its answer", async () => {
+    truncated = true;
+
+    try {
+      expect((await history().fetch({ since: "2026-12-04T11:00:00.000Z", limit: 10 })).truncated).toBe(true);
+    } finally {
+      truncated = false;
+    }
   });
 
   it("throws with the status when the server does not answer", async () => {

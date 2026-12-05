@@ -6,7 +6,7 @@
 import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KubeWatchApi, lingerBudget, storeLingerMs } from "./kube-watch-api";
+import { KubeWatchApi, lingerBudget, removalReloadMs, storeLingerMs } from "./kube-watch-api";
 
 import type { Logger } from "@freelensapp/logger";
 
@@ -598,6 +598,85 @@ describe("KubeWatchApi", () => {
       await finishLoads();
 
       expect(store.subscribe.mock.lastCall?.[0]).toMatchObject({ namespaces: ["default", "kube-system"] });
+    });
+  });
+
+  describe("given a store that follows every namespace", () => {
+    it("a store that follows every namespace lists only the added namespace, and nothing when watched cluster-wide", async () => {
+      const { kubeWatchApi, clusterContext } = createKubeWatchApi();
+      const { store, finishLoads } = createStore({ isNamespaced: true });
+
+      kubeWatchApi.subscribeStores([store], { followAllNamespaces: true });
+      await finishLoads();
+
+      expect(store.loadAll.mock.lastCall?.[0]).toMatchObject({ namespaces: ["default", "kube-system"] });
+
+      runInAction(() => {
+        clusterContext.allNamespaces = ["default", "kube-system", "added"];
+      });
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(2);
+      expect(store.loadAll.mock.lastCall?.[0]).toMatchObject({ namespaces: ["added"] });
+
+      const clusterWide = createStore({ isNamespaced: true });
+
+      runInAction(() => {
+        clusterContext.isLoadingAll = (() => true) as never;
+        clusterContext.isGlobalWatchEnabled = (() => true) as never;
+      });
+      kubeWatchApi.subscribeStores([clusterWide.store], { followAllNamespaces: true });
+      await clusterWide.finishLoads();
+      runInAction(() => {
+        clusterContext.allNamespaces = ["default", "kube-system", "added", "another"];
+      });
+      await clusterWide.finishLoads();
+
+      expect(clusterWide.store.loadAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists again at most once per 30 s when namespaces go away, the last removal trailing", async () => {
+      const { kubeWatchApi, clusterContext } = createKubeWatchApi();
+      const { store, finishLoads } = createStore({ isNamespaced: true });
+
+      runInAction(() => {
+        clusterContext.allNamespaces = ["a", "b", "c", "d"];
+      });
+      kubeWatchApi.subscribeStores([store], { followAllNamespaces: true });
+      await finishLoads();
+
+      runInAction(() => {
+        clusterContext.allNamespaces = ["a", "b", "c"];
+      });
+      await finishLoads();
+      runInAction(() => {
+        clusterContext.allNamespaces = ["a", "b"];
+      });
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(2);
+      expect(store.loadAll.mock.lastCall?.[0]).toMatchObject({ namespaces: ["a", "b", "c"] });
+
+      await vi.advanceTimersByTimeAsync(removalReloadMs);
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(3);
+      expect(store.loadAll.mock.lastCall?.[0]).toMatchObject({ namespaces: ["a", "b"] });
+    });
+
+    it("stops following with the last subscription", async () => {
+      const { kubeWatchApi, clusterContext } = createKubeWatchApi();
+      const { store, finishLoads } = createStore({ isNamespaced: true });
+      const unsubscribe = kubeWatchApi.subscribeStores([store], { followAllNamespaces: true });
+
+      await finishLoads();
+      unsubscribe();
+      runInAction(() => {
+        clusterContext.allNamespaces = ["default", "kube-system", "added"];
+      });
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(1);
     });
   });
 

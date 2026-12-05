@@ -37,9 +37,15 @@ type Config struct {
 	// QueueSize bounds the records waiting for the store (default 20000). Past it, records are
 	// dropped and counted, so that a store that cannot keep up never grows the recorder's memory.
 	QueueSize int
+	// PruneMinInterval is the least time between two prunes (default 10 s): a store over its size
+	// limit is pruned as soon as the writer sees it, but not more often than this.
+	PruneMinInterval time.Duration
 }
 
-const defaultQueueSize = 20_000
+const (
+	defaultQueueSize        = 20_000
+	defaultPruneMinInterval = 10 * time.Second
+)
 
 // recordWait is how long a record waits for room in a full queue before it is dropped. The state of
 // an object is never dropped: it waits for room, which slows the informers down.
@@ -82,6 +88,8 @@ type Recorder struct {
 	events    *eventGroups
 	informers []cache.SharedIndexInformer
 	synced    chan struct{}
+	// pruneNow asks the prune loop to run now, as the writer finds the store over a size limit.
+	pruneNow chan struct{}
 
 	// flushedAt is when the writer last had nothing to do or stored what it held, in Unix nanoseconds.
 	flushedAt atomic.Int64
@@ -91,6 +99,9 @@ func New(cfg Config, client kubernetes.Interface, dyn dynamic.Interface, md meta
 	if cfg.QueueSize <= 0 {
 		cfg.QueueSize = defaultQueueSize
 	}
+	if cfg.PruneMinInterval <= 0 {
+		cfg.PruneMinInterval = defaultPruneMinInterval
+	}
 	return &Recorder{
 		cfg: cfg, client: client, dynamic: dyn, metadata: md, store: st,
 		queue:     make(chan op, cfg.QueueSize),
@@ -98,6 +109,7 @@ func New(cfg Config, client kubernetes.Interface, dyn dynamic.Interface, md meta
 		workloads: map[string]cache.SharedIndexInformer{},
 		events:    newEventGroups(50_000),
 		synced:    make(chan struct{}),
+		pruneNow:  make(chan struct{}, 1),
 	}
 }
 
@@ -231,6 +243,7 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 			r.flushedAt.Store(time.Now().UnixNano())
 			if time.Since(gaugesAt) >= time.Second {
 				r.updateStoreGauges()
+				r.pruneIfOverALimit()
 				gaugesAt = time.Now()
 			}
 			for _, rec := range records {
@@ -286,15 +299,37 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 	}
 }
 
+// pruneLoop prunes every five minutes, and as soon as the writer sees the store over a limit, but
+// not more often than PruneMinInterval.
 func (r *Recorder) pruneLoop(ctx context.Context) {
 	t := time.NewTicker(5 * time.Minute)
 	defer t.Stop()
 	for {
 		r.prune()
+		last := time.Now()
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-r.pruneNow:
+			if wait := r.cfg.PruneMinInterval - time.Since(last); wait > 0 {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(wait):
+				}
+			}
+		}
+	}
+}
+
+// pruneIfOverALimit asks the prune loop to run now when the store holds more than its size limits.
+func (r *Recorder) pruneIfOverALimit() {
+	entries, recordBytes, _ := r.store.Stats()
+	if (r.cfg.MaxBytes > 0 && recordBytes > r.cfg.MaxBytes) || (r.cfg.MaxEntries > 0 && entries > r.cfg.MaxEntries) {
+		select {
+		case r.pruneNow <- struct{}{}:
+		default:
 		}
 	}
 }
@@ -437,6 +472,7 @@ func (r *Recorder) sweepDeleted() {
 	}
 	write()
 	r.updateStoreGauges()
+	r.pruneIfOverALimit()
 }
 
 // writeFailed counts and logs a failed write to the store.

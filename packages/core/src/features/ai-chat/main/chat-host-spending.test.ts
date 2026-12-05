@@ -279,6 +279,25 @@ describe("AiChatHost and the spend limiter", () => {
     await first;
   });
 
+  it("a run that fails with fetch failed records its error as the note", async () => {
+    setup({});
+
+    const { id } = host.create({ clusterId: "c1", clusterName: "kwok" });
+
+    await host.command({ type: "send", chatId: id, text: "hi" });
+    turn(0)[1]({ kind: "done", error: "fetch failed\n    at Object.fetch (node:internal)" });
+    await flush();
+
+    expect(spending.ledger).toEqual([
+      expect.objectContaining({
+        event: "failed",
+        note: "failed: fetch failed",
+        work: "chat",
+        tokens: expect.anything(),
+      }),
+    ]);
+  });
+
   it("records what a closed chat's running turn used", async () => {
     setup({});
 
