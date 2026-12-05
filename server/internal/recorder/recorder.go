@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -69,6 +70,9 @@ type Recorder struct {
 	events    *eventGroups
 	informers []cache.SharedIndexInformer
 	synced    chan struct{}
+
+	// flushedAt is when the writer last had nothing to do or stored what it held, in Unix nanoseconds.
+	flushedAt atomic.Int64
 }
 
 func New(cfg Config, client kubernetes.Interface, dyn dynamic.Interface, md metadata.Interface, st *store.Store) *Recorder {
@@ -93,7 +97,10 @@ func (r *Recorder) Run(ctx context.Context) error {
 		_ = r.lastAlive.UnmarshalText(b)
 	}
 	r.setupInformers()
-	go r.writeLoop(ctx)
+	writerDone := r.startWriter(ctx)
+	// The store belongs to the caller, who closes it after Run returns: the writer's final flush
+	// has to be done by then.
+	defer func() { <-writerDone }()
 	go r.pruneLoop(ctx)
 	for _, inf := range r.informers {
 		go inf.Run(ctx.Done())
@@ -111,6 +118,27 @@ func (r *Recorder) Run(ctx context.Context) error {
 	log.Printf("recorder: synced")
 	<-ctx.Done()
 	return nil
+}
+
+// stalledAfter is how long the writer may go without storing anything while work waits before the
+// recorder reports itself unhealthy.
+const stalledAfter = 2 * time.Minute
+
+// startWriter runs the write loop and returns what closes once it has stored its last batch.
+func (r *Recorder) startWriter(ctx context.Context) <-chan struct{} {
+	r.flushedAt.Store(time.Now().UnixNano())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.writeLoop(ctx)
+	}()
+	return done
+}
+
+// WriterStalled is whether the store has taken nothing for a long while although records wait: a
+// disk that cannot be written, or a transaction that does not end.
+func (r *Recorder) WriterStalled() bool {
+	return time.Since(time.Unix(0, r.flushedAt.Load())) > stalledAfter
 }
 
 // emit queues a record for the store.
@@ -155,11 +183,13 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 			lastAliveWritten = time.Now()
 		}
 		if len(records) == 0 && len(states) == 0 {
+			r.flushedAt.Store(time.Now().UnixNano())
 			return
 		}
 		if err := r.store.Apply(records, states); err != nil {
 			log.Printf("recorder: storing %d records: %v", len(records), err)
 		} else {
+			r.flushedAt.Store(time.Now().UnixNano())
 			for _, rec := range records {
 				metrics.RecorderRecords.WithLabelValues(rec.Entry.Kind).Inc()
 			}
@@ -170,29 +200,42 @@ func (r *Recorder) writeLoop(ctx context.Context) {
 		records, states, oldest = records[:0], states[:0], time.Time{}
 		clear(index)
 	}
+	take := func(o op) {
+		if oldest.IsZero() {
+			oldest = o.queued
+		}
+		if o.record != nil {
+			if i, ok := index[o.record.Entry.ID]; ok {
+				records[i] = *o.record
+			} else {
+				index[o.record.Entry.ID] = len(records)
+				records = append(records, *o.record)
+			}
+		}
+		if o.state != nil {
+			states = append(states, *o.state)
+		}
+		if len(records)+len(states) >= 2000 {
+			flush()
+		}
+	}
 	for {
 		select {
 		case <-ctx.Done():
+			// What is queued is stored too: the process is about to exit.
+			for {
+				select {
+				case o := <-r.queue:
+					take(o)
+					continue
+				default:
+				}
+				break
+			}
 			flush()
 			return
 		case o := <-r.queue:
-			if oldest.IsZero() {
-				oldest = o.queued
-			}
-			if o.record != nil {
-				if i, ok := index[o.record.Entry.ID]; ok {
-					records[i] = *o.record
-				} else {
-					index[o.record.Entry.ID] = len(records)
-					records = append(records, *o.record)
-				}
-			}
-			if o.state != nil {
-				states = append(states, *o.state)
-			}
-			if len(records)+len(states) >= 2000 {
-				flush()
-			}
+			take(o)
 		case <-tick.C:
 			metrics.RecorderQueue.Set(float64(len(r.queue)))
 			flush()

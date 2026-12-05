@@ -28,7 +28,6 @@ import (
 	"k8s.io/client-go/metadata"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
-	"k8s.io/client-go/tools/leaderelection"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 
 	"freelens-server/internal/auth"
@@ -80,10 +79,17 @@ func clusterConfig(userAgent string) (*rest.Config, error) {
 	return cfg, nil
 }
 
-// probes serves health, readiness and metrics on their own plain port, apart from the API.
-func probes(addr string, ready func() bool) *http.Server {
+// probes serves health, readiness and metrics on their own plain port, apart from the API. healthy
+// may be nil, which is always healthy.
+func probes(addr string, ready, healthy func() bool) *http.Server {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		if healthy != nil && !healthy() {
+			http.Error(w, "unhealthy", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
 		if !ready() {
 			http.Error(w, "not ready", http.StatusServiceUnavailable)
@@ -153,7 +159,7 @@ func runGateway(ctx context.Context, args []string) error {
 		return err
 	}
 	ready := func() bool { return rows == nil || rows.Synced() }
-	probeServer := probes(*probeListen, ready)
+	probeServer := probes(*probeListen, ready, nil)
 	srv := &http.Server{
 		Addr:              *listen,
 		Handler:           gw.Handler(),
@@ -252,7 +258,12 @@ func runRecorder(ctx context.Context, args []string) error {
 			return false
 		}
 	}
-	probeServer := probes(*probeListen, ready)
+	// A leader whose store takes nothing is restarted by its liveness probe, which also releases the lease.
+	healthy := func() bool {
+		rec := current.Load()
+		return rec == nil || !rec.WriterStalled()
+	}
+	probeServer := probes(*probeListen, ready, healthy)
 	defer probeServer.Close()
 
 	identity, _ := os.Hostname()
@@ -264,62 +275,50 @@ func runRecorder(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	runErr := make(chan error, 1)
-	leaderelection.RunOrDie(ctx, leaderelection.LeaderElectionConfig{
-		Lock:            lock,
-		LeaseDuration:   30 * time.Second,
-		RenewDeadline:   20 * time.Second,
-		RetryPeriod:     5 * time.Second,
-		ReleaseOnCancel: true,
-		Name:            *leaseName,
-		Callbacks: leaderelection.LeaderCallbacks{
-			OnStartedLeading: func(ctx context.Context) {
-				// The store is opened only while leading, so that a second replica on a shared
-				// volume waits for the lease rather than for the file.
-				st, err := store.Open(filepath.Join(*dataDir, "timeline.db"))
-				if err != nil {
-					runErr <- err
-					return
-				}
-				defer st.Close()
-				rec := recorder.New(recorder.Config{
-					Retention: *retention, MaxEntries: *maxEntries, MaxBytes: uint64(size.Value()), SecretData: *secretData,
-				}, client, dyn, md, st)
-				current.Store(rec)
-				metrics.RecorderLeader.Set(1)
-				api := &recorder.API{Recorder: rec, Authn: auth.NewAuthenticator(client, []string{*audience}, time.Minute, false), Clients: allowed}
-				srv := &http.Server{Addr: *listen, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
-				go func() {
-					<-ctx.Done()
-					_ = srv.Close()
-				}()
-				go func() {
-					if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-						runErr <- err
-					}
-				}()
-				log.Printf("recorder %s leading as %s", version, identity)
-				if err := rec.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-					runErr <- err
-				}
-			},
-			OnStoppedLeading: func() {
-				metrics.RecorderLeader.Set(0)
-				current.Store(nil)
-				log.Printf("recorder: lost the lease")
-			},
-		},
-	})
-	select {
-	case err := <-runErr:
-		return err
-	default:
+	lead := func(ctx context.Context) error {
+		// The store is opened only while leading, so that a second replica on a shared
+		// volume waits for the lease rather than for the file.
+		st, err := store.Open(filepath.Join(*dataDir, "timeline.db"))
+		if err != nil {
+			return err
+		}
+		defer st.Close()
+		rec := recorder.New(recorder.Config{
+			Retention: *retention, MaxEntries: *maxEntries, MaxBytes: uint64(size.Value()), SecretData: *secretData,
+		}, client, dyn, md, st)
+		current.Store(rec)
+		defer current.Store(nil)
+		metrics.RecorderLeader.Set(1)
+		defer metrics.RecorderLeader.Set(0)
+		api := &recorder.API{Recorder: rec, Authn: auth.NewAuthenticator(client, []string{*audience}, time.Minute, false), Clients: allowed}
+		srv := &http.Server{Addr: *listen, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
+		defer srv.Close()
+		apiErr := make(chan error, 1)
+		go func() {
+			if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				apiErr <- err
+			}
+		}()
+		log.Printf("recorder %s leading as %s", version, identity)
+		runCtx, stopRun := context.WithCancel(ctx)
+		defer stopRun()
+		done := make(chan error, 1)
+		go func() { done <- rec.Run(runCtx) }()
+		select {
+		case err := <-apiErr:
+			// Run has flushed what it holds before the store closes.
+			stopRun()
+			<-done
+			return err
+		case err := <-done:
+			if errors.Is(err, context.Canceled) {
+				return nil
+			}
+			return err
+		}
 	}
-	if ctx.Err() == nil {
-		// Lost the lease while running: exit, to start again as a follower with nothing held.
-		return errors.New("lost the recorder lease")
-	}
-	return nil
+	return runElection(ctx, lock, electionTimings{LeaseDuration: 30 * time.Second, RenewDeadline: 20 * time.Second, RetryPeriod: 5 * time.Second},
+		*leaseName, lead, func() { log.Printf("recorder: lost the lease") })
 }
 
 func kubeconfig() (*rest.Config, error) {

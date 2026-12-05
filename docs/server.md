@@ -254,6 +254,14 @@ Among the metrics:
 - `freelens_recorder_store_entries`, `freelens_recorder_store_record_bytes`
   and `freelens_recorder_store_file_bytes`.
 
+The recorder's `/healthz` fails when it is the leader and has stored nothing
+for two minutes although records wait, so that a disk that cannot be written
+restarts the pod. When the recorder cannot open its store or its history API,
+or the store fails while it records, it logs the error, releases the lease and
+exits, and the pod restarts (and, while the cause lasts, backs off); the other
+replica, if any, takes the lease over at once rather than after the lease
+expires.
+
 ## The server's endpoints
 
 Besides the Kubernetes API, the gateway serves:

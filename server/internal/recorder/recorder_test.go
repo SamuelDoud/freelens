@@ -4,7 +4,9 @@
 package recorder
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -364,5 +366,52 @@ func TestAScaleThatLeavesTheManagedFieldsIsDatedNowWithoutAnActor(t *testing.T) 
 	records, _ := drain(t, r)
 	if len(records) != 1 || records[0].Entry.Actor != "" || time.Since(records[0].Entry.Time) > time.Minute {
 		t.Fatalf("got %+v", records)
+	}
+}
+
+func TestWhatIsQueuedWhenTheRecorderStopsIsStoredBeforeTheStoreCloses(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.db")
+	st, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := New(Config{}, nil, nil, nil, st)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := r.startWriter(ctx)
+	for i := 0; i < 50; i++ {
+		r.emit(timeline.Record{Entry: timeline.Entry{
+			ID: fmt.Sprintf("e%d", i), Time: time.Now(), Kind: timeline.KindEvent, Severity: timeline.Info,
+			Object: timeline.Object{Kind: "Pod", Namespace: "n", Name: "p"}, Summary: "s",
+		}})
+	}
+	cancel()
+	<-done
+	if err := st.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	page, err := reopened.Query(timeline.Query{Limit: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Records) != 50 {
+		t.Fatalf("want the 50 queued records stored, got %d", len(page.Records))
+	}
+}
+
+func TestTheWriterIsStalledWhenNothingIsStoredForLong(t *testing.T) {
+	r := newTestRecorder(t)
+	r.flushedAt.Store(time.Now().UnixNano())
+	if r.WriterStalled() {
+		t.Fatal("a writer that just stored is not stalled")
+	}
+	r.flushedAt.Store(time.Now().Add(-stalledAfter - time.Second).UnixNano())
+	if !r.WriterStalled() {
+		t.Fatal("a writer that stored nothing for longer than the limit is stalled")
 	}
 }
