@@ -196,10 +196,11 @@ export class ControlPlaneMonitor {
     return Object.keys(runtime.definition.mappings).some((id) => {
       const mappers = earlier.filter(({ definition }) => id in definition.mappings);
 
-      return (
-        mappers.every(({ last }) => last !== undefined) &&
-        !mappers.some(({ last }) => last?.metrics.has(id as CatalogId))
-      );
+      // A rate waiting for its second sample is on its way, not missing.
+      const supplied = ({ last }: SourceRuntime) =>
+        last?.metrics.has(id as CatalogId) || last?.missing.get(id as CatalogId)?.reason === "sampling";
+
+      return mappers.every(({ last }) => last !== undefined) && !mappers.some(supplied);
     });
   }
 

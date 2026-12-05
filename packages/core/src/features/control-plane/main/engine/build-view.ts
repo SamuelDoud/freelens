@@ -239,8 +239,12 @@ export const sourceStateOf = (runtime: SourceRuntime): SourceState => {
     return { ...base, state: "unavailable", unavailable: notReadable(definition.id) };
   }
 
+  if (runtime.idle) {
+    return { ...base, state: "idle" };
+  }
+
   if (!last) {
-    return { ...base, state: runtime.idle ? "idle" : "pending" };
+    return { ...base, state: "pending" };
   }
 
   return {

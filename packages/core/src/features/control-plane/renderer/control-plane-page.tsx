@@ -8,7 +8,7 @@ import { requestFromChannelInjectionToken, sendMessageToChannelInjectionToken } 
 import { Spinner } from "@freelensapp/spinner";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import { reaction } from "mobx";
+import { reaction, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React, { useEffect, useState } from "react";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
@@ -22,6 +22,7 @@ import { formatMetric, formatValue, reasonTitles } from "../common/format";
 import { HealthDot, healthTitles, ProviderBadge } from "./control-plane-badge";
 import styles from "./control-plane-page.module.scss";
 import controlPlaneRangeInjectable from "./control-plane-range.injectable";
+import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 
 import type { MessageChannel, RequestChannel } from "@freelensapp/messaging";
 
@@ -34,6 +35,7 @@ import type { CatalogId, ControlPlaneComponent, Dimension } from "../common/cata
 import type { Unavailable } from "../common/provider";
 import type {
   ControlPlaneRange,
+  ControlPlaneStatus,
   ControlPlaneView,
   DimensionView,
   MetricView,
@@ -56,6 +58,7 @@ interface Dependencies {
   readonly range: IObservableValue<ControlPlaneRange>;
   readonly openAiChat: OpenAiChat;
   readonly frameActivity: FrameActivity;
+  readonly status: IObservableValue<ControlPlaneStatus | undefined>;
 }
 
 export const askAiMessage =
@@ -111,6 +114,23 @@ const metricAnchor = (id: CatalogId) => `control-plane-metric-${id.replace(".", 
 
 const scrollTo = (anchor: string) => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" });
 
+const statusOfView = (view: ControlPlaneView, previous: ControlPlaneStatus | undefined): ControlPlaneStatus => {
+  const latest = (id: CatalogId) => view.metrics.find((metric) => metric.id === id)?.latest;
+  const latencyP99 = latest("apiserver.latencyP99");
+  const errorRatio = latest("apiserver.errorRatio");
+
+  return {
+    provider: view.provider,
+    status: view.status,
+    ...(previous?.readyz ? { readyz: previous.readyz } : {}),
+    latest: {
+      at: Date.now(),
+      ...(latencyP99 !== undefined ? { latencyP99 } : {}),
+      ...(errorRatio !== undefined ? { errorRatio } : {}),
+    },
+  };
+};
+
 /** A view still waiting for a source's first answer is asked for again this soon. */
 const pendingPollSeconds = 2;
 
@@ -120,7 +140,7 @@ const pendingPollSeconds = 2;
  * main stops sampling a minute later, so a quick return keeps the series whole.
  */
 const useControlPlaneView = (
-  { requestFromChannel, sendMessageToChannel, clusterId, frameActivity }: Dependencies,
+  { requestFromChannel, sendMessageToChannel, clusterId, frameActivity, status }: Dependencies,
   range: ControlPlaneRange,
 ) => {
   const [view, setView] = useState<ControlPlaneView | null | undefined>(undefined);
@@ -149,7 +169,14 @@ const useControlPlaneView = (
       try {
         next = await requestFromChannel(controlPlaneViewChannel, { clusterId, range });
 
-        if (!stopped) setView(next ?? null);
+        if (!stopped) {
+          setView(next ?? null);
+
+          // The sidebar's dot and the overview's line follow what the page sampled.
+          const sampled = next;
+
+          if (sampled) runInAction(() => status.set(statusOfView(sampled, status.get())));
+        }
       } catch {
         // The next poll tries again.
       } finally {
@@ -439,6 +466,7 @@ const chartOptions = (id: CatalogId): ChartOptions => {
   const format = (value: number | string) => formatValue(Number(value), unit, kind);
 
   return {
+    layout: { padding: { left: 8 } },
     scales: { y: { ticks: { callback: format } } },
     plugins: {
       tooltip: {
@@ -501,15 +529,19 @@ const MetricChart = ({
         {metric.severity && <span className={styles[metric.severity]}>●</span>}
       </div>
       <div className={styles.chartBody}>
-        <BarChart
-          name={title}
-          lines
-          data={{ datasets: series }}
-          options={chartOptions(metric.id)}
-          showLegend={series.length > 1}
-          minTime={bounds.minTime}
-          maxTime={bounds.maxTime}
-        />
+        {series.every(({ data }) => data.length === 0) ? (
+          <p className={styles.muted}>Nothing measured yet: no values since sampling started.</p>
+        ) : (
+          <BarChart
+            name={title}
+            lines
+            data={{ datasets: series }}
+            options={chartOptions(metric.id)}
+            showLegend={series.length > 1}
+            minTime={bounds.minTime}
+            maxTime={bounds.maxTime}
+          />
+        )}
       </div>
       {(metric.replicaNote || (dimension && dimension.hidden > 0) || entry.standIn) && (
         <p className={styles.muted}>
@@ -575,9 +607,13 @@ const UnavailableGroups = ({ metrics, provider }: { metrics: readonly MetricView
     else groups.set(key, { unavailable: metric.unavailable, ids: [metric.id] });
   }
 
+  const shown = [...groups.values()];
+  // The provider's documentation is linked once, under the last line it explains.
+  const lastNotExposed = shown.map(({ unavailable }) => unavailable.reason).lastIndexOf("not-exposed");
+
   return (
     <>
-      {[...groups.values()].map(({ unavailable, ids }) => (
+      {shown.map(({ unavailable, ids }, index) => (
         <div
           key={`${unavailable.reason}-${ids[0]}`}
           className={styles.unavailable}
@@ -587,13 +623,12 @@ const UnavailableGroups = ({ metrics, provider }: { metrics: readonly MetricView
             <span key={id} id={metricAnchor(id)} />
           ))}
           <p>
-            <strong>{reasonTitles[unavailable.reason]}:</strong>{" "}
-            {ids.map((id) => catalogEntry(id).title.toLowerCase()).join(", ")} —{" "}
+            <strong>{reasonTitles[unavailable.reason]}:</strong> {ids.map((id) => catalogEntry(id).title).join(", ")} —{" "}
             {unavailable.reason === "sampling" ? "Waiting for a second sample." : unavailable.message}{" "}
             {retryText(unavailable.retryAt)}
           </p>
           {unavailable.fix && <Fix fix={unavailable.fix} />}
-          {unavailable.reason === "not-exposed" && provider.docs.length > 0 && (
+          {index === lastNotExposed && provider.docs.length > 0 && (
             <p className={styles.muted}>
               {provider.docs.map(({ title, url }, index) => (
                 <React.Fragment key={url}>
@@ -743,5 +778,6 @@ export const ControlPlanePage = withInjectables<Dependencies>(NonInjectedControl
     range: di.inject(controlPlaneRangeInjectable),
     openAiChat: di.inject(openAiChatInjectable),
     frameActivity: di.inject(frameActivityInjectable),
+    status: di.inject(controlPlaneStatusInjectable),
   }),
 });

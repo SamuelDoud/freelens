@@ -93,7 +93,8 @@ export class PrometheusSourceRunner implements SourceRunner {
       if (!family) {
         missing.set(target.catalogId, {
           reason: "not-exposed",
-          message: `The metrics of ${path} have no ${target.mapping.families.join(" or ")}.`,
+          // One message for every family a source lacks, so that the page says it once.
+          message: `Not among the metrics of ${path}.`,
         });
         continue;
       }

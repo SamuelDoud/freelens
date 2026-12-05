@@ -177,13 +177,13 @@ describe("<ControlPlanePage/>", () => {
 
     expect(notExposedLines).toHaveLength(1);
     expect(notExposedLines[0]).toHaveTextContent(
-      `Not exposed: pending pods, scheduling attempts, attempt latency p99 — ${notExposed}`,
+      `Not exposed: Pending pods, Scheduling attempts, Attempt latency p99 — ${notExposed}`,
     );
     expect(notExposedLines[0]).toHaveTextContent("Kubernetes metrics reference");
 
     const forbidden = section.querySelector('[data-testid="control-plane-unavailable-forbidden"]');
 
-    expect(forbidden).toHaveTextContent("Not allowed: unscheduled pods");
+    expect(forbidden).toHaveTextContent("Not allowed: Unscheduled pods");
     expect(forbidden?.querySelector("pre")).toHaveTextContent("freelens-control-plane-viewer");
   });
 
