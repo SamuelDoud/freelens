@@ -1,0 +1,20 @@
+{
+  "description": "a renamed context: the plugin and the version still name GKE",
+  "signals": {
+    "server": "https://203.0.113.10",
+    "contextName": "work",
+    "clusterName": "work",
+    "userName": "work",
+    "apiGroups": [],
+    "exec": {
+      "command": "gke-gcloud-auth-plugin",
+      "args": [],
+      "env": {},
+      "provideClusterInfo": true
+    },
+    "version": "v1.32.1-gke.1357001"
+  },
+  "expected": {
+    "provider": "gke"
+  }
+}
