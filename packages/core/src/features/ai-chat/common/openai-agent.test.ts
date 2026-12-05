@@ -49,6 +49,40 @@ describe("runOpenAiTurn", () => {
     );
   });
 
+  it("answers the calls of a reply that arrived after the stop with an error, without running them", async () => {
+    let stopped = false;
+    const post = vi.fn().mockImplementationOnce(async () => {
+      stopped = true;
+
+      return {
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [
+                { id: "c1", type: "function", function: { name: "scale_workload", arguments: "{}" } },
+                { id: "c2", type: "function", function: { name: "scale_workload", arguments: "{}" } },
+              ],
+            },
+          },
+        ],
+      };
+    });
+    const execute = vi.fn();
+    const history: OpenAiMessage[] = [];
+
+    await runOpenAiTurn(
+      { systemPrompt: "sys", history, prompt: "scale", model: "m", effort: "" },
+      { post, execute, onText: () => {}, tools: () => [], isStopped: () => stopped },
+    );
+
+    expect(execute).not.toHaveBeenCalled();
+    expect(history.filter((message) => message.role === "tool")).toEqual([
+      { role: "tool", tool_call_id: "c1", content: "Error: Stopped by the user." },
+      { role: "tool", tool_call_id: "c2", content: "Error: Stopped by the user." },
+    ]);
+  });
+
   it("answers invalid tool arguments with an error instead of running the tool", async () => {
     const post = vi
       .fn()

@@ -142,9 +142,11 @@ export async function runOpenAiTurn(turn: OpenAiTurn, dependencies: OpenAiTurnDe
     }
 
     for (const call of toolCalls) {
+      // A stop between two calls of one reply: the calls not run still get an answer, as the server requires.
       const args = parseArguments(call.function.arguments);
-      const result =
-        args === undefined
+      const result = dependencies.isStopped()
+        ? { ok: false, text: "Stopped by the user." }
+        : args === undefined
           ? { ok: false, text: "The arguments were not valid JSON." }
           : await dependencies.execute(call.function.name, args);
 

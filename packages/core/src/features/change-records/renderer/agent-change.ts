@@ -26,6 +26,8 @@ export interface AgentApproval {
   /** False when the chat allows changes without asking for each one. */
   readonly asked: boolean;
   readonly decidedAt?: string;
+  /** The agent's turn was stopped: nothing is changed, whatever was decided. */
+  readonly stopped?: boolean;
 }
 
 export interface AgentChangeDependencies {
@@ -116,6 +118,12 @@ export const runAgentChange = async (
 
     const details = detailsOf(prepared);
     const decision = await dependencies.approve(request.summary, details, prepared.locks.length > 0);
+
+    if (decision.stopped) {
+      await pipeline.cancel(prepared, "Stopped: the agent was stopped");
+
+      return { ok: false, text: `Not changed: the user stopped the agent. ${request.summary}` };
+    }
 
     if (!decision.approved) {
       await pipeline.cancel(prepared, "Rejected by the user");

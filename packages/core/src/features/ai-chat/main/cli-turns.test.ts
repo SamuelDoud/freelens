@@ -63,13 +63,14 @@ const setup = ({ ignoresSigterm = false } = {}) => {
 };
 
 describe("AiCliTurns", () => {
-  it("stops a turn the user stopped while its process was still being started", async () => {
+  it("terminates a process whose turn was aborted while it was being started", async () => {
     const { child, turns, events, releaseSpawn } = setup();
+    const abort = new AbortController();
 
-    turns.start(turn, (event) => events.push(event));
+    turns.start(turn, (event) => events.push(event), abort.signal);
     await flush();
 
-    turns.stop(turn.chatId);
+    abort.abort();
     releaseSpawn();
     await flush();
 
@@ -77,10 +78,33 @@ describe("AiCliTurns", () => {
     expect(events).toEqual([{ kind: "done", error: "Stopped." }]);
   });
 
+  it("never spawns a turn aborted before it starts", async () => {
+    const { host, turns, events } = setup();
+
+    turns.start(turn, (event) => events.push(event), AbortSignal.abort());
+    await flush();
+
+    expect(host.spawn).not.toHaveBeenCalled();
+    expect(events).toEqual([{ kind: "done", error: "Stopped." }]);
+  });
+
+  it("leaves a process alone that ended before its turn was aborted", async () => {
+    const { child, turns, releaseSpawn } = setup();
+    const abort = new AbortController();
+
+    turns.start(turn, () => {}, abort.signal);
+    releaseSpawn();
+    await flush();
+    child.emit("close", 0, null);
+    abort.abort();
+
+    expect(child.kill).not.toHaveBeenCalled();
+  });
+
   it("removes the file that holds the token once the process has ended", async () => {
     const { child, host, turns, releaseSpawn } = setup();
 
-    turns.start(turn, () => {});
+    turns.start(turn, () => {}, new AbortController().signal);
     releaseSpawn();
     await flush();
     child.emit("close", 0, null);
@@ -92,17 +116,19 @@ describe("AiCliTurns", () => {
     const startRunning = async (options?: { ignoresSigterm?: boolean }) => {
       const context = setup(options);
 
-      context.turns.start(turn, (event) => context.events.push(event));
+      const abort = new AbortController();
+
+      context.turns.start(turn, (event) => context.events.push(event), abort.signal);
       context.releaseSpawn();
       await flush();
 
-      return context;
+      return { ...context, abort };
     };
 
     it("ends a process that obeys SIGTERM without killing it", async () => {
-      const { child, turns } = await startRunning();
+      const { child, abort } = await startRunning();
 
-      turns.stop(turn.chatId);
+      abort.abort();
       await sleep(120);
 
       expect(child.kill).toHaveBeenCalledTimes(1);
@@ -110,9 +136,9 @@ describe("AiCliTurns", () => {
     });
 
     it("kills a process that ignores SIGTERM once the grace has passed", async () => {
-      const { child, turns, events } = await startRunning({ ignoresSigterm: true });
+      const { child, abort, events } = await startRunning({ ignoresSigterm: true });
 
-      turns.stop(turn.chatId);
+      abort.abort();
 
       expect(child.kill).toHaveBeenCalledTimes(1);
       expect(events).toEqual([]);

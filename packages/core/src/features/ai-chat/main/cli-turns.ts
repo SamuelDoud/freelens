@@ -44,15 +44,17 @@ const stderrTailBytes = 4000;
 /** The turns of Claude Code and Codex: one process per turn, continuing the CLI's own session. */
 export class AiCliTurns {
   private readonly running = new Map<string, ChildProcess>();
-  /** Turns stopped before their process started */
-  private readonly stopped = new Set<string>();
   /** Processes stopped by the user */
   private readonly killed = new WeakSet<ChildProcess>();
   private readonly closed = new WeakSet<ChildProcess>();
 
   constructor(private readonly dependencies: AiCliTurnsDependencies) {}
 
-  start(turn: CliTurn, onEvent: (event: AiCliEvent) => void) {
+  /**
+   * Runs the turn. Aborting `signal` stops it wherever it is: before the process exists it never
+   * starts, afterwards the process is terminated. The chat's next turn has a signal of its own.
+   */
+  start(turn: CliTurn, onEvent: (event: AiCliEvent) => void, signal: AbortSignal) {
     let finished = false;
     const finish = (error?: string) => {
       if (!finished) {
@@ -61,13 +63,23 @@ export class AiCliTurns {
       }
     };
 
-    this.stopped.delete(turn.chatId);
-    void this.run(turn, onEvent, finish).catch((error) =>
+    void this.run(turn, onEvent, finish, signal).catch((error) =>
       finish(error instanceof Error ? error.message : String(error)),
     );
   }
 
-  private async run(turn: CliTurn, onEvent: (event: AiCliEvent) => void, finish: (error?: string) => void) {
+  private async run(
+    turn: CliTurn,
+    onEvent: (event: AiCliEvent) => void,
+    finish: (error?: string) => void,
+    signal: AbortSignal,
+  ) {
+    if (signal.aborted) {
+      finish("Stopped.");
+
+      return;
+    }
+
     const host = this.dependencies.host();
     const { workDir, emptyKubeconfig } = await host.workDir();
     // Freelens's MCP server as the host reaches it: itself, or through the SSH connection.
@@ -90,7 +102,7 @@ export class AiCliTurns {
       parse = parseCodexStreamLine;
     }
 
-    if (this.stopped.delete(turn.chatId)) {
+    if (signal.aborted) {
       removeConfig();
       finish("Stopped.");
 
@@ -151,14 +163,19 @@ export class AiCliTurns {
       }
     });
 
-    // Stopped while connecting to the host or starting the process: stop() found nothing to kill.
-    if (this.stopped.delete(turn.chatId)) {
+    if (signal.aborted) {
       this.terminate(child);
+    } else {
+      signal.addEventListener("abort", () => this.terminate(child), { once: true });
     }
   }
 
   /** SIGTERM, then SIGKILL when the process is still there after the grace: an agent can ignore the first. */
   private terminate(child: ChildProcess) {
+    if (this.closed.has(child)) {
+      return;
+    }
+
     this.killed.add(child);
 
     const timer = setTimeout(() => {
@@ -170,15 +187,5 @@ export class AiCliTurns {
 
     timer.unref();
     child.kill("SIGTERM");
-  }
-
-  stop(chatId: string) {
-    const child = this.running.get(chatId);
-
-    if (child) {
-      this.terminate(child);
-    } else {
-      this.stopped.add(chatId);
-    }
   }
 }

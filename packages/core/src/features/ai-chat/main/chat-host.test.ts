@@ -22,16 +22,30 @@ describe("AiChatHost", () => {
   let snapshots: AiChatSnapshot[];
   let views: Map<string, AiChatSnapshot>;
   let frames: Set<string>;
-  let cliTurns: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
+  let cliTurns: { start: ReturnType<typeof vi.fn> };
 
   const last = () => snapshots[snapshots.length - 1];
+  /** A tool call or an approval belongs to a turn that runs: this starts one on the CLI mock, which never ends it. */
+  const running = async (id: string) => host.command({ type: "send", chatId: id, text: "go" });
+  /** A change tool call sent to the cluster frame and not answered yet: what the frame's approval request names. */
+  const callChange = async (id: string) => {
+    let callId = "";
+
+    vi.mocked(dependencies.sendToolCall).mockImplementation((call) => {
+      callId = call.callId;
+    });
+
+    const answer = host.callTool(id, "delete_resource", { kind: "Pod", name: "p", namespace: "a" });
+
+    return { callId: () => callId, answer };
+  };
 
   beforeEach(() => {
     preferences = { ...defaultAiChatPreferences };
     snapshots = [];
     views = new Map();
     frames = new Set(["cluster-1"]);
-    cliTurns = { start: vi.fn(), stop: vi.fn() };
+    cliTurns = { start: vi.fn() };
     dependencies = {
       preferences: () => preferences,
       updatePreferences: (changes) => {
@@ -141,6 +155,8 @@ describe("AiChatHost", () => {
     it("runs a tool in the frame of the cluster it names, without the cluster argument", async () => {
       const { id } = create();
 
+      await running(id);
+
       const result = await host.callTool(id, "list_resources", { kind: "Pod", cluster: "gamma" });
 
       expect(result).toEqual({ ok: true, text: "pods of cluster-2" });
@@ -151,6 +167,8 @@ describe("AiChatHost", () => {
 
     it("asks which cluster when a call names none, and refuses one outside the chat", async () => {
       const { id } = create();
+
+      await running(id);
 
       const none = await host.callTool(id, "list_resources", { kind: "Pod" });
       const outside = await host.callTool(id, "list_resources", { kind: "Pod", cluster: "homelab" });
@@ -169,6 +187,8 @@ describe("AiChatHost", () => {
 
       const { id } = create();
 
+      await running(id);
+
       expect(await host.callTool(id, "list_clusters", {})).toEqual({
         ok: true,
         text: "alpha: connected\ngamma: not open in Freelens",
@@ -178,6 +198,8 @@ describe("AiChatHost", () => {
 
   it("runs a tool in the chat's cluster frame and shows it in the chat", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+    await running(id);
     vi.mocked(dependencies.sendToolCall).mockImplementation(({ callId }) =>
       host.resolveToolResult(callId, { ok: true, text: "3 Pods" }),
     );
@@ -188,13 +210,15 @@ describe("AiChatHost", () => {
     expect(dependencies.sendToolCall).toHaveBeenCalledWith(
       expect.objectContaining({ chatId: id, clusterId: "cluster-1", name: "list_resources", allowChanges: false }),
     );
-    expect(last().items).toEqual([
+    expect(last().items.at(-1)).toEqual(
       expect.objectContaining({ kind: "tool", name: "list_resources", status: "done", output: "3 Pods" }),
-    ]);
+    );
   });
 
   it("says when the chat's cluster is not open, instead of waiting", async () => {
     const { id } = host.create({ clusterId: "cluster-2", clusterName: "staging" });
+
+    await running(id);
 
     const result = await host.callTool(id, "list_resources", { kind: "Pod" });
 
@@ -210,9 +234,11 @@ describe("AiChatHost", () => {
     const details = { dryRun: { result: "allowed" as const }, dryRunText: "Allowed by admission in a dry run" };
 
     await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+    await running(id);
 
+    const first = await callChange(id);
     const asked = host.approveChange({
-      callId: "c1",
+      callId: first.callId(),
       chatId: id,
       description: "Delete Pod a/p",
       details,
@@ -226,8 +252,9 @@ describe("AiChatHost", () => {
 
     expect(await asked).toMatchObject({ approved: false, asked: true });
 
+    const next = await callChange(id);
     const second = host.approveChange({
-      callId: "c2",
+      callId: next.callId(),
       chatId: id,
       description: "Delete Pod a/p",
       details,
@@ -249,12 +276,16 @@ describe("AiChatHost", () => {
     ).toMatchObject({ approved: false });
 
     await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+    await running(id);
+
+    const first = await callChange(id);
 
     expect(
-      await host.approveChange({ callId: "c1", chatId: id, description: "d", details, force: false }),
+      await host.approveChange({ callId: first.callId(), chatId: id, description: "d", details, force: false }),
     ).toMatchObject({ approved: true, asked: false });
 
-    const forced = host.approveChange({ callId: "c2", chatId: id, description: "d", details, force: true });
+    const next = await callChange(id);
+    const forced = host.approveChange({ callId: next.callId(), chatId: id, description: "d", details, force: true });
     const approval = last().items.find((item) => item.kind === "approval");
 
     await host.command({ type: "approval", chatId: id, itemId: approval!.id, approved: true });
@@ -306,6 +337,7 @@ describe("AiChatHost", () => {
         resumeSessionId: undefined,
       }),
       expect.any(Function),
+      expect.any(AbortSignal),
     );
 
     host.applyCliEvent(id, { kind: "session", sessionId: "s-1" });
@@ -320,6 +352,7 @@ describe("AiChatHost", () => {
     expect(cliTurns.start).toHaveBeenLastCalledWith(
       expect.objectContaining({ resumeSessionId: "s-1" }),
       expect.any(Function),
+      expect.any(AbortSignal),
     );
   });
 
@@ -353,8 +386,8 @@ describe("AiChatHost", () => {
     host.closeAll();
 
     expect(host.list()).toEqual([]);
-    expect(cliTurns.stop).toHaveBeenCalledTimes(1);
-    expect(cliTurns.stop).toHaveBeenCalledWith(busy.id);
+    expect(cliTurns.start).toHaveBeenCalledTimes(1);
+    expect(cliTurns.start.mock.calls[0][2].aborted).toBe(true);
     expect(dependencies.muse.close).toHaveBeenCalledWith(idle.id);
     expect(dependencies.muse.close).toHaveBeenCalledWith(busy.id);
   });
@@ -372,10 +405,10 @@ describe("AiChatHost", () => {
 
     expect(host.runningCount()).toBe(3);
     expect(host.stopAll()).toBe(3);
-    expect(cliTurns.stop).toHaveBeenCalledWith(first.id);
-    expect(cliTurns.stop).toHaveBeenCalledWith(second.id);
-    expect(dependencies.muse.stop).toHaveBeenCalledWith(museChat.id);
-    expect(cliTurns.stop).not.toHaveBeenCalledWith(idle.id);
+    expect(cliTurns.start.mock.calls.map((call) => call[2].aborted)).toEqual([true, true]);
+    expect(vi.mocked(dependencies.muse.prompt).mock.calls[0][2].aborted).toBe(true);
+    expect(host.runningCount()).toBe(3);
+    expect(idle.running).toBe(false);
   });
 
   it("tells the windows how many turns run when the number changes", async () => {
@@ -399,14 +432,16 @@ describe("AiChatHost", () => {
       callId = call.callId;
     });
 
-    const running = host.callTool(id, "list_resources", { kind: "Pod" });
+    await running(id);
+
+    const call = host.callTool(id, "list_resources", { kind: "Pod" });
 
     await host.command({ type: "close", chatId: id });
 
     const published = snapshots.length;
 
     host.resolveToolResult(callId, { ok: true, text: "3 Pods" });
-    await running;
+    await call;
 
     expect(snapshots).toHaveLength(published);
   });
@@ -447,5 +482,227 @@ describe("AiChatHost", () => {
     expect(last()).toMatchObject({ provider: "claude", running: true });
     expect(last().items.map((item) => item.kind)).toEqual(["user", "notice", "notice"]);
     expect(last().items[1]).toMatchObject({ tone: "error" });
+  });
+
+  describe("Stop all agents", () => {
+    const details = { dryRun: { result: "allowed" as const }, dryRunText: "Allowed" };
+    const gate = () => {
+      let open: () => void = () => {};
+      const opened = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+
+      return { opened, open };
+    };
+
+    it.each([
+      [
+        "resolveCommand",
+        (opened: Promise<void>) => {
+          dependencies.resolveCommand = async (provider) => (await opened, `/usr/local/bin/${provider}`);
+        },
+      ],
+      [
+        "mcpUrlFor",
+        (opened: Promise<void>) => {
+          dependencies.mcpUrlFor = async (chatId) => (await opened, `http://127.0.0.1:1/mcp/${chatId}`);
+        },
+      ],
+      [
+        "skills().instructions",
+        (opened: Promise<void>) => {
+          dependencies.skills = () => ({
+            handles: () => false,
+            instructions: async () => (await opened, { text: "", skills: [] }),
+            call: async () => ({ ok: true, text: "" }),
+          });
+        },
+      ],
+    ])("a turn stopped while it starts never starts its CLI (%s)", async (_gate, hold) => {
+      const { opened, open } = gate();
+
+      hold(opened);
+      host = new AiChatHost(dependencies);
+
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+      const sending = host.command({ type: "send", chatId: id, text: "scale it" });
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(host.stopAll()).toBe(1);
+
+      open();
+      await sending;
+
+      expect(cliTurns.start).not.toHaveBeenCalled();
+      expect(last().running).toBe(false);
+      expect(last().items.at(-1)).toMatchObject({ kind: "notice", text: "Stopped." });
+    });
+
+    it("lets the next turn of a chat run after a stop that found nothing to stop", async () => {
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      host.stopAll();
+      await host.command({ type: "send", chatId: id, text: "hi" });
+
+      expect(cliTurns.start).toHaveBeenCalledTimes(1);
+      expect((cliTurns.start.mock.calls[0][2] as AbortSignal).aborted).toBe(false);
+    });
+
+    it("hands the CLI the signal of the turn, aborted by a stop", async () => {
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      await running(id);
+
+      const signal = cliTurns.start.mock.calls[0][2] as AbortSignal;
+
+      expect(signal.aborted).toBe(false);
+
+      host.stopAll();
+
+      expect(signal.aborted).toBe(true);
+    });
+
+    it("refuses a tool call of a stopped turn", async () => {
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      await running(id);
+      await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+      host.stopAll();
+
+      const result = await host.callTool(id, "list_resources", { kind: "Pod" });
+
+      expect(result).toMatchObject({ ok: false, text: expect.stringMatching(/Stopped/) });
+      expect(dependencies.sendToolCall).not.toHaveBeenCalled();
+    });
+
+    it("does not approve a change whose turn was stopped after the call was sent", async () => {
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+      await running(id);
+
+      const call = await callChange(id);
+
+      host.stopAll();
+
+      expect(await call.answer).toMatchObject({ ok: false, text: expect.stringMatching(/Stopped/) });
+      expect(
+        await host.approveChange({ callId: call.callId(), chatId: id, description: "d", details, force: false }),
+      ).toEqual({ approved: false, asked: false, stopped: true });
+    });
+
+    it("does not approve a change whose tool call timed out", async () => {
+      vi.useFakeTimers();
+
+      try {
+        const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+        await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+        await running(id);
+
+        const call = await callChange(id);
+
+        await vi.advanceTimersByTimeAsync(61_000);
+
+        expect(await call.answer).toMatchObject({ ok: false, text: expect.stringMatching(/did not answer/) });
+        expect(
+          await host.approveChange({ callId: call.callId(), chatId: id, description: "d", details, force: false }),
+        ).toMatchObject({ approved: false, stopped: true });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not approve a change on another chat's call", async () => {
+      const first = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+      const second = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      await host.command({ type: "allow-changes", chatId: first.id, allowChanges: true });
+      await host.command({ type: "allow-changes", chatId: second.id, allowChanges: true });
+      await running(first.id);
+
+      const call = await callChange(first.id);
+
+      expect(
+        await host.approveChange({ callId: call.callId(), chatId: second.id, description: "d", details, force: false }),
+      ).toMatchObject({ approved: false, stopped: true });
+    });
+
+    it("rejects a change waiting for the user when the turn is stopped", async () => {
+      preferences = { ...preferences, askBeforeEachChange: true };
+
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+      await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+      await running(id);
+
+      const call = await callChange(id);
+      const asked = host.approveChange({
+        callId: call.callId(),
+        chatId: id,
+        description: "d",
+        details,
+        force: false,
+      });
+
+      host.stopAll();
+
+      expect(await asked).toMatchObject({ approved: false });
+    });
+
+    describe("on the OpenAI-compatible backend", () => {
+      const toolCall = {
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [
+                { id: "call-1", type: "function", function: { name: "scale_workload", arguments: "{}" } },
+                { id: "call-2", type: "function", function: { name: "scale_workload", arguments: "{}" } },
+              ],
+            },
+          },
+        ],
+      };
+
+      beforeEach(() => {
+        preferences = {
+          ...preferences,
+          defaultProvider: "openai",
+          openAiEndpoint: { kind: "url", url: "http://llm.invalid" },
+        };
+      });
+
+      it("does not dispatch a tool call of a reply that arrived after the stop, says Stopped., and answers the call ids next time", async () => {
+        const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+
+        await host.command({ type: "allow-changes", chatId: id, allowChanges: true });
+        vi.mocked(dependencies.postOpenAi).mockImplementationOnce(async () => {
+          host.stopAll();
+
+          return toolCall;
+        });
+        await host.command({ type: "send", chatId: id, text: "scale web to 7" });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(dependencies.sendToolCall).not.toHaveBeenCalled();
+        expect(last().running).toBe(false);
+        expect(last().items.at(-1)).toMatchObject({ kind: "notice", text: "Stopped." });
+
+        vi.mocked(dependencies.postOpenAi).mockResolvedValueOnce({ choices: [{ message: { content: "ok" } }] });
+        await host.command({ type: "send", chatId: id, text: "again" });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        const messages = (
+          vi.mocked(dependencies.postOpenAi).mock.calls[1][1] as { messages: { role: string; tool_call_id?: string }[] }
+        ).messages;
+
+        expect(messages.filter(({ role }) => role === "tool").map((message) => message.tool_call_id)).toEqual([
+          "call-1",
+          "call-2",
+        ]);
+      });
+    });
   });
 });
