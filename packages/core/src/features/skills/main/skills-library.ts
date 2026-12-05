@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { createHash } from "node:crypto";
 import { cp, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import { scopeKey } from "../common/scopes";
@@ -85,6 +86,12 @@ export interface SkillVersion extends SkillChange {
 const linkedOutside = (name: string) =>
   `The SKILL.md of ${name} links outside the skills folder; Freelens does not read or save through such links.`;
 
+/** An id as a folder name: itself when it is a plain name, else a hash of it. */
+const pathSegmentOf = (id: string) =>
+  /^[A-Za-z0-9._-]{1,64}$/.test(id) && id !== "." && id !== ".."
+    ? id
+    : createHash("sha256").update(id).digest("hex").slice(0, 16);
+
 const tooLargeToKeep = "(the text was too large to keep in the history)";
 
 /** The first bytes of a file, and whether there was more; undefined when it does not exist. */
@@ -165,7 +172,7 @@ export class SkillsLibrary {
     const base = join(this.root(), scope.kind);
     const folders = await directories(base);
     let byName: string | undefined;
-    const wanted = toSkillName(scope.name) || scope.id;
+    const wanted = toSkillName(scope.name) || pathSegmentOf(scope.id);
 
     for (const folder of folders) {
       const marker = await this.readMarker(join(base, folder));
@@ -174,7 +181,8 @@ export class SkillsLibrary {
         return join(base, folder);
       }
 
-      if (folder === wanted) {
+      // A folder that another scope marked is that scope's, whatever its name.
+      if (folder === wanted && marker.length === 0) {
         byName = folder;
       }
     }
@@ -191,7 +199,12 @@ export class SkillsLibrary {
       return undefined;
     }
 
-    const path = join(base, wanted);
+    const taken = new Set(folders);
+    let free = wanted;
+
+    for (let number = 2; taken.has(free); number += 1) free = `${wanted}-${number}`;
+
+    const path = join(base, free);
 
     await mkdir(path, { recursive: true });
     await this.writeMarker(path, [scope.id]);
@@ -370,7 +383,7 @@ export class SkillsLibrary {
     const target = join(
       this.root(),
       trashFolder,
-      scope.kind === "global" ? "global" : `${scope.kind}-${scope.id}`,
+      scope.kind === "global" ? "global" : `${scope.kind}-${pathSegmentOf(scope.id)}`,
       `${name}-${stamp}`,
     );
 

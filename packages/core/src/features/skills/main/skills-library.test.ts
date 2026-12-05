@@ -103,6 +103,30 @@ describe("SkillsLibrary", () => {
     expect(await library.list({ kind: "cluster", id: "other", name: "staging" })).toEqual([]);
   });
 
+  it("gives clusters whose names collapse to one folder name different folders", async () => {
+    const first: SkillScope = { kind: "cluster", id: "id-1", name: "Prod!" };
+    const second: SkillScope = { kind: "cluster", id: "id-2", name: "prod" };
+
+    await library.write(first, "runbook", text("runbook", "first\n"), you);
+    await library.write(second, "runbook", text("runbook", "second\n"), you);
+
+    expect((await readdir(join(root, "skills/cluster"))).sort()).toEqual(["prod", "prod-2"]);
+    expect((await library.read(first, "runbook"))?.text).toContain("first");
+    expect((await library.read(second, "runbook"))?.text).toContain("second");
+  });
+
+  it("keeps a scope whose id is a path inside the skills folder, in its folder and in the trash", async () => {
+    const hostile: SkillScope = { kind: "cluster", id: "../../x", name: "" };
+
+    await library.write(hostile, "runbook", text("runbook"), you);
+    await library.remove(hostile, "runbook", you);
+
+    expect(await readdir(join(root, "skills"))).toEqual([".trash", "cluster"]);
+    expect(await readdir(join(root, "skills/cluster"))).toHaveLength(1);
+    expect((await readdir(join(root, "skills/.trash")))[0]).not.toContain("/");
+    expect(await library.list(hostile)).toEqual([]);
+  });
+
   it("records every change, an edit outside Freelens included, and undoes and restores them", async () => {
     await library.write(cluster, "runbook", text("runbook", "one\n"), you);
     await library.write(cluster, "runbook", text("runbook", "two\n"), { author: "agent", reason: "learned" });
