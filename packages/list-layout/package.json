@@ -1,6 +1,6 @@
 {
   "name": "@freelensapp/list-layout",
-  "version": "2.8.1",
+  "version": "2.9.0-rc.1",
   "private": true,
   "description": "Injection tokens for list layout",
   "homepage": "https://freelens.app",

@@ -1,6 +1,6 @@
 {
   "name": "@freelensapp/resizing-anchor",
-  "version": "2.8.1",
+  "version": "2.9.0-rc.1",
   "private": true,
   "description": "Highly extendable resizing-anchor in the Freelens.",
   "homepage": "https://freelens.app",
