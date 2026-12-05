@@ -3,12 +3,13 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import { scopeKey } from "../common/scopes";
 import {
   isUnreadable,
   isValidSkillName,
+  maxSkillBytes,
   parseSkill,
   serializeSkill,
   skillFileName,
@@ -41,6 +42,8 @@ const maxReferenceBytes = 256 * 1024;
 const maxListedFiles = 200;
 const maxLinkCheckDepth = 4;
 const maxVersionAttempts = 5;
+/** The most of a SKILL.md Freelens opens whole, to show or to save: more is not a skill, but a mistake. */
+const maxEditableBytes = 1024 * 1024;
 const importLimits = { maxEntries: 500, maxTotalBytes: 10 * 1024 * 1024 };
 
 export interface LocalSkill {
@@ -81,6 +84,37 @@ export interface SkillVersion extends SkillChange {
 
 const linkedOutside = (name: string) =>
   `The SKILL.md of ${name} links outside the skills folder; Freelens does not read or save through such links.`;
+
+const tooLargeToKeep = "(the text was too large to keep in the history)";
+
+/** The first bytes of a file, and whether there was more; undefined when it does not exist. */
+async function readHead(path: string, bytes: number): Promise<{ text: string; truncated: boolean } | undefined> {
+  const handle = await open(path, "r").catch(() => undefined);
+
+  if (!handle) return undefined;
+
+  try {
+    const buffer = Buffer.alloc(bytes);
+    const { bytesRead } = await handle.read(buffer, 0, bytes, 0);
+
+    return { text: buffer.subarray(0, bytesRead).toString("utf8"), truncated: bytesRead === bytes };
+  } finally {
+    await handle.close();
+  }
+}
+
+/** A SKILL.md whole, unless it is too large to edit in Freelens: a truncated text must never reach an editor. */
+async function readSkillText(path: string, name: string): Promise<string | undefined> {
+  const info = await stat(path).catch(() => undefined);
+
+  if (info && info.size > maxEditableBytes) {
+    throw new Error(
+      `The SKILL.md of ${name} is too large to edit in Freelens (over ${maxEditableBytes / 1024 / 1024} MiB).`,
+    );
+  }
+
+  return readText(path);
+}
 
 const isHidden = (name: string) => name.startsWith(".");
 
@@ -183,9 +217,18 @@ export class SkillsLibrary {
           return { name, path, text: "", problem: linkedOutside(name) };
         }
 
-        const text = await readText(file);
+        const head = await readHead(file, maxSkillBytes + 1);
 
-        return text === undefined ? undefined : { name, path, text };
+        if (head === undefined) return undefined;
+
+        return head.truncated
+          ? {
+              name,
+              path,
+              text: head.text,
+              problem: `The SKILL.md of ${name} is larger than ${maxSkillBytes / 1024} KiB: move details into files under references/.`,
+            }
+          : { name, path, text: head.text };
       }),
     );
 
@@ -203,7 +246,7 @@ export class SkillsLibrary {
       throw new Error(linkedOutside(name));
     }
 
-    const text = await readText(file);
+    const text = await readSkillText(file, name);
 
     return text !== undefined ? { name, path, text } : undefined;
   }
@@ -297,7 +340,7 @@ export class SkillsLibrary {
     await refuseLink(file, `The SKILL.md of ${name}`);
     await this.assertHistoryFolder(path, name);
 
-    const current = await readText(file);
+    const current = await readSkillText(file, name);
 
     if (expectBefore && current !== expectBefore.text) {
       throw new SkillChangedError(name);
@@ -318,7 +361,7 @@ export class SkillsLibrary {
 
     if (!path) return;
 
-    const current = await readText(join(path, skillFileName));
+    const current = await readSkillText(join(path, skillFileName), name).catch(() => tooLargeToKeep);
 
     await this.recordOutsideEdit(path, current);
     await this.record(path, { ...change, before: current, after: undefined });
@@ -433,7 +476,7 @@ export class SkillsLibrary {
     if (info.isDirectory()) {
       await refuseLink(join(source, skillFileName), `The ${skillFileName} of ${source}`);
 
-      const text = await readText(join(source, skillFileName));
+      const text = await readSkillText(join(source, skillFileName), basename(source));
 
       if (text === undefined) {
         throw new Error(`${source} has no ${skillFileName}: a skill is a folder with a ${skillFileName} in it.`);
@@ -486,7 +529,9 @@ export class SkillsLibrary {
       );
     }
 
-    const text = await readFile(source, "utf8");
+    const text = await readSkillText(source, basename(dirname(source)));
+
+    if (text === undefined) throw new Error(`${source} cannot be read.`);
 
     return save(named(text, basename(dirname(source))), text, []);
   }

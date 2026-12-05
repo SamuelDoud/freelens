@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -135,6 +135,28 @@ describe("SkillsLibrary", () => {
     expect(new Set(history.map((version) => version.id)).size).toBe(21);
     history.slice(1).forEach((version, index) => expect(version.before).toBe(history[index].after));
     expect((await library.read(cluster, "runbook"))?.text).toBe(history[20].after);
+  });
+
+  it("lists a skill of 50 MB by its head, with a problem, and refuses to open it for editing", async () => {
+    await mkdir(join(root, "skills/global/huge"), { recursive: true });
+
+    const file = await open(join(root, "skills/global/huge/SKILL.md"), "w");
+
+    await file.write(text("huge"));
+    await file.truncate(50 * 1024 * 1024);
+    await file.close();
+
+    const started = Date.now();
+    const [listed] = await library.list({ kind: "global" });
+
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(listed.name).toBe("huge");
+    expect(listed.text.length).toBeLessThanOrEqual(64 * 1024 + 1);
+    expect(listed.problem).toMatch(/larger than 64 KiB/);
+    await expect(library.read({ kind: "global" }, "huge")).rejects.toThrow(/too large to edit/);
+    await expect(library.write({ kind: "global" }, "huge", text("huge", "x"), you)).rejects.toThrow(
+      /too large to edit/,
+    );
   });
 
   it("moves a deleted skill to the trash, and undoing its creation deletes it", async () => {
