@@ -30,6 +30,7 @@ const weblinksPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<WeblinkStoreModel>({
       configName: "lens-weblink-store",
+      storedTypes: { weblinks: "array" },
       accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
       syncOptions: {
         equals: compareStructural,

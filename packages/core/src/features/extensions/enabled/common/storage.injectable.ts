@@ -34,6 +34,7 @@ const enabledExtensionsPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<EnabledExtensionsStorageModal>({
       configName: "lens-extensions",
+      storedTypes: { extensions: "array" },
       fromStore: action(({ extensions: rawExtensions = [] }) => {
         const extensions = rawExtensions
           .map(([key, value]) => {
