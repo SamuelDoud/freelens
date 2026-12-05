@@ -94,6 +94,20 @@ connection between all clusters, and one cluster that held all of its
 requests left every other cluster's view blank. Now a cluster that opens many
 requests slows down only itself, in a multiview as anywhere else.
 
+## When a cluster cannot authenticate
+
+A cluster whose credentials are refused (a 401 or 403), or whose login plugin
+times out because it waits for you, is tried again after a minute, then five
+minutes, and then not again until you reconnect: a plugin that opens a browser
+tab at every attempt would pile them up. A credential plugin that fails
+outright, for example when its network is down, fails as fast as it is asked,
+so it is tried again at every 30 second round instead, every five minutes
+after twenty failures in a row, and never paused; the connection message says
+when the next attempt is. Coming back to the Freelens window also tries a
+cluster that waits out one of these pauses at once, at most once in 30 seconds,
+and a cluster paused after refused credentials only when it uses a login
+plugin.
+
 ## For extensions
 
 `isGlobalWatchEnabled()` and `isGlobalListEnabled()` of a store's cluster
