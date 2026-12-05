@@ -23,7 +23,7 @@ const clusterChecksSidebarItemInjectable = getInjectable({
     const getClusterPageMenuOrder = di.inject(getClusterPageMenuOrderInjectable);
 
     return {
-      parentId: null,
+      parentId: SidebarMenuItem.Intelligence,
       title: <ChecksSidebarTitle />,
       getIcon: () => <Icon material="fact_check" />,
       onClick: di.inject(navigateToChecksInjectable),

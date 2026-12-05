@@ -18,6 +18,13 @@
   border-left: 3px solid var(--primary);
 }
 
+// The details of a row sit in a column as tall as their content. The detail views are written for
+// the drawer, a column of fixed height where "grow, basis 0" shares the room; here it would give a
+// table a height of 0 and let its rows run over the sections below.
+.panel :global(.basis-0) {
+  flex-basis: auto;
+}
+
 .toolbar {
   display: flex;
   align-items: center;

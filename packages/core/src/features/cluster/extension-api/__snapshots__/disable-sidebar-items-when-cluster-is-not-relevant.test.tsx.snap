@@ -100,11 +100,11 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/workloads"
                 >
                   <i
@@ -112,49 +112,25 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/workloads"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -961,11 +937,11 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/workloads"
                 >
                   <i
@@ -973,49 +949,25 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/workloads"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -1803,11 +1755,11 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/workloads"
                 >
                   <i
@@ -1815,49 +1767,25 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/workloads"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>

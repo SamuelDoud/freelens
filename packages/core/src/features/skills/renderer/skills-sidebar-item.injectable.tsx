@@ -22,7 +22,7 @@ const skillsSidebarItemInjectable = getInjectable({
     const getClusterPageMenuOrder = di.inject(getClusterPageMenuOrderInjectable);
 
     return {
-      parentId: null,
+      parentId: SidebarMenuItem.Intelligence,
       title: "Skills",
       getIcon: () => <Icon material="auto_stories" />,
       onClick: di.inject(navigateToSkillsInjectable),

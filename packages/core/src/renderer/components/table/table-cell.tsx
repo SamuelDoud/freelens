@@ -88,6 +88,7 @@ export class TableCell extends React.Component<TableCellProps> {
       children,
       title,
       showWithColumn,
+      fitContent,
       resizable,
       onResizeStart,
       onResizeReset,

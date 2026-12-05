@@ -43,6 +43,25 @@ describe("getColumnsHiddenForSpace", () => {
     }
   });
 
+  it("counts the measured width of a column that is as wide as its text, not the default minimum", () => {
+    const headers: TableCellProps[] = [
+      { id: "name", title: "Name" },
+      { id: "memory", title: "Memory", fitContent: true },
+      { id: "age", title: "Age" },
+    ];
+    const hiddenWith = (measured: number) => [
+      ...getColumnsHiddenForSpace({
+        headers,
+        width: 400,
+        isHiddenByUser: () => false,
+        measuredWidth: (header) => (header.fitContent ? measured : undefined),
+      }),
+    ];
+
+    expect(hiddenWith(60)).toEqual([]);
+    expect(hiddenWith(200)).toEqual(["memory", "age"]);
+  });
+
   it("drops the lowest priorities first as the table narrows", () => {
     expect(hiddenAt(940)).toEqual(["logs"]);
     expect(hiddenAt(900)).toEqual(["status", "logs"]);

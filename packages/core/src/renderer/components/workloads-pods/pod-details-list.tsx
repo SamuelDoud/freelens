@@ -90,6 +90,9 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
     // Invoked by getTableRow from Table/VirtualList's render reaction, so
     // read this.props untracked to avoid mobx-react 9's foreign-derivation guard.
     const { maxCpu } = untracked(() => this.props);
+
+    if (!Number.isFinite(usage)) return "—";
+
     const value = usage.toFixed(3);
 
     if (!maxCpu) {
@@ -113,6 +116,8 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
     // Invoked by getTableRow from Table/VirtualList's render reaction, so
     // read this.props untracked to avoid mobx-react 9's foreign-derivation guard.
     const { maxMemory } = untracked(() => this.props);
+
+    if (!Number.isFinite(usage)) return "—";
 
     if (!maxMemory) return usage ? bytesToUnits(usage) : 0;
 

@@ -323,6 +323,24 @@ export class PodStore extends KubeObjectStore<Pod, PodApi> {
     return { ...usage };
   }
 
+  /**
+   * The usage of a pod known by its name only, as a list of rows has it: the sum over the containers
+   * the metrics name. Undefined until metrics-server has answered for the pod.
+   */
+  getKubeMetricsByName(namespace: string, name: string): { cpu: number; memory: number } | undefined {
+    const containers = this.kubeMetricsByPod.get(`${namespace}/${name}`)?.containers;
+
+    if (!containers) return undefined;
+
+    return containers.reduce(
+      (total, container) => ({
+        cpu: total.cpu + (cpuUnitsToNumber(container.usage?.cpu || "0") ?? 0),
+        memory: total.memory + unitsToBytes(container.usage?.memory || "0"),
+      }),
+      { cpu: 0, memory: 0 },
+    );
+  }
+
   private computePodKubeMetrics(pod: Pod, metrics: PodMetrics) {
     const containers = pod.getContainers();
     const empty = { cpu: 0, memory: 0 };

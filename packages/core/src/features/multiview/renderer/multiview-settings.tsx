@@ -11,6 +11,7 @@ import { computed, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import { useState } from "react";
 import navigateToCatalogInjectable from "../../../common/front-end-routing/routes/catalog/navigate-to-catalog.injectable";
+import catalogEntityRegistryInjectable from "../../../renderer/api/catalog/entity/registry.injectable";
 import { Checkbox } from "../../../renderer/components/checkbox";
 import { Input } from "../../../renderer/components/input";
 import { SettingLayout } from "../../../renderer/components/layout/setting-layout";
@@ -39,6 +40,7 @@ import type { IComputedValue } from "mobx";
 
 import type { Cluster } from "../../../common/cluster/cluster";
 import type { NavigateToCatalog } from "../../../common/front-end-routing/routes/catalog/navigate-to-catalog.injectable";
+import type { CatalogEntityRegistry } from "../../../renderer/api/catalog/entity/registry";
 import type { Navigate } from "../../../renderer/navigation/navigate.injectable";
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { MultiView, MultiViewLayout } from "../common/multiview";
@@ -52,6 +54,8 @@ interface Dependencies {
   navigate: Navigate;
   navigateToCatalog: NavigateToCatalog;
   pinMultiView: PinMultiView;
+  /** The catalog lists the clusters that exist now; the cluster store also keeps those whose kubeconfig entry is gone. */
+  entityRegistry: CatalogEntityRegistry;
 }
 
 interface Draft {
@@ -309,7 +313,16 @@ const MultiViewForm = observer(
 );
 
 const NonInjectedMultiViewSettings = observer(
-  ({ multiviewId, startingClusterIds, state, clusters, navigate, navigateToCatalog, pinMultiView }: Dependencies) => {
+  ({
+    multiviewId,
+    startingClusterIds,
+    state,
+    clusters,
+    navigate,
+    navigateToCatalog,
+    pinMultiView,
+    entityRegistry,
+  }: Dependencies) => {
     const id = multiviewId.get();
     const existing = id && id !== newMultiViewId ? state.multiviews.find((view) => view.id === id) : undefined;
 
@@ -350,7 +363,7 @@ const NonInjectedMultiViewSettings = observer(
           key={existing?.id ?? `${newMultiViewId}:${startingClusterIds.get().join(",")}`}
           existing={existing}
           startingClusterIds={startingClusterIds.get()}
-          clusters={clusters.get()}
+          clusters={clusters.get().filter((cluster) => entityRegistry.getById(cluster.id))}
           onSave={save}
           onDelete={existing ? remove : undefined}
         />
@@ -382,6 +395,7 @@ export const MultiViewSettings = withInjectables<Dependencies>(NonInjectedMultiV
       navigate: di.inject(navigateInjectable),
       navigateToCatalog: di.inject(navigateToCatalogInjectable),
       pinMultiView: di.inject(pinMultiViewInjectable),
+      entityRegistry: di.inject(catalogEntityRegistryInjectable),
     };
   },
 });

@@ -29,7 +29,7 @@ function bytesToUnitsAligned(bytes: number): string {
 const PodMemoryCell = observer(({ pod, podStore }: PodMemoryCellProps) => {
   const { memory } = podStore.getPodKubeMetrics(pod);
 
-  return <span>{bytesToUnitsAligned(memory)}</span>;
+  return <span>{Number.isFinite(memory) ? bytesToUnitsAligned(memory) : "—"}</span>;
 });
 
 const columnId = "memoryUsage";

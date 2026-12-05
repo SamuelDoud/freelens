@@ -21,7 +21,7 @@ interface PodCpuCellProps {
 const PodCpuCell = observer(({ pod, podStore }: PodCpuCellProps) => {
   const { cpu } = podStore.getPodKubeMetrics(pod);
 
-  return <span>{isNaN(cpu) ? "N/A" : cpu.toFixed(3)}</span>;
+  return <span>{Number.isFinite(cpu) ? cpu.toFixed(3) : "—"}</span>;
 });
 
 const columnId = "cpuUsage";

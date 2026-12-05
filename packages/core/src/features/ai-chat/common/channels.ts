@@ -35,6 +35,11 @@ export interface CreateAiChat {
    * argument, one of these, and runs in that cluster's frame.
    */
   readonly clusters?: readonly AiChatCluster[];
+  /**
+   * `clusters` are the candidates of a chat about all of them, opened in the place of `clusterId`
+   * rather than in a window of its own: only those with a view open are kept, since only they can be read.
+   */
+  readonly fleet?: boolean;
   /** Where to show it; the user's last placement when undefined. */
   readonly placement?: AiChatPlacement;
 }

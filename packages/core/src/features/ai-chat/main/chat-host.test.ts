@@ -196,6 +196,49 @@ describe("AiChatHost", () => {
     });
   });
 
+  describe("a fleet chat, opened from one cluster's Skills page", () => {
+    const candidates = [
+      { id: "cluster-1", name: "alpha" },
+      { id: "cluster-2", name: "gamma" },
+      { id: "cluster-3", name: "delta" },
+    ];
+
+    beforeEach(() => {
+      frames.add("cluster-2");
+      vi.mocked(dependencies.sendToolCall).mockImplementation(({ callId, clusterId }) =>
+        host.resolveToolResult(callId, { ok: true, text: `survey of ${clusterId}` }),
+      );
+    });
+
+    it("covers only the clusters that have a view, and stays in the place of its own cluster", () => {
+      const chat = host.create({ clusterId: "cluster-1", clusterName: "alpha", clusters: candidates, fleet: true });
+
+      expect(chat.clusters).toEqual([candidates[0], candidates[1]]);
+      expect(chat.placement).toBe(preferences.placement);
+      expect(host.list("cluster-1")).toHaveLength(1);
+    });
+
+    it("surveys another cluster in that cluster's frame", async () => {
+      const { id } = host.create({ clusterId: "cluster-1", clusterName: "alpha", clusters: candidates, fleet: true });
+
+      await running(id);
+
+      expect(await host.callTool(id, "survey_cluster", { cluster: "gamma" })).toEqual({
+        ok: true,
+        text: "survey of cluster-2",
+      });
+      expect(dependencies.sendToolCall).toHaveBeenCalledWith(expect.objectContaining({ clusterId: "cluster-2" }));
+    });
+
+    it("is an ordinary chat of its cluster when no other is connected", () => {
+      frames.delete("cluster-2");
+
+      const chat = host.create({ clusterId: "cluster-1", clusterName: "alpha", clusters: candidates, fleet: true });
+
+      expect(chat.clusters).toEqual([candidates[0]]);
+    });
+  });
+
   it("runs a tool in the chat's cluster frame and shows it in the chat", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
 

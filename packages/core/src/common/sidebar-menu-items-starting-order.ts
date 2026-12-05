@@ -6,6 +6,7 @@
 export enum SidebarMenuItem {
   Favorites = "sidebar-item-favorites",
   ClusterOverview = "sidebar-item-cluster-overview",
+  Intelligence = "sidebar-item-intelligence",
   Checks = "sidebar-item-checks",
   Skills = "sidebar-item-skills",
   Changes = "sidebar-item-changes",
@@ -25,6 +26,7 @@ export enum SidebarMenuItem {
 export const sidebarMenuItemIds: Record<SidebarMenuItem, number> = {
   [SidebarMenuItem.Favorites]: 0,
   [SidebarMenuItem.ClusterOverview]: 10,
+  [SidebarMenuItem.Intelligence]: 12,
   [SidebarMenuItem.Checks]: 12,
   [SidebarMenuItem.Skills]: 13,
   [SidebarMenuItem.Changes]: 14,

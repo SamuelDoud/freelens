@@ -14,7 +14,10 @@ what, how things are named, where logs and metrics live, and what keeps going wr
 1. Call `survey_cluster` once per cluster. In a multiview, call it for each of the multiview's
    clusters (`cluster` names it). The survey is already bounded: counts, top lists and samples. Do
    not list every object to "complete" it; a few targeted reads to confirm something unclear are
-   fine.
+   fine. For the global skill, call `list_clusters` and survey every cluster connected in Freelens,
+   then keep only what holds across them (naming, labels, common tools) and the differences worth
+   knowing; with a single connected cluster, say so in the skill and keep only what is not that
+   cluster's alone.
 2. If the skill exists, read it first with `read_skill`. Keep everything outside generated
    sections exactly as it is: that part is the user's.
 3. Write the skill in the Agent Skills format: front matter with `name` (the name you were given)

@@ -82,7 +82,7 @@ const NonInjectedClusterSkillsPage = observer(
           <SkillsPanel
             context={{ clusterId: cluster.id }}
             clusterId={cluster.id}
-            onGenerate={(scope) => void openAiChat(undefined, generatePrompt(scope))}
+            onGenerate={(scope) => void openAiChat(undefined, generatePrompt(scope), scope.kind === "global")}
             onRefresh={(scope, skill) => void openAiChat(undefined, refreshPrompt(scope, skill))}
             onShare={share}
           />

@@ -16,6 +16,7 @@ import { Input } from "../../../renderer/components/input";
 import { DiffView } from "../../change-records/renderer/change-preview";
 import openPathPickingDialogInjectable from "../../path-picking-dialog/renderer/pick-paths.injectable";
 import { skillsActionChannel, skillsOverviewChannel } from "../common/channels";
+import { generateTooltips } from "../common/generation-prompts";
 import styles from "./skills-panel.module.scss";
 import skillsRevisionInjectable from "./skills-revision.injectable";
 
@@ -302,7 +303,7 @@ const ScopeSection = ({
           <Button
             primary
             label="Generate skill"
-            tooltip="An agent surveys the cluster and writes a skill about it, for you to review"
+            tooltip={generateTooltips[scope.kind]}
             data-testid={`skills-generate-${scope.kind}`}
             onClick={() => onGenerate(scope)}
           />
@@ -342,7 +343,6 @@ const ScopeSection = ({
           />
         </div>
       )}
-      {overview.skills.length === 0 && <div className={styles.muted}>No skills yet.</div>}
       {overview.skills.map((skill) => (
         <SkillRow key={skill.name} scope={scope} skill={skill} act={act} onRefresh={onRefresh} onShare={onShare} />
       ))}
@@ -487,12 +487,14 @@ const NonInjectedSkillsPanel = observer(
       return <div className={styles.muted}>Loading skills…</div>;
     }
 
+    const noSkillsOfTheirOwn = overview.scopes.every((scope) => scope.skills.length === 0);
+
     return (
       <div className={styles.panel} data-testid="skills-panel">
-        {overview.active.length > 0 && (
-          <div className={styles.active} data-testid="skills-active">
-            <Icon small material="auto_stories" /> Agents here get {overview.active.length} skills:{" "}
-            {overview.active.join(", ")}. They read one when it helps.
+        {noSkillsOfTheirOwn && (
+          <div className={styles.muted} data-testid="skills-empty">
+            Skills are notes your AI agents read when they help: how your clusters are laid out, your conventions,
+            runbooks. Add one with New, import a folder or file, or let an agent write one with Generate skill.
           </div>
         )}
         {overview.proposals.length > 0 && (
@@ -519,18 +521,16 @@ const NonInjectedSkillsPanel = observer(
         {clusterId && overview.shared.length > 0 && (
           <SharedSection shared={overview.shared} clusterId={clusterId} act={act} />
         )}
-        {overview.builtIn.length > 0 && clusterId && (
-          <section className={styles.scope}>
-            <div className={styles.scopeHeader}>
-              <h3>Built in</h3>
-            </div>
+        {overview.builtIn.length > 0 && (
+          <details className={styles.builtIn} data-testid="skills-built-in">
+            <summary>Built in</summary>
             {overview.builtIn.map((skill) => (
               <div key={skill.name} className={styles.row}>
                 <strong>{skill.name}</strong>
                 <span className={styles.description}>{skill.description}</span>
               </div>
             ))}
-          </section>
+          </details>
         )}
         {context.only !== "global" && (
           <div className={styles.muted}>

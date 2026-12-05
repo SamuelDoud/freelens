@@ -27,6 +27,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-cluster-overview": {
     text: "The cluster at a glance: how much CPU, memory and pods its nodes have and use, and what needs attention.",
   },
+  "sidebar-item-intelligence": {
+    text: "What Freelens finds and knows about the cluster: checks for problems in its objects, and skills for the AI agents.",
+  },
   "sidebar-item-checks": {
     text: "Problems found in the cluster's objects: Pods that cannot start, Services that reach no Pod, references to objects that do not exist.",
   },

@@ -13,6 +13,7 @@ import { WithTooltip } from "../../../../renderer/components/with-tooltip";
 import { COLUMN_PRIORITY } from "../../../../renderer/components/workloads-pods/columns/column-priority";
 import { formatPodResource } from "../../../../renderer/components/workloads-pods/columns/pods-resource-column";
 import { podRowCell } from "./pod-row-item";
+import { PodRowUsageCell } from "./pod-row-usage-cell";
 
 import type { TableCellProps } from "@freelensapp/list-layout";
 import type { StrictReactNode } from "@freelensapp/utilities";
@@ -46,8 +47,9 @@ const resourceColumn = (id: PodResourceColumnId, title: string, priority: number
 
 /**
  * The columns of the Pods list that a row can fill, with the headers, ids,
- * priorities and sort keys of the list that is built from full pods. Missing:
- * the warning, ports, IP, CPU and memory usage and logs columns.
+ * priorities and sort keys of the list that is built from full pods. The usage
+ * columns read metrics-server through the pod store, which the list sorts by too.
+ * Missing: the warning, ports, IP and logs columns, which need the full pod or its events.
  */
 const unsortedColumns: PodRowColumn[] = [
   {
@@ -94,6 +96,21 @@ const unsortedColumns: PodRowColumn[] = [
   resourceColumn("cpuLimit", "CPU limit", COLUMN_PRIORITY.CPU_LIMIT, podRowCell.cpuLimit),
   resourceColumn("memoryRequest", "Memory request", COLUMN_PRIORITY.MEMORY_REQUEST, podRowCell.memoryRequest),
   resourceColumn("memoryLimit", "Memory limit", COLUMN_PRIORITY.MEMORY_LIMIT, podRowCell.memoryLimit),
+  {
+    id: "cpuUsage",
+    priority: COLUMN_PRIORITY.CPU_USAGE,
+    header: header("cpuUsage", "CPU", "cpu"),
+    content: (item) => <PodRowUsageCell item={item} kind="cpu" />,
+    // Sorted by the list, which knows the metrics
+    sortingCallBack: () => 0,
+  },
+  {
+    id: "memoryUsage",
+    priority: COLUMN_PRIORITY.MEMORY_USAGE,
+    header: header("memoryUsage", "Memory", "memory"),
+    content: (item) => <PodRowUsageCell item={item} kind="memory" />,
+    sortingCallBack: () => 0,
+  },
   {
     id: "restarts",
     priority: COLUMN_PRIORITY.RESTARTS,

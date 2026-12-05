@@ -27,7 +27,12 @@ const createAiChatListenerInjectable = getRequestChannelListenerInjectable({
     // multiview's skills and clusters.
     return di
       .inject(aiChatHostInjectable)
-      .create(request, di.inject(shownMultiViewInjectable).containing(request.clusters?.[0]?.id ?? request.clusterId));
+      .create(
+        request,
+        di
+          .inject(shownMultiViewInjectable)
+          .containing((request.fleet ? undefined : request.clusters?.[0]?.id) ?? request.clusterId),
+      );
   },
 });
 

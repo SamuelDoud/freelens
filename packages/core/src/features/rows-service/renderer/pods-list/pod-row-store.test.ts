@@ -230,6 +230,8 @@ describe("sorting the Pods rows", () => {
       "name",
       "namespace",
       "containers",
+      "cpuUsage",
+      "memoryUsage",
       "cpuRequest",
       "cpuLimit",
       "memoryRequest",

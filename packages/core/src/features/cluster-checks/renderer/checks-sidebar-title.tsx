@@ -6,35 +6,63 @@
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import { SidebarMenuItem } from "../../../common/sidebar-menu-items-starting-order";
+import sidebarStorageInjectable from "../../../renderer/components/layout/sidebar-storage/sidebar-storage.injectable";
 import checkResultsInjectable from "./check-results.injectable";
 import styles from "./cluster-checks.module.scss";
 
 import type { CheckResultsState } from "./check-results.injectable";
 
-/** "Checks", with how many critical and warning findings there are while the checks run. */
-const NonInjectedChecksSidebarTitle = observer(({ state }: { state: CheckResultsState }) => {
+/** How many critical and warning findings there are while the checks run. */
+const NonInjectedChecksCount = observer(({ state }: { state: CheckResultsState }) => {
   const { running } = state.results.get();
   const findings = state.visible.get();
   const critical = findings.filter((finding) => finding.severity === "critical").length;
   const warning = findings.filter((finding) => finding.severity === "warning").length;
   const count = critical + warning;
 
+  if (!running || count === 0) {
+    return null;
+  }
+
   return (
-    <>
-      Checks
-      {running && count > 0 && (
-        <span
-          className={cssNames(styles.sidebarCount, { [styles.critical]: critical > 0 })}
-          title={`${critical} critical, ${warning} warnings`}
-          data-testid="checks-sidebar-count"
-        >
-          {count}
-        </span>
-      )}
-    </>
+    <span
+      className={cssNames(styles.sidebarCount, { [styles.critical]: critical > 0 })}
+      title={`${critical} critical, ${warning} warnings`}
+      data-testid="checks-sidebar-count"
+    >
+      {count}
+    </span>
   );
 });
 
-export const ChecksSidebarTitle = withInjectables<{ state: CheckResultsState }>(NonInjectedChecksSidebarTitle, {
+const ChecksCount = withInjectables<{ state: CheckResultsState }>(NonInjectedChecksCount, {
   getProps: (di, props) => ({ ...props, state: di.inject(checkResultsInjectable) }),
 });
+
+/** "Checks", with its finding count. */
+export const ChecksSidebarTitle = () => (
+  <>
+    Checks
+    <ChecksCount />
+  </>
+);
+
+const NonInjectedIntelligenceSidebarTitle = observer(({ expanded }: { expanded: () => boolean }) => (
+  <>
+    Intelligence
+    {!expanded() && <ChecksCount />}
+  </>
+));
+
+/** "Intelligence"; while it is collapsed, the finding count of Checks inside it stays visible. */
+export const IntelligenceSidebarTitle = withInjectables<{ expanded: () => boolean }>(
+  NonInjectedIntelligenceSidebarTitle,
+  {
+    getProps: (di, props) => {
+      const storage = di.inject(sidebarStorageInjectable);
+
+      return { ...props, expanded: () => storage.get().expanded[SidebarMenuItem.Intelligence] ?? false };
+    },
+  },
+);
