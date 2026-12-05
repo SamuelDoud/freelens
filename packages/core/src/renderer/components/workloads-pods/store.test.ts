@@ -64,6 +64,24 @@ describe("PodStore kube metrics", () => {
     podStore["dependencies"].podMetricsApi.list = listMetrics;
   });
 
+  it("gives the usage of a pod known by its name, and nothing until its metrics are loaded", async () => {
+    listMetrics.mockResolvedValue([
+      Object.assign(metricsFor("some-pod"), {
+        containers: [
+          { name: "a", usage: { cpu: "250m", memory: "1Ki" } },
+          { name: "b", usage: { cpu: "250m", memory: "1Ki" } },
+        ],
+      }),
+    ]);
+
+    expect(podStore.getKubeMetricsByName("default", "some-pod")).toBeUndefined();
+
+    await podStore.loadKubeMetrics();
+
+    expect(podStore.getKubeMetricsByName("default", "some-pod")).toEqual({ cpu: 0.5, memory: 2048 });
+    expect(podStore.getKubeMetricsByName("default", "fresh-pod")).toBeUndefined();
+  });
+
   it("loads the metrics of a cluster that serves them", async () => {
     await podStore.loadKubeMetrics();
 

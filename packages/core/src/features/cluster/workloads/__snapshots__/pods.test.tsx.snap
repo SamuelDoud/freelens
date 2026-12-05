@@ -1170,14 +1170,14 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                             class="TableCell cpu"
                           >
                             <span>
-                              N/A
+                              —
                             </span>
                           </div>
                           <div
                             class="TableCell memory"
                           >
                             <span>
-                              N/A
+                              —
                             </span>
                           </div>
                           <div

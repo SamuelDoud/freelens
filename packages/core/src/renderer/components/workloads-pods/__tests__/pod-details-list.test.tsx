@@ -5,6 +5,7 @@
 
 import { Node, Pod } from "@freelensapp/kube-object";
 import { beforeEach, describe, expect, it } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import { getDiForUnitTesting } from "../../../getDiForUnitTesting";
 import storesAndApisCanBeCreatedInjectable from "../../../stores-apis-can-be-created.injectable";
 import { renderFor } from "../../test-utils/renderFor";
@@ -74,6 +75,27 @@ describe("<PodDetailsList />", () => {
 
     expect(result.container.querySelector(".PodDetailsList .VirtualList")).toBeNull();
     expect(result.container.querySelectorAll(".PodDetailsList .TableRow")).toHaveLength(20);
+  });
+
+  it("shows a dash, not NaN, for a pod that has no metrics yet", () => {
+    const di = getDiForUnitTesting();
+
+    di.override(storesAndApisCanBeCreatedInjectable, () => true);
+    di.override(
+      podStoreInjectable,
+      () =>
+        ({
+          isLoaded: true,
+          getPodKubeMetrics: () => ({ cpu: NaN, memory: NaN }),
+          loadKubeMetrics: async () => {},
+        }) as unknown as PodStore,
+    );
+
+    const result = renderFor(di)(<PodDetailsList pods={podsOnNode(1)} owner={node} maxCpu={4} maxMemory={1024} />);
+
+    expect(result.container.querySelector(".TableRow .cpu")).toHaveTextContent("—");
+    expect(result.container.querySelector(".TableRow .memory")).toHaveTextContent("—");
+    expect(result.container.textContent).not.toMatch(/NaN/);
   });
 
   describe("given more than 20 pods", () => {

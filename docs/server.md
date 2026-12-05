@@ -6,7 +6,10 @@ going to the Kubernetes API server directly. It then gets:
 
 - **shared Pods rows:** the server keeps one cache of the cluster's pods for
   everyone, so the Pods list and the Workloads overview of every user load
-  from it instead of each app watching every pod;
+  from it instead of each app watching every pod. The list built from rows
+  shows CPU and memory usage (from metrics-server, a dash until a pod has
+  any) and the check findings of its pods, but not the warning, ports, IP and
+  logs columns, which need the full pod or its events;
 - **a longer timeline:** the server records what changed in the cluster
   (rollouts, scales, configuration, Helm revisions, restarts, node problems,
   warnings, Freelens change records) and keeps it longer than the cluster
