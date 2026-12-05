@@ -85,6 +85,12 @@ export interface TableCellProps extends React.DOMAttributes<HTMLDivElement> {
   showWithColumn?: string;
 
   /**
+   * The column is as wide as its widest text needs, until the user resizes it: for columns of short,
+   * fixed-format values such as a usage bar with its label.
+   */
+  fitContent?: boolean;
+
+  /**
    * @internal
    */
   _sorting?: Partial<TableSortParams>;

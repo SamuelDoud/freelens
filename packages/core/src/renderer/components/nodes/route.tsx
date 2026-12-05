@@ -532,9 +532,9 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
           renderHeaderTitle="Nodes"
           renderTableHeader={[
             { title: "Name", className: "name", sortBy: columnId.name, id: columnId.name },
-            { title: "CPU", className: "cpu", sortBy: columnId.cpu, id: columnId.cpu },
-            { title: "Memory", className: "memory", sortBy: columnId.memory, id: columnId.memory },
-            { title: "Disk", className: "disk", sortBy: columnId.disk, id: columnId.disk },
+            { title: "CPU", className: "cpu", fitContent: true, sortBy: columnId.cpu, id: columnId.cpu },
+            { title: "Memory", className: "memory", fitContent: true, sortBy: columnId.memory, id: columnId.memory },
+            { title: "Disk", className: "disk", fitContent: true, sortBy: columnId.disk, id: columnId.disk },
             { title: "Pods", className: "pods", sortBy: columnId.pods, id: columnId.pods },
             {
               title: "Instance Type",

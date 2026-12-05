@@ -42,6 +42,11 @@ export interface FitColumnsOptions {
    * names, in the order of `headers`.
    */
   keepOrder?: readonly string[];
+  /**
+   * The width a column needs, where it is known better than the default minimum: a column that is
+   * as wide as its text, once it has been measured.
+   */
+  measuredWidth?: (header: TableCellProps) => number | undefined;
   /** The width the cells outside the headers take, such as the checkbox of a row. */
   extraWidth?: number;
 }
@@ -61,8 +66,10 @@ export function getColumnsHiddenForSpace({
   isHiddenByUser,
   extraWidth = 0,
   keepOrder = [],
+  measuredWidth,
 }: FitColumnsOptions): ReadonlySet<string> {
   const hidden = new Set<string>();
+  const minWidth = (header: TableCellProps) => measuredWidth?.(header) ?? getColumnMinWidth(header);
 
   if (width === undefined) {
     return hidden;
@@ -80,7 +87,7 @@ export function getColumnsHiddenForSpace({
 
   for (const header of shown) {
     if (!header.id) {
-      budget -= getColumnMinWidth(header);
+      budget -= minWidth(header);
     } else if (header.showWithColumn) {
       const parent = columns.find((column) => column.id === header.showWithColumn);
 
@@ -93,7 +100,7 @@ export function getColumnsHiddenForSpace({
   }
 
   const cost = (header: TableCellProps) =>
-    getColumnMinWidth(header) + (followers.get(header.id!) ?? []).reduce((sum, f) => sum + getColumnMinWidth(f), 0);
+    minWidth(header) + (followers.get(header.id!) ?? []).reduce((sum, f) => sum + minWidth(f), 0);
   const byKeepOrder = columns
     .map((header, position) => ({ header, position }))
     .sort((a, b) => rank(a.header) - rank(b.header) || a.position - b.position)

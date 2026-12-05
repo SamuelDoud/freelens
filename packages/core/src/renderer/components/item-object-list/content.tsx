@@ -137,6 +137,9 @@ export class NonInjectedItemListLayoutContent<
   private resizeGuideRef = React.createRef<HTMLDivElement>();
 
   @observable private accessor columnFlexGrow = new Map<string, number>();
+  /** The pixels the text of a fitContent column needs, measured from the rows shown. */
+  @observable private accessor fitWidths = new Map<string, number>();
+  private fitMeasureFrame = 0;
   @observable private accessor resizeGuideX: number | null = null;
   /** The width of the table in pixels, once it is measured. */
   @observable private accessor tableWidth: number | undefined = undefined;
@@ -165,6 +168,7 @@ export class NonInjectedItemListLayoutContent<
         headers: renderTableHeader,
         width: this.tableWidth,
         keepOrder: columnKeepOrder,
+        measuredWidth: (header) => (header.fitContent && header.id ? this.fitWidths.get(header.id) : undefined),
         isHiddenByUser: ({ id, showWithColumn }) => isTableColumnHidden(tableId, id, showWithColumn),
         extraWidth: (isSelectable ? checkboxCellWidth : 0) + (inlineDetails ? expansionCellsWidth : 0),
       });
@@ -195,9 +199,49 @@ export class NonInjectedItemListLayoutContent<
 
   componentDidUpdate() {
     this.propsBox.update(this.props);
+    this.scheduleFitMeasure();
+  }
+
+  /** The flex of a column: the user's width, else the width of its text for a fitContent one, else the cell's own. */
+  private columnFlex(
+    header: TableCellProps | undefined,
+    own: React.CSSProperties["flex"],
+  ): React.CSSProperties["flex"] {
+    const id = header?.id;
+
+    if (!id) return own;
+
+    if (this.columnFlexGrow.has(id)) return `${this.columnFlexGrow.get(id)} 0`;
+
+    const fitted = header.fitContent ? this.fitWidths.get(id) : undefined;
+
+    return fitted ? `0 0 ${fitted}px` : own;
+  }
+
+  private scheduleFitMeasure() {
+    if (this.fitMeasureFrame) return;
+
+    this.fitMeasureFrame = requestAnimationFrame(() => {
+      this.fitMeasureFrame = 0;
+      this.measureFitColumns();
+    });
+  }
+
+  @action
+  private measureFitColumns() {
+    for (const header of this.getVisibleHeaders()) {
+      if (!header.fitContent) continue;
+
+      const wanted = this.measureColumnContent(header.id);
+
+      if (wanted !== undefined && Math.abs((this.fitWidths.get(header.id) ?? 0) - Math.ceil(wanted)) > 1) {
+        this.fitWidths.set(header.id, Math.ceil(wanted));
+      }
+    }
   }
 
   componentDidMount() {
+    this.scheduleFitMeasure();
     const element = this.tableRef.current;
 
     if (element && typeof ResizeObserver !== "undefined") {
@@ -259,7 +303,8 @@ export class NonInjectedItemListLayoutContent<
 
     for (const cell of cells) {
       const style = window.getComputedStyle(cell);
-      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const sortIcon = cell.querySelector<HTMLElement>(".sortIcon");
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + (sortIcon?.offsetWidth ?? 0);
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
 
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -283,17 +328,34 @@ export class NonInjectedItemListLayoutContent<
     if (!tableElement || !wanted) return this.handleResizeReset(columnId);
 
     const headers = this.getVisibleHeaders();
-    const others = headers.filter((header) => header.id !== columnId);
+    const column = headers.find((header) => header.id === columnId);
+
+    // Already as wide as its text: the width is measured again as the rows change
+    if (column && this.isFixedFit(column)) return;
+
+    const others = headers.filter((header) => header.id !== columnId && !this.isFixedFit(header));
     const othersFlexGrow = others.reduce((sum, header) => sum + this.getColumnFlexGrow(header), 0);
     // Resize handle width and a pixel of slack keep the last glyph from touching the edge
     const width = Math.ceil(wanted) + 8;
-    const rest = tableElement.offsetWidth - width;
+    const rest = tableElement.offsetWidth - this.fixedFitWidth(headers, columnId) - width;
 
     if (rest <= 0 || othersFlexGrow <= 0) return this.handleResizeReset(columnId);
 
     others.forEach((header) => this.columnFlexGrow.set(header.id, this.getColumnFlexGrow(header)));
     this.columnFlexGrow.set(columnId, Math.max(0.3, (width * othersFlexGrow) / rest));
     this.saveColumnWidths();
+  }
+
+  /** A fitContent column the user has not resized: it takes the pixels its text needs, not a share of the rest. */
+  private isFixedFit(header: TableCellProps): boolean {
+    return !!header.fitContent && !!header.id && !this.columnFlexGrow.has(header.id) && this.fitWidths.has(header.id);
+  }
+
+  private fixedFitWidth(headers: readonly TableCellProps[], except?: string): number {
+    return headers.reduce(
+      (sum, header) => sum + (header.id !== except && this.isFixedFit(header) ? this.fitWidths.get(header.id!)! : 0),
+      0,
+    );
   }
 
   private saveColumnWidths() {
@@ -330,10 +392,22 @@ export class NonInjectedItemListLayoutContent<
     const headers = this.getVisibleHeaders();
     const initialFlexGrowValues = new Map<string, number>();
     headers.forEach((header) => {
-      if (header.id) {
+      if (header.id && !this.isFixedFit(header)) {
         initialFlexGrowValues.set(header.id, this.getColumnFlexGrow(header));
       }
     });
+
+    // The room the columns that share the rest have: the table less those that keep their pixels
+    const shared = tableElement.offsetWidth - this.fixedFitWidth(headers, columnId);
+    const dragged = headers.find((header) => header.id === columnId);
+
+    if (dragged && this.isFixedFit(dragged)) {
+      // Dragging a fitted column turns it into one of the sharing columns, at the width it has now
+      const others = [...initialFlexGrowValues.values()].reduce((sum, value) => sum + value, 0);
+      const wanted = this.fitWidths.get(columnId)!;
+
+      initialFlexGrowValues.set(columnId, shared > wanted ? (wanted * others) / (shared - wanted) : 1);
+    }
 
     const headerCell = tableElement.querySelector(`.TableHead .TableCell[id="${columnId}"]`) as HTMLElement;
 
@@ -346,7 +420,7 @@ export class NonInjectedItemListLayoutContent<
     this.resizeState = {
       columnId,
       startX: event.clientX,
-      tableWidth: tableElement.offsetWidth,
+      tableWidth: shared,
       initialFlexGrowValues,
       initialColumnRight,
     };
@@ -391,7 +465,7 @@ export class NonInjectedItemListLayoutContent<
       }
     });
 
-    const otherColumns = headers.filter((h) => h.id && h.id !== columnId);
+    const otherColumns = headers.filter((h) => h.id && h.id !== columnId && initialFlexGrowValues.has(h.id));
     const totalOtherInitialFlexGrow = otherColumns.reduce((sum, h) => sum + (initialFlexGrowValues.get(h.id!) || 0), 0);
 
     if (totalOtherInitialFlexGrow > 0) {
@@ -565,10 +639,7 @@ export class NonInjectedItemListLayoutContent<
                 {...cellProps}
                 style={{
                   ...cellProps.style,
-                  flex:
-                    headCell?.id && this.columnFlexGrow.has(headCell.id)
-                      ? `${this.columnFlexGrow.get(headCell.id)} 0`
-                      : cellProps.style?.flex,
+                  flex: this.columnFlex(headCell ?? undefined, cellProps.style?.flex),
                 }}
               />
             );
@@ -882,10 +953,7 @@ export class NonInjectedItemListLayoutContent<
                 resizable={cellProps.id !== "logs" && !!cellProps.id}
                 style={{
                   ...cellProps.style,
-                  flex:
-                    cellProps.id && this.columnFlexGrow.has(cellProps.id)
-                      ? `${this.columnFlexGrow.get(cellProps.id)} 0`
-                      : cellProps.style?.flex,
+                  flex: this.columnFlex(cellProps, cellProps.style?.flex),
                 }}
               />
             ),
