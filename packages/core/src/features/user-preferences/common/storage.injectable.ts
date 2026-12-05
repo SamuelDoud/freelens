@@ -72,6 +72,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.aiChat = descriptors.aiChat.fromStore(preferences.aiChat);
         state.clusterChecks = descriptors.clusterChecks.fromStore(preferences.clusterChecks);
         state.changeRecords = descriptors.changeRecords.fromStore(preferences.changeRecords);
+        state.visualizations = descriptors.visualizations.fromStore(preferences.visualizations);
         state.logViewerPreferences = descriptors.logViewerPreferences.fromStore(preferences.logViewerPreferences);
         state.shell = descriptors.shell.fromStore(preferences.shell);
         state.syncKubeconfigEntries = descriptors.syncKubeconfigEntries.fromStore(preferences.syncKubeconfigEntries);
@@ -120,6 +121,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             aiChat: descriptors.aiChat.toStore(state.aiChat),
             clusterChecks: descriptors.clusterChecks.toStore(state.clusterChecks),
             changeRecords: descriptors.changeRecords.toStore(state.changeRecords),
+            visualizations: descriptors.visualizations.toStore(state.visualizations),
             logViewerPreferences: descriptors.logViewerPreferences.toStore(state.logViewerPreferences),
             shell: descriptors.shell.toStore(state.shell),
             syncKubeconfigEntries: descriptors.syncKubeconfigEntries.toStore(state.syncKubeconfigEntries),

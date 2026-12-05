@@ -98,6 +98,36 @@ describe("AiToolExecutor", () => {
     expect(await executor.execute("recent_changes", {}, readOnly)).toMatchObject({ ok: false });
   });
 
+  it("asks the traffic map which route serves a request, framing the answer as cluster data", async () => {
+    const routeFor = vi.fn(async () => "Served by HTTPRoute shop/cart");
+
+    executor = new AiToolExecutor({ ...dependencies, trafficMap: { routeFor } });
+
+    expect(
+      await executor.execute(
+        "gateway_route_for",
+        { host: "shop.example.com", path: "/cart", headers: { "x-env": "canary" } },
+        readOnly,
+      ),
+    ).toEqual({
+      ok: true,
+      text: expect.stringMatching(/BEGIN-CLUSTER-DATA-n0nce[\s\S]*Served by HTTPRoute shop\/cart/),
+    });
+    expect(routeFor).toHaveBeenLastCalledWith({
+      host: "shop.example.com",
+      path: "/cart",
+      method: undefined,
+      headers: { "x-env": "canary" },
+    });
+    expect(await executor.execute("gateway_route_for", { path: "/" }, readOnly)).toEqual({
+      ok: false,
+      text: '"host" is required.',
+    });
+    expect(await executor.execute("gateway_route_for", { host: "h", headers: ["x"] }, readOnly)).toMatchObject({
+      ok: false,
+    });
+  });
+
   it("lists objects as a table, through the resource's API path and selectors", async () => {
     vi.mocked(dependencies.kube.get).mockResolvedValue({
       items: [

@@ -65,6 +65,7 @@ import { registerInjectables as registerFeaturesFeaturesSkillsInjectables } from
 import { registerInjectables as registerFeaturesFeaturesTerminalShellLookupMainInjectables } from "./features/terminal-shell-lookup/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesThemeFilesMainInjectables } from "./features/theme/files/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesThemeSystemTypeMainInjectables } from "./features/theme/system-type/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesTrafficMapCommonInjectables } from "./features/traffic-map/common/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesMainInjectables } from "./features/user-preferences/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesInjectables } from "./features/user-preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsBuildVersionMainInjectables } from "./features/vars/build-version/main/register-injectables";
@@ -137,6 +138,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesTerminalShellLookupMainInjectables(di);
   registerFeaturesFeaturesThemeFilesMainInjectables(di);
   registerFeaturesFeaturesThemeSystemTypeMainInjectables(di);
+  registerFeaturesFeaturesTrafficMapCommonInjectables(di);
   registerFeaturesFeaturesUserPreferencesMainInjectables(di);
   registerFeaturesFeaturesUserPreferencesInjectables(di);
   registerFeaturesFeaturesVarsInjectables(di);

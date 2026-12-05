@@ -9,10 +9,14 @@
  */
 export type AiToolAccess = "read" | "navigate" | "change";
 
+/** An optional view a tool reads: the tool is offered only while the user has the view turned on. */
+export type AiToolFeature = "trafficMap";
+
 export interface AiToolSpec {
   readonly name: string;
   readonly access: AiToolAccess;
   readonly description: string;
+  readonly feature?: AiToolFeature;
   /** A JSON Schema object for the arguments. */
   readonly inputSchema: {
     readonly type: "object";
@@ -183,6 +187,32 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "gateway_route_for",
+    access: "read",
+    feature: "trafficMap",
+    description:
+      "Which Gateway API HTTPRoute serves a request, by the precedence the specification sets: for each Gateway listener that takes the host, the winning route and rule, its backends and whether each can take traffic (missing Service or port, missing ReferenceGrant), the route's status conditions, and the candidates that lost with why. Call it when a host or path reaches the wrong backend, or gets a 404 or a 500.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        host: {
+          type: "string",
+          description:
+            'The host, optionally with a port or a scheme that sets it: "shop.example.com", "shop.example.com:8443", "https://shop.example.com". Without either, every port that takes the host.',
+        },
+        path: { type: "string", description: 'The path, optionally with a query: "/cart?id=1". Default "/".' },
+        method: { type: "string", description: "The HTTP method. Default GET." },
+        headers: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: 'The request headers that matter, by name: {"x-env": "canary"}.',
+        },
+      },
+      required: ["host"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "get_check_guide",
     access: "read",
     description:
@@ -288,7 +318,7 @@ export const aiTools: readonly AiToolSpec[] = [
     name: "open_view",
     access: "navigate",
     description:
-      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "workloads-overview", "helm-releases", "helm-charts", "port-forwards".',
+      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses).',
     inputSchema: {
       type: "object",
       properties: {
@@ -444,17 +474,27 @@ export const listClustersTool: AiToolSpec = {
 export const findAiTool = (name: string) =>
   name === listClustersTool.name ? listClustersTool : aiTools.find((tool) => tool.name === name);
 
-/** The tools the model is given: the change tools only while the chat allows changes. */
-export const getAvailableAiTools = (allowChanges: boolean) =>
-  aiTools.filter((tool) => allowChanges || tool.access !== "change");
+const noFeatures: ReadonlySet<AiToolFeature> = new Set();
+
+/** Whether a tool is offered: one that reads an optional view only while the user has it on. */
+export const isAiToolOffered = (tool: AiToolSpec, features: ReadonlySet<AiToolFeature> = noFeatures) =>
+  !tool.feature || features.has(tool.feature);
+
+/** The tools the model is given: the change tools only while the chat allows changes, the tools of an optional view only while it is on. */
+export const getAvailableAiTools = (allowChanges: boolean, features: ReadonlySet<AiToolFeature> = noFeatures) =>
+  aiTools.filter((tool) => (allowChanges || tool.access !== "change") && isAiToolOffered(tool, features));
 
 /**
  * The tools of a chat: for a chat of several clusters, each takes the cluster it reads or changes
  * as `cluster`, and `list_clusters` names them. The tools that drive the window are left out there:
  * the clusters' own views are not shown in a Combined multiview.
  */
-export const getChatAiTools = (allowChanges: boolean, clusterNames?: readonly string[]): AiToolSpec[] => {
-  const tools = getAvailableAiTools(allowChanges);
+export const getChatAiTools = (
+  allowChanges: boolean,
+  clusterNames?: readonly string[],
+  features: ReadonlySet<AiToolFeature> = noFeatures,
+): AiToolSpec[] => {
+  const tools = getAvailableAiTools(allowChanges, features);
 
   if (!clusterNames) {
     return [...tools];

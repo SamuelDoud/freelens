@@ -477,6 +477,41 @@ exports[`preferences - navigation to application preferences > given in preferen
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="visualizations"
+              >
+                <section
+                  id="visualizations"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Visualizations
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Traffic Map
+                    <input
+                      data-testid="traffic-map-preference"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
+                    While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
+                     While it is on, the AI chat can ask which route serves a request.
+                  </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="start-up"
               >
                 <section
@@ -1552,6 +1587,41 @@ exports[`preferences - navigation to application preferences > given in preferen
                       How opaque the background of dropdowns and menus is; what is behind shows blurred.
                     </small>
                   </section>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="visualizations"
+              >
+                <section
+                  id="visualizations"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Visualizations
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Traffic Map
+                    <input
+                      data-testid="traffic-map-preference"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
+                    While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
+                     While it is on, the AI chat can ask which route serves a request.
+                  </small>
                 </section>
               </div>
               <div
@@ -3257,6 +3327,41 @@ exports[`preferences - navigation to application preferences > given in some chi
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="visualizations"
+              >
+                <section
+                  id="visualizations"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Visualizations
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Traffic Map
+                    <input
+                      data-testid="traffic-map-preference"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
+                    While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
+                     While it is on, the AI chat can ask which route serves a request.
+                  </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="start-up"
               >
                 <section
@@ -4334,6 +4439,41 @@ exports[`preferences - navigation to application preferences > given in some chi
                         How opaque the background of dropdowns and menus is; what is behind shows blurred.
                       </small>
                     </section>
+                  </section>
+                </div>
+                <div
+                  class="HorizontalLine size-xl"
+                />
+                <div
+                  data-preference-item-test="visualizations"
+                >
+                  <section
+                    id="visualizations"
+                  >
+                    <div
+                      class="SubTitle"
+                    >
+                      Visualizations
+                       
+                    </div>
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Traffic Map
+                      <input
+                        data-testid="traffic-map-preference"
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                    <small
+                      class="hint"
+                    >
+                      Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
+                      While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
+                       While it is on, the AI chat can ask which route serves a request.
+                    </small>
                   </section>
                 </div>
                 <div
