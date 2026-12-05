@@ -88,6 +88,8 @@ func (p *pki) issue(t *testing.T, subject pkix.Name, server bool) (certPEM, keyP
 type seen struct {
 	mu       sync.Mutex
 	requests []*http.Request
+	// readyzDown makes the fake API server answer /readyz with a 500.
+	readyzDown atomic.Bool
 }
 
 func (s *seen) last() *http.Request {
@@ -104,6 +106,14 @@ func (s *seen) last() *http.Request {
 func apiServer(t *testing.T) (*httptest.Server, *seen) {
 	got := &seen{}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/readyz" {
+			if got.readyzDown.Load() {
+				http.Error(w, "etcd failed", http.StatusInternalServerError)
+				return
+			}
+			_, _ = w.Write([]byte("ok"))
+			return
+		}
 		got.mu.Lock()
 		got.requests = append(got.requests, r.Clone(r.Context()))
 		got.mu.Unlock()
@@ -605,4 +615,47 @@ func TestTheRowsAreUnavailableWhenOff(t *testing.T) {
 			t.Fatalf("%s: %d, want 501", path, resp.StatusCode)
 		}
 	}
+}
+
+func TestTheGatewayIsUnhealthyWhileItsAPIServerFails(t *testing.T) {
+	h := newHarness(t, Config{UpstreamCheckInterval: 40 * time.Millisecond, UpstreamFailAfter: 250 * time.Millisecond}, nil, nil, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go h.gw.RunUpstreamCheck(ctx)
+	c := h.client(t, nil, false)
+	health := func() (int, string) {
+		resp, err := c.Get(h.server.URL + Prefix + "/healthz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var body struct{ Status string }
+		_ = json.NewDecoder(resp.Body).Decode(&body)
+		return resp.StatusCode, body.Status
+	}
+	waitFor := func(code int, status string) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if c, s := health(); c == code && s == status {
+				return
+			}
+			if time.Now().After(deadline) {
+				c, s := health()
+				t.Fatalf("healthz is %d %q, want %d %q", c, s, code, status)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	waitFor(200, "ok")
+
+	h.api.readyzDown.Store(true)
+	time.Sleep(120 * time.Millisecond)
+	if code, _ := health(); code != http.StatusOK {
+		t.Fatalf("healthz failed before the threshold: %d", code)
+	}
+	waitFor(503, "upstream-unavailable")
+
+	h.api.readyzDown.Store(false)
+	waitFor(200, "ok")
 }

@@ -35,6 +35,10 @@ var (
 		Name: "freelens_gateway_rows_streams",
 		Help: "Open streams of the shared Pods rows.",
 	})
+	UpstreamUp = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "freelens_gateway_upstream_up",
+		Help: "1 while the API server answers the gateway's readiness checks.",
+	})
 	Rows = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "freelens_gateway_rows",
 		Help: "Pods in the shared rows cache.",
@@ -86,7 +90,7 @@ func init() {
 	Registry.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows,
+		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows, UpstreamUp,
 		RecorderLeader, RecorderLag, RecorderQueue, RecorderRecords, RecorderDropped,
 		RecorderWriteErrors, StoreResets, StoreEntries, StoreRecordBytes, StoreFileBytes,
 	)

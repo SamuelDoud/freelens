@@ -44,7 +44,11 @@ type Config struct {
 	MaxConnectionAge time.Duration
 	// ConnectionAgeGrace is the least time a watch may still run on a connection past its age.
 	ConnectionAgeGrace time.Duration
-	Version            string
+	// UpstreamCheckInterval is how often the API server's readiness is asked (default 10s), and
+	// UpstreamFailAfter how long it may fail before the gateway reports itself unhealthy (default 20s).
+	UpstreamCheckInterval time.Duration
+	UpstreamFailAfter     time.Duration
+	Version               string
 }
 
 type Gateway struct {
@@ -62,6 +66,8 @@ type Gateway struct {
 	draining  chan struct{}
 	drainOnce sync.Once
 	leaving   atomic.Bool
+	// failingSince is when the API server's readiness started to fail, in Unix nanoseconds, or 0.
+	failingSince atomic.Int64
 	// watches are the cancel functions of the plain watches being served, by request.
 	watchMu   sync.Mutex
 	watches   map[*http.Request]context.CancelFunc
@@ -95,6 +101,12 @@ func New(cfg Config, authn *auth.Authenticator, authz *auth.Authorizer, rows *Ro
 	}
 	if cfg.ConnectionAgeGrace == 0 {
 		cfg.ConnectionAgeGrace = time.Minute
+	}
+	if cfg.UpstreamCheckInterval == 0 {
+		cfg.UpstreamCheckInterval = defaultUpstreamCheckInterval
+	}
+	if cfg.UpstreamFailAfter == 0 {
+		cfg.UpstreamFailAfter = defaultUpstreamFailAfter
 	}
 	transport, err := newTransport(cfg.Upstream)
 	if err != nil {
@@ -161,7 +173,12 @@ func (g *Gateway) Handler() http.Handler {
 
 func (g *Gateway) serveHealth(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "version": g.cfg.Version})
+	status := "ok"
+	if g.UpstreamUnavailable() {
+		status = "upstream-unavailable"
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": status, "version": g.cfg.Version})
 }
 
 var impersonationHeaders = []string{"Impersonate-User", "Impersonate-Group", "Impersonate-Uid"}

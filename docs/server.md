@@ -258,6 +258,8 @@ Among the metrics:
 - `freelens_gateway_active_connections`: open connections, including those of
   terminals and port forwards;
 - `freelens_gateway_active_watches` and `freelens_gateway_rows_streams`;
+- `freelens_gateway_upstream_up`: 1 while the API server answers the gateway's
+  readiness checks (every 10 seconds);
 - `freelens_gateway_requests_total` by endpoint and status;
 - `freelens_gateway_rotated_connections_total`: connections closed at their
   maximum age;
@@ -284,7 +286,10 @@ expires.
 
 Besides the Kubernetes API, the gateway serves:
 
-- `GET /freelens/v1/healthz`: whether it answers, without credentials;
+- `GET /freelens/v1/healthz`: whether it answers, without credentials. It
+  answers 503 with `"status": "upstream-unavailable"` when its API server has
+  failed its readiness checks for 20 seconds, so that apps go back to the API
+  server; the pod's `/readyz` follows it;
 - `GET /freelens/v1/rows` and `GET /freelens/v1/rows/watch`: the shared Pods
   rows, in the protocol of the app's rows service, with the header
   `X-Freelens-Rows-Epoch` that names the replica's stream;

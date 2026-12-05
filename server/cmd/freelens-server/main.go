@@ -157,6 +157,8 @@ func runGateway(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	metrics.UpstreamUp.Set(1)
+	go gw.RunUpstreamCheck(ctx)
 	ca := ""
 	if *clientCerts {
 		ca = *clientCAFile
@@ -165,7 +167,7 @@ func runGateway(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ready := func() bool { return !gw.Draining() && (rows == nil || rows.Synced()) }
+	ready := func() bool { return !gw.Draining() && !gw.UpstreamUnavailable() && (rows == nil || rows.Synced()) }
 	probeServer := probes(*probeListen, ready, nil)
 	srv := &http.Server{
 		Addr:              *listen,
