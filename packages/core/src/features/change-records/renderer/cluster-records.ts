@@ -93,22 +93,48 @@ export const readSharedSettings = (configMap: RawObject | undefined): SharedChan
   };
 };
 
-const prunePeriodMs = 24 * 60 * 60 * 1000;
+export const prunePeriodMs = 24 * 60 * 60 * 1000;
 
 /** Whether this client should prune the cluster's records now: at most once a day. */
 export const isPruneDue = (lastPrunedAt: number | undefined, now: number) =>
   lastPrunedAt === undefined || now - lastPrunedAt >= prunePeriodMs;
 
-/** The records older than the retention: by when they finished, or when the object was made. */
+/**
+ * The records older than the retention, by when the cluster made them: the time inside a record is
+ * the writer's, and a clock that is ahead would keep a record for ever, and one that is behind would
+ * delete it early. The time inside is only the fallback for an object without a creation time.
+ */
 export const expiredRecords = (objects: readonly RawObject[], retentionDays: number, now: number) => {
   const cutoff = now - retentionDays * 24 * 60 * 60 * 1000;
 
   return objects.filter((object) => {
-    const time = Date.parse(object.spec?.finishedAt ?? object.metadata?.creationTimestamp ?? "");
+    const time = Date.parse(object.metadata?.creationTimestamp ?? object.spec?.finishedAt ?? "");
 
     return Number.isFinite(time) && time < cutoff;
   });
 };
+
+export interface PruneOptions {
+  /** How many records one request lists */
+  readonly pageSize?: number;
+  /** How many it deletes in one run, the rest waiting for the next */
+  readonly maxDeletes?: number;
+  /** How many deletes it sends a second */
+  readonly perSecond?: number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+export interface PruneResult {
+  readonly deleted: number;
+  /** There are records left that a later run has to look at: the run ended at its cap, or the list expired */
+  readonly more: boolean;
+  /** The user may not delete, or not list: nothing more to try here */
+  readonly forbidden: boolean;
+}
+
+const defaultPrune = { pageSize: 500, maxDeletes: 2_000, perSecond: 10 } as const;
+/** Namespaces that refuse the delete, one after another, after which the user is taken as unable to prune. */
+const forbiddenNamespacesInARow = 3;
 
 const recordsPath = (namespace?: string) =>
   namespace
@@ -178,27 +204,83 @@ export class ClusterRecords {
       .filter((record): record is ChangeRecord => record !== undefined);
   }
 
-  /** Deletes the records older than the retention; returns how many it deleted. */
-  async prune(retentionDays: number, now: number): Promise<number> {
-    const list = await this.kube({ method: "GET", path: recordsPath() });
-    const expired = expiredRecords((list?.items ?? []) as RawObject[], retentionDays, now);
+  /**
+   * Deletes the records older than the retention: in pages, at a few a second and not more than a run's
+   * share, so that a cluster that holds thousands of them is not hit with all of them at once. Throws when
+   * the list could not be read for a reason other than a refusal, so that the run counts as not made.
+   */
+  async prune(retentionDays: number, now: number, options: PruneOptions = {}): Promise<PruneResult> {
+    const { pageSize, maxDeletes, perSecond } = { ...defaultPrune, ...options };
+    const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const refusing = new Set<string>();
+    let refusingInARow = 0;
     let deleted = 0;
+    let token: string | undefined;
 
-    for (const object of expired) {
+    do {
+      let page: RawObject | undefined;
+
       try {
-        await this.kube({
-          method: "DELETE",
-          path: `${recordsPath(object.metadata.namespace)}/${encodeURIComponent(object.metadata.name)}`,
+        page = await this.kube({
+          method: "GET",
+          path: recordsPath(),
+          query: { limit: pageSize, ...(token ? { continue: token } : {}) },
         });
-        deleted++;
       } catch (error) {
-        // Not allowed in that namespace, or someone else pruned it first: leave it to them.
-        if (toKubeRequestError(error).code === 404) {
-          deleted++;
-        }
-      }
-    }
+        const code = toKubeRequestError(error).code;
 
-    return deleted;
+        // The user may not list them: there is nothing to prune, which a later run would find too
+        if (code === 403) {
+          return { deleted, more: false, forbidden: true };
+        }
+
+        // The cluster no longer holds the place the list was at: what is left waits for the next run
+        if (code === 410) {
+          return { deleted, more: true, forbidden: false };
+        }
+
+        throw error;
+      }
+
+      token = (page?.metadata?.continue as string | undefined) || undefined;
+
+      for (const object of expiredRecords((page?.items ?? []) as RawObject[], retentionDays, now)) {
+        const namespace = String(object.metadata.namespace ?? "");
+
+        if (refusing.has(namespace)) {
+          continue;
+        }
+
+        if (deleted >= maxDeletes) {
+          return { deleted, more: true, forbidden: false };
+        }
+
+        try {
+          await this.kube({
+            method: "DELETE",
+            path: `${recordsPath(namespace)}/${encodeURIComponent(object.metadata.name)}`,
+          });
+          deleted++;
+          refusingInARow = 0;
+        } catch (error) {
+          const code = toKubeRequestError(error).code;
+
+          // Someone else pruned it first
+          if (code === 404) {
+            deleted++;
+          } else if (code === 403) {
+            refusing.add(namespace);
+
+            if (++refusingInARow >= forbiddenNamespacesInARow) {
+              return { deleted, more: false, forbidden: true };
+            }
+          }
+        }
+
+        await sleep(1000 / perSecond);
+      }
+    } while (token);
+
+    return { deleted, more: false, forbidden: false };
   }
 }

@@ -13,7 +13,9 @@ import {
   toChangeEvent,
   toChangeRecordObject,
 } from "./cluster-records";
-import { fakeApiServer } from "./test-utils/fake-api-server";
+import { KubeRequestError } from "./kube-access";
+
+import type { KubeAccess, KubeRequest, RawObject } from "./kube-access";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -77,30 +79,138 @@ describe("records in the cluster", () => {
     expect(isPruneDue(0, day)).toBe(true);
   });
 
-  it("prunes the records older than the retention", async () => {
+  describe("pruning", () => {
     const now = Date.parse("2026-02-01T00:00:00Z");
-    const server = fakeApiServer();
-    const old = testRecord({ id: "old", finishedAt: new Date(now - 31 * day).toISOString() });
-    const recent = testRecord({ id: "recent", finishedAt: new Date(now - 29 * day).toISOString() });
+    const aged = (name: string, daysOld: number, namespace = "shop", finishedAt?: string) => ({
+      ...toChangeRecordObject(
+        testRecord({ id: name, finishedAt: finishedAt ?? new Date(now - daysOld * day).toISOString() }),
+        namespace,
+      ),
+      metadata: {
+        name,
+        namespace,
+        creationTimestamp: new Date(now - daysOld * day).toISOString(),
+      },
+    });
+    /** A cluster that holds these records, served in pages by `limit` and `continue`, and records its requests. */
+    const clusterHolding = (items: RawObject[], onDelete: (request: KubeRequest) => void = () => {}) => {
+      const requests: KubeRequest[] = [];
+      const kube: KubeAccess = async (request) => {
+        requests.push(request);
 
-    expect(
-      expiredRecords([toChangeRecordObject(old, "shop"), toChangeRecordObject(recent, "shop")], 30, now),
-    ).toHaveLength(1);
+        if (request.method === "DELETE") {
+          onDelete(request);
 
-    const records = new ClusterRecords(async (request) =>
-      request.method === "GET" && request.path === "/apis/freelens.app/v1alpha1/changerecords"
-        ? { items: [toChangeRecordObject(old, "shop"), toChangeRecordObject(recent, "shop")] }
-        : server.kube(request),
-    );
+          return undefined;
+        }
 
-    server.put("/apis/freelens.app/v1alpha1/namespaces/shop/changerecords/old", toChangeRecordObject(old, "shop"));
+        const limit = Number(request.query?.limit ?? items.length);
+        const from = Number(request.query?.continue ?? 0);
+        const next = from + limit;
 
-    expect(await records.prune(30, now)).toBe(1);
-    expect(server.writes()).toEqual([
-      expect.objectContaining({
-        method: "DELETE",
-        path: "/apis/freelens.app/v1alpha1/namespaces/shop/changerecords/old",
-      }),
-    ]);
+        return { items: items.slice(from, next), metadata: next < items.length ? { continue: String(next) } : {} };
+      };
+
+      return { kube, requests, deletes: () => requests.filter((request) => request.method === "DELETE") };
+    };
+    const noSleep = async () => {};
+
+    it("prunes the records older than the retention", async () => {
+      const old = aged("old", 31);
+      const recent = aged("recent", 29);
+      const cluster = clusterHolding([old, recent]);
+
+      expect(expiredRecords([old, recent], 30, now)).toHaveLength(1);
+      expect(await new ClusterRecords(cluster.kube).prune(30, now, { sleep: noSleep })).toEqual({
+        deleted: 1,
+        more: false,
+        forbidden: false,
+      });
+      expect(cluster.deletes().map((request) => request.path)).toEqual([
+        "/apis/freelens.app/v1alpha1/namespaces/shop/changerecords/old",
+      ]);
+    });
+
+    it("lists in pages of 500 with continue", async () => {
+      const cluster = clusterHolding(Array.from({ length: 1200 }, (_, index) => aged(`r${index}`, 1)));
+
+      await new ClusterRecords(cluster.kube).prune(30, now, { sleep: noSleep });
+
+      expect(cluster.requests.filter((request) => request.method === "GET").map((request) => request.query)).toEqual([
+        { limit: 500 },
+        { limit: 500, continue: "500" },
+        { limit: 500, continue: "1000" },
+      ]);
+    });
+
+    it("deletes at most 10 per second and stops at the cap with more", async () => {
+      const cluster = clusterHolding(Array.from({ length: 30 }, (_, index) => aged(`r${index}`, 40)));
+      const pauses: number[] = [];
+
+      const result = await new ClusterRecords(cluster.kube).prune(30, now, {
+        maxDeletes: 25,
+        sleep: async (ms) => {
+          pauses.push(ms);
+        },
+      });
+
+      expect(result).toEqual({ deleted: 25, more: true, forbidden: false });
+      expect(pauses).toHaveLength(25);
+      expect(pauses.every((ms) => ms >= 100)).toBe(true);
+    });
+
+    it("stops deleting in a namespace after a 403, and the run after three namespaces in a row", async () => {
+      const refused = new Set(["a", "b", "c", "d"]);
+      const items = ["a", "a", "a", "b", "b", "c", "d", "d"].map((namespace, index) =>
+        aged(`r${index}`, 40, namespace),
+      );
+      const cluster = clusterHolding(items, (request) => {
+        if (refused.has(request.path.split("/")[5])) {
+          throw new KubeRequestError("forbidden", 403, "Forbidden");
+        }
+      });
+      const result = await new ClusterRecords(cluster.kube).prune(30, now, { sleep: noSleep });
+
+      // one attempt each in a, b and c; a's other records were skipped; the run ended at the third
+      expect(cluster.deletes().map((request) => request.path.split("/")[5])).toEqual(["a", "b", "c"]);
+      expect(result).toMatchObject({ deleted: 0, forbidden: true });
+    });
+
+    it("a record with a future finishedAt and an old creationTimestamp is pruned", async () => {
+      const skewed = aged("skewed", 40, "shop", new Date(now + 400 * day).toISOString());
+      const honest = { ...aged("fresh", 1), spec: { finishedAt: new Date(now - 90 * day).toISOString() } };
+      const cluster = clusterHolding([skewed, honest]);
+
+      await new ClusterRecords(cluster.kube).prune(30, now, { sleep: noSleep });
+
+      expect(cluster.deletes().map((request) => request.path.split("/").at(-1))).toEqual(["skewed"]);
+    });
+
+    it("counts a 404 as deleted, and gives the user no more when the list is refused", async () => {
+      const gone = clusterHolding([aged("a", 40)], () => {
+        throw new KubeRequestError("not found", 404, "NotFound");
+      });
+
+      expect((await new ClusterRecords(gone.kube).prune(30, now, { sleep: noSleep })).deleted).toBe(1);
+
+      const refusedList = new ClusterRecords(async () => {
+        throw new KubeRequestError("forbidden", 403, "Forbidden");
+      });
+
+      expect(await refusedList.prune(30, now)).toEqual({ deleted: 0, more: false, forbidden: true });
+    });
+
+    it("stops with more when the list expires, and throws when the cluster cannot be reached", async () => {
+      const expired = new ClusterRecords(async () => {
+        throw new KubeRequestError("too old", 410, "Expired");
+      });
+
+      expect(await expired.prune(30, now)).toEqual({ deleted: 0, more: true, forbidden: false });
+      await expect(
+        new ClusterRecords(async () => {
+          throw new KubeRequestError("unavailable", 503);
+        }).prune(30, now),
+      ).rejects.toMatchObject({ code: 503 });
+    });
   });
 });
