@@ -22,7 +22,16 @@ import {
   truncate,
   truncateKeepingEnd,
 } from "./format";
-import { apiVersionOf, collectionPath, namedViewPaths, objectPath, resolveResource, viewPathOf } from "./resources";
+import {
+  apiVersionOf,
+  collectionPath,
+  namedViewPaths,
+  objectPath,
+  PathSegmentError,
+  pathSegment,
+  resolveResource,
+  viewPathOf,
+} from "./resources";
 
 import type { KubeApiResource } from "../../../common/rbac";
 import type { SearchCondition } from "../../advanced-search/common/conditions";
@@ -215,7 +224,10 @@ export class AiToolExecutor {
       // An API error quotes the cluster: an admission webhook's message is written by whoever runs it.
       return {
         ok: false,
-        text: error instanceof ToolError ? error.message : this.asClusterData(describeApiError(error), `${name} error`),
+        text:
+          error instanceof ToolError || error instanceof PathSegmentError
+            ? error.message
+            : this.asClusterData(describeApiError(error), `${name} error`),
       };
     }
   }
@@ -246,6 +258,10 @@ export class AiToolExecutor {
     if (resource.namespaced && !namespace) {
       throw new ToolError(`${resource.kind} is namespaced: "namespace" is required.`);
     }
+
+    pathSegment(name);
+
+    if (resource.namespaced && namespace) pathSegment(namespace, "namespace");
 
     return {
       resource,
@@ -484,8 +500,13 @@ export class AiToolExecutor {
 
       case "get_resource": {
         const { path, resource } = this.objectRef(args);
+        const object = (await kube.get(path)) as RawObject;
 
-        return dump(sanitizeObject((await kube.get(path)) as RawObject, resource.kind), {
+        if (object?.kind && (object.kind !== resource.kind || object.kind.endsWith("List"))) {
+          throw new ToolError(`The cluster answered with ${object.kind}, not a ${resource.kind}; nothing is shown.`);
+        }
+
+        return dump(sanitizeObject(object, resource.kind), {
           lineWidth: 160,
           noRefs: true,
         });
@@ -505,7 +526,7 @@ export class AiToolExecutor {
           ...(args.warningsOnly === true ? ["type=Warning"] : []),
         ];
         const list = (await kube.get(
-          namespace ? `/api/v1/namespaces/${encodeURIComponent(namespace)}/events` : "/api/v1/events",
+          namespace ? `/api/v1/namespaces/${pathSegment(namespace, "namespace")}/events` : "/api/v1/events",
           selectors.length ? { fieldSelector: selectors.join(",") } : undefined,
         )) as RawObject;
         const time = (event: RawObject) =>
@@ -535,7 +556,7 @@ export class AiToolExecutor {
         const namespace = str(args, "namespace", true);
         const container = str(args, "container");
         const log = await kube.get(
-          `/api/v1/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(podName)}/log`,
+          `/api/v1/namespaces/${pathSegment(namespace, "namespace")}/pods/${pathSegment(podName, "pod name")}/log`,
           {
             tailLines: num(args, "tailLines", 100, 1000),
             ...(container ? { container } : {}),
@@ -692,7 +713,7 @@ export class AiToolExecutor {
         const nodeName = str(args, "name", true);
         const schedulable = args.schedulable === true;
 
-        const path = `/api/v1/nodes/${encodeURIComponent(nodeName)}`;
+        const path = `/api/v1/nodes/${pathSegment(nodeName, "node name")}`;
 
         return this.change(context, args, {
           action: schedulable ? "uncordon" : "cordon",

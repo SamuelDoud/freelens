@@ -4,6 +4,7 @@
  */
 
 import { load } from "js-yaml";
+import { PathSegmentError, pathSegment } from "../../ai-chat/renderer/resources";
 import { describeTarget } from "../common/change-record";
 import { KubeRequestError } from "./kube-access";
 
@@ -12,6 +13,19 @@ import type { ChangeAction, ChangeTarget } from "../common/change-record";
 import type { MainApiWrite } from "../common/main-write-router";
 import type { ChangeRequest } from "./change-pipeline";
 import type { RawObject } from "./kube-access";
+
+/** The path of an applied object; none when its name or namespace cannot be a path segment, as in "..". */
+function safeObjectPath(group: string, version: string, resource: KubeApiResource, target: ChangeTarget) {
+  try {
+    return `${group ? `/apis/${group}` : "/api"}/${version}${
+      resource.namespaced ? `/namespaces/${pathSegment(target.namespace ?? "default", "namespace")}` : ""
+    }/${resource.apiName}/${pathSegment(target.name)}`;
+  } catch (error) {
+    if (error instanceof PathSegmentError) return undefined;
+
+    throw error;
+  }
+}
 
 export interface MainChange {
   readonly request: ChangeRequest;
@@ -82,12 +96,7 @@ export const changeOfMainWrite = (
     };
     const [group, version] = target.apiVersion.includes("/") ? target.apiVersion.split("/") : ["", target.apiVersion];
     const resource = knownResources.find((known) => known.kind === target.kind && known.group === group);
-    const objectPath =
-      resource && target.name
-        ? `${group ? `/apis/${group}` : "/api"}/${version}${
-            resource.namespaced ? `/namespaces/${encodeURIComponent(target.namespace ?? "default")}` : ""
-          }/${resource.apiName}/${encodeURIComponent(target.name)}`
-        : undefined;
+    const objectPath = resource && target.name ? safeObjectPath(group, version, resource, target) : undefined;
 
     return {
       request: {

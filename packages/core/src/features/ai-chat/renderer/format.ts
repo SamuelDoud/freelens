@@ -190,8 +190,13 @@ export function sanitizeObject(object: RawObject, kind: string | undefined = obj
     delete copy.metadata.managedFields;
   }
 
-  if (isSecretKind(kind, copy.apiVersion)) {
+  if (isSecretKind(kind?.replace(/List$/, ""), copy.apiVersion)) {
     redactSecretInPlace(copy);
+
+    // Whatever the request was, a collection must not carry values out through its items.
+    for (const item of Array.isArray(copy.items) ? copy.items : []) {
+      redactSecretInPlace(item);
+    }
   }
 
   return copy;

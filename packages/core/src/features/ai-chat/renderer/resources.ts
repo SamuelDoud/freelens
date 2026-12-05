@@ -47,16 +47,31 @@ export function resolveResource(
 
 export const apiVersionOf = ({ group, version }: KubeApiResource) => (group ? `${group}/${version}` : version);
 
+export class PathSegmentError extends Error {}
+
+/**
+ * A name or namespace as one URL path segment. The API server rejects "." and "..", but a request
+ * with them never gets there: they collapse into the parent path, so `name="."` would address the
+ * whole collection.
+ */
+export function pathSegment(value: string, label = "name"): string {
+  if (value === "" || value === "." || value === "..") {
+    throw new PathSegmentError(`"${value}" is not a valid ${label}: it cannot be empty, "." or "..".`);
+  }
+
+  return encodeURIComponent(value);
+}
+
 /** The API path of a resource's collection, in one namespace or across all of them. */
 export function collectionPath(resource: KubeApiResource, namespace?: string) {
   const base = resource.group ? `/apis/${resource.group}/${resource.version}` : `/api/${resource.version}`;
-  const scope = resource.namespaced && namespace ? `/namespaces/${encodeURIComponent(namespace)}` : "";
+  const scope = resource.namespaced && namespace ? `/namespaces/${pathSegment(namespace, "namespace")}` : "";
 
   return `${base}${scope}/${resource.apiName}`;
 }
 
 export const objectPath = (resource: KubeApiResource, name: string, namespace?: string) =>
-  `${collectionPath(resource, namespace)}/${encodeURIComponent(name)}`;
+  `${collectionPath(resource, namespace)}/${pathSegment(name)}`;
 
 /** The Freelens list view of the built-in kinds; custom resources have /crd/<group>/<plural>. */
 export const kindViewPaths: Record<string, string> = {
