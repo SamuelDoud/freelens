@@ -113,11 +113,16 @@ const lineEdits = (before: readonly string[], after: readonly string[]): Edit[] 
   const right = after.slice(start, endAfter);
   const middle: Edit[] = [];
 
+  // Loops, not `push(...lines)`: a spread of a hundred thousand lines overflows the call stack.
+  const pushEdits = (kind: Edit["kind"], lines: readonly string[], from = 0) => {
+    for (let index = from; index < lines.length; index++) {
+      middle.push({ kind, line: lines[index] });
+    }
+  };
+
   if ((left.length + 1) * (right.length + 1) > maxCells) {
-    middle.push(
-      ...left.map((line): Edit => ({ kind: "-", line })),
-      ...right.map((line): Edit => ({ kind: "+", line })),
-    );
+    pushEdits("-", left);
+    pushEdits("+", right);
   } else {
     // lengths[i][j]: the longest common subsequence of left[i..] and right[j..].
     const width = right.length + 1;
@@ -147,14 +152,15 @@ const lineEdits = (before: readonly string[], after: readonly string[]): Edit[] 
       }
     }
 
-    middle.push(
-      ...left.slice(i).map((line): Edit => ({ kind: "-", line })),
-      ...right.slice(j).map((line): Edit => ({ kind: "+", line })),
-    );
+    pushEdits("-", left, i);
+    pushEdits("+", right, j);
   }
 
   return [...head, ...middle, ...tail];
 };
+
+/** A diff longer than this many lines is cut: nobody reads it, and the record would not hold it. */
+export const maxDiffLines = 5_000;
 
 /** A unified diff of two texts split in lines, with this many lines of context around a change. */
 export const unifiedLineDiff = (before: readonly string[], after: readonly string[], context = 3): string => {
@@ -181,16 +187,44 @@ export const unifiedLineDiff = (before: readonly string[], after: readonly strin
   }
 
   const lines: string[] = [];
+  // Lines of `before` and `after` that come before edits[scanned]: the start of the next hunk.
+  let scanned = 0;
+  let beforeSeen = 0;
+  let afterSeen = 0;
+  let unshownChanges = changed.length;
 
-  for (const [from, to] of hunks) {
-    const beforeStart = edits.slice(0, from).filter((edit) => edit.kind !== "+").length;
-    const afterStart = edits.slice(0, from).filter((edit) => edit.kind !== "-").length;
-    const hunk = edits.slice(from, to + 1);
-    const beforeCount = hunk.filter((edit) => edit.kind !== "+").length;
-    const afterCount = hunk.filter((edit) => edit.kind !== "-").length;
+  for (const [from, hunkEnd] of hunks) {
+    // The header takes a line; a hunk that does not fit is shown as far as it does.
+    const to = Math.min(hunkEnd, from + (maxDiffLines - lines.length - 1) - 1);
 
-    lines.push(`@@ -${beforeStart + 1},${beforeCount} +${afterStart + 1},${afterCount} @@`);
-    lines.push(...hunk.map((edit) => `${edit.kind}${edit.line}`));
+    if (to < from) {
+      break;
+    }
+
+    for (; scanned < from; scanned++) {
+      if (edits[scanned].kind !== "+") beforeSeen++;
+      if (edits[scanned].kind !== "-") afterSeen++;
+    }
+
+    let beforeCount = 0;
+    let afterCount = 0;
+
+    for (let index = from; index <= to; index++) {
+      if (edits[index].kind !== "+") beforeCount++;
+      if (edits[index].kind !== "-") afterCount++;
+    }
+
+    lines.push(`@@ -${beforeSeen + 1},${beforeCount} +${afterSeen + 1},${afterCount} @@`);
+
+    for (let index = from; index <= to; index++) {
+      lines.push(`${edits[index].kind}${edits[index].line}`);
+
+      if (edits[index].kind !== " ") unshownChanges--;
+    }
+  }
+
+  if (unshownChanges > 0) {
+    lines.push(`… (the diff is cut: ${unshownChanges} more changed line${unshownChanges === 1 ? "" : "s"})`);
   }
 
   return lines.join("\n");

@@ -158,6 +158,10 @@ cordoning a node, asks nothing more unless something needs your say: someone
 else's lock, or an object that changed since you saw it. A dry run that is
 denied stops it with the reason.
 
+A diff of more than 5,000 lines is cut there and ends with the number of
+changed lines it leaves out. A diff that cannot be made is replaced by a line
+saying so; the change itself still goes ahead.
+
 Draining a node cordons it and evicts its pods through the Eviction API, which
 respects PodDisruptionBudgets: all pods but those of DaemonSets, mirror pods
 and pods that have finished. Its dry run tries the cordon and every eviction.

@@ -252,6 +252,15 @@ const diffPathOf = (request: ChangeRequest, write: ChangeWrite) => {
   return write.method === "DELETE" ? write.path : request.objectPath;
 };
 
+/** A diff that cannot be made does not fail the change: the preview says so instead. */
+const safeObjectDiff = (before: RawObject | undefined, after: RawObject | undefined) => {
+  try {
+    return objectDiff(before, after);
+  } catch (error) {
+    return `(the diff could not be made: ${error instanceof Error ? error.message : String(error)})`;
+  }
+};
+
 /** Whether the change has something the user has to hear about before it is made. */
 export const needsSayOf = (prepared: PreparedChange) =>
   prepared.locks.length > 0 || prepared.locksUnknown !== undefined || prepared.conflict !== undefined;
@@ -415,7 +424,7 @@ export class ChangePipeline {
     if ("conflict" in attempt && attempt.conflict) {
       const seenObject = request.seen ? plain(request.seen) : previous?.current;
       const changedSinceSeen =
-        seenObject && current ? objectDiff(withoutStatus(seenObject), withoutStatus(current)) : undefined;
+        seenObject && current ? safeObjectDiff(withoutStatus(seenObject), withoutStatus(current)) : undefined;
 
       if (changedSinceSeen !== "") {
         conflict = {
@@ -443,7 +452,7 @@ export class ChangePipeline {
     const isDelete = primary?.method === "DELETE";
     const diff =
       dryRun.result === "allowed" || (isDelete && dryRun.result !== "denied")
-        ? objectDiff(before, isDelete ? undefined : after)
+        ? safeObjectDiff(before, isDelete ? undefined : after)
         : "";
 
     return {

@@ -364,6 +364,23 @@ describe("the change pipeline", () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it("does not fail a change whose diff cannot be made", async () => {
+    // A function in the answer cannot be copied, which the diff does first.
+    pipeline = new ChangePipeline({
+      ...dependencies,
+      kube: async (request) => {
+        const answer = await server.kube(request);
+
+        return request.method === "GET" ? { ...answer, spec: { ...answer?.spec, broken: () => {} } } : answer;
+      },
+    });
+
+    const prepared = await pipeline.prepare(scaleChange(web(), 5, 2));
+
+    expect(prepared.dryRun.result).toBe("allowed");
+    expect(prepared.diff).toMatch(/^\(the diff could not be made: /);
+  });
+
   it("never records a Secret's values", async () => {
     const secretPath = "/api/v1/namespaces/shop/secrets/db";
 
