@@ -101,7 +101,7 @@ export type SkillsAction =
     };
 
 export type SkillsActionResult =
-  | { readonly ok: true; readonly details?: SkillDetails; readonly name?: string }
+  | { readonly ok: true; readonly details?: SkillDetails; readonly name?: string; readonly linksLeftOut?: number }
   | { readonly ok: false; readonly error: string };
 
 export const skillsActionChannel = getRequestChannel<SkillsAction, SkillsActionResult>("skills:action");

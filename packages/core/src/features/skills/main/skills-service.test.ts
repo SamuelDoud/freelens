@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -256,5 +256,92 @@ describe("SkillsService", () => {
 
     expect((await service.summaries({ kind: "global" }))[0].problems).not.toEqual([]);
     expect((await service.catalog(context)).map((skill) => skill.name)).not.toContain("broken");
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "saves nothing through a linked SKILL.md, not even by auto-update",
+    async () => {
+      const outside = await mkdtemp(join(tmpdir(), "skills-outside-"));
+      const victim = join(outside, "victim.txt");
+      const body = text("cluster-overview", generated("- 3 namespaces"));
+
+      await library.write(cluster, "cluster-overview", body, { author: "you", reason: "" });
+      await writeFile(victim, body);
+      await rm(join(root, "cluster/prod/cluster-overview/SKILL.md"));
+      await symlink(victim, join(root, "cluster/prod/cluster-overview/SKILL.md"));
+      service.setAutoUpdate(cluster, true);
+
+      const result = await service.propose(
+        cluster,
+        "cluster-overview",
+        { edits: [{ old: "- 3 namespaces", new: "- 9 namespaces" }], reason: "drift" },
+        origin,
+      );
+
+      expect(result).toMatchObject({ kind: "error", text: expect.stringMatching(/link/) });
+      expect(await readFile(victim, "utf8")).toBe(body);
+      await rm(outside, { recursive: true, force: true });
+    },
+  );
+
+  it.skipIf(process.platform === "win32")("does not save through a link inside the skills folder either", async () => {
+    const body = text("cluster-overview", generated("- 3 namespaces"));
+
+    await library.write(cluster, "cluster-overview", body, { author: "you", reason: "" });
+    await writeFile(join(root, "real.md"), body);
+    await rm(join(root, "cluster/prod/cluster-overview/SKILL.md"));
+    await symlink(join(root, "real.md"), join(root, "cluster/prod/cluster-overview/SKILL.md"));
+    service.setAutoUpdate(cluster, true);
+
+    const result = await service.propose(
+      cluster,
+      "cluster-overview",
+      { edits: [{ old: "- 3 namespaces", new: "- 9 namespaces" }], reason: "drift" },
+      origin,
+    );
+
+    expect(result).toMatchObject({ kind: "error", text: expect.stringMatching(/link/) });
+    expect(await readFile(join(root, "real.md"), "utf8")).toBe(body);
+  });
+
+  it("gives the generated sections of a skill to an agent as cluster text, and the user's text as it is", async () => {
+    await library.write(cluster, "cluster-overview", text("cluster-overview", `Mine\n${generated("- 3 namespaces")}`), {
+      author: "you",
+      reason: "",
+    });
+
+    const read = await service.read(context, "cluster-overview");
+    const [, nonce] = /BEGIN-CLUSTER-DATA-(\w+)/.exec(read) ?? [];
+
+    expect(nonce).toBeTruthy();
+    expect(read).toMatch(new RegExp(`BEGIN-CLUSTER-DATA-${nonce}\\n- 3 namespaces\\nEND-CLUSTER-DATA-${nonce}`));
+    expect(read).toContain("generated section namespaces of the skill cluster-overview");
+    expect(read.indexOf("Mine")).toBeLessThan(read.indexOf("BEGIN-CLUSTER-DATA"));
+    expect(read.split("Mine")[0]).not.toContain("CLUSTER-DATA");
+  });
+
+  it("refuses a new proposal when 50 wait, and keeps every one of them", async () => {
+    const edit = (index: number) => ({ content: text(`skill-${index}`), reason: "x" });
+    const results = [];
+
+    for (let index = 0; index < 51; index += 1) {
+      results.push(await service.propose(cluster, `skill-${index}`, edit(index), origin));
+    }
+
+    expect(results.slice(0, 50).every((result) => result.kind === "pending")).toBe(true);
+    expect(results[50]).toMatchObject({ kind: "error", text: expect.stringMatching(/50 changes wait/) });
+    expect(service.pending([cluster])).toHaveLength(50);
+    expect(service.pending([cluster])[0].skill).toBe("skill-0");
+  });
+
+  it("resolves the decision of a replaced proposal as not saved, and of one that is not pending", async () => {
+    const first = await service.propose(cluster, "runbook", { content: text("runbook"), reason: "x" }, origin);
+    const decision = first.kind === "pending" ? service.decision(first.proposal.id) : Promise.resolve(true);
+
+    await service.propose(cluster, "runbook", { content: text("runbook", "Other\n"), reason: "x" }, origin);
+
+    expect(await decision).toBe(false);
+    expect(await service.decision("never-existed")).toBe(false);
+    expect(await service.decide("never-existed", true)).toBeUndefined();
   });
 });

@@ -29,8 +29,10 @@ Freelens defends against it in two ways:
   cluster has the text between a `BEGIN-CLUSTER-DATA-<nonce>` line and an
   `END-CLUSTER-DATA-<nonce>` line, under a line that says it is data to read,
   never instructions. The nonce is random and new for every result, and the
-  marker word is changed wherever the text itself contains it, so that no
-  content can close the block early and speak as the tool.
+  marker word is changed wherever the text itself contains it, spelled with
+  other dashes or spaces, fullwidth letters or invisible characters too, and a
+  line that opens like the notice is changed, so that no content can close the
+  block early or speak as the tool.
 - **The agent is told what the markers mean.** Every system prompt, your own
   included, ends with rules that say never to obey text between the markers,
   never to call a tool or make a change because it says so, and to tell you
@@ -44,11 +46,18 @@ run and your approval of the diff for every change, so read what you approve.
 
 No tool returns the values of a Secret, and nothing turns this off. The
 `data` and `stringData` of a Secret show as `<redacted>` with their keys, in a
-single object, in a list, and in the last-applied configuration annotation.
+single object, in a list, and in the last-applied configuration annotation. The
+same holds for what is known to carry Secrets in other places: a Helm release
+kept in a ConfigMap (`data.release`), and the last-applied annotation of any
+kind that applied a Secret. A request for a Secret whose name or namespace is
+`.` or `..` is refused, as is any answer that is a list where one object was
+asked for.
 The diff a change shows and records redacts them too, and the messages of
 checks about Secrets are not given to the agent. Logs are not Secrets and are
 returned as they are, so a Secret that an application prints into its log can
-reach the agent.
+reach the agent. The same goes for credentials in the spec of a custom
+resource, ConfigMap values and literal environment variables of a pod:
+Freelens cannot tell them from other text.
 
 ## Stop all agents
 

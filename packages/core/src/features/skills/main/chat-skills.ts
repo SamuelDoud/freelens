@@ -99,6 +99,7 @@ export const chatSkills = (service: SkillsService): AiChatSkills => ({
       }
 
       const { proposal } = result;
+      const settled = service.decision(proposal.id);
       const approved = await chat.approve(
         `${proposal.before === undefined ? "New skill" : "Skill edit"} ${scopeLabel(scope)} › ${skill}: ${reason}`,
         {
@@ -108,15 +109,19 @@ export const chatSkills = (service: SkillsService): AiChatSkills => ({
             : "Every saved version can be undone in Skills.",
           diff: proposal.diff,
         },
-        service.decision(proposal.id),
+        settled,
       );
 
-      // Settled in the chat: tell the service, which saves it. Settled on the Skills page, this does nothing.
-      await service.decide(proposal.id, approved);
+      // Settled in the chat: tell the service, which saves it. Settled on the Skills page, or replaced
+      // by a later proposal, it was settled already and its decision says whether it was saved.
+      const saved = (await service.decide(proposal.id, approved)) ?? (await settled);
 
-      return approved
+      return saved
         ? { ok: true, text: `The user approved the change; the skill ${skill} is saved.` }
-        : { ok: true, text: "The user rejected the change; nothing was saved." };
+        : {
+            ok: true,
+            text: `${approved ? "The change was not saved: it was replaced or withdrawn." : "The user rejected the change; nothing was saved."}`,
+          };
     } catch (error) {
       return { ok: false, text: error instanceof Error ? error.message : String(error) };
     }

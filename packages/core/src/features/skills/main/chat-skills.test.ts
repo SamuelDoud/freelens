@@ -177,6 +177,87 @@ describe("the skills of the AI chats", () => {
     expect(await library.read({ kind: "global" }, "naming")).toBeUndefined();
   });
 
+  it("tells the chat that a proposal replaced by a later one was not saved", async () => {
+    await library.write(cluster, "runbook", text("runbook"), { author: "you", reason: "" });
+
+    const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    const propose = (edit: string) =>
+      host.callTool(chat.id, "propose_skill_edit", {
+        scope: "cluster",
+        skill: "runbook",
+        edits: [{ old: "Body", new: edit }],
+        reason: "x",
+      });
+    const first = propose("First");
+
+    await vi.waitFor(() => expect(service.pending([cluster])).toHaveLength(1));
+
+    const second = propose("Second");
+
+    await vi.waitFor(() => expect(itemsOf(chat.id).filter((item) => item.kind === "approval")).toHaveLength(2));
+    expect(await first).toMatchObject({ ok: true, text: expect.stringMatching(/nothing was saved|not saved/) });
+
+    const approvals = itemsOf(chat.id).filter((item) => item.kind === "approval");
+
+    await host.command({ type: "approval", chatId: chat.id, itemId: approvals[1].id, approved: true });
+    expect(await second).toMatchObject({ ok: true, text: expect.stringMatching(/saved/) });
+    expect((await library.read(cluster, "runbook"))?.text).toContain("Second");
+  });
+
+  it("saves the raw content of a generated section when a proposal copies what read_skill returned", async () => {
+    const generated = `<!-- freelens:generated namespaces -->\n- 3 namespaces\n<!-- /freelens:generated -->\n`;
+
+    await library.write(cluster, "overview", text("overview", `Mine\n${generated}`), { author: "you", reason: "" });
+
+    const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    const read = await host.callTool(chat.id, "read_skill", { name: "overview" });
+
+    expect(read.text).toContain("BEGIN-CLUSTER-DATA-");
+
+    const pending = host.callTool(chat.id, "propose_skill_edit", {
+      scope: "cluster",
+      skill: "overview",
+      content: read.text.replace("Mine", "Mine, edited"),
+      reason: "x",
+    });
+
+    await vi.waitFor(() => expect(itemsOf(chat.id).some((item) => item.kind === "approval")).toBe(true));
+    await host.command({
+      type: "approval",
+      chatId: chat.id,
+      itemId: itemsOf(chat.id).find((item) => item.kind === "approval")!.id,
+      approved: true,
+    });
+    await pending;
+
+    const saved = (await library.read(cluster, "overview"))?.text ?? "";
+
+    expect(saved).toContain(`Mine, edited\n${generated}`);
+    expect(saved).not.toContain("CLUSTER-DATA");
+  });
+
+  it("does not say saved when the user approves a card whose proposal is gone", async () => {
+    await library.write(cluster, "runbook", text("runbook"), { author: "you", reason: "" });
+
+    const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    const pending = host.callTool(chat.id, "propose_skill_edit", {
+      scope: "cluster",
+      skill: "runbook",
+      edits: [{ old: "Body", new: "Gone" }],
+      reason: "x",
+    });
+
+    await vi.waitFor(() => expect(itemsOf(chat.id).some((item) => item.kind === "approval")).toBe(true));
+    // Dropped from the pending list without a decision, as an eviction did.
+    (service as unknown as { state: { proposals: unknown[] } }).state.proposals = [];
+
+    const approval = itemsOf(chat.id).find((item) => item.kind === "approval")!;
+
+    await host.command({ type: "approval", chatId: chat.id, itemId: approval.id, approved: true });
+    expect(await pending).toMatchObject({ text: expect.stringMatching(/not saved|nothing was saved/) });
+    expect((await library.read(cluster, "runbook"))?.text).not.toContain("Gone");
+  });
+
   it("refuses the multiview scope outside a multiview, and an invalid change", async () => {
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
 
