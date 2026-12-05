@@ -38,10 +38,22 @@ export interface LayoutResult {
   readonly lanes: readonly LaneLayout[];
 }
 
+const largeLane = 60;
+
 const layoutLane = ({ lane, nodes, edges }: LayoutLaneRequest): LaneLayout => {
   const graph = new dagre.graphlib.Graph();
 
-  graph.setGraph({ rankdir: "LR", nodesep: 14, ranksep: 90, edgesep: 10, marginx: 16, marginy: 16 });
+  // A large lane is aligned to the top: centered, a Gateway with hundreds of routes would sit
+  // thousands of pixels down, out of view, where its routes start.
+  graph.setGraph({
+    rankdir: "LR",
+    nodesep: 14,
+    ranksep: 90,
+    edgesep: 10,
+    marginx: 16,
+    marginy: 16,
+    ...(nodes.length > largeLane ? { align: "UL" as const } : {}),
+  });
   graph.setDefaultEdgeLabel(() => ({}));
 
   for (const node of nodes) graph.setNode(node.id, { width: node.width, height: node.height });

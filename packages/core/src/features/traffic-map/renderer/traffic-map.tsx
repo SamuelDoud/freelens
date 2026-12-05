@@ -19,7 +19,7 @@ import { backendsOfRule } from "../common/describe-route-answer";
 import { namespacedName } from "../common/gateway-api";
 import { buildTrafficGraph } from "../common/graph-model";
 import { displayHostname } from "../common/hostnames";
-import { limitGraph } from "../common/limit-graph";
+import { filterGraph, limitGraph } from "../common/limit-graph";
 import { routeFor } from "../common/route-for";
 import { resolveAttachments } from "../common/topology";
 import { GraphCanvas, nodeHeight, nodeWidth } from "./graph-canvas";
@@ -32,6 +32,7 @@ import type { ShowDetails } from "../../../renderer/components/kube-detail-param
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { TrafficInputs } from "../common/gateway-api";
 import type { GraphNode, TrafficGraph } from "../common/graph-model";
+import type { GraphFilter } from "../common/limit-graph";
 import type { RouteAnswer, RouteRequest } from "../common/route-for";
 import type { Selection } from "./graph-canvas";
 import type { LayoutResult } from "./layout";
@@ -214,15 +215,11 @@ const NonInjectedTrafficMap = observer(({ source, state, showDetails }: Dependen
     [inputs, attachments, request],
   );
   const highlighted = useMemo(() => highlightsOf(answer, inputs), [answer, inputs]);
-  const limited = useMemo(
-    () =>
-      graph &&
-      limitGraph(graph, {
-        ...(namespace ? { namespaces: new Set([namespace]) } : {}),
-        ...(gateway ? { gateway } : {}),
-      }),
-    [graph, namespace, gateway],
+  const filter = useMemo<GraphFilter>(
+    () => ({ ...(namespace ? { namespaces: new Set([namespace]) } : {}), ...(gateway ? { gateway } : {}) }),
+    [namespace, gateway],
   );
+  const limited = useMemo(() => graph && limitGraph(graph, filter), [graph, filter]);
   const topologyKey = useMemo(
     () =>
       limited
@@ -278,12 +275,12 @@ const NonInjectedTrafficMap = observer(({ source, state, showDetails }: Dependen
   const shownIds = useMemo(() => new Set(limited?.nodes.map(({ id }) => id)), [limited]);
   const problems = useMemo(
     () =>
-      (limited ? (graph?.nodes ?? []) : [])
+      (graph ? filterGraph(graph, filter).nodes : [])
         .filter((node) => node.status === "error" || node.status === "warning")
         .sort((left, right) =>
           left.status === right.status ? left.id.localeCompare(right.id) : left.status === "error" ? -1 : 1,
         ),
-    [graph, limited],
+    [graph, filter],
   );
   const namespaces = useMemo(
     () =>

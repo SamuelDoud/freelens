@@ -203,7 +203,7 @@ const describeLookup = (lookup: ServiceLookup | undefined, key: string): Note =>
     case "missing":
       return {
         status: "error",
-        text: `There is no Service ${key}: traffic sent to it fails. ${explainReason("BackendNotFound")}`,
+        text: `There is no Service ${key}: traffic sent to it fails.`,
       };
     default:
       return { status: "unknown", text: lookup.reason };

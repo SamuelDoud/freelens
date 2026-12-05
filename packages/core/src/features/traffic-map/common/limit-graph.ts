@@ -53,7 +53,8 @@ const adjacency = (edges: readonly GraphEdge[]) => {
   return { down, up };
 };
 
-const filterGraph = (graph: TrafficGraph, filter: GraphFilter): TrafficGraph => {
+/** The part of the map the filters keep, before the caps. */
+export const filterGraph = (graph: TrafficGraph, filter: GraphFilter): TrafficGraph => {
   if (!filter.gateway && !filter.namespaces?.size) return graph;
 
   const { down, up } = adjacency(graph.edges);
