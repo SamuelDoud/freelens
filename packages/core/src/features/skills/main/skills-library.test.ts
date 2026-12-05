@@ -121,6 +121,22 @@ describe("SkillsLibrary", () => {
     expect((await library.read(cluster, "runbook"))?.text).toBe(text("runbook", "one\n"));
   });
 
+  it("records twenty parallel writes as twenty versions, each starting where the one before ended", async () => {
+    await library.write(cluster, "runbook", text("runbook", "0\n"), you);
+    await Promise.all(
+      Array.from({ length: 20 }, (_, index) =>
+        library.write(cluster, "runbook", text("runbook", `${index + 1}\n`), { author: "you", reason: `${index}` }),
+      ),
+    );
+
+    const history = (await library.history(cluster, "runbook")).reverse();
+
+    expect(history).toHaveLength(21);
+    expect(new Set(history.map((version) => version.id)).size).toBe(21);
+    history.slice(1).forEach((version, index) => expect(version.before).toBe(history[index].after));
+    expect((await library.read(cluster, "runbook"))?.text).toBe(history[20].after);
+  });
+
   it("moves a deleted skill to the trash, and undoing its creation deletes it", async () => {
     await library.write({ kind: "global" }, "naming", text("naming"), you);
     await library.undo({ kind: "global" }, "naming", "you");

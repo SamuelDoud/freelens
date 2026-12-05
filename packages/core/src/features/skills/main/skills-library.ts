@@ -5,6 +5,7 @@
 
 import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
+import { scopeKey } from "../common/scopes";
 import {
   isUnreadable,
   isValidSkillName,
@@ -39,6 +40,7 @@ const maxVersions = 100;
 const maxReferenceBytes = 256 * 1024;
 const maxListedFiles = 200;
 const maxLinkCheckDepth = 4;
+const maxVersionAttempts = 5;
 const importLimits = { maxEntries: 500, maxTotalBytes: 10 * 1024 * 1024 };
 
 export interface LocalSkill {
@@ -109,6 +111,8 @@ export class SkillsLibrary {
     private readonly root: () => string,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  private readonly queues = new Map<string, Promise<void>>();
 
   get directory() {
     return this.root();
@@ -265,7 +269,17 @@ export class SkillsLibrary {
    * Saves a skill's SKILL.md and records the change in its history. An edit made outside Freelens
    * since the last recorded version is recorded first, so that every state can be gone back to.
    */
-  async write(
+  write(
+    scope: SkillScope,
+    name: string,
+    text: string,
+    change: SkillChange,
+    expectBefore?: { readonly text: string | undefined },
+  ): Promise<void> {
+    return this.serialized(scope, name, () => this.writeNow(scope, name, text, change, expectBefore));
+  }
+
+  private async writeNow(
     scope: SkillScope,
     name: string,
     text: string,
@@ -295,7 +309,11 @@ export class SkillsLibrary {
   }
 
   /** Moves a skill to the trash folder, recording the deletion in the history it takes along. */
-  async remove(scope: SkillScope, name: string, change: SkillChange): Promise<void> {
+  remove(scope: SkillScope, name: string, change: SkillChange): Promise<void> {
+    return this.serialized(scope, name, () => this.removeNow(scope, name, change));
+  }
+
+  private async removeNow(scope: SkillScope, name: string, change: SkillChange): Promise<void> {
     const path = await this.skillDirectory(scope, name);
 
     if (!path) return;
@@ -325,29 +343,33 @@ export class SkillsLibrary {
   }
 
   /** Saves the text a version left the skill with, as a change of its own. */
-  async restore(scope: SkillScope, name: string, versionId: string, author: string): Promise<void> {
-    const version = (await this.history(scope, name)).find((candidate) => candidate.id === versionId);
+  restore(scope: SkillScope, name: string, versionId: string, author: string): Promise<void> {
+    return this.serialized(scope, name, async () => {
+      const version = (await this.history(scope, name)).find((candidate) => candidate.id === versionId);
 
-    if (version?.after === undefined) {
-      throw new Error("There is no such version to restore.");
-    }
+      if (version?.after === undefined) {
+        throw new Error("There is no such version to restore.");
+      }
 
-    await this.write(scope, name, version.after, { author, reason: `Restored the version of ${version.time}` });
+      await this.writeNow(scope, name, version.after, { author, reason: `Restored the version of ${version.time}` });
+    });
   }
 
   /** Undoes the last change: the skill goes back to the text before it. */
-  async undo(scope: SkillScope, name: string, author: string): Promise<void> {
-    const [last] = await this.history(scope, name);
+  undo(scope: SkillScope, name: string, author: string): Promise<void> {
+    return this.serialized(scope, name, async () => {
+      const [last] = await this.history(scope, name);
 
-    if (!last) {
-      throw new Error("The skill has no change to undo.");
-    }
+      if (!last) {
+        throw new Error("The skill has no change to undo.");
+      }
 
-    if (last.before === undefined) {
-      await this.remove(scope, name, { author, reason: `Undid: ${last.reason}` });
-    } else {
-      await this.write(scope, name, last.before, { author, reason: `Undid: ${last.reason}` });
-    }
+      if (last.before === undefined) {
+        await this.removeNow(scope, name, { author, reason: `Undid: ${last.reason}` });
+      } else {
+        await this.writeNow(scope, name, last.before, { author, reason: `Undid: ${last.reason}` });
+      }
+    });
   }
 
   /**
@@ -498,6 +520,23 @@ export class SkillsLibrary {
     return parts.join("\n");
   }
 
+  /** One change of a skill at a time, in the order asked, so that its history numbers never collide. */
+  private serialized<T>(scope: SkillScope, name: string, run: () => Promise<T>): Promise<T> {
+    const key = `${scopeKey(scope)}/${name}`;
+    const result = (this.queues.get(key) ?? Promise.resolve()).then(run);
+    const tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+
+    this.queues.set(key, tail);
+    void tail.then(() => {
+      if (this.queues.get(key) === tail) this.queues.delete(key);
+    });
+
+    return result;
+  }
+
   private async skillDirectory(scope: SkillScope, name: string) {
     if (!isValidSkillName(name)) return undefined;
 
@@ -599,18 +638,28 @@ export class SkillsLibrary {
   private async record(path: string, version: Omit<SkillVersion, "id" | "time">) {
     const directory = join(path, historyFolder);
     const versions = await this.versions(path);
-    const numbers = (await readdir(directory).catch(() => []))
-      .filter((file) => /^\d+\.json$/.test(file))
-      .map((file) => Number.parseInt(file, 10));
-    const next = Math.max(0, ...numbers) + 1;
 
     await refuseLinkedFolder(directory, "The history folder");
     await mkdir(directory, { recursive: true });
-    await writeFile(
-      join(directory, `${String(next).padStart(6, "0")}.json`),
-      JSON.stringify({ time: this.now().toISOString(), ...version }),
-      { encoding: "utf8", flag: "wx" },
-    );
+
+    const numbers = (await readdir(directory).catch(() => []))
+      .filter((file) => /^\d+\.json$/.test(file))
+      .map((file) => Number.parseInt(file, 10));
+    const content = JSON.stringify({ time: this.now().toISOString(), ...version });
+
+    // A version file is never overwritten: a number that is taken (by another Freelens, or by a link) is skipped.
+    for (let next = Math.max(0, ...numbers) + 1, attempt = 1; ; next += 1, attempt += 1) {
+      try {
+        await writeFile(join(directory, `${String(next).padStart(6, "0")}.json`), content, {
+          encoding: "utf8",
+          flag: "wx",
+        });
+
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST" || attempt >= maxVersionAttempts) throw error;
+      }
+    }
 
     for (const old of versions.slice(0, Math.max(0, versions.length + 1 - maxVersions))) {
       await rm(join(directory, `${old.id}.json`), { force: true });
