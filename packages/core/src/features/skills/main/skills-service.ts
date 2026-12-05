@@ -249,7 +249,18 @@ export class SkillsService {
       (other) => !(skillKey(other.scope, other.skill) === skillKey(scope, name) && other.author === origin.author),
     );
 
-    this.update({ proposals: [...others, proposal].slice(-maxPendingProposals) });
+    if (others.length >= maxPendingProposals) {
+      return {
+        kind: "error",
+        text: `${maxPendingProposals} changes wait for review on the Skills page; nothing was saved. Tell the user to review them there.`,
+      };
+    }
+
+    for (const replaced of this.state.proposals.filter((other) => !others.includes(other))) {
+      this.settle(replaced.id, false);
+    }
+
+    this.update({ proposals: [...others, proposal] });
     this.dependencies.notifyChanged();
 
     return { kind: "pending", proposal };
@@ -259,6 +270,10 @@ export class SkillsService {
   decision(proposalId: string): Promise<boolean> {
     let promise = this.decided.get(proposalId);
 
+    if (!promise && !this.state.proposals.some((proposal) => proposal.id === proposalId)) {
+      return Promise.resolve(false);
+    }
+
     if (!promise) {
       promise = new Promise<boolean>((resolve) => this.decisions.set(proposalId, resolve));
       this.decided.set(proposalId, promise);
@@ -267,11 +282,15 @@ export class SkillsService {
     return promise;
   }
 
-  async decide(proposalId: string, approved: boolean): Promise<void> {
+  /** Whether the change was saved; undefined when the proposal was not waiting any more, because it was decided elsewhere. */
+  async decide(proposalId: string, approved: boolean): Promise<boolean | undefined> {
     const proposal = this.state.proposals.find((candidate) => candidate.id === proposalId);
 
     if (!proposal) {
-      return;
+      // Nobody can decide it now: a chat still waiting is told it was not saved.
+      this.settle(proposalId, false);
+
+      return undefined;
     }
 
     this.update({ proposals: this.state.proposals.filter((candidate) => candidate !== proposal) });
@@ -295,12 +314,18 @@ export class SkillsService {
         saved = true;
       }
     } finally {
-      // A chat waiting for it learns whether the change was saved.
-      this.decisions.get(proposalId)?.(saved);
-      this.decisions.delete(proposalId);
-      this.decided.delete(proposalId);
+      this.settle(proposalId, saved);
       this.dependencies.notifyChanged();
     }
+
+    return saved;
+  }
+
+  /** A chat waiting for a proposal learns whether the change was saved. */
+  private settle(proposalId: string, saved: boolean) {
+    this.decisions.get(proposalId)?.(saved);
+    this.decisions.delete(proposalId);
+    this.decided.delete(proposalId);
   }
 
   pending(scopes: readonly SkillScope[]): SkillProposal[] {

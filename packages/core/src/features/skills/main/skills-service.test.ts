@@ -303,4 +303,29 @@ describe("SkillsService", () => {
     expect(result).toMatchObject({ kind: "error", text: expect.stringMatching(/link/) });
     expect(await readFile(join(root, "real.md"), "utf8")).toBe(body);
   });
+
+  it("refuses a new proposal when 50 wait, and keeps every one of them", async () => {
+    const edit = (index: number) => ({ content: text(`skill-${index}`), reason: "x" });
+    const results = [];
+
+    for (let index = 0; index < 51; index += 1) {
+      results.push(await service.propose(cluster, `skill-${index}`, edit(index), origin));
+    }
+
+    expect(results.slice(0, 50).every((result) => result.kind === "pending")).toBe(true);
+    expect(results[50]).toMatchObject({ kind: "error", text: expect.stringMatching(/50 changes wait/) });
+    expect(service.pending([cluster])).toHaveLength(50);
+    expect(service.pending([cluster])[0].skill).toBe("skill-0");
+  });
+
+  it("resolves the decision of a replaced proposal as not saved, and of one that is not pending", async () => {
+    const first = await service.propose(cluster, "runbook", { content: text("runbook"), reason: "x" }, origin);
+    const decision = first.kind === "pending" ? service.decision(first.proposal.id) : Promise.resolve(true);
+
+    await service.propose(cluster, "runbook", { content: text("runbook", "Other\n"), reason: "x" }, origin);
+
+    expect(await decision).toBe(false);
+    expect(await service.decision("never-existed")).toBe(false);
+    expect(await service.decide("never-existed", true)).toBeUndefined();
+  });
 });
