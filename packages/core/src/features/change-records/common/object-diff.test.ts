@@ -76,4 +76,41 @@ describe("object diffs", () => {
     expect(before).toBeUndefined();
     expect(after?.data).toEqual({ key: "<redacted>" });
   });
+
+  describe("of a very large object", () => {
+    const numbered = (count: number, changeEvery: number, label: string) =>
+      Array.from({ length: count }, (_, index) => (index % changeEvery === 0 ? `${label} ${index}` : `same ${index}`));
+
+    it.each([2, 10])("is made, and cut with a note, when every %ith of 150,000 lines changed", (every) => {
+      const started = performance.now();
+      const diff = unifiedLineDiff(numbered(150_000, every, "old"), numbered(150_000, every, "new"));
+      const lines = diff.split("\n");
+
+      expect(performance.now() - started).toBeLessThan(1000);
+      expect(lines.length).toBeLessThanOrEqual(5_001);
+      expect(lines.at(-1)).toMatch(/^… \(the diff is cut: \d+ more changed lines\)$/);
+    });
+
+    it("is made when all of 150,000 lines are replaced", () => {
+      const diff = unifiedLineDiff(numbered(150_000, 1, "old"), numbered(150_000, 1, "new"));
+
+      expect(diff.split("\n")[0]).toMatch(/^@@ -1,\d+ \+1,\d+ @@$/);
+      expect(diff).toContain("the diff is cut");
+    });
+
+    it("does not cut a diff that fits", () => {
+      expect(unifiedLineDiff(numbered(100, 10, "old"), numbered(100, 10, "new"))).not.toContain("cut");
+    });
+
+    it("numbers the hunks as before after many of them", () => {
+      const before = numbered(2000, 50, "old");
+      const after = numbered(2000, 50, "new");
+      const headers = unifiedLineDiff(before, after)
+        .split("\n")
+        .filter((line) => line.startsWith("@@"));
+
+      expect(headers[0]).toBe("@@ -1,4 +1,4 @@");
+      expect(headers[1]).toBe("@@ -48,7 +48,7 @@");
+    });
+  });
 });

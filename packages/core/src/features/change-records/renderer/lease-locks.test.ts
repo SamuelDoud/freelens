@@ -47,6 +47,34 @@ describe("locks as leases", () => {
     expect((await locks.list()).map((listed) => listed.leaseName)).toEqual(["freelens-lock-namespace-shop"]);
   });
 
+  it("lists the locks of the namespace that holds a target's lease, with one namespaced request", async () => {
+    await locks.take({ target: shop, holder: alex, durationSeconds: 900, reason: "" });
+    await locks.take({
+      target: { apiVersion: "v1", kind: "Namespace", name: "other" },
+      holder: alex,
+      durationSeconds: 900,
+      reason: "",
+    });
+    server.requests.length = 0;
+
+    const listed = await locks.listFor({ apiVersion: "apps/v1", kind: "Deployment", namespace: "shop", name: "web" });
+
+    expect(listed.map((lock) => lock.leaseName)).toEqual(["freelens-lock-namespace-shop"]);
+    expect(server.requests).toEqual([
+      {
+        method: "GET",
+        path: "/apis/coordination.k8s.io/v1/namespaces/shop/leases",
+        query: { labelSelector: "freelens.app/lock=true" },
+      },
+    ]);
+  });
+
+  it("lists the locks of a cluster-scoped object in the namespace the settings name", async () => {
+    await locks.listFor({ apiVersion: "v1", kind: "Node", name: "n1" });
+
+    expect(server.requests[0].path).toBe("/apis/coordination.k8s.io/v1/namespaces/default/leases");
+  });
+
   it("does not take a live lock someone else holds", async () => {
     await locks.take({ target: shop, holder: alex, durationSeconds: 900, reason: "Upgrading" });
 

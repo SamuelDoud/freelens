@@ -22,6 +22,7 @@ import { prometheusFeature } from "@freelensapp/prometheus";
 import { randomFeature } from "@freelensapp/random";
 import { createContainer } from "@ogre-tools/injectable";
 import { registerMobX } from "@ogre-tools/injectable-extension-for-mobx";
+import { app, dialog } from "electron";
 import { runInAction } from "mobx";
 import { registerInjectables as registerCommonInjectables } from "../common/register-injectables";
 import { registerInjectables as registerMainInjectables } from "./register-injectables";
@@ -56,9 +57,24 @@ runInAction(() => {
 
 const startApplication = di.inject(startApplicationInjectionToken);
 
-startApplication().catch((error) => {
+// A start-up failure shows a message instead of leaving no window and no
+// trace; the wait for the app to be ready is bounded because the failure may
+// be the reason it never is.
+const showStartupFailure = async (error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+
+  await Promise.race([app.whenReady(), new Promise((resolve) => setTimeout(resolve, 5_000))]);
+  dialog.showErrorBox("Freelens could not start", message);
+};
+
+startApplication().catch(async (error) => {
   console.error(error);
-  process.exit(1);
+
+  try {
+    await showStartupFailure(error);
+  } finally {
+    process.exit(1);
+  }
 });
 
 // Phase 4 (D5): expose the extension API through a runtime global so the

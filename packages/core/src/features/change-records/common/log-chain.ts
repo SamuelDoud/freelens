@@ -10,6 +10,14 @@ export interface ChainReport {
   readonly chained: number;
   /** The records from before the log was chained. */
   readonly unchained: number;
+  /** Lines that are not JSON, such as one a crash or a full disk cut: not records, and not a break. */
+  readonly incomplete: number;
   /** Where the chain breaks, oldest first. */
-  readonly breaks: readonly { readonly id: string; readonly startedAt?: string; readonly reason: string }[];
+  readonly breaks: readonly {
+    readonly id: string;
+    /** The line of the file the record is on, counting from 1. */
+    readonly line: number;
+    readonly startedAt?: string;
+    readonly reason: string;
+  }[];
 }

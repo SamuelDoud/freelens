@@ -12,6 +12,7 @@ import joinPathsInjectable from "../../../common/path/join-paths.injectable";
 import electronDialogInjectable from "../../../main/electron-app/features/electron-dialog.injectable";
 import changeLogDirectoryInjectable from "./change-log-directory.injectable";
 import { changeLogHandlers } from "./change-log-handlers";
+import { readLines, statFile } from "./read-log-lines";
 import type { FileHandle } from "node:fs/promises";
 
 const readTail = async (path: string, maxBytes: number): Promise<string> => {
@@ -60,6 +61,8 @@ const changeLogHandlersInjectable = getInjectable({
         }
       },
       readTail,
+      readLines,
+      statFile,
       writeFile: di.inject(writeFileInjectable),
       chooseSaveFile: async (defaultName, format) => {
         const { canceled, filePath } = await dialog.showSaveDialog({

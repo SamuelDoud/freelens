@@ -64,10 +64,19 @@ removing or inserting a line breaks the chain at the record after it. The
 **Changes** page checks the chain whenever it loads, and says either that the
 log is intact or where it breaks and why.
 
+A line that a crash or a full disk cut is not a record and not tampering: the
+next record is chained over it, the page counts it as an incomplete line, and
+the log stays intact. A line replaced by something that is not a record still
+breaks the chain at the record after it.
+
 A log written before records carried hashes keeps its records as they are and
 starts its chain at its end: the first new record hashes the last old line, and
-the page counts the older records as without a chain. A log that is too large
-to read whole is checked from its first whole line within what Freelens reads.
+the page counts the older records as without a chain.
+
+The whole file is checked, line by line, whatever its size, and a break names
+the line of the file it is on. The first check after Freelens starts, and
+every press of **Refresh**, begin at the first line; after that, the records this
+computer appends are checked as they come, without reading the file again.
 
 The chain shows that a log was changed by someone who did not rewrite every
 record after the change. It does not stop that: whoever can write the file can
@@ -149,6 +158,10 @@ cordoning a node, asks nothing more unless something needs your say: someone
 else's lock, or an object that changed since you saw it. A dry run that is
 denied stops it with the reason.
 
+A diff of more than 5,000 lines is cut there and ends with the number of
+changed lines it leaves out. A diff that cannot be made is replaced by a line
+saying so; the change itself still goes ahead.
+
 Draining a node cordons it and evicts its pods through the Eviction API, which
 respects PodDisruptionBudgets: all pods but those of DaemonSets, mirror pods
 and pods that have finished. Its dry run tries the cordon and every eviction.
@@ -175,6 +188,20 @@ never goes ahead on its own: its tool changes nothing and tells it to ask you,
 and only when you say so does it try again, which asks for your approval even
 in a chat that does not ask for each change.
 
+The locks are read before every change, from the leases in the object's own
+namespace (or the settings' namespace for a cluster-scoped object), so a user
+who may not list leases cluster-wide still hears about a lock. When the locks
+cannot be read at all, for example because the user may not list leases in that
+namespace, Freelens says "could not check for locks" and asks the same way, and
+an AI agent is refused until you say to go ahead. In a dialog that is its own
+confirmation, such as Scale, the first press of the button shows the lock or the
+failed check and the button then reads "Scale anyway".
+
+A lock's end is judged by this computer's clock against the time its holder last
+renewed it, so the clocks of the people who lock must agree (NTP): a lock is
+honoured within its duration of skew, and a computer whose clock runs ahead sees
+a lock end early.
+
 A lock ends on its own when its time is up: the lease of a laptop that went to
 sleep runs out. While a change is being made, and while an AI agent is about
 to change an object, Freelens holds a short lock on it, which it renews and
@@ -184,7 +211,9 @@ The lease of a lock lives in the namespace of the object (a Namespace's own
 lease in that namespace; a cluster-scoped object's in the namespace the
 settings name). Its name is `freelens-lock-<kind>-<name>`, shortened with a
 hash when it would be longer than 63 characters, so that two clients that lock
-the same object compete for the same lease. Its labels
+the same object compete for the same lease. The name has no API group, so
+kinds of the same name in two groups (a CRD that reuses a core kind's name, say)
+share a lock name. Its labels
 (`freelens.app/lock-kind`, `freelens.app/lock-name`, `freelens.app/lock-scope`)
 name the target, its annotations the reason and the holder, and its
 `holderIdentity` reads like `sam@corp via claude-code on laptop`. Taking or

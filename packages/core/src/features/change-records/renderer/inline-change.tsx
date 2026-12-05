@@ -5,6 +5,7 @@
 
 import { action, observable, runInAction } from "mobx";
 import { observer } from "mobx-react";
+import { needsSayOf } from "./change-pipeline";
 import { ChangePreview } from "./change-preview";
 import styles from "./change-records.module.scss";
 
@@ -56,7 +57,7 @@ export class InlineChange {
   get needsSay() {
     const prepared = this.preparedBox.get();
 
-    return Boolean(prepared && (prepared.locks.length > 0 || prepared.conflict));
+    return Boolean(prepared && needsSayOf(prepared));
   }
 
   get denied() {
@@ -126,7 +127,17 @@ export class InlineChange {
     });
 
     try {
-      let prepared = this.preparedBox.get() ?? (await this.prepare(request, this.generation));
+      let prepared = this.preparedBox.get();
+
+      // A change prepared only now is one the user has not seen: if it has something to say, the
+      // dialog shows it and the button then reads "Scale anyway".
+      if (!prepared) {
+        prepared = await this.prepare(request, this.generation);
+
+        if (needsSayOf(prepared)) {
+          return undefined;
+        }
+      }
 
       for (let attempt = 0; attempt < 3; attempt++) {
         const result = await this.pipeline.commit(prepared);
@@ -142,7 +153,7 @@ export class InlineChange {
         );
 
         // The object changed in a way the user has to see: the dialog shows it, and they decide again.
-        if (prepared.conflict || prepared.locks.length > 0) {
+        if (needsSayOf(prepared)) {
           return undefined;
         }
       }

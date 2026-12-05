@@ -111,7 +111,7 @@ class NonInjectedStatefulSetScaleDialog extends Component<StatefulSetScaleDialog
     try {
       const result = await this.change.commit();
 
-      // No result: the StatefulSet changed meanwhile, and the dialog shows the change on top of it.
+      // No result: the StatefulSet changed meanwhile, or there is a lock to hear about; the dialog shows it and the button asks again.
       if (result?.outcome.result === "succeeded") {
         close();
       } else if (result) {

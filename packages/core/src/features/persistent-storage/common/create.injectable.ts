@@ -12,10 +12,13 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { isEqual, kebabCase } from "es-toolkit";
 import { reaction } from "mobx";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
+import fsInjectable from "../../../common/fs/fs.injectable";
 import getConfigurationFileModelInjectable from "../../../common/get-configuration-file-model/get-configuration-file-model.injectable";
 import getBasenameOfPathInjectable from "../../../common/path/get-basename.injectable";
+import joinPathsInjectable from "../../../common/path/join-paths.injectable";
 import { persistentStorageIpcChannelPrefixesInjectionToken } from "./channel-prefix";
 import { shouldPersistentStorageDisableSyncInIpcListenerInjectionToken } from "./disable-sync";
+import { recoverUnreadableStoreInjectionToken } from "./recover-unreadable-store";
 import { persistStateToConfigInjectionToken } from "./save-to-file";
 
 import type { MessageChannel } from "@freelensapp/messaging";
@@ -95,6 +98,38 @@ const createPersistentStorageInjectable = getInjectable({
     const enlistMessageChannelListener = di.inject(enlistMessageChannelListenerInjectionToken);
     const shouldDisableSyncInListener = di.inject(shouldPersistentStorageDisableSyncInIpcListenerInjectionToken);
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
+    const { pathExistsSync, readFileSync } = di.inject(fsInjectable);
+    const joinPaths = di.inject(joinPathsInjectable);
+    const recoverUnreadableStore = di.inject(recoverUnreadableStoreInjectionToken);
+
+    // Why the file at `filePath` cannot be the store, if it cannot. conf
+    // throws on some of these and accepts others that the first write would
+    // then overwrite (valid JSON that is not an object).
+    const findUnreadableReason = (filePath: string): string | undefined => {
+      if (!pathExistsSync(filePath)) {
+        return undefined;
+      }
+
+      let content: string;
+
+      try {
+        content = readFileSync(filePath, "utf-8");
+      } catch (error) {
+        return `it cannot be read: ${error instanceof Error ? error.message : String(error)}`;
+      }
+
+      let parsed: unknown;
+
+      try {
+        parsed = JSON.parse(content);
+      } catch {
+        return "it is not valid JSON";
+      }
+
+      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+        ? undefined
+        : "it does not hold a settings object";
+    };
 
     return <T extends object>(rawParams: PersistentStorageParams<T>) => {
       const { fromStore, toJSON, syncOptions, migrations, defaults, cwd = directoryForUserData, ...params } = rawParams;
@@ -113,13 +148,34 @@ const createPersistentStorageInjectable = getInjectable({
 
         logger.info(`[${displayName}]: LOADING ...`);
 
-        const config = getConfigurationFileModel<T & Record<string, unknown>>({
-          projectName: "lens",
-          cwd,
-          migrations: migrations as Options<T & Record<string, unknown>>["migrations"],
-          defaults: defaults as Options<T & Record<string, unknown>>["defaults"],
-          ...params,
-        }) as Config<T>;
+        const storeFilePath = joinPaths(cwd, `${params.configName}.${params.fileExtension ?? "json"}`);
+        const createConfig = () =>
+          getConfigurationFileModel<T & Record<string, unknown>>({
+            projectName: "lens",
+            cwd,
+            migrations: migrations as Options<T & Record<string, unknown>>["migrations"],
+            defaults: defaults as Options<T & Record<string, unknown>>["defaults"],
+            ...params,
+          }) as Config<T>;
+
+        const unreadableReason = findUnreadableReason(storeFilePath);
+
+        if (unreadableReason) {
+          recoverUnreadableStore(storeFilePath, unreadableReason);
+        }
+
+        let config: Config<T>;
+
+        try {
+          config = createConfig();
+        } catch (error) {
+          if (!pathExistsSync(storeFilePath)) {
+            throw error;
+          }
+
+          recoverUnreadableStore(storeFilePath, error instanceof Error ? error.message : String(error));
+          config = createConfig();
+        }
 
         const res = fromStore(config.store);
 

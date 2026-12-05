@@ -144,6 +144,12 @@ const ChainStatus = ({ report }: { report: ChainReport | undefined }) => {
         <Icon small material="verified" />
         {` The log on this computer is intact: ${report.chained} record${report.chained === 1 ? "" : "s"} chained${
           report.unchained ? `, ${report.unchained} older without a chain` : ""
+        }${
+          report.incomplete
+            ? `; ${report.incomplete} line${report.incomplete === 1 ? "" : "s"} cut by a crash or a full disk ${
+                report.incomplete === 1 ? "is" : "are"
+              } not a record`
+            : ""
         }.`}
       </p>
     );
@@ -155,7 +161,10 @@ const ChainStatus = ({ report }: { report: ChainReport | undefined }) => {
       <span>
         {`The log on this computer was changed after it was written. The chain breaks at ${report.breaks
           .slice(0, 3)
-          .map((broken) => `${broken.id}${broken.startedAt ? ` (${time(broken.startedAt)})` : ""}: ${broken.reason}`)
+          .map(
+            (broken) =>
+              `${broken.id} (line ${broken.line}${broken.startedAt ? `, ${time(broken.startedAt)}` : ""}): ${broken.reason}`,
+          )
           .join("; ")}${report.breaks.length > 3 ? `, and ${report.breaks.length - 3} more` : ""}.`}
       </span>
     </div>
@@ -353,8 +362,8 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
     void localLog.reload().catch(() => {});
   }, []);
   useEffect(loadClusterRecords, [installed, local.length]);
-  const verifyChain = () =>
-    requestFromChannel(verifyChangeRecordsChannel, { clusterId }).then(setChain, () => setChain(undefined));
+  const verifyChain = (fresh = false) =>
+    requestFromChannel(verifyChangeRecordsChannel, { clusterId, fresh }).then(setChain, () => setChain(undefined));
 
   useEffect(() => void verifyChain(), [local.length]);
 
@@ -465,7 +474,7 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
               <Button
                 plain
                 label="Reload"
-                onClick={() => void Promise.all([localLog.reload().then(loadClusterRecords), verifyChain()])}
+                onClick={() => void Promise.all([localLog.reload().then(loadClusterRecords), verifyChain(true)])}
               />
             </div>
             <ChainStatus report={chain} />

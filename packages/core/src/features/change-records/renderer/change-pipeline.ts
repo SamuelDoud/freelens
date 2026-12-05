@@ -84,6 +84,8 @@ export interface PreparedChange {
   readonly owners: readonly { readonly kind: string; readonly name: string }[];
   /** The live locks of others that cover the target. */
   readonly locks: readonly Lock[];
+  /** Why the locks could not be read, when they could not: the change then asks as it does under a lock. */
+  readonly locksUnknown?: string;
   readonly dryRun: ChangeDryRun;
   /** What the change does, as the dry run says: a unified diff, Secret values redacted. */
   readonly diff: string;
@@ -117,7 +119,8 @@ export interface ChangePipelineDependencies {
   readonly kube: KubeAccess;
   readonly actor: () => Promise<ChangeActor>;
   readonly host: () => Promise<string>;
-  readonly locks: () => Promise<readonly Lock[]>;
+  /** The locks that may cover the target; rejects when they cannot be read. */
+  readonly locks: (target: ChangeTarget) => Promise<readonly Lock[]>;
   readonly holdLock: (target: ChangeTarget, holder: LockHolder) => Promise<() => Promise<void>>;
   readonly record: ChangeRecorder;
   /**
@@ -249,6 +252,19 @@ const diffPathOf = (request: ChangeRequest, write: ChangeWrite) => {
   return write.method === "DELETE" ? write.path : request.objectPath;
 };
 
+/** A diff that cannot be made does not fail the change: the preview says so instead. */
+const safeObjectDiff = (before: RawObject | undefined, after: RawObject | undefined) => {
+  try {
+    return objectDiff(before, after);
+  } catch (error) {
+    return `(the diff could not be made: ${error instanceof Error ? error.message : String(error)})`;
+  }
+};
+
+/** Whether the change has something the user has to hear about before it is made. */
+export const needsSayOf = (prepared: PreparedChange) =>
+  prepared.locks.length > 0 || prepared.locksUnknown !== undefined || prepared.conflict !== undefined;
+
 const nowIso = (now: number) => new Date(now).toISOString();
 
 /** A KubeObject, or anything else, as the plain JSON the API server would send. */
@@ -340,9 +356,14 @@ export class ChangePipeline {
     const usesPrecondition =
       !request.noPrecondition && primary !== undefined && primary.method !== "POST" && primary.method !== "CUSTOM";
     const seen = usesPrecondition ? (request.seenResourceVersion ?? currentResourceVersion) : undefined;
+    let locksUnknown: string | undefined;
     const [owners, locks, me] = await Promise.all([
       this.ownersOf(current),
-      this.dependencies.locks().catch(() => [] as Lock[]),
+      this.dependencies.locks(request.target).catch((error) => {
+        locksUnknown = toKubeRequestError(error).message;
+
+        return [] as Lock[];
+      }),
       this.me(),
     ]);
     const blocking = blockingLocks(
@@ -403,7 +424,7 @@ export class ChangePipeline {
     if ("conflict" in attempt && attempt.conflict) {
       const seenObject = request.seen ? plain(request.seen) : previous?.current;
       const changedSinceSeen =
-        seenObject && current ? objectDiff(withoutStatus(seenObject), withoutStatus(current)) : undefined;
+        seenObject && current ? safeObjectDiff(withoutStatus(seenObject), withoutStatus(current)) : undefined;
 
       if (changedSinceSeen !== "") {
         conflict = {
@@ -431,7 +452,7 @@ export class ChangePipeline {
     const isDelete = primary?.method === "DELETE";
     const diff =
       dryRun.result === "allowed" || (isDelete && dryRun.result !== "denied")
-        ? objectDiff(before, isDelete ? undefined : after)
+        ? safeObjectDiff(before, isDelete ? undefined : after)
         : "";
 
     return {
@@ -443,6 +464,7 @@ export class ChangePipeline {
       resourceVersion: usesPrecondition ? resourceVersion : undefined,
       owners,
       locks: blocking,
+      ...(locksUnknown ? { locksUnknown } : {}),
       dryRun,
       diff,
       conflict,
@@ -617,7 +639,7 @@ export class ChangePipeline {
     for (let attempt = 0; ; attempt++) {
       // After a conflict that changed only the object's status, the user's decision stands.
       const decisionStands = attempt > 0 && !prepared.conflict;
-      const needsSay = prepared.locks.length > 0 || prepared.conflict !== undefined;
+      const needsSay = needsSayOf(prepared);
       const decision = decisionStands
         ? (approval ?? true)
         : confirm

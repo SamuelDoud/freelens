@@ -5,6 +5,7 @@
 
 import { readChangeRecord } from "../common/change-record";
 import { toLabelValue } from "../common/locks";
+import { recordsAboutSelector, targetKindLabel, targetNameLabel, targetUidLabel } from "../common/record-labels";
 import { toKubeRequestError } from "./kube-access";
 
 import type { ChangeRecord } from "../common/change-record";
@@ -15,10 +16,6 @@ export const settingsConfigMap = { namespace: "kube-public", name: "freelens-cha
 export const defaultRetentionDays = 30;
 export const defaultClusterScopedNamespace = "default";
 export const reportingController = "freelens.app/freelens";
-
-export const targetUidLabel = "freelens.app/target-uid";
-export const targetKindLabel = "freelens.app/target-kind";
-export const targetNameLabel = "freelens.app/target-name";
 
 /** What every Freelens client of a cluster shares about its records, from the ConfigMap of the bundle. */
 export interface SharedChangeSettings {
@@ -168,7 +165,7 @@ export class ClusterRecords {
     const labelSelector = about
       ? about.uid
         ? `${targetUidLabel}=${toLabelValue(about.uid)}`
-        : `${targetKindLabel}=${toLabelValue(about.kind)},${targetNameLabel}=${toLabelValue(about.name)}`
+        : recordsAboutSelector(about)
       : undefined;
     const list = await this.kube({
       method: "GET",

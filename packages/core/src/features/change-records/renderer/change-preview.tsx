@@ -42,6 +42,12 @@ export const ChangePreview = ({ prepared }: { prepared: PreparedChange }) => (
         <span data-testid="change-preview-lock">{describeLock(lock)}. Proceed anyway?</span>
       </div>
     ))}
+    {prepared.locksUnknown !== undefined && (
+      <div className={cssNames(styles.notice, styles.lock)} data-testid="change-preview-locks-unknown">
+        <Icon small material="lock" />
+        <span>Freelens could not check for locks: {prepared.locksUnknown}. Proceed anyway?</span>
+      </div>
+    )}
     {prepared.conflict && (
       <div className={cssNames(styles.notice, styles.conflict)} data-testid="change-preview-conflict">
         <Icon small material="sync_problem" />
