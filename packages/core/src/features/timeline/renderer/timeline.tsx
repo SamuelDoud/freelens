@@ -174,7 +174,7 @@ const describeSources = (result: TimelineResult) => {
   return { read: read.join(" · "), failed: failed.length ? `Not read: ${failed.join(", ")}` : "" };
 };
 
-const NonInjectedTimeline = observer(
+export const NonInjectedTimeline = observer(
   ({ object, load, get, focus, windowKey, knownResources, showDetails }: Dependencies & { object: KubeObject }) => {
     const [result, setResult] = useState<TimelineResult>();
     const [error, setError] = useState<string>();
@@ -222,6 +222,9 @@ const NonInjectedTimeline = observer(
         abort.signal,
       ).then(
         (loaded) => {
+          // A window chosen since: its own answer is the one to show.
+          if (abort.signal.aborted) return;
+
           setResult(loaded);
           setLoading(false);
         },
