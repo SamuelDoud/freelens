@@ -71,6 +71,39 @@ describe("the hash chain of a change log", () => {
     expect(await handlers.verify({ clusterId: "abc" })).toMatchObject({ intact: true, chained: 1 });
   });
 
+  it("counts a line cut after the chain began as incomplete, and stays intact after appends", async () => {
+    const { handlers, text } = fakeLog();
+
+    await append(handlers, "a");
+    await append(handlers, "b");
+    const whole = text();
+    const cutAt = whole.lastIndexOf('{"');
+    const cut = fakeLog(whole.slice(0, cutAt + 30));
+
+    await append(cut.handlers, "c");
+    await append(cut.handlers, "d");
+
+    expect(await cut.handlers.verify({ clusterId: "abc" })).toMatchObject({
+      intact: true,
+      chained: 3,
+      incomplete: 1,
+    });
+  });
+
+  it("breaks at the next record when garbage took the place of a record", async () => {
+    const log = fakeLog();
+
+    for (const id of ["a", "b", "c", "d"]) {
+      await append(log.handlers, id);
+    }
+
+    const lines = log.text().trim().split("\n");
+    const report = verifyChangeLog([lines[0], "not json at all", lines[2], lines[3]].join("\n"));
+
+    expect(report).toMatchObject({ intact: false, incomplete: 1 });
+    expect(report.breaks.map((broken) => broken.id)).toEqual(["c"]);
+  });
+
   describe("tampering", () => {
     const build = async () => {
       const log = fakeLog();

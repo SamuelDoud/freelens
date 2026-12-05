@@ -29,7 +29,8 @@ export const nextPrevHash = (text: string): string => {
 /**
  * Checks the chain of a log: every record that has a `prevHash` must name the hash of the line
  * before it, and no record may lack one after the chain began. Records before the chain began are
- * counted as unchained. A change to a line shows at the line after it, so the newest record of a
+ * counted as unchained, and a line that is not JSON (cut by a crash) as incomplete: it is not a
+ * record, and not tampering by itself. A change to a line shows at the line after it, so the newest record of a
  * log is vouched for only by the record that follows it, and the end of a log can be cut without
  * a trace.
  *
@@ -40,6 +41,7 @@ export const verifyChangeLog = (text: string, { partial = false } = {}): ChainRe
   const breaks: { id: string; startedAt?: string; reason: string }[] = [];
   let chained = 0;
   let unchained = 0;
+  let incomplete = 0;
 
   lines.forEach((line, index) => {
     // The first line of a partial text may be cut, and its predecessor is not there.
@@ -52,7 +54,11 @@ export const verifyChangeLog = (text: string, { partial = false } = {}): ChainRe
     try {
       record = readChangeRecord(JSON.parse(line));
     } catch {
-      record = undefined;
+      // A crash or a full disk cuts a line; the next record is chained over it. A line replaced by
+      // garbage shows at that next record, whose prevHash is not the hash of the garbage.
+      incomplete++;
+
+      return;
     }
 
     const at = { id: record?.id ?? `line ${index + 1}`, startedAt: record?.startedAt };
@@ -81,5 +87,5 @@ export const verifyChangeLog = (text: string, { partial = false } = {}): ChainRe
     }
   });
 
-  return { intact: breaks.length === 0, chained, unchained, breaks: breaks.slice(0, 20) };
+  return { intact: breaks.length === 0, chained, unchained, incomplete, breaks: breaks.slice(0, 20) };
 };

@@ -64,6 +64,11 @@ removing or inserting a line breaks the chain at the record after it. The
 **Changes** page checks the chain whenever it loads, and says either that the
 log is intact or where it breaks and why.
 
+A line that a crash or a full disk cut is not a record and not tampering: the
+next record is chained over it, the page counts it as an incomplete line, and
+the log stays intact. A line replaced by something that is not a record still
+breaks the chain at the record after it.
+
 A log written before records carried hashes keeps its records as they are and
 starts its chain at its end: the first new record hashes the last old line, and
 the page counts the older records as without a chain. A log that is too large

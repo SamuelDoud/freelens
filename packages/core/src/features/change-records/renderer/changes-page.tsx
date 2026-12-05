@@ -144,6 +144,12 @@ const ChainStatus = ({ report }: { report: ChainReport | undefined }) => {
         <Icon small material="verified" />
         {` The log on this computer is intact: ${report.chained} record${report.chained === 1 ? "" : "s"} chained${
           report.unchained ? `, ${report.unchained} older without a chain` : ""
+        }${
+          report.incomplete
+            ? `; ${report.incomplete} line${report.incomplete === 1 ? "" : "s"} cut by a crash or a full disk ${
+                report.incomplete === 1 ? "is" : "are"
+              } not a record`
+            : ""
         }.`}
       </p>
     );
