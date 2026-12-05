@@ -37,11 +37,14 @@
       .usageText {
         font-size: $font-size-small;
         line-height: 1;
+        white-space: nowrap;
       }
     }
 
     &.cpu {
       flex: 0.6;
+      // The text of the bar in full: "1023.9Gi / 1023.9Gi" does not fit a column that shrinks to a few pixels
+      min-width: calc(13ch + 2 * var(--padding));
       align-self: center;
       justify-content: right;
 
@@ -56,6 +59,7 @@
 
     &.memory {
       flex: 0.6;
+      min-width: calc(15ch + 2 * var(--padding));
       align-self: center;
       justify-content: right;
 
@@ -70,6 +74,7 @@
 
     &.disk {
       flex: 0.6;
+      min-width: calc(15ch + 2 * var(--padding));
       align-self: center;
       justify-content: right;
 

@@ -238,6 +238,77 @@ export class NonInjectedItemListLayoutContent<
     }
   }
 
+  /** The width the widest text of a column needs, in pixels: what a clipped label would need to show in full. */
+  private measureColumnContent(columnId: string): number | undefined {
+    const tableElement = this.tableRef.current;
+    const headerCell = tableElement?.querySelector<HTMLElement>(`.TableHead .TableCell[id="${columnId}"]`);
+
+    if (!tableElement || !headerCell?.parentElement) return undefined;
+
+    const index = Array.prototype.indexOf.call(headerCell.parentElement.children, headerCell);
+    const cells = [
+      headerCell,
+      ...Array.from(tableElement.querySelectorAll<HTMLElement>(".TableRow")).flatMap((row) => {
+        const cell = row.children[index];
+
+        return cell instanceof HTMLElement ? [cell] : [];
+      }),
+    ];
+    const range = document.createRange();
+    let widest = 0;
+
+    for (const cell of cells) {
+      const style = window.getComputedStyle(cell);
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+
+        // A range measures the text itself, also where the cell clips it
+        range.selectNodeContents(node);
+        widest = Math.max(widest, range.getBoundingClientRect().width + padding);
+      }
+    }
+
+    return widest || undefined;
+  }
+
+  /** Double-click on the handle: the column takes the width its text needs, the others share the rest. */
+  @action
+  private handleResizeFit(columnId: string) {
+    const tableElement = this.tableRef.current;
+    const wanted = this.measureColumnContent(columnId);
+
+    if (!tableElement || !wanted) return this.handleResizeReset(columnId);
+
+    const headers = this.getVisibleHeaders();
+    const others = headers.filter((header) => header.id !== columnId);
+    const othersFlexGrow = others.reduce((sum, header) => sum + this.getColumnFlexGrow(header), 0);
+    // Resize handle width and a pixel of slack keep the last glyph from touching the edge
+    const width = Math.ceil(wanted) + 8;
+    const rest = tableElement.offsetWidth - width;
+
+    if (rest <= 0 || othersFlexGrow <= 0) return this.handleResizeReset(columnId);
+
+    others.forEach((header) => this.columnFlexGrow.set(header.id, this.getColumnFlexGrow(header)));
+    this.columnFlexGrow.set(columnId, Math.max(0.3, (width * othersFlexGrow) / rest));
+    this.saveColumnWidths();
+  }
+
+  private saveColumnWidths() {
+    const { tableId, columnResizeStorage } = this.props;
+
+    if (!tableId) return;
+
+    const tableState: Record<string, number> = {};
+
+    this.columnFlexGrow.forEach((flexGrow, columnId) => {
+      tableState[columnId] = Math.round(flexGrow * 100) / 100;
+    });
+    columnResizeStorage.merge({ [tableId]: tableState });
+  }
+
   @action
   private handleResizeReset(columnId: string) {
     const { tableId, columnResizeStorage } = this.props;
@@ -806,7 +877,7 @@ export class NonInjectedItemListLayoutContent<
               <TableCell
                 key={cellProps.id ?? index}
                 onResizeStart={cellProps.id ? (event) => this.handleResizeStart(cellProps.id!, event) : undefined}
-                onResizeReset={cellProps.id ? () => this.handleResizeReset(cellProps.id!) : undefined}
+                onResizeReset={cellProps.id ? () => this.handleResizeFit(cellProps.id!) : undefined}
                 {...cellProps}
                 resizable={cellProps.id !== "logs" && !!cellProps.id}
                 style={{
