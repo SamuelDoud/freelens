@@ -13,7 +13,10 @@ source of Preferences → AI (Claude Code, Codex, Muse or an OpenAI-compatible
 server) and any of its models. A small, cheap model is enough, and the tab
 offers one of the source's when it has one. The choice is the same for every
 cluster, and is also the model of the background refreshes of generated
-[skills](skills.md).
+[skills](skills.md). On a source that is paid per use and does not report its
+cost (Codex, an OpenAI-compatible server), a model has to be chosen, or the
+source needs a token cap in [AI spending](ai-spending.md): without either the
+check model does not run.
 
 Once on, it runs:
 

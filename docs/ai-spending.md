@@ -58,6 +58,10 @@ The defaults are:
   providers' list prices; you can change them and add models. For background
   work on a pay-per-use model without a price, set its price or a token cap
   for the source: until then Freelens does not run background work on it.
+  The same holds when no model is chosen at all (the backend's default) on a
+  source that does not report its cost. Before Claude Code has reported the
+  cost of a model Freelens does not know, a run is admitted on the highest
+  built-in Claude price, so that an unknown model does not look free.
 - **A share of a plan:** Claude Code reports how much of each window of the
   plan is used after each call. Freelens counts as its own the rise of that
   figure over each of its runs. Using the same plan elsewhere at that moment
