@@ -3,13 +3,13 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { appendFile, mkdir, readFile, rename, stat } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { getInjectable } from "@ogre-tools/injectable";
 import joinPathsInjectable from "../../../common/path/join-paths.injectable";
 import aiUsageDirectoryInjectable from "./ai-usage-directory.injectable";
 import { AiLedgerFile } from "./ledger-file";
 
-/** The ledger rotates past this size; with the one older file kept, it holds at most twice that. */
+/** A part of a month's file is closed past this size, and the month goes on in a new part. */
 const ledgerMaxBytes = 8 * 1024 * 1024;
 
 const readText = async (path: string) => {
@@ -30,17 +30,30 @@ const aiLedgerFileInjectable = getInjectable({
     const directory = di.inject(aiUsageDirectoryInjectable);
     const join = di.inject(joinPathsInjectable);
 
+    const inDirectory = (name: string) => join(directory, name);
+
     return new AiLedgerFile({
-      file: join(directory, "ledger.jsonl"),
-      previousFile: join(directory, "ledger.1.jsonl"),
       maxBytes: ledgerMaxBytes,
-      readText,
-      appendText: async (path, text) => {
-        await mkdir(directory, { recursive: true });
-        await appendFile(path, text, "utf8");
+      now: () => Date.now(),
+      list: async () => {
+        try {
+          return await readdir(directory);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+            return [];
+          }
+
+          throw error;
+        }
       },
-      size: async (path) => (await stat(path)).size,
-      rename,
+      readText: (name) => readText(inDirectory(name)),
+      appendText: async (name, text) => {
+        await mkdir(directory, { recursive: true });
+        await appendFile(inDirectory(name), text, "utf8");
+      },
+      size: async (name) => (await stat(inDirectory(name))).size,
+      rename: (from, to) => rename(inDirectory(from), inDirectory(to)),
+      remove: (name) => rm(inDirectory(name), { force: true }),
     });
   },
 });

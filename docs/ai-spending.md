@@ -107,10 +107,14 @@ model, what it was for (a chat, the check model, a suggested fix, "Suggest
 checks", skill generation), the cluster, the input, output and cache tokens,
 the cost and whether it was reported or estimated, and the plan's share. The
 latest entries show on the AI spending page; **Export as CSV** writes all of
-them to a file.
+them to a file. A cell that would open as a formula in a spreadsheet, because
+it starts with `=`, `+`, `-` or `@`, is written with a leading `'`.
 
-The ledger lives in the `ai-usage` folder of Freelens's user data folder. It
-rotates at 8 MB, keeping one older file.
+The ledger lives in the `ai-usage` folder of Freelens's user data folder, in a
+file for each month. A month's file is split into parts at 8 MB, and every part
+is kept, so that a limit's period is always found whole. Months older than
+thirteen are removed. A refusal to start a run that repeats the one before for
+the same source, feature and cluster within the hour is not written again.
 
 ## What is not covered
 

@@ -78,6 +78,9 @@ const reportsCost = (source: AiSourceId) => source === "claude";
 
 /** The ledger kept in memory: back to the start of the billing month, and a week for the plan windows. */
 const memoryMs = 8 * 24 * 60 * 60 * 1000;
+
+/** A refusal like the one logged last is not logged again within this time. */
+const skippedRepeatMs = 60 * 60 * 1000;
 const recentShown = 30;
 
 /**
@@ -88,6 +91,7 @@ const recentShown = 30;
  */
 export class AiSpendMeter {
   private entries: AiLedgerEntry[] = [];
+  private readonly lastSkipped = new Map<string, { note: string; time: number }>();
   private readonly plans = new Map<AiSourceId, Map<string, AiPlanObservation>>();
   private readonly notified = new Set<string>();
   private readonly loading: Promise<void>;
@@ -254,8 +258,24 @@ export class AiSpendMeter {
     this.record(this.eventEntry(info, "allowed", reason));
   }
 
-  /** The limiter did not start a run, or stopped one: logged with why. */
+  /**
+   * The limiter did not start a run, or stopped one: logged with why. A refusal that repeats the
+   * last one for the same source, feature and cluster within the hour is not written again: a user
+   * at the limit with many clusters would otherwise fill the ledger with them.
+   */
   logEvent(info: AiRunInfo, event: "skipped" | "stopped", reason: string) {
+    if (event === "skipped") {
+      const key = `${info.source}\0${info.feature}\0${info.clusterId ?? info.clusterName ?? ""}`;
+      const now = this.dependencies.now();
+      const last = this.lastSkipped.get(key);
+
+      if (last && last.note === reason && now - last.time < skippedRepeatMs) {
+        return;
+      }
+
+      this.lastSkipped.set(key, { note: reason, time: now });
+    }
+
     this.record(this.eventEntry(info, event, reason));
   }
 
