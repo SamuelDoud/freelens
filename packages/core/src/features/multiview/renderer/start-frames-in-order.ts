@@ -18,9 +18,11 @@ interface Dependencies {
 /**
  * Starts the frame of each cluster after the previous one has loaded: each
  * loads the whole interface, and several starting at once compete for the
- * same resources. A frame that does not load in `timeoutMs` does not hold up
- * the others, and neither does a cluster that no longer exists, which has no
- * frame to wait for.
+ * same resources. A frame has loaded once its page has, whether or not its
+ * cluster connects, so a cluster that cannot be reached does not hold up the
+ * others. A frame that does not load in `timeoutMs` does not either, and
+ * neither does a cluster that no longer exists, which has no frame to wait
+ * for.
  */
 export async function startFramesInOrder(
   clusterIds: readonly string[],

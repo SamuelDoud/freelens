@@ -65,8 +65,12 @@ a cluster's own view in the pane, with its full sidebar.
 
 Above the list, one chip per cluster says how many objects it lists, whether
 it is still loading, what failed, or that it is disconnected, with
-**Connect**. A cluster that is slow or disconnected holds up none of the
-others.
+**Connect**. A cluster that is connected but does not answer reads
+"connecting…" and is muted, never "0": a count means the cluster answered. A
+failure shows until the kind loads again without one, then the chip returns to
+its count. A cluster that is slow, unreachable or disconnected holds up none
+of the others: each cluster's frame starts once the page of the one before it
+has loaded, whether or not that cluster connects.
 
 ## AI chat
 

@@ -36,6 +36,11 @@ export interface CombinedViewModelDependencies {
   readonly clusterName: (clusterId: string) => string;
   /** Whether a cluster is connected, so that its frame can list it. */
   readonly isConnected: (clusterId: string) => boolean;
+  /**
+   * Whether a connected cluster answers: false while it connects, or after it stopped answering. Its
+   * frame has loaded either way, so its rows say nothing about the cluster itself.
+   */
+  readonly isReachable: (clusterId: string) => boolean;
   /** The clusters left out because another of the multiview is the same cluster as the same user. */
   readonly duplicates: () => ReadonlySet<string>;
   readonly isSelectionModifierKey: IsSelectionModifierKey;
@@ -111,6 +116,38 @@ export class CombinedViewModel {
   /** Whether a cluster's own view can open in the pane: it is connected, and no duplicate. */
   canOpen(clusterId: string): boolean {
     return this.dependencies.isConnected(clusterId) && !this.dependencies.duplicates().has(clusterId);
+  }
+
+  /** What the chip of a cluster says, and how it looks: the state of the cluster before the count of its rows. */
+  chipOf(clusterId: string): { label: string; muted: boolean; failed: boolean; canConnect: boolean } {
+    const { dependencies } = this;
+    const isDuplicate = dependencies.duplicates().has(clusterId);
+    const exists = dependencies.clusterIds().includes(clusterId);
+    const selected = this.clusters.contextNames.includes(clusterId);
+    const state = this.session.rows.stateOf(clusterId);
+    const connected = exists && dependencies.isConnected(clusterId);
+    const label = !exists
+      ? "removed"
+      : isDuplicate
+        ? "same as another"
+        : !connected
+          ? "disconnected"
+          : !selected
+            ? "filtered out"
+            : !dependencies.isReachable(clusterId)
+              ? "connecting…"
+              : state?.error
+                ? state.error
+                : state?.loaded
+                  ? `${state.count}`
+                  : "loading…";
+
+    return {
+      label,
+      muted: !selected || !connected || isDuplicate || !dependencies.isReachable(clusterId),
+      failed: Boolean(selected && connected && state?.error),
+      canConnect: exists && !connected && !isDuplicate,
+    };
   }
 
   /** The rows of the listed clusters in the selected namespaces. */

@@ -48,6 +48,7 @@ describe("CombinedPublisher", () => {
   let posted: FromClusterFrame[];
   let items: IObservableArray<KubeObject>;
   let loaded: IObservableValue<boolean>;
+  let loading: IObservableValue<boolean>;
   let findingsList: IObservableValue<Finding[]>;
   let subscribe: Mock<CombinedPublisherDependencies["subscribe"]>;
   let unsubscribe: Mock<() => void>;
@@ -64,6 +65,7 @@ describe("CombinedPublisher", () => {
     posted = [];
     items = observable.array<KubeObject>([], { deep: false });
     loaded = observable.box(false);
+    loading = observable.box(false);
     findingsList = observable.box<Finding[]>([], { deep: false });
 
     const store = {
@@ -72,6 +74,9 @@ describe("CombinedPublisher", () => {
       },
       get isLoaded() {
         return loaded.get();
+      },
+      get isLoading() {
+        return loading.get();
       },
     };
     unsubscribe = vi.fn();
@@ -241,6 +246,43 @@ describe("CombinedPublisher", () => {
     onLoadFailure(new Error("forbidden"));
 
     expect(lastRows()).toMatchObject({ error: "forbidden" });
+  });
+
+  describe("after a failure to load", () => {
+    const failed = () => {
+      publisher.receive({ type: "freelens:combined:watch", watchId: 1, kind: "deployments", namespaces: null });
+      subscribe.mock.calls[0][2](new Error("forbidden"));
+    };
+    const load = (outcome: () => void) => {
+      runInAction(() => loading.set(true));
+      outcome();
+      runInAction(() => {
+        loading.set(false);
+        loaded.set(true);
+      });
+    };
+
+    it("clears the failure once the kind loads again", () => {
+      failed();
+      expect(lastRows().error).toBe("forbidden");
+
+      load(() => {});
+
+      expect(lastRows().error).toBeUndefined();
+      expect(lastRows().loaded).toBe(true);
+
+      // and stays clear in the batches that follow
+      runInAction(() => items.push(deployment("web", "a")));
+      expect(lastRows().error).toBeUndefined();
+    });
+
+    it("keeps the failure when the load that follows fails too", () => {
+      failed();
+
+      load(() => subscribe.mock.calls[0][2](new Error("still forbidden")));
+
+      expect(lastRows().error).toBe("still forbidden");
+    });
   });
 
   it("runs the checks while their findings are watched, and sends a finding again only when it says something else", () => {

@@ -26,6 +26,7 @@ describe("CombinedViewModel", () => {
   let listener: ((event: { source: unknown; data: unknown }) => void) | undefined;
   let stored: { kind: string; clusters: string[]; namespaces: string[] };
   let connected: Record<string, boolean>;
+  let reachable: Record<string, boolean>;
   let duplicates: Set<string>;
   let model: CombinedViewModel;
   const windows: Record<string, object> = { alpha: {}, beta: {}, gamma: {} };
@@ -63,6 +64,7 @@ describe("CombinedViewModel", () => {
     sent = [];
     stored = observable({ kind: "deployments", clusters: [], namespaces: [] });
     connected = observable({ alpha: true, beta: true, gamma: true });
+    reachable = observable({ alpha: true, beta: true, gamma: true });
     duplicates = observable.set<string>();
 
     const filters: CombinedFilters = {
@@ -86,6 +88,7 @@ describe("CombinedViewModel", () => {
       clusterIds: () => ["alpha", "beta", "gamma"],
       clusterName: (clusterId) => names[clusterId],
       isConnected: (clusterId) => connected[clusterId],
+      isReachable: (clusterId) => reachable[clusterId],
       duplicates: () => duplicates,
       isSelectionModifierKey: () => false,
     });
@@ -186,5 +189,50 @@ describe("CombinedViewModel", () => {
       message: { type: "freelens:combined:open", path: "/configmaps" },
     });
     expect(model.pane).toEqual({ kind: "cluster", clusterId: "gamma" });
+  });
+
+  describe("the state of each cluster, as its chip tells it", () => {
+    it("counts the rows of a cluster that has loaded", async () => {
+      await load("alpha", [deploymentRow("web", "shop", 3), deploymentRow("api", "shop", 3)]);
+
+      expect(model.chipOf("alpha")).toMatchObject({ label: "2", muted: false, canConnect: false });
+    });
+
+    it("says a connected cluster that does not answer is connecting, not that it has no rows", async () => {
+      runInAction(() => (reachable.beta = false));
+      send("beta", { type: "freelens:combined:hello" });
+
+      expect(model.chipOf("beta")).toMatchObject({ label: "connecting…", muted: true, canConnect: false });
+    });
+
+    it("says a disconnected cluster is, and offers to connect it", () => {
+      runInAction(() => (connected.beta = false));
+
+      expect(model.chipOf("beta")).toMatchObject({ label: "disconnected", muted: true, canConnect: true });
+    });
+
+    it("says a cluster is a duplicate, and a cluster that failed to load why", async () => {
+      runInAction(() => duplicates.add("beta"));
+
+      expect(model.chipOf("beta")).toMatchObject({ label: "same as another", canConnect: false });
+
+      send("gamma", { type: "freelens:combined:hello" });
+      const watch = sent.filter((each) => each.clusterId === "gamma").at(-1)?.message as Extract<
+        ToClusterFrame,
+        { type: "freelens:combined:watch" }
+      >;
+
+      send("gamma", {
+        type: "freelens:combined:rows",
+        watchId: watch.watchId,
+        reset: true,
+        upserts: [],
+        removals: [],
+        loaded: true,
+        error: "forbidden",
+      });
+
+      expect(model.chipOf("gamma")).toMatchObject({ label: "forbidden", failed: true });
+    });
   });
 });

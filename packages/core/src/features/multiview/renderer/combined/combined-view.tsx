@@ -70,46 +70,26 @@ const ClusterStates = observer(
     clusterIds,
     getClusterById,
     requestClusterActivation,
-    duplicates,
   }: {
     model: CombinedViewModel;
     clusterIds: readonly string[];
     getClusterById: GetClusterById;
     requestClusterActivation: RequestClusterActivation;
-    duplicates: ReadonlySet<string>;
   }) => (
     <div className={styles.states} data-testid="combined-cluster-states">
       {clusterIds.map((clusterId) => {
         const cluster = getClusterById(clusterId);
-        const selected = model.clusters.contextNames.includes(clusterId);
-        const state = model.session.rows.stateOf(clusterId);
-        const disconnected = !cluster || cluster.disconnected.get();
-        const label = !cluster
-          ? "removed"
-          : duplicates.has(clusterId)
-            ? "same as another"
-            : disconnected
-              ? "disconnected"
-              : !selected
-                ? "filtered out"
-                : state?.error
-                  ? state.error
-                  : state?.loaded
-                    ? `${state.count}`
-                    : "loading…";
+        const chip = model.chipOf(clusterId);
 
         return (
           <span
             key={clusterId}
-            className={cssNames(styles.state, {
-              [styles.off]: !selected || disconnected || duplicates.has(clusterId),
-              [styles.failed]: Boolean(selected && state?.error),
-            })}
+            className={cssNames(styles.state, { [styles.off]: chip.muted, [styles.failed]: chip.failed })}
             data-testid={`combined-cluster-state-${clusterId}`}
           >
             <b>{cluster?.name.get() ?? clusterId}</b>
-            <span>{label}</span>
-            {cluster && disconnected && !duplicates.has(clusterId) && (
+            <span>{chip.label}</span>
+            {chip.canConnect && (
               <button type="button" onClick={() => requestClusterActivation({ clusterId })}>
                 Connect
               </button>
@@ -146,6 +126,7 @@ const NonInjectedCombinedView = observer(
           clusterIds: () => view.clusterIds.filter((clusterId) => getClusterById(clusterId)),
           clusterName: (clusterId) => getClusterById(clusterId)?.name.get() ?? clusterId,
           isConnected: (clusterId) => getClusterById(clusterId)?.disconnected.get() === false,
+          isReachable: (clusterId) => getClusterById(clusterId)?.accessible.get() === true,
           duplicates,
           isSelectionModifierKey,
         }),
@@ -220,7 +201,6 @@ const NonInjectedCombinedView = observer(
             clusterIds={working}
             getClusterById={getClusterById}
             requestClusterActivation={requestClusterActivation}
-            duplicates={duplicates()}
           />
           <ItemListLayout<CombinedItem, false>
             key={kind.id}
