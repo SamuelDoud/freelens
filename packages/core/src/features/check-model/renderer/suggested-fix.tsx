@@ -16,7 +16,7 @@ import { DiffView } from "../../change-records/renderer/change-preview";
 import checkStoresInjectable from "../../cluster-checks/renderer/check-stores.injectable";
 import clusterCheckFindingsInjectable from "../../cluster-checks/renderer/findings.injectable";
 import styles from "./check-model-view.module.scss";
-import { actionTargets, checkModelVia, planAction } from "./suggested-actions";
+import { actionTargets, assessAction, checkModelVia, planAction } from "./suggested-actions";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
@@ -51,6 +51,7 @@ type Step =
       readonly prepared: readonly PreparedChange[];
       readonly skipped: number;
       readonly problems: readonly string[];
+      readonly flags: readonly string[];
     }
   | { readonly kind: "applying"; readonly prepared: readonly PreparedChange[]; readonly done: number }
   | {
@@ -106,6 +107,9 @@ const NonInjectedSuggestedFix = observer(
       return null;
     }
 
+    const assessment = assessAction(action, theme);
+    const refused = assessment?.verdict === "refuse";
+
     const preview = async () => {
       setStep({ kind: "preparing" });
 
@@ -130,7 +134,7 @@ const NonInjectedSuggestedFix = observer(
 
       setStep(
         prepared.length
-          ? { kind: "prepared", prepared, skipped: plan.skipped, problems: failures }
+          ? { kind: "prepared", prepared, skipped: plan.skipped, problems: failures, flags: plan.flags }
           : { kind: "idle", problems: failures.length ? failures : ["Nothing to change."] },
       );
     };
@@ -180,9 +184,27 @@ const NonInjectedSuggestedFix = observer(
           </span>
           <small className={styles.meta}>{`suggested by ${analysis.model || analysis.provider}`}</small>
         </div>
+        {refused && (
+          <div className={styles.bad} data-testid="check-model-fix-refused">
+            {`Not offered: it would change ${assessment.refused.join(", ")}. Make this change yourself if it is right.`}
+          </div>
+        )}
+        {step.kind === "idle" &&
+          !refused &&
+          assessment?.flags.map((flag) => (
+            <div key={flag} className={styles.warning} data-testid="check-model-fix-flag">
+              {flag}
+            </div>
+          ))}
         {step.kind === "idle" && (
           <>
-            <Button outlined label="Preview" onClick={() => void preview()} data-testid="check-model-fix-preview" />
+            <Button
+              outlined
+              label="Preview"
+              disabled={refused}
+              onClick={() => void preview()}
+              data-testid="check-model-fix-preview"
+            />
             {step.problems?.map((problem) => (
               <div key={problem} className={styles.bad}>
                 {problem}
@@ -196,6 +218,11 @@ const NonInjectedSuggestedFix = observer(
             <div className={styles.status}>
               {`${step.prepared.length} object${step.prepared.length === 1 ? "" : "s"} to change${step.skipped ? `, ${step.skipped} more left out` : ""}; ${step.prepared.filter((each) => each.dryRun.result === "denied").length} denied in the dry run.`}
             </div>
+            {step.flags.map((flag) => (
+              <div key={flag} className={styles.warning} data-testid="check-model-fix-flag">
+                {`Look at twice: ${flag}`}
+              </div>
+            ))}
             {step.prepared.map((each, index) => (
               <details key={each.id} open={index === 0} className={styles.preparedChange}>
                 <summary className={cssNames(styles[each.dryRun.result])} data-testid="check-model-fix-dry-run">

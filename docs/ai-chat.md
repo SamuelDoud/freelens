@@ -69,3 +69,10 @@ A command-line agent's process is sent SIGTERM and, when it is still there
 after a few seconds, killed. A Muse turn is cancelled and, when Muse does not
 answer the cancellation, its process is ended. A stopped turn ends with
 "Stopped." in its chat, and a change waiting for your approval is rejected.
+
+A stop reaches a turn wherever it is: a turn still starting never starts its
+agent, a tool call the agent sends afterwards is refused, and a change the agent
+had not yet been given approval for is not made, even when its approval
+arrives after the stop. A change that was already approved and is being made
+finishes and is recorded in the change records. The same applies to background
+work such as the AI digest of the Checks view.

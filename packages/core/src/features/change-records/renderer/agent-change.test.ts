@@ -168,6 +168,17 @@ describe("an agent's change", () => {
     expect(server.objects.get(path)?.spec.replicas).toBe(2);
   });
 
+  it("makes no change of a stopped turn, and records why", async () => {
+    vi.mocked(dependencies.approve).mockResolvedValue({ approved: false, asked: false, stopped: true });
+
+    const result = await runAgentChange(dependencies, request(3), { overrideLock: false });
+
+    expect(result.ok).toBe(false);
+    expect(result.text).toMatch(/stopped the agent/);
+    expect(records[0].outcome).toEqual({ result: "cancelled", message: "Stopped: the agent was stopped" });
+    expect(server.objects.get(path)?.spec.replicas).toBe(2);
+  });
+
   it("does not make a change that meets a newer version than the one approved, and says what changed", async () => {
     vi.mocked(dependencies.approve).mockImplementation(async () => {
       server.touch(path, (object) => ({ ...object, spec: { replicas: 4 } }));

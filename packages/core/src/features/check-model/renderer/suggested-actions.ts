@@ -11,6 +11,7 @@ import {
   scaleChange,
   targetOf,
 } from "../../change-records/renderer/requests";
+import { assessPatch, currentImagesOf, isPatchableKind } from "../common/fix-policy";
 import { findingSignature } from "../common/themes";
 
 import type { ChangeVia } from "../../change-records/common/change-record";
@@ -18,6 +19,7 @@ import type { ChangeRequest, PatchType } from "../../change-records/renderer/cha
 import type { ObjectLike } from "../../change-records/renderer/requests";
 import type { Finding } from "../../cluster-checks/common/finding";
 import type { SuggestedAction } from "../common/analysis";
+import type { FixAssessment } from "../common/fix-policy";
 import type { TemplateMemo, Theme } from "../common/themes";
 
 /** The most objects one suggested fix changes: past that, the user is better served by a GitOps change. */
@@ -57,7 +59,12 @@ export interface ActionPlan {
   readonly skipped: number;
   /** Why the fix cannot be made as it is */
   readonly problems: readonly string[];
+  /** What the user should look at twice before approving */
+  readonly flags: readonly string[];
 }
+
+const notPatchable = (name: string) =>
+  `Not offered: a suggested fix patches workloads and the objects that size them, not ${name}.`;
 
 const findingObject = (finding: Finding): ObjectLike | undefined => {
   const apiVersion = apiVersionOfPath(finding.selfLink);
@@ -84,6 +91,18 @@ export function actionTargets(
   lookup: ObjectLookup,
   memo: TemplateMemo,
 ): { targets: ObjectLike[]; problems: string[] } {
+  const patchable = (objects: ObjectLike[]) => {
+    if (action.type !== "patch") {
+      return { targets: objects, problems: [] as string[] };
+    }
+
+    const refused = objects.filter((object) => !isPatchableKind(object.kind));
+
+    return {
+      targets: objects.filter((object) => isPatchableKind(object.kind)),
+      problems: refused.slice(0, 3).map((object) => notPatchable(describeTarget(targetOf(object)))),
+    };
+  };
   const themeObjects = () => {
     const seen = new Set<string>();
     const objects: ObjectLike[] = [];
@@ -106,7 +125,7 @@ export function actionTargets(
       const workload = lookup.workload(theme.workload.kind, theme.namespace, theme.workload.name);
 
       return workload
-        ? { targets: [workload], problems: [] }
+        ? patchable([workload])
         : {
             targets: [],
             problems: [
@@ -119,7 +138,7 @@ export function actionTargets(
     const objects = theme.source === "finding" ? themeObjects() : [];
 
     return objects.length && objects.every((object) => (workloadKinds as readonly string[]).includes(object.kind))
-      ? { targets: objects, problems: [] }
+      ? patchable(objects)
       : { targets: [], problems: ["The theme has no workload to change."] };
   }
 
@@ -129,9 +148,7 @@ export function actionTargets(
 
   const objects = themeObjects();
 
-  return objects.length
-    ? { targets: objects, problems: [] }
-    : { targets: [], problems: ["The theme's objects are gone."] };
+  return objects.length ? patchable(objects) : { targets: [], problems: ["The theme's objects are gone."] };
 }
 
 /**
@@ -145,6 +162,7 @@ export function planAction(
   now: number,
 ): ActionPlan {
   const problems: string[] = [];
+  const flags = new Set<string>();
   const kept = targets.slice(0, maxActionTargets);
   const label = (request: ChangeRequest): ChangeRequest => ({
     ...request,
@@ -180,11 +198,30 @@ export function planAction(
 
         return [label(deleteChange(target, { summary: `Delete ${name}, for its controller to recreate it` }))];
       case "patch": {
+        const patch = action.patch ?? {};
+        const assessment = isPatchableKind(target.kind)
+          ? assessPatch(target.kind, patch, currentImagesOf(target))
+          : undefined;
+
+        if (!assessment) {
+          problems.push(notPatchable(name));
+
+          return [];
+        }
+
+        if (assessment.verdict === "refuse") {
+          problems.push(`Not offered: it would change ${assessment.refused.join(", ")} of ${name}.`);
+
+          return [];
+        }
+
+        for (const flag of assessment.flags) flags.add(flag);
+
         const patchType: PatchType = strategicGroups.has(groupOf(target.apiVersion)) ? "strategic" : "merge";
 
         return [
           label(
-            patchChange(target, action.patch ?? {}, patchType, {
+            patchChange(target, patch, patchType, {
               action: "patch",
               summary: `Patch ${name}: ${action.summary}`,
             }),
@@ -194,7 +231,7 @@ export function planAction(
     }
   });
 
-  return { requests, skipped: Math.max(0, targets.length - kept.length), problems };
+  return { requests, skipped: Math.max(0, targets.length - kept.length), problems, flags: [...flags] };
 }
 
 /** The record's attribution: the check model as the agent, with its backend and model. */
@@ -205,3 +242,21 @@ export const checkModelVia = (provider: string, model: string): ChangeVia => ({
   ...(model ? { model } : {}),
   tool: "suggested-fix",
 });
+
+/**
+ * What a suggested fix is assessed as before any object is looked at, for the view to say so up
+ * front: a patch is judged against the kinds of the objects it would change.
+ */
+export function assessAction(action: SuggestedAction, theme: Theme): FixAssessment | undefined {
+  if (action.type !== "patch") {
+    return undefined;
+  }
+
+  const named = action.target === "workload" ? [theme.workload?.kind] : theme.examples.map(({ kind }) => kind);
+  const kinds = [...new Set(named.filter((kind): kind is string => kind !== undefined && kind !== "Workload"))];
+  const assessments = (kinds.length ? kinds : ["Deployment"]).map((kind) => assessPatch(kind, action.patch ?? {}));
+  const refused = [...new Set(assessments.flatMap((assessment) => assessment.refused))];
+  const flags = [...new Set(assessments.flatMap((assessment) => assessment.flags))];
+
+  return { verdict: refused.length ? "refuse" : flags.length ? "flag" : "ok", refused, flags };
+}

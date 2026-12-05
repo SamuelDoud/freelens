@@ -34,7 +34,7 @@ describe("AiChatHost and the spend limiter", () => {
   let dependencies: AiChatHostDependencies;
   let host: AiChatHost;
   let views: Map<string, AiChatSnapshot>;
-  let cliTurns: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
+  let cliTurns: { start: ReturnType<typeof vi.fn> };
 
   const setup = (options: Parameters<typeof memorySpendMeter>[0]) => {
     spending = memorySpendMeter({ detected: { claude: { kind: "pay-per-use", detail: "key" } }, ...options });
@@ -42,11 +42,12 @@ describe("AiChatHost and the spend limiter", () => {
     host = new AiChatHost(dependencies);
   };
   const turn = (index = 0) => cliTurns.start.mock.calls[index] as [CliTurn, (event: unknown) => void];
+  const signalOf = (index = 0) => cliTurns.start.mock.calls[index][2] as AbortSignal;
   const items = (chatId: string) => views.get(chatId)?.items ?? [];
 
   beforeEach(() => {
     views = new Map();
-    cliTurns = { start: vi.fn(), stop: vi.fn() };
+    cliTurns = { start: vi.fn() };
     dependencies = {
       preferences: () => defaultAiChatPreferences,
       updatePreferences: () => {},
@@ -135,7 +136,7 @@ describe("AiChatHost and the spend limiter", () => {
       final: false,
       messageId: "m1",
     });
-    expect(cliTurns.stop).not.toHaveBeenCalled();
+    expect(signalOf().aborted).toBe(false);
 
     onEvent({
       kind: "usage",
@@ -143,7 +144,7 @@ describe("AiChatHost and the spend limiter", () => {
       final: true,
       costUsd: 0.02,
     });
-    expect(cliTurns.stop).toHaveBeenCalledWith(id);
+    expect(signalOf().aborted).toBe(true);
 
     onEvent({ kind: "done", error: "Stopped." });
     await flush();
@@ -174,12 +175,12 @@ describe("AiChatHost and the spend limiter", () => {
     });
 
     turn()[1]({ kind: "usage", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, final: true, costUsd: 1 });
-    expect(cliTurns.stop).not.toHaveBeenCalled();
+    expect(signalOf().aborted).toBe(false);
 
     finishChange();
 
     expect(await change).toEqual({ ok: true, text: "Scaled" });
-    expect(cliTurns.stop).toHaveBeenCalledWith(id);
+    expect(signalOf().aborted).toBe(true);
   });
 
   it("does not start background work its estimate would take past the limit", async () => {
@@ -223,7 +224,8 @@ describe("AiChatHost and the spend limiter", () => {
     const [started, onEvent] = turn();
 
     expect(started).toMatchObject({ systemPrompt: "You analyse themes.", prompt: "Themes: ...", ephemeral: true });
-    expect(started.maxBudgetUsd).toBeCloseTo(10);
+    // The run's budget is its reservation: three times its estimate of 200 tokens at the highest Claude price, $8 and $40 per million.
+    expect(started.maxBudgetUsd).toBeCloseTo(0.0144);
     expect(host.list()).toEqual([]);
     expect(host.toolsFor(started.chatId)?.map((tool) => tool.name)).toEqual(["get_resource"]);
 
@@ -249,6 +251,89 @@ describe("AiChatHost and the spend limiter", () => {
     expect(vi.mocked(dependencies.sendRunning).mock.calls.map(([count]) => count)).toEqual([1, 0]);
   });
 
+  it("gives two concurrent Claude background runs budgets that add up to at most the remainder", async () => {
+    setup({ preferences: { payPerUse: { background: 1, chats: null, overall: null } } });
+
+    const request = {
+      feature: "check-model" as const,
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude" as const,
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      // 100k input tokens at the highest Claude price ($8 per million) is $0.8: three times that passes the remainder.
+      estimate: { input: 100_000, output: 0 },
+    };
+    const first = host.runBackground(request);
+    const second = host.runBackground(request);
+
+    await flush();
+    await flush();
+
+    expect(cliTurns.start).toHaveBeenCalledTimes(1);
+    expect(turn(0)[0].maxBudgetUsd).toBeCloseTo(1);
+    expect(await second).toMatchObject({ ok: false, reason: "budget" });
+
+    turn(0)[1]({ kind: "done" });
+    await first;
+  });
+
+  it("records what a closed chat's running turn used", async () => {
+    setup({});
+
+    const { id } = host.create({ clusterId: "c1", clusterName: "kwok" });
+
+    await host.command({ type: "send", chatId: id, text: "hi" });
+    turn(0)[1]({
+      kind: "usage",
+      usage: { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 },
+      final: true,
+      costUsd: 0.003,
+    });
+    await host.command({ type: "close", chatId: id });
+
+    expect(spending.ledger).toEqual([
+      expect.objectContaining({ work: "chat", costUsd: 0.003, note: "chat closed", chatId: id }),
+    ]);
+  });
+
+  it("stops a background run past its maxTokens and returns what it used", async () => {
+    setup({});
+
+    const running = host.runBackground({
+      feature: "check-model",
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude",
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      estimate: { input: 100, output: 100 },
+      maxTokens: 1000,
+    });
+
+    await flush();
+    await flush();
+
+    const [, onEvent] = turn();
+
+    onEvent({ kind: "usage", usage: { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 }, final: false });
+    expect(signalOf().aborted).toBe(false);
+
+    onEvent({ kind: "usage", usage: { input: 900, output: 300, cacheRead: 0, cacheWrite: 0 }, final: true });
+    expect(signalOf().aborted).toBe(true);
+
+    onEvent({ kind: "done", error: "Stopped." });
+
+    expect(await running).toMatchObject({
+      ok: false,
+      reason: "budget",
+      message: expect.stringMatching(/1000 tokens/),
+      entry: { tokens: { input: 900, output: 300 } },
+    });
+  });
+
   it("stops background work with Stop all agents", async () => {
     setup({});
 
@@ -266,10 +351,42 @@ describe("AiChatHost and the spend limiter", () => {
     await flush();
     await flush();
     expect(host.stopAll()).toBe(1);
-    expect(cliTurns.stop).toHaveBeenCalledWith(turn()[0].chatId);
+    expect(signalOf().aborted).toBe(true);
 
     turn()[1]({ kind: "done", error: "Stopped." });
 
     expect(await running).toMatchObject({ ok: false, reason: "stopped" });
+  });
+
+  it("resolves stopped a background run that Stop all found waiting for the ledger", async () => {
+    setup({});
+
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const ready = spending.meter.ready.bind(spending.meter);
+
+    vi.spyOn(spending.meter, "ready").mockImplementation(async () => {
+      await gate;
+      await ready();
+    });
+
+    const running = host.runBackground({
+      feature: "check-model",
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude",
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      estimate: { input: 100, output: 100 },
+    });
+
+    host.stopAll();
+    release();
+
+    expect(await running).toMatchObject({ ok: false, reason: "stopped" });
+    expect(cliTurns.start).not.toHaveBeenCalled();
   });
 });

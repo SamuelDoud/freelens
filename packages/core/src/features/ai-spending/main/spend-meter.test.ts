@@ -137,4 +137,96 @@ describe("AiSpendMeter", () => {
 
     expect(test.meter.decide({ ...backgroundRun, source: "codex", model: "gpt-6-luna" }).allowed).toBe(false);
   });
+
+  describe("runs that go on at the same time", () => {
+    const codex = () => memorySpendMeter({ detected: { codex: { kind: "pay-per-use", detail: "key" } } });
+    const astra: AiRunInfo = { ...backgroundRun, source: "codex", model: "gpt-6-astra" };
+    // gpt-6-astra costs $10 and $50 per million tokens: this run is expected to cost $3, and the limit is $10.
+    const options = { estimate: tokens(200_000, 20_000), timeoutMs: 300_000 };
+
+    it("does not start a second run that would pass the limit with the first one's reservation", async () => {
+      const test = codex();
+
+      await test.meter.ready();
+
+      const first = test.meter.admit(astra, options);
+
+      expect(first.run?.reservedUsd).toBe(9);
+
+      const second = test.meter.admit(astra, options);
+
+      expect(second.run).toBeUndefined();
+      expect(second.decision).toMatchObject({
+        allowed: false,
+        reason: expect.stringMatching(/would go past the limit/),
+      });
+    });
+
+    it("releases what a run held when it finishes or is cancelled", async () => {
+      const test = codex();
+
+      await test.meter.ready();
+
+      const first = test.meter.admit(astra, options).run!;
+
+      first.cancel();
+
+      const second = test.meter.admit(astra, options).run!;
+
+      expect(second).toBeDefined();
+
+      second.usage(tokens(50_000), { final: true });
+      second.finish();
+
+      // $0.50 was used: it counts as used, and the rest of the reservation is back.
+      const third = test.meter.admit(astra, options);
+
+      expect(third.run?.reservedUsd).toBeCloseTo(9);
+      expect(test.ledger).toHaveLength(1);
+    });
+
+    it("counts a run at what it used when that is more than it reserved", async () => {
+      const test = codex();
+
+      await test.meter.ready();
+
+      const first = test.meter.admit(astra, { estimate: tokens(10_000), timeoutMs: 300_000 }).run!;
+
+      first.usage(tokens(900_000), { final: true });
+
+      expect(test.meter.decide(astra).allowed).toBe(true);
+
+      first.usage(tokens(1_100_000), { final: true });
+
+      expect(test.meter.decide(astra).allowed).toBe(false);
+    });
+
+    it("checks a running run against what the others have actually used, not what they reserved", async () => {
+      const test = codex();
+
+      await test.meter.ready();
+
+      const first = test.meter.admit(astra, { estimate: tokens(20_000), timeoutMs: 300_000 }).run!;
+      const second = test.meter.admit(astra, { estimate: tokens(20_000), timeoutMs: 300_000 }).run!;
+
+      expect(second.check().allowed).toBe(true);
+
+      first.usage(tokens(1_100_000), { final: true });
+
+      expect(second.check()).toMatchObject({ allowed: false });
+    });
+
+    it("stops counting the reservation of a run that never ended, after twice its timeout", async () => {
+      const test = codex();
+
+      await test.meter.ready();
+      test.meter.admit(astra, options);
+
+      expect(test.meter.decide(astra, { estimate: options.estimate }).allowed).toBe(false);
+
+      test.now += 2 * options.timeoutMs + 1;
+
+      expect(test.meter.decide(astra, { estimate: options.estimate }).allowed).toBe(true);
+    });
+  });
 });

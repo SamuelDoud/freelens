@@ -139,6 +139,86 @@ describe("suggested fixes as change requests", () => {
     expect(restart.skipped).toBe(10);
   });
 
+  describe("what a suggested patch may change", () => {
+    const secret: ObjectLike = {
+      kind: "Secret",
+      apiVersion: "v1",
+      metadata: { name: "db", namespace: "t29-ai-a", uid: "s-1" },
+      selfLink: "/api/v1/namespaces/t29-ai-a/secrets/db",
+    };
+
+    it("does not patch a Secret of the theme", () => {
+      const memo = new TemplateMemo();
+      const finding: Finding = {
+        ...deploymentFinding("db"),
+        kind: "Secret",
+        uid: "s-1",
+        selfLink: secret.selfLink as string,
+        checkId: "secret-unused",
+      };
+      const [theme] = groupThemes([finding], [], now, memo);
+      const action = {
+        type: "patch" as const,
+        target: "objects" as const,
+        patch: { data: { password: "eA==" } },
+        summary: "Rotate",
+      };
+      const { targets } = actionTargets(theme, action, [finding], lookup, memo);
+      const plan = planAction(action, targets, via, now);
+
+      expect(targets).toEqual([]);
+      expect(plan.requests).toEqual([]);
+      expect(actionTargets(theme, action, [finding], lookup, memo).problems.join(" ")).toMatch(/Secret t29-ai-a\/db/);
+      expect(planAction(action, [secret], via, now)).toMatchObject({ requests: [], problems: [expect.any(String)] });
+    });
+
+    it("refuses a patch that adds a privileged container, hostPath and a service account, with the paths", () => {
+      const action = {
+        type: "patch" as const,
+        target: "workload" as const,
+        patch: {
+          spec: {
+            template: {
+              spec: {
+                serviceAccountName: "admin",
+                volumes: [{ name: "h", hostPath: { path: "/" } }],
+                containers: [{ name: "web", securityContext: { privileged: true } }],
+              },
+            },
+          },
+        },
+        summary: "Fix the crash",
+      };
+      const plan = planAction(action, [web], via, now);
+
+      expect(plan.requests).toEqual([]);
+      expect(plan.problems).toEqual([
+        expect.stringContaining(
+          "spec.template.spec.serviceAccountName, spec.template.spec.volumes, spec.template.spec.containers[web].securityContext",
+        ),
+      ]);
+    });
+
+    it("flags an image change, with the image it replaces", () => {
+      const current = {
+        ...web,
+        spec: { template: { spec: { containers: [{ name: "web", image: "registry.example/web:1" }] } } },
+      };
+      const action = {
+        type: "patch" as const,
+        target: "workload" as const,
+        patch: { spec: { template: { spec: { containers: [{ name: "web", image: "registry.example/web:2" }] } } } },
+        summary: "Use the fixed image",
+      };
+      const plan = planAction(action, [current], via, now);
+
+      expect(plan.requests).toHaveLength(1);
+      expect(plan.flags).toEqual([
+        "Changes the image of web from registry.example/web:1 to registry.example/web:2 (no digest)",
+      ]);
+    });
+  });
+
   it("says why a fix has nothing to change", () => {
     const memo = new TemplateMemo();
     const [theme] = groupThemes([{ ...podFinding(1), owner: { kind: "Deployment", name: "gone" } }], [], now, memo);

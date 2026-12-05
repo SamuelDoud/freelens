@@ -106,7 +106,13 @@ export const aiChangeApprovalChannel = getRequestChannel<
     readonly details: AiChangeDetails;
     readonly force: boolean;
   },
-  { readonly approved: boolean; readonly asked: boolean; readonly decidedAt?: string }
+  {
+    readonly approved: boolean;
+    readonly asked: boolean;
+    readonly decidedAt?: string;
+    /** The turn was stopped, or the call is gone: nothing may be changed for it. */
+    readonly stopped?: boolean;
+  }
 >("ai-chat-change-approval");
 
 export const aiToolResultChannel = getRequestChannel<{ readonly callId: string; readonly result: AiToolResult }, void>(

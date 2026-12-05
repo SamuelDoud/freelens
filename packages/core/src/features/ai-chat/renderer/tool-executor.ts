@@ -97,7 +97,7 @@ export interface AiToolCallContext {
     description: string,
     details: AiChangeDetails,
     force: boolean,
-  ) => Promise<{ approved: boolean; asked: boolean; decidedAt?: string }>;
+  ) => Promise<{ approved: boolean; asked: boolean; decidedAt?: string; stopped?: boolean }>;
 }
 
 type Args = Record<string, unknown>;

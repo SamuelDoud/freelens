@@ -76,6 +76,14 @@ export function priceOf(
   return lookup(userPrices) ?? lookup(builtinModelPrices);
 }
 
+/** The dearest built-in price of the models a source serves, to estimate a model nobody priced. */
+export function highestBuiltinPrice(source: string): AiModelPrice | undefined {
+  const prefix = source === "claude" ? "claude-" : source === "codex" ? "gpt-" : undefined;
+  const prices = Object.entries(builtinModelPrices).filter(([name]) => prefix !== undefined && name.startsWith(prefix));
+
+  return prices.sort(([, left], [, right]) => right.output - left.output)[0]?.[1];
+}
+
 /** What a usage costs at a price, in US dollars. */
 export const costOf = (usage: AiTokenUsage, price: AiModelPrice) =>
   (usage.input * price.input +

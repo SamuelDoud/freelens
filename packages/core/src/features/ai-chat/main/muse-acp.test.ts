@@ -114,6 +114,7 @@ describe("AiMuseSessions", () => {
         mcpToken: "t",
       },
       (event) => events.push(event),
+      new AbortController().signal,
     );
 
     expect(events).toEqual([{ kind: "done", error: "unsupported protocol" }]);
@@ -154,7 +155,7 @@ describe("AiMuseSessions", () => {
     const host = makeHost(child);
     const sessions = new AiMuseSessions({ host: () => host, logWarn: () => {} });
     const events: unknown[] = [];
-    const prompted = sessions.prompt(museTurn, (event) => events.push(event));
+    const prompted = sessions.prompt(museTurn, (event) => events.push(event), new AbortController().signal);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     child.emit("close", 1);
@@ -190,10 +191,11 @@ describe("AiMuseSessions", () => {
 
     const sessions = new AiMuseSessions({ host: () => makeHost(child), logWarn: () => {} });
     const events: unknown[] = [];
-    const prompted = sessions.prompt(museTurn, (event) => events.push(event));
+    const abort = new AbortController();
+    const prompted = sessions.prompt(museTurn, (event) => events.push(event), abort.signal);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    sessions.stop("c");
+    abort.abort();
     await prompted;
 
     expect(events).toEqual([{ kind: "done", error: "Stopped." }]);
@@ -220,10 +222,11 @@ describe("AiMuseSessions", () => {
 
     const sessions = new AiMuseSessions({ host: () => makeHost(child), logWarn: () => {}, cancelGraceMs: 50 });
     const events: unknown[] = [];
-    const prompted = sessions.prompt(museTurn, (event) => events.push(event));
+    const abort = new AbortController();
+    const prompted = sessions.prompt(museTurn, (event) => events.push(event), abort.signal);
 
     await new Promise((resolve) => setTimeout(resolve, 30));
-    sessions.stop("c");
+    abort.abort();
 
     expect(child.kill).not.toHaveBeenCalled();
 

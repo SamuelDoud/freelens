@@ -56,6 +56,8 @@ export interface CheckModelState {
   readonly digests: readonly ClusterDigest[];
   /** What the runs of today used, for the caps per day */
   readonly day: { readonly date: string; readonly themes: number; readonly tokens: number };
+  /** Runs in a row that failed: each doubles the wait for the next scheduled run. */
+  readonly failures?: number;
 }
 
 export const emptyCheckModelState: CheckModelState = {
@@ -71,6 +73,9 @@ export const maxDigests = 20;
 const limitText = (value: unknown, length: number) =>
   typeof value === "string" ? value.trim().slice(0, length) : undefined;
 
+/** The most of a cluster's name a prompt carries: it names the cluster, not a place for text. */
+export const maxClusterNameLength = 100;
+
 export const checkModelSystemPrompt = `You are the check model of Freelens, a Kubernetes desktop application. You read the problems of one cluster, grouped into themes: each theme is many findings of Freelens's checks, or many Warning Events, that are one problem (the same check or reason, the same message once names and numbers are taken out, in the same namespace and workload). You write a short digest of the cluster and, for each theme you are asked to analyse, what is happening, its likely cause and, when a change would fix it, one suggested fix.
 
 Rules:
@@ -83,6 +88,7 @@ Rules:
   {"type": "patch", "target": "workload" | "objects", "patch": <a strategic merge patch of the target, as JSON>, "summary": "..."}
   {"type": "delete", "target": "objects", "summary": "..."} (Pods only: their controller recreates them)
   "workload" is the theme's workload; "objects" is each object of the theme.
+- A patch may change only: replicas, strategy and minReadySeconds of a workload; its containers' name-matched resources, probes other than exec, image and imagePullPolicy; nodeSelector, affinity, topologySpreadConstraints, tolerations, priorityClassName and terminationGracePeriodSeconds of its pod; the min and max, metrics and behavior of a HorizontalPodAutoscaler; the minAvailable and maxUnavailable of a PodDisruptionBudget; the storage request of a PersistentVolumeClaim. Nothing else is offered to the user: not security contexts, volumes, commands, environment, service accounts, metadata, or any other kind of object such as Secrets, ConfigMaps and RBAC.
 - A theme's "spec=" is a summary of its workload's spec. When the cause shows there, such as a nodeSelector no node matches, a missing limit or a wrong image, suggest the fix of that spec. A strategic merge patch removes a field with null, for example {"spec": {"template": {"spec": {"nodeSelector": null}}}}.
 - You may read objects with the tools you are given, within the number of calls the request allows. Do not read Secrets.
 - Answer with one JSON object and nothing else:
@@ -181,13 +187,19 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): { prompt: strin
     ...(tail.length ? ["The long tail, by check or reason:", ...tail] : []),
     ...(trends.length ? ["Changes since the previous digest:", ...trends] : []),
   ].join("\n");
-  const prompt = [
-    `Cluster "${input.clusterName}", ${new Date(input.now).toISOString()}.`,
-    `Totals: ${input.totals.findings} findings and ${input.totals.events} Warning Events in ${input.totals.themes} themes.`,
+  // The name of a cluster is set by whoever created it, and the previous digest is what the model made of the cluster's text.
+  const context = [
+    `Cluster name: ${input.clusterName.slice(0, maxClusterNameLength)}`,
     input.previous
       ? `The previous digest (${new Date(input.previous.at).toISOString()}): ${input.previous.summary}`
       : "There is no previous digest.",
+  ].join("\n");
+  const prompt = [
+    `${new Date(input.now).toISOString()}.`,
+    `Totals: ${input.totals.findings} findings and ${input.totals.events} Warning Events in ${input.totals.themes} themes.`,
     `You may make at most ${input.toolCalls} tool calls.`,
+    "",
+    wrapClusterData(context, "the cluster's name and the previous digest"),
     "",
     wrapClusterData(data, "the cluster's checks and Warning Events, as themes"),
     "",
@@ -311,6 +323,7 @@ export function parseAnalysis(text: string, ids: ReadonlyMap<string, Theme>): Pa
           .slice(0, 10)
       : [];
   const themes = Array.isArray(answer.themes) ? answer.themes : [];
+  const seen = new Set<Theme>();
 
   return {
     ...(digest && limitText(digest.summary, 1500)
@@ -326,9 +339,11 @@ export function parseAnalysis(text: string, ids: ReadonlyMap<string, Theme>): Pa
       const theme = typeof entry.id === "string" ? ids.get(entry.id) : undefined;
       const summary = limitText(entry.summary, 600);
 
-      if (!theme || !summary) {
+      if (!theme || !summary || seen.has(theme)) {
         return [];
       }
+
+      seen.add(theme);
 
       const cause = limitText(entry.cause, 600);
       const action = readSuggestedAction(entry.action);

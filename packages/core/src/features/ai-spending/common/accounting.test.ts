@@ -171,6 +171,43 @@ describe("pay per use", () => {
     });
   });
 
+  it("refuses background work with no model on a source that does not report its cost, until a token cap is set", () => {
+    for (const source of ["codex", "openai"] as const) {
+      const refused = decideSpend(inputs({}), { source, model: "", work: "background" });
+
+      expect(refused.allowed).toBe(false);
+      expect(refused.reason).toMatch(/No model is chosen for background work on/);
+    }
+
+    const capped = inputs({ preferences: { sources: { codex: { tokenCap: 50_000 } } } });
+
+    expect(decideSpend(capped, { source: "codex", model: "", work: "background" }).allowed).toBe(true);
+  });
+
+  it("admits Claude Code's default model on a conservative estimate", () => {
+    const estimate = { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 };
+    const roomFor = (limit: number) =>
+      decideSpend(
+        inputs({ preferences: { payPerUse: { ...defaultAiSpendingPreferences.payPerUse, background: limit } } }),
+        {
+          source: "claude",
+          model: "",
+          work: "background",
+          estimate,
+        },
+      );
+
+    // A million input tokens at the highest built-in Claude price is $8; priced at $0 it always fit.
+    expect(roomFor(5).allowed).toBe(false);
+    expect(roomFor(20).allowed).toBe(true);
+  });
+
+  it("adds no 'no price' meter to the overview, which names no model", () => {
+    const meters = metersFor(inputs({}), "codex", "background");
+
+    expect(meters.map((meter) => meter.id)).toEqual(["pay-per-use:background"]);
+  });
+
   it("knows Claude Code's cost from its reports, so it needs no price", () => {
     expect(decideSpend(inputs({}), { source: "claude", model: "haiku", work: "background" }).allowed).toBe(true);
   });

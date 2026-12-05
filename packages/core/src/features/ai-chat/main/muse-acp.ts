@@ -214,16 +214,20 @@ interface MuseSession {
  */
 export class AiMuseSessions {
   private readonly sessions = new Map<string, MuseSession>();
-  /** Chats stopped before their session was ready to be cancelled */
-  private readonly stopRequested = new Set<string>();
 
   constructor(private readonly dependencies: AiMuseSessionsDependencies) {}
 
-  async prompt(turn: MuseTurn, onEvent: (event: AiCliEvent) => void): Promise<void> {
+  /** Aborting `signal` cancels the turn: before the prompt is sent it never is, afterwards Muse is asked to cancel. */
+  async prompt(turn: MuseTurn, onEvent: (event: AiCliEvent) => void, signal: AbortSignal): Promise<void> {
     let session = this.sessions.get(turn.chatId);
     let isNew = false;
+    const cancel = () => this.stop(turn.chatId);
 
-    this.stopRequested.delete(turn.chatId);
+    if (signal.aborted) {
+      onEvent({ kind: "done", error: "Stopped." });
+
+      return;
+    }
 
     // The effort is fixed when the process starts; the model can change in a running session.
     if (session && session.effort !== turn.effort) {
@@ -253,12 +257,13 @@ export class AiMuseSessions {
     }
 
     // Stopped while the process and its session were being made: nothing to cancel then, so no prompt.
-    if (this.stopRequested.delete(turn.chatId)) {
+    if (signal.aborted) {
       onEvent({ kind: "done", error: "Stopped." });
 
       return;
     }
 
+    signal.addEventListener("abort", cancel, { once: true });
     session.onEvent = onEvent;
     session.bufferedText = "";
     session.toolCalls.clear();
@@ -285,10 +290,12 @@ export class AiMuseSessions {
       this.flush(session);
       onEvent({ kind: "done", error: error instanceof Error ? error.message : String(error) });
     } finally {
+      signal.removeEventListener("abort", cancel);
       session.onEvent = undefined;
     }
   }
 
+  /** Asks the chat's Muse to cancel the turn it runs; a process that does not answer is ended. */
   stop(chatId: string) {
     const session = this.sessions.get(chatId);
 
@@ -303,8 +310,6 @@ export class AiMuseSessions {
       }, this.dependencies.cancelGraceMs ?? defaultCancelGraceMs);
 
       timer.unref();
-    } else {
-      this.stopRequested.add(chatId);
     }
   }
 

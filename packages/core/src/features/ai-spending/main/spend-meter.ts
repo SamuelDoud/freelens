@@ -16,6 +16,7 @@ import {
   notifyThresholds,
   periodEnd,
   periodStart,
+  projected,
 } from "../common/accounting";
 import { addTokens, costOf, countedTokens, noTokens, priceOf } from "../common/prices";
 import { aiSourceKindLabels } from "../common/sources";
@@ -66,6 +67,12 @@ export interface AiRunInfo {
   readonly chatId?: string;
 }
 
+/**
+ * What a background run reserves of the limits it runs under, in multiples of its estimate: the
+ * estimate is a guess, and a run that goes past its reservation is stopped by the tool's own budget.
+ */
+export const reservationFactor = 3;
+
 // Claude Code reports the cost of each turn, a subscription's too, at the list price.
 const reportsCost = (source: AiSourceId) => source === "claude";
 
@@ -84,6 +91,8 @@ export class AiSpendMeter {
   private readonly plans = new Map<AiSourceId, Map<string, AiPlanObservation>>();
   private readonly notified = new Set<string>();
   private readonly loading: Promise<void>;
+  /** The runs that go on, which the next decision counts: what they reserved, or what they used if more. */
+  private readonly active = new Set<AiMeteredRun>();
 
   constructor(private readonly dependencies: AiSpendMeterDependencies) {
     this.loading = this.load();
@@ -130,13 +139,85 @@ export class AiSpendMeter {
     };
   }
 
+  /**
+   * What the runs that go on count for: one entry each. `reserved` counts a run at what it reserved
+   * when that is more than it has used; otherwise only what it has used so far. A reservation of a
+   * run that never ended, as when its tool was lost, stops counting after a long while.
+   */
+  activeEntries(options: { except?: AiMeteredRun; reserved: boolean }): AiLedgerEntry[] {
+    const now = this.dependencies.now();
+
+    for (const run of this.active) {
+      if (run.reservationEndsAt !== undefined && now > run.reservationEndsAt) {
+        this.active.delete(run);
+        this.dependencies.logWarn(
+          `[AI-SPENDING]: the run of ${describeRun(run.info)} did not end in time: its reservation is released`,
+        );
+      }
+    }
+
+    return [...this.active].filter((run) => run !== options.except).map((run) => run.countedEntry(options.reserved));
+  }
+
   decide(info: AiRunInfo, options: { estimate?: AiTokenUsage; allowedPastLimit?: boolean } = {}): AiSpendDecision {
-    return decideSpend(this.inputs(), { source: info.source, model: info.model, work: info.work, ...options });
+    return decideSpend(this.inputs(this.activeEntries({ reserved: true })), {
+      source: info.source,
+      model: info.model,
+      work: info.work,
+      ...options,
+    });
   }
 
   /** Starts metering a run the limiter let start. */
-  start(info: AiRunInfo): AiMeteredRun {
-    return new AiMeteredRun(this, info, this.dependencies.now(), new Map(this.plans.get(info.source) ?? []));
+  start(info: AiRunInfo, reservation: AiReservation = {}): AiMeteredRun {
+    const run = new AiMeteredRun(
+      this,
+      info,
+      this.dependencies.now(),
+      new Map(this.plans.get(info.source) ?? []),
+      reservation,
+    );
+
+    this.active.add(run);
+
+    return run;
+  }
+
+  /**
+   * Decides and starts in one step, so that a run that starts reserves its share before the next
+   * decision: two runs that each fit the remaining budget alone do not both start when together
+   * they would go past it. A run with an estimate reserves `reservationFactor` times that, at most
+   * what is left of the money limits.
+   */
+  admit(
+    info: AiRunInfo,
+    options: { estimate: AiTokenUsage; timeoutMs: number },
+  ): { decision: AiSpendDecision; run?: AiMeteredRun } {
+    const decision = this.decide(info, { estimate: options.estimate });
+
+    if (!decision.allowed) {
+      return { decision };
+    }
+
+    const inputs = this.inputs(this.activeEntries({ reserved: true }));
+    const request = { source: info.source, model: info.model, work: info.work, estimate: options.estimate };
+    const money = decision.meters.filter((meter) => meter.unit === "usd" && meter.limit !== null);
+    const headroom = Math.min(...money.map((meter) => (meter.limit as number) - meter.used));
+    const expectedUsd = money.length ? projected(inputs, money[0], request) : 0;
+    const reservedUsd = money.length ? Math.max(0, Math.min(headroom, expectedUsd * reservationFactor)) : undefined;
+
+    return {
+      decision,
+      run: this.start(info, {
+        ...(reservedUsd !== undefined ? { usd: reservedUsd } : {}),
+        tokens: countedTokens(options.estimate) * reservationFactor,
+        endsAt: this.dependencies.now() + 2 * options.timeoutMs,
+      }),
+    };
+  }
+
+  release(run: AiMeteredRun) {
+    this.active.delete(run);
   }
 
   /** The latest usage of a plan's windows, as a tool reported it. */
@@ -309,6 +390,14 @@ export class AiSpendMeter {
   }
 }
 
+/** What a run holds back of the limits while it goes on. */
+export interface AiReservation {
+  readonly usd?: number;
+  readonly tokens?: number;
+  /** When the reservation stops counting if the run never ended */
+  readonly endsAt?: number;
+}
+
 /** One run as it goes on: the usage the tool reports, and whether it may go on. */
 export class AiMeteredRun {
   /** The usage of each model call, by message: a message is reported again for each of its blocks. */
@@ -323,7 +412,38 @@ export class AiMeteredRun {
     readonly info: AiRunInfo,
     readonly startedAt: number,
     readonly planBefore: ReadonlyMap<string, AiPlanObservation>,
+    private readonly reservation: AiReservation = {},
   ) {}
+
+  /** What the run may spend in money, for a tool that can stop itself there; undefined when no money limit applies. */
+  get reservedUsd() {
+    return this.reservation.usd;
+  }
+
+  get reservationEndsAt() {
+    return this.reservation.endsAt;
+  }
+
+  /** The run as the limits count it while it goes on: its usage so far, or its reservation if that is more. */
+  countedEntry(reserved: boolean): AiLedgerEntry {
+    const used = this.meter.entryOf(this, this.tokens, this.final?.costUsd);
+
+    if (!reserved) {
+      return used;
+    }
+
+    const reservedTokens = this.reservation.tokens ?? 0;
+    const costUsd = Math.max(used.costUsd ?? 0, this.reservation.usd ?? 0);
+
+    return {
+      ...used,
+      ...(costUsd > 0 ? { costUsd, cost: used.cost === "none" ? "estimated" : used.cost } : {}),
+      tokens:
+        countedTokens(used.tokens) >= reservedTokens
+          ? used.tokens
+          : { input: reservedTokens, output: 0, cacheRead: 0, cacheWrite: 0 },
+    };
+  }
 
   get tokens(): AiTokenUsage {
     return this.final?.usage ?? [...this.calls.values()].reduce(addTokens, this.unkeyed);
@@ -349,8 +469,10 @@ export class AiMeteredRun {
   /** Whether the run may go on to its next model call, with what it has used so far counted. */
   check(allowedPastLimit = false): AiSpendDecision {
     const provisional = this.meter.entryOf(this, this.tokens, this.final?.costUsd);
+    // The others count for what they have used: this run already holds its own reservation, and is limited by its own usage.
+    const others = this.meter.activeEntries({ except: this, reserved: false });
 
-    return decideSpend(this.meter.inputs([provisional]), {
+    return decideSpend(this.meter.inputs([provisional, ...others]), {
       source: this.info.source,
       model: this.info.model,
       work: this.info.work,
@@ -365,12 +487,19 @@ export class AiMeteredRun {
     }
 
     this.finished = true;
+    this.meter.release(this);
 
     const entry = this.meter.entryOf(this, this.tokens, this.final?.costUsd, extra);
 
     this.meter.record(entry);
 
     return entry;
+  }
+
+  /** Ends a run that used nothing, as one stopped before its tool started: nothing is recorded. */
+  cancel() {
+    this.finished = true;
+    this.meter.release(this);
   }
 }
 

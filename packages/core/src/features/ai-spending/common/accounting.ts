@@ -3,8 +3,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { aiProviderLabels } from "../../ai-chat/common/providers";
 import { defaultSubscriptionTokenCap } from "./preferences";
-import { costOf, countedTokens, priceOf } from "./prices";
+import { costOf, countedTokens, highestBuiltinPrice, priceOf } from "./prices";
 
 import type { AiSpendingPreferences } from "./preferences";
 import type { AiTokenUsage } from "./prices";
@@ -196,8 +197,12 @@ export function knowsCost(inputs: AiSpendInputs, source: AiSourceId, model: stri
   );
 }
 
-/** The limits that apply to a run of a source, for chats or background work, with what is used of them. */
-export function metersFor(inputs: AiSpendInputs, source: AiSourceId, work: AiWork, model = ""): AiMeter[] {
+/**
+ * The limits that apply to a run of a source, for chats or background work, with what is used of
+ * them. `model` is what a run asks for, "" for the backend's default; the overview of the sources
+ * names none (`undefined`) and has no run to price.
+ */
+export function metersFor(inputs: AiSpendInputs, source: AiSourceId, work: AiWork, model?: string): AiMeter[] {
   const { now, preferences, entries } = inputs;
   const kind = inputs.kindOf(source);
   const limitKey = work === "chat" ? "chats" : "background";
@@ -235,7 +240,10 @@ export function metersFor(inputs: AiSpendInputs, source: AiSourceId, work: AiWor
 
       const tokenCap = preferences.sources[source]?.tokenCap;
 
-      if (work === "background" && (tokenCap !== undefined || (model && !knowsCost(inputs, source, model)))) {
+      if (
+        work === "background" &&
+        (tokenCap !== undefined || (model !== undefined && !knowsCost(inputs, source, model)))
+      ) {
         meters.push({
           id: `${source}:background:tokens`,
           kind,
@@ -249,7 +257,11 @@ export function metersFor(inputs: AiSpendInputs, source: AiSourceId, work: AiWor
           period: "this month",
           resetsAt,
           ...(tokenCap === undefined
-            ? { note: `No price is known for ${model}: set its price, or a token cap for this source` }
+            ? {
+                note: model
+                  ? `No price is known for ${model}: set its price, or a token cap for this source`
+                  : `No model is chosen for background work on ${aiProviderLabels[source]}: choose one in the AI digest tab, or set a token cap for the source`,
+              }
             : {}),
         });
       }
@@ -355,7 +367,7 @@ export function describeMeter(meter: AiMeter): string {
 }
 
 /** What a run is expected to add to a meter. */
-function projected(inputs: AiSpendInputs, meter: AiMeter, request: AiSpendRequest): number {
+export function projected(inputs: AiSpendInputs, meter: AiMeter, request: AiSpendRequest): number {
   if (!request.estimate) {
     return 0;
   }
@@ -372,7 +384,17 @@ function projected(inputs: AiSpendInputs, meter: AiMeter, request: AiSpendReques
         return costOf(request.estimate, price);
       }
 
-      return tokens * (learnedUsdPerToken(inputs.entries, request.source, request.model) ?? 0);
+      const learned = learnedUsdPerToken(inputs.entries, request.source, request.model);
+
+      if (learned !== undefined) {
+        return tokens * learned;
+      }
+
+      // The tool reports the cost, so the model needs no price to run; before it has, the estimate
+      // takes the dearest model of the vendor rather than nothing. The estimate is never recorded.
+      const dearest = inputs.reportsCost(request.source) ? highestBuiltinPrice(request.source) : undefined;
+
+      return dearest ? costOf(request.estimate, dearest) : 0;
     }
     case "percent":
       return 100 * tokens * (learnedSharePerToken(inputs.entries, request.source, meter.period) ?? 0);

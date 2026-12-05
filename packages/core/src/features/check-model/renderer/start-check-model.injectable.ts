@@ -25,6 +25,7 @@ const firstRunDelayMs = 20_000;
 /**
  * While the check model is on: the checks run, so that it has findings; it runs on its schedule,
  * and sooner when the findings change materially, no sooner than ten minutes after its last run.
+ * After failed runs it waits longer for the next scheduled run and does not run on a change.
  */
 export function scheduleCheckModel(
   runner: CheckModelRunner,
@@ -64,7 +65,7 @@ export function scheduleCheckModel(
     if (time >= (status.nextRunAt ?? 0)) {
       dirty = false;
       void runner.run("schedule");
-    } else if (dirty && time - (status.lastRunAt ?? 0) >= minGapMs) {
+    } else if (dirty && !runner.state.get().failures && time - (status.lastRunAt ?? 0) >= minGapMs) {
       dirty = false;
 
       void runner.findingsChangedMaterially().then((changed) => {

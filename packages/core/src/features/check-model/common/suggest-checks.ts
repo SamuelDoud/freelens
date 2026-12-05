@@ -4,7 +4,7 @@
  */
 
 import { wrapClusterData } from "../../ai-chat/common/cluster-data";
-import { extractJsonObject } from "./analysis";
+import { extractJsonObject, maxClusterNameLength } from "./analysis";
 
 import type { Theme } from "./themes";
 
@@ -124,10 +124,15 @@ export function buildSweepPrompt(clusterName: string, sweep: ClusterSweep): stri
     ...sweep.samples.map(({ kind, json }) => `${kind}: ${json}`),
   ].join("\n");
 
-  return [
-    `Cluster "${clusterName}".`,
+  // The titles of the checks come from ConfigMaps anyone with access to them can write.
+  const context = [
+    `Cluster name: ${clusterName.slice(0, maxClusterNameLength)}`,
     "The checks it has already:",
     ...sweep.checks.map(({ id, title }) => `- ${id}: ${title}`),
+  ].join("\n");
+
+  return [
+    wrapClusterData(context, "the cluster's name and the titles of its checks"),
     "",
     wrapClusterData(data, "a summary of the cluster"),
     "",
