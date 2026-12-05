@@ -523,6 +523,25 @@ describe("collectTimeline", () => {
       expect(result.historySince).toBe(at(-9000));
     });
 
+    it("a server history the server cut is named in the sources line", async () => {
+      const { get } = fakeCluster(shop);
+      const history: TimelineHistorySource = {
+        isAvailable: () => true,
+        fetch: async () => ({ entries: [serverEntry], oldest: at(-9000), truncated: true }),
+      };
+      const result = await collectTimeline(
+        { kind: "Deployment", namespace: "shop", name: "payments" },
+        window,
+        dependencies(get, { history }),
+      );
+
+      expect(
+        result.sources.filter((source) => source.name === "Freelens server").map((source) => source.note),
+      ).toContain(`only the newest 1 entries read, back to ${at(-28)}`);
+      expect(result.historySince).toBeUndefined();
+      expect(result.historyReachesBackTo).toBe(at(-28));
+    });
+
     it("falls back to what the cluster keeps when the server fails, and is not asked when not in use", async () => {
       const { get } = fakeCluster(shop);
       const failing: TimelineHistorySource = {

@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -452,6 +453,63 @@ func TestTheTimelineShowsOnlyEntriesAboutWhatTheUserMayList(t *testing.T) {
 	}
 	if gotToken.Load() != "Bearer recorder-audience-token" {
 		t.Fatalf("the recorder got %v", gotToken.Load())
+	}
+}
+
+// timelineAnswer asks the gateway, as a viewer of team-a, for a timeline of a recorder that holds
+// `held` entries about team-a in one page.
+func timelineAnswer(t *testing.T, held int, limit string) timeline.Response {
+	t.Helper()
+	recorder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		records := make([]timeline.Record, 0, held)
+		for i := range held {
+			records = append(records, timeline.Record{
+				Entry:  timeline.Entry{ID: strconv.Itoa(i), Kind: timeline.KindRollout, Object: timeline.Object{Kind: "Deployment", Namespace: "team-a", Name: "web"}},
+				Access: timeline.Access{Group: "apps", Resource: "deployments", Namespace: "team-a"},
+			})
+		}
+		_ = json.NewEncoder(w).Encode(timeline.Page{Records: records})
+	}))
+	t.Cleanup(recorder.Close)
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	_ = os.WriteFile(tokenFile, []byte("recorder-audience-token\n"), 0o600)
+	cluster := fakeCluster(map[string][]string{"viewer": {"list deployments team-a"}})
+	h := newHarness(t, Config{}, cluster, nil, NewTimelineSource(recorder.URL, tokenFile))
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/timeline?limit="+limit, nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	resp, err := h.client(t, nil, false).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var body timeline.Response
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	return body
+}
+
+func TestATimelineCutAtItsLimitSaysSo(t *testing.T) {
+	body := timelineAnswer(t, 5, "3")
+	if len(body.Entries) != 3 || !body.Truncated {
+		t.Fatalf("%d entries, truncated %v; want 3 entries and truncated", len(body.Entries), body.Truncated)
+	}
+}
+
+func TestATimelineThatFitsIsNotTruncated(t *testing.T) {
+	for _, limit := range []string{"10", "3"} {
+		body := timelineAnswer(t, 3, limit)
+		if len(body.Entries) != 3 || body.Truncated {
+			t.Fatalf("limit %s: %d entries, truncated %v; want 3 entries and not truncated", limit, len(body.Entries), body.Truncated)
+		}
+	}
+}
+
+func TestTheTimelineAcceptsTheAppsLimit(t *testing.T) {
+	q, err := ParseTimelineQuery(url.Values{"limit": {"2000"}})
+	if err != nil || q.Limit != 2000 {
+		t.Fatalf("limit %d, %v; want 2000", q.Limit, err)
+	}
+	if q, _ = ParseTimelineQuery(url.Values{"limit": {"5000"}}); q.Limit != 2000 {
+		t.Fatalf("limit %d, want the cap of 2000", q.Limit)
 	}
 }
 

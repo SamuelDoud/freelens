@@ -39,7 +39,11 @@ export const createServerTimelineHistory = (
       .map(readTimelineEntry)
       .filter((entry): entry is TimelineEntry => entry !== undefined);
 
-    return { entries, oldest: typeof body?.oldest === "string" ? body.oldest : undefined };
+    return {
+      entries,
+      oldest: typeof body?.oldest === "string" ? body.oldest : undefined,
+      truncated: body?.truncated === true,
+    };
   },
 });
 

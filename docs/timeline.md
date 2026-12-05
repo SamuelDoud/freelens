@@ -58,7 +58,9 @@ which sources you may not read.
 When the cluster uses the in-cluster Freelens server, its recorder keeps a
 fuller history. The timeline asks the server for the window as well and merges
 both, each entry once; the line under the list says since when the server's
-history reaches. When the server does not answer, the timeline shows what the
+history reaches. When the server has more entries for the window than one
+answer holds (2,000), the line says that only the newest are read and how far
+back they reach. When the server does not answer, the timeline shows what the
 cluster keeps.
 
 ## Costs

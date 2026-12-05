@@ -92,7 +92,7 @@ func (s *TimelineSource) Page(ctx context.Context, q timeline.Query) (timeline.P
 
 const (
 	defaultTimelineLimit = 200
-	maxTimelineLimit     = 1000
+	maxTimelineLimit     = 2000
 	// timelinePages bounds the pages one request reads from the recorder while it leaves out what
 	// the caller may not see.
 	timelinePages = 20
@@ -162,7 +162,7 @@ func (g *Gateway) visibleTimeline(ctx context.Context, user *auth.User, q timeli
 		if resp.Oldest == nil {
 			resp.Oldest = page.Oldest
 		}
-		for _, rec := range page.Records {
+		for i, rec := range page.Records {
 			ok, err := g.mayList(ctx, user, rec.Access)
 			if err != nil {
 				return resp, fmt.Errorf("access review failed: %w", err)
@@ -170,15 +170,18 @@ func (g *Gateway) visibleTimeline(ctx context.Context, user *auth.User, q timeli
 			if ok {
 				resp.Entries = append(resp.Entries, rec.Entry)
 				if len(resp.Entries) == want {
+					resp.Truncated = i < len(page.Records)-1 || page.Next != ""
 					return resp, nil
 				}
 			}
 		}
 		if page.Next == "" {
-			break
+			return resp, nil
 		}
 		q.Before = page.Next
 	}
+	// The pages ran out before the recorder's history did
+	resp.Truncated = true
 	return resp, nil
 }
 

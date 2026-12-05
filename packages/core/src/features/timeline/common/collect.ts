@@ -53,6 +53,8 @@ export interface TimelineHistory {
   readonly entries: readonly TimelineEntry[];
   /** The oldest history the server holds. */
   readonly oldest?: string;
+  /** Whether the server cut its answer short: more matched than the entries show. */
+  readonly truncated?: boolean;
 }
 
 /**
@@ -97,8 +99,13 @@ export interface TimelineResult {
   /** Every entry once, newest first. */
   readonly entries: readonly TimelineEntry[];
   readonly sources: readonly TimelineSourceStatus[];
-  /** The oldest history of the Freelens server, when it answered. */
+  /** The oldest history of the Freelens server, when it answered completely. */
   readonly historySince?: string;
+  /**
+   * Set when the server cut its answer short: the time its newest entries reach back to, or an empty
+   * string when that is not known. Whatever is older is missing, whatever the server holds.
+   */
+  readonly historyReachesBackTo?: string;
 }
 
 /** The kinds the timeline knows how to follow beyond their own Events. */
@@ -194,6 +201,7 @@ class Collector {
   readonly lists: TimelineEntry[][] = [];
   readonly sources: TimelineSourceStatus[] = [];
   historySince?: string;
+  historyReachesBackTo?: string;
   private readonly limit = pool(limits.concurrency);
   private namespaceWarnings?: Promise<{ items: RawObject[]; truncated: boolean }>;
 
@@ -415,12 +423,22 @@ class Collector {
     return this.source("Freelens server", async () => {
       const answer = await history.fetch(query, this.signal);
 
+      const cut = answer.truncated === true || answer.entries.length >= query.limit;
+
       this.add(answer.entries);
-      this.historySince = answer.oldest;
+      // What the server holds does not say how far back a cut answer reaches
+      this.historySince = cut ? undefined : answer.oldest;
       this.note("Freelens server", answer.oldest ? `history since ${answer.oldest}` : "history");
 
-      if (answer.entries.length >= query.limit) {
-        this.note("Freelens server", `only the newest ${answer.entries.length} entries read`);
+      if (cut) {
+        const reachesBack = answer.entries.map((entry) => entry.time).sort()[0];
+
+        this.historyReachesBackTo = reachesBack ?? "";
+
+        this.note(
+          "Freelens server",
+          `only the newest ${answer.entries.length} entries read${reachesBack ? `, back to ${reachesBack}` : ""}`,
+        );
       }
     });
   }
@@ -947,5 +965,6 @@ export const collectTimeline = async (
     ),
     sources: collector.sources,
     historySince: collector.historySince,
+    historyReachesBackTo: collector.historyReachesBackTo,
   };
 };

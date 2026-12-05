@@ -294,9 +294,12 @@ Besides the Kubernetes API, the gateway serves:
   rows, in the protocol of the app's rows service, with the header
   `X-Freelens-Rows-Epoch` that names the replica's stream;
 - `GET /freelens/v1/timeline?namespace=&kind=&name=&since=&until=&limit=`:
-  `{ "entries": [...], "oldest": "<time>" }`, the entries newest first, where
-  `kind` is the kind of the object, `since` and `until` are RFC 3339 times,
-  and `oldest` is the time of the oldest entry the server holds.
+  `{ "entries": [...], "oldest": "<time>", "truncated": true }`, the entries
+  newest first, where `kind` is the kind of the object, `since` and `until` are
+  RFC 3339 times, `limit` is at most 2000, `oldest` is the time of the oldest
+  entry the server holds, and `truncated` is present, true, when more entries
+  matched than the answer holds: `oldest` then says nothing of how far back the
+  answer reaches.
 
 ## Limits
 
