@@ -56,6 +56,8 @@ const outputTokensForDigest = 500;
 export const minGapMs = 10 * 60_000;
 
 const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
+/** The wait after a failed run doubles for each failure in a row, up to 32 times the interval. */
+const maxBackoffDoublings = 5;
 
 /**
  * The AI check model of one cluster: it groups the findings and Warning Events into themes, and
@@ -124,6 +126,15 @@ export class CheckModelRunner {
     this.setState({ ...state, analyses });
   }
 
+  /** What a run that went to the model changes of the state: the tokens it used, and the failures in a row. */
+  private afterRun(state: CheckModelState, tokens: number, failed: boolean): CheckModelState {
+    return {
+      ...state,
+      day: { ...state.day, tokens: state.day.tokens + tokens },
+      failures: failed ? (state.failures ?? 0) + 1 : 0,
+    };
+  }
+
   /** One run; a run asked for while one goes on joins it. */
   run(trigger: "schedule" | "change" | "manual"): Promise<void> {
     this.running ??= this.runOnce(trigger).finally(() => {
@@ -140,8 +151,10 @@ export class CheckModelRunner {
   private async runOnce(trigger: "schedule" | "change" | "manual") {
     const preferences = this.dependencies.preferences();
     const now = this.dependencies.now();
-    const nextRunAt = now + preferences.intervalMinutes * 60_000;
+    const interval = preferences.intervalMinutes * 60_000;
     let state = this.state.get();
+    const nextAfter = (failures = 0) => now + interval * 2 ** Math.min(failures, maxBackoffDoublings);
+    let nextRunAt = nextAfter(state.failures);
 
     if (state.day.date !== dayOf(now)) {
       state = { ...state, day: { date: dayOf(now), themes: 0, tokens: 0 } };
@@ -250,9 +263,15 @@ export class CheckModelRunner {
       tools: preferences.toolCallsPerRun > 0 ? ["get_resource", "list_resources", "get_events"] : [],
       maxToolCalls: preferences.toolCallsPerRun,
       estimate,
+      maxTokens: Math.min(preferences.tokensPerRun, preferences.tokensPerDay - state.day.tokens),
     });
 
     if (!result.ok) {
+      // A run that started used tokens whether or not it finished; one the limiter did not start did not.
+      const failed = result.reason === "error" || (result.reason === "budget" && result.entry !== undefined);
+
+      state = this.afterRun(state, result.entry ? countedTokens(result.entry.tokens) : 0, failed);
+      nextRunAt = nextAfter(state.failures);
       this.setState(state);
       this.setStatus({
         state: result.reason === "budget" ? "skipped" : "error",
@@ -264,12 +283,12 @@ export class CheckModelRunner {
       return;
     }
 
-    const used = result.entry ? countedTokens(result.entry.tokens) : expected;
     const parsed = parseAnalysis(result.text, built.ids);
 
-    state = { ...state, day: { ...state.day, tokens: state.day.tokens + used } };
+    state = this.afterRun(state, result.entry ? countedTokens(result.entry.tokens) : expected, !parsed);
 
     if (!parsed) {
+      nextRunAt = nextAfter(state.failures);
       this.setState(state);
       this.setStatus({
         state: "error",
@@ -298,13 +317,13 @@ export class CheckModelRunner {
     this.setState({
       analyses: mergeAnalyses(state.analyses, parsed, meta, analyse),
       digests: digest ? [digest, ...state.digests].slice(0, maxDigests) : state.digests,
-      day: { ...state.day, themes: state.day.themes + parsed.themes.length },
+      day: { ...state.day, themes: state.day.themes + analyse.length },
     });
     this.setStatus({
       state: "idle",
       message: `Analysed ${parsed.themes.length} of ${themes.length} themes`,
       lastRunAt: now,
-      nextRunAt,
+      nextRunAt: nextAfter(),
     });
   }
 }

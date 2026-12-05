@@ -84,6 +84,7 @@ const setup = (
     setFindings: (next: Finding[]) => {
       findings = next;
     },
+    now: () => now,
     advance: (ms: number) => {
       now += ms;
     },
@@ -204,6 +205,87 @@ describe("the check model's runs", () => {
       message: "Skipped by the spending limit: The limit for background work is reached",
     });
     expect(test.saved().analyses).toEqual({});
+  });
+});
+
+describe("the check model's caps and failures", () => {
+  const entryOf = (tokens: number) => ({
+    time: 0,
+    source: "claude" as const,
+    kind: "pay-per-use" as const,
+    model: "claude-haiku-5-5",
+    feature: "check-model" as const,
+    work: "background" as const,
+    tokens: { input: tokens, output: 0, cacheRead: 0, cacheWrite: 0 },
+    cost: "reported" as const,
+  });
+
+  it("asks the run to stop at what the run and the day still allow", async () => {
+    const test = setup({
+      findings: many(1),
+      preferences: { tokensPerRun: 20_000, tokensPerDay: 50_000 },
+      state: { ...emptyCheckModelState, day: { date: "2026-12-04", themes: 0, tokens: 40_000 } },
+    });
+
+    await test.runner.run("schedule");
+
+    expect(test.runModel.mock.calls[0][0].maxTokens).toBe(10_000);
+  });
+
+  it("adds the tokens of a failed run that used some to the day", async () => {
+    const test = setup({ findings: many(1) });
+
+    test.runModel.mockResolvedValueOnce({ ok: false, reason: "error", message: "boom", entry: entryOf(30_000) });
+    await test.runner.run("schedule");
+
+    expect(test.saved().day.tokens).toBe(30_000);
+    expect(test.runner.status.get()).toMatchObject({ state: "error", message: "boom" });
+  });
+
+  it("counts the themes it asked about, not the ones the model answered", async () => {
+    const test = setup({ findings: many(3) });
+
+    test.runModel.mockImplementationOnce(async (request) => {
+      const full = answer(request);
+
+      if (!full.ok) return full;
+
+      const parsed = JSON.parse(full.text);
+
+      return { ...full, text: JSON.stringify({ ...parsed, themes: parsed.themes.slice(0, 1) }) };
+    });
+    await test.runner.run("schedule");
+
+    expect(test.saved().day.themes).toBe(3);
+  });
+
+  it("waits twice, four and eight times the interval after bad answers, and Run now still runs", async () => {
+    const test = setup({ findings: many(2) });
+    const intervalMs = defaultAiCheckModelPreferences.intervalMinutes * 60_000;
+    const badAnswer = async () => ({ ok: true as const, text: "no json here", entry: entryOf(1000) });
+
+    test.runModel.mockImplementation(badAnswer);
+
+    for (const factor of [2, 4, 8]) {
+      const before = test.now();
+
+      await test.runner.run("schedule");
+
+      expect(test.runner.status.get().nextRunAt).toBe(before + intervalMs * factor);
+      test.advance(intervalMs * factor);
+    }
+
+    expect(test.runModel).toHaveBeenCalledTimes(3);
+
+    await test.runner.run("manual");
+
+    expect(test.runModel).toHaveBeenCalledTimes(4);
+
+    test.runModel.mockImplementation(async (request) => answer(request));
+    test.advance(intervalMs * 16);
+    await test.runner.run("schedule");
+
+    expect(test.runner.status.get().nextRunAt).toBe(test.now() + intervalMs);
   });
 });
 

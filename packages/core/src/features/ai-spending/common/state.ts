@@ -85,6 +85,8 @@ export interface AiBackgroundRunRequest {
   readonly estimate: { readonly input: number; readonly output: number };
   /** The run is stopped after this long; 5 minutes by default. */
   readonly timeoutMs?: number;
+  /** The run is stopped once it has used this many tokens, counted as the caps are: the estimate is not trusted. */
+  readonly maxTokens?: number;
 }
 
 export type AiBackgroundRunResult =
@@ -95,6 +97,8 @@ export type AiBackgroundRunResult =
       readonly reason: "budget" | "error" | "stopped";
       readonly message: string;
       readonly text?: string;
+      /** What the run used, when it got as far as being metered */
+      readonly entry?: AiLedgerEntry;
     };
 
 export const aiBackgroundRunChannel = getRequestChannel<AiBackgroundRunRequest, AiBackgroundRunResult>(

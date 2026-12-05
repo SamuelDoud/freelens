@@ -97,6 +97,20 @@ describe("reading the model's answer", () => {
     expect(extractJsonObject("no json")).toBeUndefined();
   });
 
+  it("keeps the first analysis of a theme the answer repeats", () => {
+    const parsed = parseAnalysis(
+      JSON.stringify({
+        themes: [
+          { id: "T1", summary: "first" },
+          { id: "T1", summary: "second" },
+        ],
+      }),
+      ids,
+    );
+
+    expect(parsed?.themes.map(({ summary }) => summary)).toEqual(["first"]);
+  });
+
   it("keeps the digest and the analyses of the themes it was asked about, and checks each fix", () => {
     const parsed = parseAnalysis(
       JSON.stringify({

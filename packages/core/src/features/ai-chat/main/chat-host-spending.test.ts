@@ -250,6 +250,42 @@ describe("AiChatHost and the spend limiter", () => {
     expect(vi.mocked(dependencies.sendRunning).mock.calls.map(([count]) => count)).toEqual([1, 0]);
   });
 
+  it("stops a background run past its maxTokens and returns what it used", async () => {
+    setup({});
+
+    const running = host.runBackground({
+      feature: "check-model",
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude",
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      estimate: { input: 100, output: 100 },
+      maxTokens: 1000,
+    });
+
+    await flush();
+    await flush();
+
+    const [, onEvent] = turn();
+
+    onEvent({ kind: "usage", usage: { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 }, final: false });
+    expect(signalOf().aborted).toBe(false);
+
+    onEvent({ kind: "usage", usage: { input: 900, output: 300, cacheRead: 0, cacheWrite: 0 }, final: true });
+    expect(signalOf().aborted).toBe(true);
+
+    onEvent({ kind: "done", error: "Stopped." });
+
+    expect(await running).toMatchObject({
+      ok: false,
+      reason: "budget",
+      message: expect.stringMatching(/1000 tokens/),
+      entry: { tokens: { input: 900, output: 300 } },
+    });
+  });
+
   it("stops background work with Stop all agents", async () => {
     setup({});
 

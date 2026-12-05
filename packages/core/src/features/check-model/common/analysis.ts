@@ -56,6 +56,8 @@ export interface CheckModelState {
   readonly digests: readonly ClusterDigest[];
   /** What the runs of today used, for the caps per day */
   readonly day: { readonly date: string; readonly themes: number; readonly tokens: number };
+  /** Runs in a row that failed: each doubles the wait for the next scheduled run. */
+  readonly failures?: number;
 }
 
 export const emptyCheckModelState: CheckModelState = {
@@ -311,6 +313,7 @@ export function parseAnalysis(text: string, ids: ReadonlyMap<string, Theme>): Pa
           .slice(0, 10)
       : [];
   const themes = Array.isArray(answer.themes) ? answer.themes : [];
+  const seen = new Set<Theme>();
 
   return {
     ...(digest && limitText(digest.summary, 1500)
@@ -326,9 +329,11 @@ export function parseAnalysis(text: string, ids: ReadonlyMap<string, Theme>): Pa
       const theme = typeof entry.id === "string" ? ids.get(entry.id) : undefined;
       const summary = limitText(entry.summary, 600);
 
-      if (!theme || !summary) {
+      if (!theme || !summary || seen.has(theme)) {
         return [];
       }
+
+      seen.add(theme);
 
       const cause = limitText(entry.cause, 600);
       const action = readSuggestedAction(entry.action);

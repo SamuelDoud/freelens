@@ -58,8 +58,17 @@ Besides the [AI spending](ai-spending.md) limits, which stop background work
 first, the check model has its own caps: 8 themes and 40,000 tokens a run,
 60 themes and 400,000 tokens a day, and 4 tool calls a run for reading
 objects. A run that would take more tokens than a run may use sends fewer
-themes; a run that would go past the day's tokens does not start. The AI
+themes; a run that would go past the day's tokens does not start. A run that
+is already going is stopped when it has used what a run, or the rest of the
+day, allows: the caps count the tokens a run actually used, not only its
+estimate, and a run that fails or is stopped counts what it used. The AI
 digest tab shows the caps and what today's runs used.
+
+A run that fails, or whose answer is not the JSON asked for, is not asked for
+again at once: after each failure in a row the wait for the next scheduled run
+doubles, up to 32 times the interval, and a change of the findings does not
+start a run meanwhile. **Run now** always runs, and a successful run ends the
+waiting. The status shows when the next run is due.
 
 ## The digest
 

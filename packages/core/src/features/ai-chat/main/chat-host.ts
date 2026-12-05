@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { countedTokens } from "../../ai-spending/common/prices";
 import { diffAiChat } from "../common/chat-delta";
 import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
@@ -469,6 +470,14 @@ export class AiChatHost {
 
     if (decision && !decision.allowed) {
       this.stopForBudget(chat, decision.reason ?? "The spending limit is reached.");
+
+      return;
+    }
+
+    const maxTokens = chat.background?.request.maxTokens;
+
+    if (chat.run && maxTokens !== undefined && countedTokens(chat.run.tokens) > maxTokens) {
+      this.stopForBudget(chat, `The run used more than the ${maxTokens} tokens it may use.`);
     }
   }
 
@@ -601,12 +610,24 @@ export class AiChatHost {
     this.dependencies.muse.close(chat.id);
     this.reportRunning();
 
+    const used = entry ? { entry } : {};
+
     if (stopReason) {
-      background.resolve?.({ ok: false, reason: "budget", message: stopReason, ...(text ? { text } : {}) });
+      background.resolve?.({ ok: false, reason: "budget", message: stopReason, ...(text ? { text } : {}), ...used });
     } else if (background.timedOut) {
-      background.resolve?.({ ok: false, reason: "stopped", message: "The run took too long and was stopped." });
+      background.resolve?.({
+        ok: false,
+        reason: "stopped",
+        message: "The run took too long and was stopped.",
+        ...used,
+      });
     } else if (error) {
-      background.resolve?.({ ok: false, reason: error === "Stopped." ? "stopped" : "error", message: error });
+      background.resolve?.({
+        ok: false,
+        reason: error === "Stopped." ? "stopped" : "error",
+        message: error,
+        ...used,
+      });
     } else {
       background.resolve?.({ ok: true, text, ...(entry ? { entry } : {}) });
     }
