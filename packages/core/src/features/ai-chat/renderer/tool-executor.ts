@@ -72,6 +72,15 @@ export interface AiToolExecutorDependencies {
   survey?: () => Promise<string>;
   /** The timeline of what changed; `recent_changes` says it is not available without it. */
   timeline?: AiTimelineTools;
+  /** The Control plane view; `control_plane_health` says it is not available without it. */
+  controlPlane?: AiControlPlaneTools;
+}
+
+/** What `control_plane_health` reads, in the control-plane feature, and the page's time range. */
+export interface AiControlPlaneTools {
+  health: (window: string, component?: string) => Promise<string>;
+  /** The range the Control plane page shows. */
+  range: () => string;
 }
 
 /** What `recent_changes` reads, in the timeline feature: the text the model reads. */
@@ -176,6 +185,7 @@ const clusterTextTools = new Set([
   "get_events",
   "get_pod_logs",
   "recent_changes",
+  "control_plane_health",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -371,12 +381,23 @@ export class AiToolExecutor {
         return timeline.recentChanges({ kind, namespace, name: objectName }, windowMinutes);
       }
 
+      case "control_plane_health": {
+        const controlPlane = this.dependencies.controlPlane;
+
+        if (!controlPlane) {
+          throw new ToolError("The control plane's health is not available in this window.");
+        }
+
+        return controlPlane.health(str(args, "window") ?? "1h", str(args, "component"));
+      }
+
       case "get_current_view": {
         const { pathname, search } = this.dependencies.currentLocation();
         const params = new URLSearchParams(search);
 
         return dump({
           path: pathname,
+          range: pathname === namedViewPaths["control-plane"] ? this.dependencies.controlPlane?.range() : undefined,
           namespaces: this.dependencies.namespaces.allSelected() ? "all" : this.dependencies.namespaces.selected(),
           quickSearch: this.dependencies.quickSearch.get() || undefined,
           detailsOpenFor: params.get("kube-details") || undefined,

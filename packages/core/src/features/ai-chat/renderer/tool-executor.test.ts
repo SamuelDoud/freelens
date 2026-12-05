@@ -70,6 +70,35 @@ describe("AiToolExecutor", () => {
     executor = new AiToolExecutor(dependencies);
   });
 
+  it("reads the control plane's health as cluster data, opens its page and reports its range", async () => {
+    const health = vi.fn(async () => "Control plane: Kubernetes (K8s). Status: healthy.");
+    const navigate = vi.fn();
+
+    executor = new AiToolExecutor({
+      ...dependencies,
+      navigate,
+      currentLocation: () => ({ pathname: "/control-plane", search: "" }),
+      controlPlane: { health, range: () => "live" },
+    });
+
+    expect(await executor.execute("control_plane_health", { window: "15m", component: "webhooks" }, readOnly)).toEqual({
+      ok: true,
+      // Webhook, resource and priority-level names are written by whoever runs the cluster.
+      text: expect.stringMatching(/BEGIN-CLUSTER-DATA-n0nce[\s\S]*Status: healthy\.[\s\S]*END-CLUSTER-DATA-n0nce/),
+    });
+    expect(health).toHaveBeenLastCalledWith("15m", "webhooks");
+
+    await executor.execute("control_plane_health", {}, readOnly);
+    expect(health).toHaveBeenLastCalledWith("1h", undefined);
+
+    await executor.execute("open_view", { view: "control-plane" }, readOnly);
+    expect(navigate).toHaveBeenCalledWith("/control-plane");
+    expect((await executor.execute("get_current_view", {}, readOnly)).text).toContain("range: live");
+
+    executor = new AiToolExecutor(dependencies);
+    expect(await executor.execute("control_plane_health", {}, readOnly)).toMatchObject({ ok: false });
+  });
+
   it("reads the timeline of an object or a whole namespace for recent_changes, without allowing changes", async () => {
     const recentChanges = vi.fn(async () => "What changed: ...");
 
