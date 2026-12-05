@@ -12,6 +12,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
 import { ClusterMetricsResourceType } from "../../../common/cluster-types";
+import { ControlPlaneStrip } from "../../../features/control-plane/renderer/control-plane-strip";
 import enabledMetricsInjectable from "../../api/catalog/entity/metrics-enabled.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import eventStoreInjectable from "../events/store.injectable";
@@ -68,6 +69,7 @@ class NonInjectedClusterOverview extends React.Component<Dependencies> {
 
     return (
       <TabLayout scrollable>
+        <ControlPlaneStrip />
         <div className={styles.ClusterOverview} data-testid="cluster-overview-page">
           {!nodeStore.isLoaded || !eventStore.isLoaded ? (
             <Spinner center />
