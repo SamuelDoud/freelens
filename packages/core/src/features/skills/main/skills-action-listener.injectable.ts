@@ -45,7 +45,7 @@ const skillsActionListenerInjectable = getRequestChannelListenerInjectable({
           await service.restore(action.scope, action.name, action.versionId);
           break;
         case "import":
-          return { ok: true, name: await service.importSkill(action.scope, action.path) };
+          return { ok: true, ...(await service.importSkill(action.scope, action.path)) };
         case "decide":
           await service.decide(action.proposalId, action.approved);
           break;

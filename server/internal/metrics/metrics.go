@@ -35,6 +35,10 @@ var (
 		Name: "freelens_gateway_rows_streams",
 		Help: "Open streams of the shared Pods rows.",
 	})
+	UpstreamUp = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "freelens_gateway_upstream_up",
+		Help: "1 while the API server answers the gateway's readiness checks.",
+	})
 	Rows = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "freelens_gateway_rows",
 		Help: "Pods in the shared rows cache.",
@@ -60,6 +64,14 @@ var (
 		Name: "freelens_recorder_dropped_records_total",
 		Help: "Records dropped because the store could not keep up.",
 	})
+	RecorderWriteErrors = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "freelens_recorder_store_write_errors_total",
+		Help: "Writes to the store that failed.",
+	})
+	StoreResets = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "freelens_recorder_store_resets_total",
+		Help: "Times a corrupt store file was set aside and an empty one started.",
+	})
 	StoreEntries = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "freelens_recorder_store_entries",
 		Help: "Timeline records in the store.",
@@ -78,8 +90,8 @@ func init() {
 	Registry.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows,
+		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows, UpstreamUp,
 		RecorderLeader, RecorderLag, RecorderQueue, RecorderRecords, RecorderDropped,
-		StoreEntries, StoreRecordBytes, StoreFileBytes,
+		RecorderWriteErrors, StoreResets, StoreEntries, StoreRecordBytes, StoreFileBytes,
 	)
 }

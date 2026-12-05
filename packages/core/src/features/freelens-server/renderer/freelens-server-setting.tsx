@@ -22,7 +22,7 @@ export const describeServerStatus = (status: FreelensServerStatus, chosen: boole
     case "server":
       return "Connected through the Freelens server.";
     case "fallback":
-      return `${status.message ?? "The Freelens server failed."} Connected directly; the server is tried again every minute.`;
+      return `${status.message ?? "The Freelens server failed."} Connected directly; the server is tried again later, less often while it keeps failing. Commands running in this cluster's terminals and its port forwards were ended by the switch.`;
     default:
       return (
         status.message ?? (chosen ? "Connecting directly until the cluster connects again." : "Connected directly.")

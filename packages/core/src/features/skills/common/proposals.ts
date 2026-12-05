@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { hasFrontMatter, newSkillText, parseSkill, serializeSkill } from "./skill-document";
+import { hasFrontMatter, mapGeneratedSections, newSkillText, parseSkill, serializeSkill } from "./skill-document";
 
 import type { SkillScope } from "./scopes";
 
@@ -35,6 +35,22 @@ export interface SkillProposal {
   readonly clusterIds: readonly string[];
   readonly state: "pending" | "approved" | "rejected";
 }
+
+const wrapperLines =
+  /^(?:\[Text from the cluster \(generated section [^\n]*\]|(?:BEGIN|END)-CLUSTER-DATA-[0-9a-f]{16})$/;
+
+/**
+ * read_skill hands out each generated section between the lines that mark it as cluster text. A
+ * model that copies the skill back would save those lines into it, so inside the generated
+ * sections they are taken out again.
+ */
+export const withoutClusterDataWrappers = (text: string): string =>
+  mapGeneratedSections(text, ({ content }) =>
+    content
+      .split("\n")
+      .filter((line) => !wrapperLines.test(line.trimEnd()))
+      .join("\n"),
+  );
 
 /** The new text of a skill from an edit request, or what is wrong with the request. */
 export function proposedSkillText(
@@ -76,6 +92,8 @@ export function proposedSkillText(
   } else {
     return { error: "Give the new content, or edits." };
   }
+
+  text = withoutClusterDataWrappers(text);
 
   if (!text.endsWith("\n")) {
     text = `${text}\n`;

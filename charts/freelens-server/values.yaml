@@ -23,7 +23,8 @@ imagePullSecrets: []
 # may read. One cluster holds one marker, so install the chart once per cluster.
 discovery:
   enabled: true
-  # -- The namespace of the marker. The desktop app looks in kube-public.
+  # -- The namespace of the marker. The desktop app looks only in kube-public, so the chart fails
+  # with any other value while `discovery.enabled` is on.
   namespace: kube-public
   # -- The URL at which laptops reach the gateway, such as https://freelens.example.com or
   # https://192.0.2.10. Required: the address of a LoadBalancer Service or of the Ingress, never a
@@ -70,6 +71,13 @@ gateway:
   # -- The least time a watch may still run on a connection past its age, before the API server ends
   # it at a clean point and the client watches again on a new connection.
   connectionAgeGrace: 1m
+  # -- How long after SIGTERM the gateway only reports itself not ready, so that the Service stops
+  # sending it connections before anything is cut.
+  shutdownDelay: 5s
+  # -- How long the gateway then waits for requests and exec, attach and port-forward sessions to end;
+  # past it, they are cut. Keep `terminationGracePeriodSeconds` more than `shutdownDelay` plus this,
+  # by 5 seconds at least.
+  shutdownTimeout: 20s
   # -- How long token reviews and access decisions are kept.
   authorizationCacheTTL: 30s
 
@@ -188,7 +196,7 @@ gateway:
   priorityClassName: ""
   podAnnotations: {}
   podLabels: {}
-  terminationGracePeriodSeconds: 30
+  terminationGracePeriodSeconds: 40
   serviceAccount:
     annotations: {}
 

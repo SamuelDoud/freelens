@@ -54,8 +54,11 @@ type StateOp struct {
 	Value []byte
 }
 
+// lockTimeout is how long opening the file waits for another process that holds it.
+var lockTimeout = 10 * time.Second
+
 func Open(path string) (*Store, error) {
-	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 10 * time.Second})
+	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: lockTimeout})
 	if err != nil {
 		return nil, fmt.Errorf("opening %s: %w", path, err)
 	}
@@ -203,6 +206,16 @@ func (s *Store) Apply(records []timeline.Record, state []StateOp) error {
 		}
 		return putUint(b.meta, countKey, count)
 	})
+}
+
+// HasEntry is whether the store holds a record under this id.
+func (s *Store) HasEntry(id string) bool {
+	found := false
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		found = tx.Bucket(idsBucket).Get([]byte(id)) != nil
+		return nil
+	})
+	return found
 }
 
 // State is the state saved under key, or nil.
