@@ -78,9 +78,12 @@ API server sees every request as yours, in its decisions and in its audit log.
 For its own endpoints, the shared rows and the timeline, the server asks the
 API server who you are (a TokenReview, or your verified certificate) and what
 you may see (SubjectAccessReviews), and keeps the answers for a short time.
-You see the rows of the namespaces where you may list pods, and the timeline
-entries of the objects you may list. A user who may list pods nowhere gets no
-shared rows, and the app uses its own lists.
+You see the rows of the namespaces where you may list pods, also those that
+have no pods yet, whose first pod then arrives on the open stream, and the
+timeline entries of the objects you may list. A user who may list pods nowhere
+gets no shared rows, and the app uses its own lists. The server knows the
+namespaces from its own list of them; where it may not list them, it uses the
+namespaces that have pods.
 
 ### The client certificate mode
 
@@ -257,7 +260,8 @@ Compacting the file at start is not done yet.
 - The server runs with a restricted security context, as a non-root user, on
   a read-only file system.
 - The gateway's own rights are to review tokens and access, to list and watch
-  pods for the shared rows, and, in the client certificate mode only, to
+  pods and namespaces for the shared rows (it keeps the names of the namespaces
+  only), and, in the client certificate mode only, to
   impersonate the users and groups you allow.
 - The recorder reads, cluster-wide, the kinds the timeline records. It never
   writes to the cluster other than its Lease. It never stores the values of

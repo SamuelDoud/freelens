@@ -13,7 +13,7 @@ metadata:
   {{- end }}
 ---
 # Who a caller is (TokenReview) and what it may do (SubjectAccessReview), for the gateway's own
-# endpoints; the pods of every namespace for the shared rows.
+# endpoints; the pods and the names of the namespaces for the shared rows.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -30,7 +30,7 @@ rules:
     verbs: [create]
   {{- if .Values.gateway.rows.enabled }}
   - apiGroups: [""]
-    resources: [pods]
+    resources: [pods, namespaces]
     verbs: [list, watch]
   {{- end }}
 ---
