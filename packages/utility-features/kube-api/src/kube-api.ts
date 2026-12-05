@@ -862,11 +862,11 @@ export class KubeApi<
     };
   }
 
-  async get(desc: ResourceDescriptor, query?: KubeApiQueryParams): Promise<Object | null> {
+  async get(desc: ResourceDescriptor, query?: KubeApiQueryParams, reqInit?: RequestInit): Promise<Object | null> {
     await this.checkPreferredVersion();
 
     const url = this.formatUrlForNotListing(desc);
-    const res = await this.request.get(url, { query });
+    const res = await this.request.get(url, { query }, reqInit);
     const parsed = this.parseResponse(res);
 
     if (Array.isArray(parsed)) {
