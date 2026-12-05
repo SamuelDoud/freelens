@@ -540,18 +540,23 @@ export class AiChatHost {
       clusterId: request.clusterId,
       clusterName: request.clusterName,
     };
-    const decision = spending.decide(info, { estimate: { ...request.estimate, cacheRead: 0, cacheWrite: 0 } });
 
-    if (!decision.allowed) {
+    if (request.provider === "openai" && !isOpenAiConfigured(this.dependencies.preferences())) {
+      return { ok: false, reason: "error", message: "No OpenAI-compatible server is set up." };
+    }
+
+    // Decided and started in one step: the run holds its share of the limits from here on.
+    const { decision, run } = spending.admit(info, {
+      estimate: { ...request.estimate, cacheRead: 0, cacheWrite: 0 },
+      timeoutMs: request.timeoutMs ?? defaultBackgroundTimeoutMs,
+    });
+
+    if (!run) {
       const message = decision.reason ?? "The spending limit for background work is reached.";
 
       spending.logEvent(info, "skipped", message);
 
       return { ok: false, reason: "budget", message };
-    }
-
-    if (request.provider === "openai" && !isOpenAiConfigured(this.dependencies.preferences())) {
-      return { ok: false, reason: "error", message: "No OpenAI-compatible server is set up." };
     }
 
     const wanted = new Set(request.tools ?? []);
@@ -575,6 +580,7 @@ export class AiChatHost {
       warned: false,
       ...(request.multiview ? { multiview: request.multiview } : {}),
       skills: [],
+      run,
       background: {
         request,
         tools: aiTools.filter((tool) => tool.access === "read" && wanted.has(tool.name)),
@@ -1009,7 +1015,7 @@ export class AiChatHost {
 
     if (stopped()) return;
 
-    chat.run = spending.start(this.runInfo(chat));
+    chat.run ??= spending.start(this.runInfo(chat));
 
     if (chat.provider === "openai") {
       turn.started = true;
@@ -1056,7 +1062,7 @@ export class AiChatHost {
         systemPrompt,
         mcpUrl,
         mcpToken: this.dependencies.mcpToken(),
-        ...(chat.background ? { ephemeral: true, maxBudgetUsd: this.remainingBackgroundUsd(chat) } : {}),
+        ...(chat.background ? { ephemeral: true, maxBudgetUsd: chat.run?.reservedUsd } : {}),
       };
 
       // From here the CLI ends the turn, and a stop reaches it through the turn's signal.
@@ -1075,23 +1081,6 @@ export class AiChatHost {
       // Without this the chat would stay "running" for good, with nothing said.
       onEvent({ kind: "done", error: error instanceof Error ? error.message : String(error) });
     }
-  }
-
-  /**
-   * What background work may still spend in money, for a pay-per-use Claude Code to stop itself
-   * at: the limiter stops a run only between model calls, Claude Code within one.
-   */
-  private remainingBackgroundUsd(chat: ChatRecord): number | undefined {
-    if (this.dependencies.spending.kindOf(chat.provider) !== "pay-per-use") {
-      return undefined;
-    }
-
-    const remaining = this.dependencies.spending
-      .decide(this.runInfo(chat))
-      .meters.filter((meter) => meter.unit === "usd" && meter.limit !== null)
-      .map((meter) => (meter.limit as number) - meter.used);
-
-    return remaining.length ? Math.max(0, Math.min(...remaining)) : undefined;
   }
 
   private async sendToOpenAi(chat: ChatRecord, text: string, turn: ChatTurn, onEvent: (event: AiCliEvent) => void) {
@@ -1145,6 +1134,9 @@ export class AiChatHost {
 
     // Nothing runs the turn yet to see the signal: it ends here, and what it was starting stops when it notices.
     if (!turn.started) {
+      // It used nothing: the run is not recorded, and what it held back is released.
+      chat.run?.cancel();
+      chat.run = undefined;
       this.applyCliEvent(chat.id, { kind: "done", error: "Stopped." });
     }
   }
@@ -1204,6 +1196,10 @@ export class AiChatHost {
     }
 
     this.dependencies.muse.close(chat.id);
+
+    // What the turn used up to now is in the ledger, though its tool is stopped and will not end it properly.
+    chat.run?.finish({ note: "chat closed" });
+    chat.run = undefined;
 
     if (chat.placement === "window") {
       this.dependencies.closeWindow(chat.id);

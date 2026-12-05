@@ -224,7 +224,8 @@ describe("AiChatHost and the spend limiter", () => {
     const [started, onEvent] = turn();
 
     expect(started).toMatchObject({ systemPrompt: "You analyse themes.", prompt: "Themes: ...", ephemeral: true });
-    expect(started.maxBudgetUsd).toBeCloseTo(10);
+    // The run's budget is its reservation: three times its estimate of 200 tokens at the highest Claude price, $8 and $40 per million.
+    expect(started.maxBudgetUsd).toBeCloseTo(0.0144);
     expect(host.list()).toEqual([]);
     expect(host.toolsFor(started.chatId)?.map((tool) => tool.name)).toEqual(["get_resource"]);
 
@@ -248,6 +249,53 @@ describe("AiChatHost and the spend limiter", () => {
     expect(views.size).toBe(0);
     // It counts among the running agents while it runs, and "Stop all agents" would stop it.
     expect(vi.mocked(dependencies.sendRunning).mock.calls.map(([count]) => count)).toEqual([1, 0]);
+  });
+
+  it("gives two concurrent Claude background runs budgets that add up to at most the remainder", async () => {
+    setup({ preferences: { payPerUse: { background: 1, chats: null, overall: null } } });
+
+    const request = {
+      feature: "check-model" as const,
+      clusterId: "c1",
+      clusterName: "kwok",
+      provider: "claude" as const,
+      model: "haiku",
+      systemPrompt: "s",
+      prompt: "p",
+      // 100k input tokens at the highest Claude price ($8 per million) is $0.8: three times that passes the remainder.
+      estimate: { input: 100_000, output: 0 },
+    };
+    const first = host.runBackground(request);
+    const second = host.runBackground(request);
+
+    await flush();
+    await flush();
+
+    expect(cliTurns.start).toHaveBeenCalledTimes(1);
+    expect(turn(0)[0].maxBudgetUsd).toBeCloseTo(1);
+    expect(await second).toMatchObject({ ok: false, reason: "budget" });
+
+    turn(0)[1]({ kind: "done" });
+    await first;
+  });
+
+  it("records what a closed chat's running turn used", async () => {
+    setup({});
+
+    const { id } = host.create({ clusterId: "c1", clusterName: "kwok" });
+
+    await host.command({ type: "send", chatId: id, text: "hi" });
+    turn(0)[1]({
+      kind: "usage",
+      usage: { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 },
+      final: true,
+      costUsd: 0.003,
+    });
+    await host.command({ type: "close", chatId: id });
+
+    expect(spending.ledger).toEqual([
+      expect.objectContaining({ work: "chat", costUsd: 0.003, note: "chat closed", chatId: id }),
+    ]);
   });
 
   it("stops a background run past its maxTokens and returns what it used", async () => {

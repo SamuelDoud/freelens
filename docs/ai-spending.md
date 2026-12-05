@@ -79,6 +79,14 @@ The defaults are:
   will use and does not start it when that would go past the limit; a run
   that goes past it anyway is stopped before its next model call. A skipped
   or stopped run is written to the ledger with the reason.
+- **Runs that go on at the same time share the limit.** A background run
+  holds back a share of the limit while it runs, three times its estimate at
+  most what is left, and the next run is decided with that share counted as
+  spent. Two runs that fit the remainder alone do not both start when
+  together they would not. A run that pays per use and reports its cost
+  (Claude Code) gets its share as its own budget and stops itself there. The
+  share is released when the run ends or is stopped; the ledger records only
+  what a run used.
 - **Chats** show a warning in the chat at 80% of their limit. At 100% the
   chat stops before its next model call, and the message waits: **Allow this
   chat to continue** sends it and lets that chat go on past the limit. The
@@ -105,6 +113,9 @@ The ledger lives in the `ai-usage` folder of Freelens's user data folder. It
 rotates at 8 MB, keeping one older file.
 
 ## What is not covered
+
+- A run cut off by a crash of Freelens is not in the ledger: what it held back
+  is only in memory, and what it used is written when it ends.
 
 - Budgets count per installation of Freelens. Two computers, or a team, each
   have their own.

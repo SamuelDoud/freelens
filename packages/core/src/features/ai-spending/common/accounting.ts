@@ -367,7 +367,7 @@ export function describeMeter(meter: AiMeter): string {
 }
 
 /** What a run is expected to add to a meter. */
-function projected(inputs: AiSpendInputs, meter: AiMeter, request: AiSpendRequest): number {
+export function projected(inputs: AiSpendInputs, meter: AiMeter, request: AiSpendRequest): number {
   if (!request.estimate) {
     return 0;
   }
