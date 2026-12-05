@@ -81,8 +81,8 @@ export interface TimelineCollectDependencies {
   readonly get: TimelineKubeGet;
   /** The change records of this cluster in this computer's log. */
   readonly localChangeRecords: () => readonly ChangeRecord[];
-  /** Whether the cluster has the ChangeRecord kind, so that its records can be listed. */
-  readonly changeRecordsInCluster: () => boolean;
+  /** Whether the cluster has the ChangeRecord kind, so that its records can be listed; undefined when it could not be asked. */
+  readonly changeRecordsInCluster: () => boolean | undefined;
   readonly history?: TimelineHistorySource;
 }
 
@@ -332,7 +332,9 @@ class Collector {
       const local = this.dependencies.localChangeRecords();
       let inCluster: ChangeRecord[] = [];
 
-      if (namespace && this.dependencies.changeRecordsInCluster()) {
+      const keptInCluster = namespace ? this.dependencies.changeRecordsInCluster() : false;
+
+      if (namespace && keptInCluster) {
         const result = await this.list(
           namespaced("/apis/freelens.app/v1alpha1", namespace, "changerecords"),
           limits.changeRecords,
@@ -344,6 +346,10 @@ class Collector {
       }
 
       this.add(changeRecordEntries([...inCluster, ...local], this.window, isRelated));
+
+      if (keptInCluster === undefined) {
+        throw new Error("it is not known whether the cluster keeps change records; only this computer's are shown");
+      }
     });
   }
 

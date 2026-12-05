@@ -6,7 +6,7 @@
 import { readChangeRecord } from "../common/change-record";
 import { toLabelValue } from "../common/locks";
 import { recordsAboutSelector, targetKindLabel, targetNameLabel, targetUidLabel } from "../common/record-labels";
-import { toKubeRequestError } from "./kube-access";
+import { KubeRequestError, toKubeRequestError } from "./kube-access";
 
 import type { ChangeRecord } from "../common/change-record";
 import type { KubeAccess, RawObject } from "./kube-access";
@@ -146,13 +146,16 @@ export class ClusterRecords {
   constructor(private readonly kube: KubeAccess) {}
 
   /** Whether the cluster has the ChangeRecord kind: the bundle was installed. */
-  async isInstalled(): Promise<boolean> {
+  /** Whether the cluster has the kind; undefined when the answer failed for a reason that says nothing about it. */
+  async isInstalled(): Promise<boolean | undefined> {
     try {
       const resources = await this.kube({ method: "GET", path: `/apis/${changeRecordGroupVersion}` });
 
       return ((resources?.resources ?? []) as RawObject[]).some((resource) => resource.name === "changerecords");
-    } catch {
-      return false;
+    } catch (error) {
+      const code = error instanceof KubeRequestError ? error.code : undefined;
+
+      return code === 403 || code === 404 ? false : undefined;
     }
   }
 

@@ -574,6 +574,64 @@ describe("ClusterConnection activation", () => {
     });
   });
 
+  describe("when the cluster stops answering after the connection check", () => {
+    it("fails the activation after the deadline and says the cluster is not reachable", async () => {
+      accessibilityResolvers = [];
+      let outcome: "pending" | "done" = "pending";
+      const activation = clusterConnection.activate().then(() => {
+        outcome = "done";
+      });
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleRestart(0);
+      await vi.advanceTimersByTimeAsync(9_000);
+
+      expect(outcome).toBe("pending");
+
+      await vi.advanceTimersByTimeAsync(1_500);
+      await activation;
+
+      expect(events.some((event) => /not reachable/.test(event))).toBe(true);
+      expect(events).not.toContain("Connected, waiting for view to load ...");
+    });
+
+    it("lets a slow cluster that answers within the deadline connect", async () => {
+      accessibilityResolvers = [];
+      const activation = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleRestart(0);
+      await vi.advanceTimersByTimeAsync(8_000);
+
+      for (const resolve of accessibilityResolvers) {
+        resolve();
+      }
+
+      await activation;
+
+      expect(events).toContain("Connected, waiting for view to load ...");
+      expect(events.some((event) => /not reachable/.test(event))).toBe(false);
+    });
+
+    it("does not apply answers that arrive after the deadline", async () => {
+      accessibilityResolvers = [];
+      const activation = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleRestart(0);
+      await vi.advanceTimersByTimeAsync(11_000);
+      await activation;
+
+      for (const resolve of accessibilityResolvers) {
+        resolve();
+      }
+
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(cluster.knownResources.length).toBe(0);
+    });
+  });
+
   describe("a refresh of accessibility and metadata", () => {
     it("is skipped for a cluster that is disconnected", async () => {
       expect(cluster.disconnected.get()).toBe(true);

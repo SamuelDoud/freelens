@@ -32,6 +32,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<UserStoreModel>({
       configName: "lens-user-store",
+      storedTypes: { preferences: "object" },
       projectVersion: di.inject(storeMigrationVersionInjectable),
       migrations: di.inject(persistentStorageMigrationsInjectable, userPreferencesMigrationInjectionToken),
       fromStore: action(({ preferences: storedPreferences = {} }) => {

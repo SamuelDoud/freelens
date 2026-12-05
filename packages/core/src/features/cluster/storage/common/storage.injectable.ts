@@ -30,6 +30,7 @@ const clustersPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<ClusterStoreModel>({
       configName: "lens-cluster-store",
+      storedTypes: { clusters: "array" },
       accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
       syncOptions: {
         equals: compareStructural,

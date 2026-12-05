@@ -9,6 +9,7 @@ import fsInjectable from "../../../common/fs/fs.injectable";
 import { getDiForUnitTesting } from "../../../main/getDiForUnitTesting";
 import favoritesStateInjectable from "../../favorites/common/state.injectable";
 import favoritesPersistentStorageInjectable from "../../favorites/common/storage.injectable";
+import userPreferencesPersistentStorageInjectable from "../../user-preferences/common/storage.injectable";
 import unreadableStoreNoticesInjectable from "./unreadable-store-notices.injectable";
 
 import type { DiContainer } from "@ogre-tools/injectable";
@@ -39,6 +40,8 @@ describe("an unreadable settings store", () => {
     ["an array", () => fs.writeFileSync(storeFile, "[]")],
     ["a string", () => fs.writeFileSync(storeFile, '"x"')],
     ["a directory", () => fs.ensureDirSync(storeFile)],
+    ["a known list of the wrong type", () => fs.writeFileSync(storeFile, '{"items":5}')],
+    ["a known flag of the wrong type", () => fs.writeFileSync(storeFile, '{"items":[],"useShortNames":"yes"}')],
   ];
 
   describe.each(cases)("given %s", (_name, arrange) => {
@@ -63,6 +66,27 @@ describe("an unreadable settings store", () => {
       expect(notices[0].filePath).toBe(storeFile);
       expect(notices[0].backupPath).toBe(`${dir}/${(await backups())[0]}`);
     });
+  });
+
+  it("keeps the user's settings aside when their group is not an object", async () => {
+    const userStoreFile = `${dir}/lens-user-store.json`;
+
+    fs.writeFileSync(userStoreFile, '{"preferences":5}');
+
+    di.inject(userPreferencesPersistentStorageInjectable).loadAndStartSyncing();
+
+    expect(
+      ((await fs.readdir(dir)) as string[]).filter((name) => name.startsWith("lens-user-store.json.corrupt-")),
+    ).toHaveLength(1);
+    expect(di.inject(unreadableStoreNoticesInjectable)).toHaveLength(1);
+  });
+
+  it("leaves settings whose known keys are missing or null alone", async () => {
+    fs.writeFileSync(storeFile, JSON.stringify({ items: null }));
+
+    load();
+
+    expect(await backups()).toEqual([]);
   });
 
   it("leaves a valid settings object alone", async () => {

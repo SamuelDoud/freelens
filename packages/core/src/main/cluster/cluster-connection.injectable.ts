@@ -148,6 +148,11 @@ function isTimeoutError(error: unknown): boolean {
 
 export type { ClusterConnection };
 
+/** How long an activation waits for the cluster's answers after the connection check. */
+const accessibilityDeadlineMs = 10_000;
+
+class AccessibilityDeadlineError extends Error {}
+
 class ClusterConnection {
   protected readonly eventsDisposer = disposer();
 
@@ -476,11 +481,12 @@ class ClusterConnection {
           level: "info",
           message: "Refreshing cluster accessibility ...",
         });
-        await this.refreshAccessibility();
+        await this.refreshAccessibilityWithin(accessibilityDeadlineMs);
       } catch (error) {
         this.dependencies.broadcastConnectionUpdate({
           level: "error",
-          message: `Failed to refresh accessibility: ${error}`,
+          message:
+            error instanceof AccessibilityDeadlineError ? error.message : `Failed to refresh accessibility: ${error}`,
         });
 
         return false;
@@ -618,6 +624,33 @@ class ClusterConnection {
     await this.refreshConnectionStatus();
   }
 
+  /**
+   * The refresh that an activation waits for. Its requests have their own
+   * timeouts, which add up when the cluster stopped answering after the
+   * connection check; the activation gives up at the deadline instead, and what
+   * the refresh reads after that is dropped.
+   */
+  private async refreshAccessibilityWithin(deadlineMs: number): Promise<void> {
+    const expired = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        expired.abort();
+        reject(
+          new AccessibilityDeadlineError(
+            `The cluster is not reachable: it did not answer within ${Math.round(deadlineMs / 1000)} seconds`,
+          ),
+        );
+      }, deadlineMs);
+    });
+
+    try {
+      await Promise.race([this.refreshAccessibility(expired.signal), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async refreshAccessibilityAndMetadata() {
     // The access reviews go through the proxy, which answers 503 once the
     // cluster is disconnected. The renderer asks for a refresh when its CRD
@@ -716,7 +749,7 @@ class ClusterConnection {
    * is asked in the background: the answers are applied again when they differ.
    * Everywhere else, the call returns once the cluster has answered.
    */
-  private async refreshAccessibility(): Promise<void> {
+  private async refreshAccessibility(expired?: AbortSignal): Promise<void> {
     this.dependencies.logger.info(`[CLUSTER]: refreshAccessibility`, this.cluster.getMeta());
 
     // The check that follows a cached start: wait for it, so that callers of
@@ -755,14 +788,18 @@ class ClusterConnection {
       return;
     }
 
-    await this.fetchAndApplyAccessibility(identity, false);
+    await this.fetchAndApplyAccessibility(identity, false, expired);
   }
 
-  private async fetchAndApplyAccessibility(identity: AccessibilityIdentity | undefined, inBackground: boolean) {
+  private async fetchAndApplyAccessibility(
+    identity: AccessibilityIdentity | undefined,
+    inBackground: boolean,
+    expired?: AbortSignal,
+  ) {
     // A disconnect while the cluster answers ends this refresh: its requests fail as the proxy
     // stops, and its answers would refill the state the disconnect cleared.
     const disconnects = this.disconnects;
-    const isCanceled = () => this.disconnects !== disconnects;
+    const isCanceled = () => this.disconnects !== disconnects || expired?.aborted === true;
     const proxyConfig = await this.dependencies.loadProxyKubeconfig();
     const fresh = isCanceled() ? undefined : await this.fetchAccessibility(proxyConfig, isCanceled);
 

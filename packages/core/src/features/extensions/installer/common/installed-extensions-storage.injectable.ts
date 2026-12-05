@@ -32,6 +32,7 @@ const installedExtensionsPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<InstalledExtensionsStorageModel>({
       configName: "installed-extensions",
+      storedTypes: { extensions: "array" },
       projectVersion: di.inject(storeMigrationVersionInjectable),
       // The entries are replaced wholesale on every change, so identity
       // comparison would write the file on every unrelated observable read.

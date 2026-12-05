@@ -32,6 +32,7 @@ const favoritesPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<FavoritesStorageState>({
       configName: "freelens-favorites-store",
+      storedTypes: { items: "array", useShortNames: "boolean" },
       accessPropertiesByDotNotation: false,
       projectVersion: di.inject(storeMigrationVersionInjectable),
       migrations: di.inject(persistentStorageMigrationsInjectable, favoritesStoreMigrationInjectionToken),

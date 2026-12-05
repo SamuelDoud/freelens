@@ -47,6 +47,20 @@ export interface PersistentStorage {
   stopSyncing: () => void;
 }
 
+/** The JSON type a top-level key of a store holds. */
+export type StoredValueType = "object" | "array" | "string" | "number" | "boolean";
+
+const hasStoredType = (value: unknown, type: StoredValueType) => {
+  switch (type) {
+    case "array":
+      return Array.isArray(value);
+    case "object":
+      return typeof value === "object" && value !== null && !Array.isArray(value);
+    default:
+      return typeof value === type;
+  }
+};
+
 export interface PersistentStorageParams<T extends object = any>
   extends Omit<Options<T & Record<string, unknown>>, "defaults" | "migrations"> {
   /**
@@ -62,6 +76,14 @@ export interface PersistentStorageParams<T extends object = any>
     equals?: IEqualsComparer<T>;
   };
   readonly configName: string;
+
+  /**
+   * The type of the top-level keys the store reads. A file that holds one of
+   * them with another type is set aside like an unreadable one, because the
+   * store cannot use it and its first write would overwrite it. A key that is
+   * missing or null is fine.
+   */
+  readonly storedTypes?: Readonly<Partial<Record<keyof T & string, StoredValueType>>>;
   readonly migrations?: Migrations;
 
   /**
@@ -105,7 +127,10 @@ const createPersistentStorageInjectable = getInjectable({
     // Why the file at `filePath` cannot be the store, if it cannot. conf
     // throws on some of these and accepts others that the first write would
     // then overwrite (valid JSON that is not an object).
-    const findUnreadableReason = (filePath: string): string | undefined => {
+    const findUnreadableReason = (
+      filePath: string,
+      storedTypes: Readonly<Partial<Record<string, StoredValueType>>> = {},
+    ): string | undefined => {
       if (!pathExistsSync(filePath)) {
         return undefined;
       }
@@ -126,13 +151,34 @@ const createPersistentStorageInjectable = getInjectable({
         return "it is not valid JSON";
       }
 
-      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-        ? undefined
-        : "it does not hold a settings object";
+      if (!hasStoredType(parsed, "object")) {
+        return "it does not hold a settings object";
+      }
+
+      for (const [key, type] of Object.entries(storedTypes)) {
+        const value = (parsed as Record<string, unknown>)[key];
+
+        if (!type) continue;
+
+        if (value !== undefined && value !== null && !hasStoredType(value, type)) {
+          return `"${key}" is not ${type === "array" || type === "object" ? `an ${type}` : `a ${type}`}`;
+        }
+      }
+
+      return undefined;
     };
 
     return <T extends object>(rawParams: PersistentStorageParams<T>) => {
-      const { fromStore, toJSON, syncOptions, migrations, defaults, cwd = directoryForUserData, ...params } = rawParams;
+      const {
+        fromStore,
+        toJSON,
+        syncOptions,
+        migrations,
+        defaults,
+        storedTypes,
+        cwd = directoryForUserData,
+        ...params
+      } = rawParams;
       const displayName = kebabCase(params.configName).toUpperCase();
       let stopCurrentSync: (() => void) | undefined;
 
@@ -158,7 +204,7 @@ const createPersistentStorageInjectable = getInjectable({
             ...params,
           }) as Config<T>;
 
-        const unreadableReason = findUnreadableReason(storeFilePath);
+        const unreadableReason = findUnreadableReason(storeFilePath, storedTypes);
 
         if (unreadableReason) {
           recoverUnreadableStore(storeFilePath, unreadableReason);

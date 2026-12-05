@@ -409,6 +409,18 @@ describe("collectTimeline", () => {
       expect(result.sources.filter((source) => source.error)).toEqual([]);
     });
 
+    it("names the change records as not read when it is not known whether the cluster keeps them", async () => {
+      const { get, calls } = fakeCluster({ ...shop, [aboutDeployment]: list({ spec: record }), [recordsPath]: list() });
+      const result = await collectTimeline(
+        { kind: "Deployment", namespace: "shop", name: "payments" },
+        window,
+        dependencies(get, { changeRecordsInCluster: () => undefined }),
+      );
+
+      expect(calls.some((call) => call.path === recordsPath)).toBe(false);
+      expect(result.sources.find((source) => source.name === "Change records")?.error).toMatch(/not known/);
+    });
+
     it("asks for a pod's by label too, and for the records of any other object", async () => {
       const { get, calls } = fakeCluster({
         "/api/v1/namespaces/shop/pods/payments-new-x1y2z": pod,

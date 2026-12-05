@@ -70,7 +70,7 @@ export class CheckModelRunner {
   readonly themes = observable.box<readonly Theme[]>([], { deep: false });
   readonly state = observable.box<CheckModelState>(undefined as never, { deep: false });
   private readonly memo = new TemplateMemo();
-  private running?: Promise<void>;
+  private readonly running = observable.box<Promise<void> | undefined>(undefined, { deep: false });
 
   constructor(private readonly dependencies: CheckModelRunnerDependencies) {
     this.state.set(dependencies.load());
@@ -137,15 +137,19 @@ export class CheckModelRunner {
 
   /** One run; a run asked for while one goes on joins it. */
   run(trigger: "schedule" | "change" | "manual"): Promise<void> {
-    this.running ??= this.runOnce(trigger).finally(() => {
-      this.running = undefined;
-    });
+    const going =
+      this.running.get() ??
+      this.runOnce(trigger).finally(() => {
+        runInAction(() => this.running.set(undefined));
+      });
 
-    return this.running;
+    if (this.running.get() === undefined) runInAction(() => this.running.set(going));
+
+    return going;
   }
 
   get isRunning() {
-    return this.running !== undefined;
+    return this.running.get() !== undefined;
   }
 
   private async runOnce(trigger: "schedule" | "change" | "manual") {

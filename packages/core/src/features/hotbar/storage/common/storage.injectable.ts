@@ -37,6 +37,7 @@ const hotbarsPersistentStorageInjectable = getInjectable({
 
     return createPersistentStorage<HotbarStoreModel>({
       configName: "lens-hotbar-store",
+      storedTypes: { hotbars: "array" },
       accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
       syncOptions: {
         equals: compareStructural,
