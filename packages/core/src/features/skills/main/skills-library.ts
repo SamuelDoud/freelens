@@ -6,6 +6,7 @@
 import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, sep } from "node:path";
 import {
+  isUnreadable,
   isValidSkillName,
   parseSkill,
   serializeSkill,
@@ -355,7 +356,11 @@ export class SkillsLibrary {
 
     const origin = `imported from ${basename(source)} on ${this.now().toISOString().slice(0, 10)}`;
     const named = (text: string, fallback: string) => {
-      const { frontMatter } = parseSkill(text);
+      const parsed = parseSkill(text);
+      const { frontMatter } = parsed;
+
+      if (isUnreadable(parsed)) throw new Error(`${source} cannot be imported: ${parsed.problems.join(" ")}`);
+
       const name = isValidSkillName(frontMatter.name) ? frontMatter.name : toSkillName(fallback);
 
       if (!name) throw new Error("The skill has no valid name.");

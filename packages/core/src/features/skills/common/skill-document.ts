@@ -55,15 +55,26 @@ export const toSkillName = (text: string): string =>
 
 export const hasFrontMatter = (text: string) => frontMatterPattern.test(text);
 
+const tooLargeProblem = `It is larger than ${maxSkillBytes / 1024} KiB: move details into files under references/.`;
+const aliasProblem = "The front matter has aliases, which are not supported: write each value out.";
+
+/** Whether Freelens refused to read the text at all, so that nothing of it can be kept or imported. */
+export const isUnreadable = (parsed: ParsedSkill) =>
+  parsed.problems.includes(tooLargeProblem) || parsed.problems.includes(aliasProblem);
+
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
+
 const readFields = (yaml: string): Record<string, unknown> | string => {
   try {
-    const value = load(yaml, { schema: CORE_SCHEMA });
+    const value = load(yaml, { schema: CORE_SCHEMA, maxAliases: 0 });
 
     return typeof value === "object" && value !== null && !Array.isArray(value)
       ? (value as Record<string, unknown>)
       : "The front matter is not a map of fields.";
   } catch (error) {
-    return `The front matter is not valid YAML: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`;
+    const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+
+    return /alias/i.test(message) ? aliasProblem : `The front matter is not valid YAML: ${message}`;
   }
 };
 
@@ -72,6 +83,15 @@ const readFields = (yaml: string): Record<string, unknown> | string => {
  * name to equal.
  */
 export function parseSkill(text: string, folderName?: string): ParsedSkill {
+  // Before anything reads it: a large text is neither parsed nor measured twice.
+  if (text.length > maxSkillBytes || (text.length * 3 > maxSkillBytes && byteLength(text) > maxSkillBytes)) {
+    return {
+      frontMatter: { name: "", description: "", metadata: {}, fields: {} },
+      body: "",
+      problems: [tooLargeProblem],
+    };
+  }
+
   const problems: string[] = [];
   const match = frontMatterPattern.exec(text);
   let fields: Record<string, unknown> = {};
@@ -118,10 +138,6 @@ export function parseSkill(text: string, folderName?: string): ParsedSkill {
     }
   }
 
-  if (new TextEncoder().encode(text).length > maxSkillBytes) {
-    problems.push(`It is larger than ${maxSkillBytes / 1024} KiB: move details into files under references/.`);
-  }
-
   return {
     frontMatter: { name, description, metadata, fields },
     body: match ? text.slice(match[0].length) : text,
@@ -143,7 +159,7 @@ export function serializeSkill(fields: Readonly<Record<string, unknown>>, body: 
 export function withSkillMetadata(text: string, entries: Readonly<Record<string, string | undefined>>): string {
   const parsed = parseSkill(text);
 
-  if (!hasFrontMatter(text)) {
+  if (!hasFrontMatter(text) || Object.keys(parsed.frontMatter.fields).length === 0) {
     return text;
   }
 

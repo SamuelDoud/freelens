@@ -226,6 +226,16 @@ describe("SkillsLibrary", () => {
     expect(imported.frontMatter.metadata[skillMetadataKeys.source]).toMatch(/^imported from pdf on /);
   });
 
+  it("refuses to import a skill whose front matter is an alias bomb, or too large", async () => {
+    const bomb = `---\nname: bomb\ndescription: x\na: &a [1, 2]\nb: [*a, *a]\n---\n\nBody\n`;
+
+    await writeFile(join(root, "bomb.zip"), zip({ "bomb/SKILL.md": bomb }));
+    await expect(library.importFrom({ kind: "global" }, join(root, "bomb.zip"), "you")).rejects.toThrow(/aliases/);
+    await writeFile(join(root, "big.zip"), zip({ "big/SKILL.md": text("big", "x".repeat(70 * 1024)) }));
+    await expect(library.importFrom({ kind: "global" }, join(root, "big.zip"), "you")).rejects.toThrow(/larger than/);
+    expect(await library.list({ kind: "global" })).toEqual([]);
+  });
+
   it("changes its signature when a skill changes, so that the poller notices", async () => {
     await library.write({ kind: "global" }, "naming", text("naming"), you);
 
