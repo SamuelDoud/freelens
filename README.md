@@ -395,6 +395,37 @@ claude plugin install freelens@freelens
 and `/freelens:port-extension-to-v2` ports an extension written for the v1
 extension API.
 
+### Marketplace
+
+Freelens has an in-app extension Marketplace: the Marketplace tab of
+Preferences sets the index, and the Extensions page lists and installs from it.
+The index is upstream's
+[freelens-marketplace](https://github.com/freelensapp/freelens-marketplace),
+signed so that Freelens checks it before it installs anything, and it works the
+same in this fork. An extension installs at the newest version that matches the
+running application. Extensions can also be installed by npm package name, from
+a tarball, or from a directory; one that is not verified stays disabled until
+you enable it.
+
+Extensions that complement the fork, for what Freelens does not show itself:
+
+- Flux, External Secrets, cert-manager, Velero, CloudNativePG, KEDA, Karpenter
+  and the other operator and CRD views
+- GPU usage per pod and device
+- Resource Map, a graph of resources and how they relate
+
+Extensions that overlap built-in features, and are better left out:
+
+- The AI assistant extensions (AI, Freelens for Claude and AgentBridge) run a
+  second chat beside the fork's. Their agents bypass the fork's safeguards,
+  [change records](docs/change-records.md) and spend limits.
+- Certificate Info, Node Pod Menu, Multi Pod Logs and the old Aqua Trivy
+  extension do what the application already does, with secret certificate
+  details and checks, node and pod menus, multiview logs and the vulnerability
+  triage.
+
+What an extension changes in a cluster is not recorded in the change records.
+
 ## Upstream
 
 [Freelens](https://freelens.app) is developed by the Freelens team and its

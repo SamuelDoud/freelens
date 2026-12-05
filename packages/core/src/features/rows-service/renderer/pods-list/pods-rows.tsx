@@ -25,6 +25,7 @@ import frameActivityInjectable from "../../../frame-activity/renderer/frame-acti
 import { pollWhileActive } from "../../../frame-activity/renderer/poll-while-active";
 import isTableColumnHiddenInjectable from "../../../user-preferences/common/is-table-column-hidden.injectable";
 import { podRowColumns } from "./pod-row-columns";
+import { PodRowMenu } from "./pod-row-menu";
 import podRowStoreInjectable from "./pod-row-store.injectable";
 
 import type { IComputedValue } from "mobx";
@@ -127,6 +128,7 @@ const NonInjectedPodsRows = observer(
                     : undefined,
             };
           }}
+          renderItemMenu={(item) => <PodRowMenu item={item} />}
           detailsItem={detailsItem.get()}
           onDetails={(item) => toggleKubeDetailsPane(item.selfLink)}
           spinnerTestId="kube-object-list-layout-spinner"
