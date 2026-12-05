@@ -11,6 +11,7 @@ import { nodeChecks } from "./checks/nodes";
 import { podChecks } from "./checks/pods";
 import { referenceChecks } from "./checks/references";
 import { workloadChecks } from "./checks/workloads";
+import { CheckGovernor } from "./custom/check-governor";
 import { checkSeverities } from "./finding";
 import { vulnerabilityChecks } from "./vulnerabilities/image-rows";
 import { workloadOf } from "./workload-of";
@@ -148,24 +149,36 @@ const sliceMs = 8;
 /**
  * Runs the checks as `runChecksDetailed` does, giving the event loop a turn between checks whenever
  * they have run for a few milliseconds: on a large cluster, a run of every check at once is a freeze.
+ * The `governor` pauses the checks of the user that keep running over their budget.
  */
 export const runChecksSliced = async <Inputs extends CheckInputs>(
   inputs: Inputs,
   checks: readonly CheckDefinition<Inputs>[],
   yieldToEventLoop: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
+  governor?: CheckGovernor,
 ): Promise<CheckResults> => {
   const stats = new Map<string, CheckRunStats>();
   const findings: Finding[] = [];
   let sliceStarted = performance.now();
 
-  for (const check of checks) {
+  governor?.beginRun();
+
+  for (const check of governor?.order(checks) ?? checks) {
     if (performance.now() - sliceStarted > sliceMs) {
       await yieldToEventLoop();
       sliceStarted = performance.now();
     }
 
+    const held = governor?.hold(check);
+
+    if (held !== undefined) {
+      stats.set(check.id, { ms: 0, errorCount: 0, errors: [], stopped: held });
+      continue;
+    }
+
     const result = runOne(inputs, check);
 
+    governor?.settle(check, result.stats);
     stats.set(check.id, result.stats);
     for (const finding of result.found) findings.push(finding);
   }

@@ -618,6 +618,7 @@ overrides:
 
 patchedDependencies:
   '@async-fn/vitest': 86478f697e61e0e2ca0274a6b255c31c05d0dd83078743e9e755910710d597ef
+  '@marcbachmann/cel-js@8.0.0': 62cb6c536f37812593911e3eec30c0806092f9a7cdf3fe21284d259529d8992f
   '@ogre-tools/injectable-react@27.0.0': 9d29281e25e739ff4f1a840306dff9e9b12330016e6decb67c45f6e960989705
   '@xterm/xterm@6.0.0': df931daebd9460ca3e9cf3ca3413eae5d331a96518b212c95c4bded3a564a11a
   monaco-editor@0.57.0: 13797188fc232bbd1782f84f1b36aad757375890541f582031d3124ae7c783ba
@@ -1100,7 +1101,7 @@ importers:
         version: 2.0.2(supports-color@8.1.1)
       '@marcbachmann/cel-js':
         specifier: 'catalog:'
-        version: 8.0.0
+        version: 8.0.0(patch_hash=62cb6c536f37812593911e3eec30c0806092f9a7cdf3fe21284d259529d8992f)
       '@mui/material':
         specifier: 'catalog:'
         version: 9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -8255,7 +8256,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@marcbachmann/cel-js@8.0.0': {}
+  '@marcbachmann/cel-js@8.0.0(patch_hash=62cb6c536f37812593911e3eec30c0806092f9a7cdf3fe21284d259529d8992f)': {}
 
   '@mui/core-downloads-tracker@9.5.0': {}
 

@@ -12,6 +12,7 @@ import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hos
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
+import { CheckGovernor } from "../common/custom/check-governor";
 import { groupOf } from "../common/custom/custom-check";
 import { defaultClusterChecksPreferences } from "../common/preferences";
 import checkResultsInjectable from "./check-results.injectable";
@@ -217,6 +218,8 @@ const clusterCheckFindingsInjectable = getInjectable({
       };
     };
 
+    const governor = new CheckGovernor();
+
     const start = () => {
       const timer = setInterval(() => clock.set(Date.now()), clockTickMs);
       const unsubscribe = subscribe();
@@ -255,7 +258,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         lastRun = Date.now();
 
         try {
-          const result = await runChecksSliced(inputsNow(), enabledChecks.get());
+          const result = await runChecksSliced(inputsNow(), enabledChecks.get(), undefined, governor);
 
           if (!stopped) {
             hasRun = true;

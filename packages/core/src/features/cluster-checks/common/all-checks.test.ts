@@ -6,6 +6,9 @@
 import { describe, expect, it } from "vitest";
 import { builtinChecks, runChecks, runChecksDetailed, runChecksSliced } from "./all-checks";
 import { isValidCronSchedule } from "./checks/workloads";
+import { CheckGovernor } from "./custom/check-governor";
+import { customCheckDefinition } from "./custom/custom-check-definition";
+import { parseCustomChecks } from "./custom/parse-custom-checks";
 import { matchesSelector } from "./label-selector";
 
 import type { KubeObject } from "@freelensapp/kube-object";
@@ -420,5 +423,41 @@ describe("a check that stops before the end of its objects", () => {
 
     expect(stats.get("stops")?.stopped).toBe("stopped: read more than 10 related objects in one run");
     expect(stats.get(builtinChecks[0].id)).not.toHaveProperty("stopped");
+  });
+});
+
+describe("checks of the user that keep running over their budget", () => {
+  const text = `apiVersion: freelens.app/v1alpha1
+kind: Check
+metadata:
+  name: slow
+spec:
+  title: Slow
+  severity: warning
+  remedy: Make it cheaper.
+  resources: [Pod]
+  related: [Pod]
+  problem: related.Pod.exists(p, p.metadata.name == object.metadata.name + "-x")
+`;
+  const slow = () => {
+    const [spec] = parseCustomChecks(text).checks;
+
+    return customCheckDefinition(spec, { type: "local", file: "slow.yaml" }, { steps: 10 });
+  };
+  const pods = Array.from({ length: 50 }, (_, index) => object("Pod", `pod-${index}`));
+  const given = { ...inputs({ pods }), objectsOf: () => pods } as CheckInputs;
+
+  it("a check stopped twice is skipped on the next run and named paused", async () => {
+    const governor = new CheckGovernor();
+    const check = slow();
+    const results = [];
+
+    for (let run = 0; run < 3; run++) {
+      results.push(await runChecksSliced(given, [check], async () => {}, governor));
+    }
+
+    expect(results[0].stats.get(check.id)?.stopped).toMatch(/^stopped/);
+    expect(results[1].stats.get(check.id)?.stopped).toMatch(/^stopped/);
+    expect(results[2].stats.get(check.id)).toMatchObject({ ms: 0, stopped: "paused: stopped 2 runs in a row" });
   });
 });
