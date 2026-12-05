@@ -208,6 +208,16 @@ func (s *Store) Apply(records []timeline.Record, state []StateOp) error {
 	})
 }
 
+// HasEntry is whether the store holds a record under this id.
+func (s *Store) HasEntry(id string) bool {
+	found := false
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		found = tx.Bucket(idsBucket).Get([]byte(id)) != nil
+		return nil
+	})
+	return found
+}
+
 // State is the state saved under key, or nil.
 func (s *Store) State(key string) []byte {
 	var out []byte

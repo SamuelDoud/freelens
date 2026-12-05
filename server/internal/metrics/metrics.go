@@ -60,6 +60,10 @@ var (
 		Name: "freelens_recorder_dropped_records_total",
 		Help: "Records dropped because the store could not keep up.",
 	})
+	RecorderWriteErrors = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "freelens_recorder_store_write_errors_total",
+		Help: "Writes to the store that failed.",
+	})
 	StoreResets = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "freelens_recorder_store_resets_total",
 		Help: "Times a corrupt store file was set aside and an empty one started.",
@@ -84,6 +88,6 @@ func init() {
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows,
 		RecorderLeader, RecorderLag, RecorderQueue, RecorderRecords, RecorderDropped,
-		StoreResets, StoreEntries, StoreRecordBytes, StoreFileBytes,
+		RecorderWriteErrors, StoreResets, StoreEntries, StoreRecordBytes, StoreFileBytes,
 	)
 }

@@ -291,6 +291,13 @@ Besides the Kubernetes API, the gateway serves:
   next to it, keeps only the newest such file, logs it, and starts with an
   empty history. A file that is only locked by another process, or that
   cannot be read, is not set aside: the recorder reports the error and exits.
+- An object deleted while the recorder was not running is recorded once, dated
+  at the recorder's next start, with the time it was last known alive and the
+  time of the start in its detail. The recorder is ready, and the sweep for
+  such objects runs, only after it has handled the first list of every kind.
+- Records that the store cannot take within a second are dropped and counted;
+  the last known state of objects is never dropped, so a slow store slows the
+  recorder down instead.
 - Repeated warnings are counted per object, reason and message: after a
   recorder restart, a warning that goes on starts a new entry.
 - A second recorder replica waits for the Lease, but has its own empty volume:
