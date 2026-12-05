@@ -25,6 +25,12 @@ describe("Helm release detail", () => {
     });
   });
 
+  it("refuses a release that unpacks past the cap", async () => {
+    const bomb = Buffer.from(gzipSync(Buffer.alloc(64 * 1024 * 1024, "a")).toString("base64")).toString("base64");
+
+    await expect(decodeHelmRelease(bomb)).rejects.toThrow(/too large when unpacked/i);
+  });
+
   it("describes a revision by its chart and the paths of the values that changed, not their values", () => {
     const text = describeHelmRevision(
       release("1.3.0", { image: { tag: "v2.14" }, db: { password: "new-secret" } }),

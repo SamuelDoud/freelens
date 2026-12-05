@@ -6,6 +6,7 @@
 import { apiKubeInjectionToken } from "@freelensapp/kube-api";
 import { getInjectable } from "@ogre-tools/injectable";
 import { observable, runInAction } from "mobx";
+import { maxUnpackedReleaseBytes, TooLargeWhenUnpackedError } from "../../../common/utils/inflate-gzip-capped";
 import persistentVolumeStoreInjectable from "../../../renderer/components/storage-volumes/store.injectable";
 import { runChecksSliced } from "../common/all-checks";
 import { isLoaded } from "../common/finding";
@@ -130,6 +131,7 @@ const preflightInjectable = getInjectable({
       const releases = deployedReleases([...inputs.secrets, ...inputs.configMaps]);
       const uses: HelmUse[] = [];
       let failed = 0;
+      let tooLarge = 0;
 
       for (const [index, { holder, release, revision }] of releases.entries()) {
         if (signal.aborted) break;
@@ -137,17 +139,26 @@ const preflightInjectable = getInjectable({
         set({ step: `Reading Helm release ${index + 1} of ${releases.length}` });
 
         try {
-          for (const object of await decodeReleaseManifest(holder)) {
+          for (const object of await decodeReleaseManifest(holder, signal)) {
             if (isPossiblyRemovedApiVersion(object.apiVersion)) {
               uses.push({ holder, release, revision, object });
             }
           }
-        } catch {
-          failed++;
+        } catch (error) {
+          if (signal.aborted) break;
+
+          if (error instanceof TooLargeWhenUnpackedError) tooLarge++;
+          else failed++;
         }
 
         // A release is a few hundred kilobytes: give the window a turn between them.
         await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      if (tooLarge) {
+        notes.push(
+          `${tooLarge} Helm releases were not read: too large when unpacked (over ${maxUnpackedReleaseBytes / 1024 / 1024} MiB).`,
+        );
       }
 
       if (failed) notes.push(`${failed} Helm releases could not be decoded.`);

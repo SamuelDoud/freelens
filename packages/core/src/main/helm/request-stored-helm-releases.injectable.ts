@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
+import { maxUnpackedReleaseBytes } from "../../common/utils/inflate-gzip-capped";
 import k8sRequestInjectable from "../k8s-request.injectable";
 
 import type { HelmReleaseInfo } from "../../features/helm-releases/common/channels";
@@ -68,7 +69,9 @@ const decodeRelease = async (data: string): Promise<StoredHelmRelease> => {
   const encoded = Buffer.from(data, "base64");
   const isGzip = encoded[0] === 0x1f && encoded[1] === 0x8b;
 
-  return JSON.parse((isGzip ? await gunzipAsync(encoded) : encoded).toString());
+  return JSON.parse(
+    (isGzip ? await gunzipAsync(encoded, { maxOutputLength: maxUnpackedReleaseBytes }) : encoded).toString(),
+  );
 };
 
 const requestStoredHelmReleasesInjectable = getInjectable({
