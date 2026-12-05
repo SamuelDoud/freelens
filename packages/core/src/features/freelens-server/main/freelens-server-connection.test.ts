@@ -6,7 +6,16 @@
 import { runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Cluster } from "../../../common/cluster/cluster";
-import { checkIntervalMs, FreelensServerConnection, retryIntervalMs } from "./freelens-server-connection";
+import {
+  checkIntervalMs,
+  FreelensServerConnection,
+  markerCheckEvery,
+  maxRetryIntervalMs,
+  retryDelayMs,
+  retryIntervalMs,
+  successesBeforeReturn,
+} from "./freelens-server-connection";
+import { FreelensServerCertificateError } from "./probe-failure";
 import { canListKubeconfig, proxyKubeconfig, serverOverlay } from "./server-kubeconfig";
 
 import type { Logger } from "@freelensapp/logger";
@@ -48,6 +57,7 @@ describe("FreelensServerConnection", () => {
   let probe: Mock<(marker: FreelensServerMarker) => Promise<void>>;
   let restartProxy: Mock<() => Promise<void>>;
   let readMarker: Mock<() => Promise<FreelensServerMarker | undefined>>;
+  let writeOverlay: Mock<(clusterName: string, marker: FreelensServerMarker) => Promise<string>>;
   let facts: KubeconfigFacts;
   let connection: FreelensServerConnection;
 
@@ -58,6 +68,7 @@ describe("FreelensServerConnection", () => {
     probe = vi.fn(async (_marker: FreelensServerMarker) => {});
     restartProxy = vi.fn(async () => {});
     readMarker = vi.fn(async (): Promise<FreelensServerMarker | undefined> => marker);
+    writeOverlay = vi.fn(async (clusterName: string) => `/data/freelens-server/${clusterName}.kubeconfig`);
     facts = { clusterName: "prod", certificateOnly: false, listable: true };
     connection = new FreelensServerConnection({
       cluster,
@@ -67,7 +78,7 @@ describe("FreelensServerConnection", () => {
       restartProxy,
       readMarker,
       readKubeconfig: async () => facts,
-      writeOverlay: async (clusterName) => `/data/freelens-server/${clusterName}.kubeconfig`,
+      writeOverlay,
       broadcastConnectionUpdate: vi.fn(),
     });
   });
@@ -148,6 +159,9 @@ describe("FreelensServerConnection", () => {
     });
 
     await vi.advanceTimersByTimeAsync(retryIntervalMs);
+    expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+
+    await vi.advanceTimersByTimeAsync(checkIntervalMs * (successesBeforeReturn - 1));
 
     expect(cluster.freelensServer.get()?.mode).toBe("server");
     expect(restartProxy).toHaveBeenCalledTimes(1);
@@ -167,7 +181,7 @@ describe("FreelensServerConnection", () => {
     expect(restartProxy).toHaveBeenCalledTimes(2);
 
     probe.mockResolvedValue(undefined);
-    await vi.advanceTimersByTimeAsync(retryIntervalMs);
+    await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * (successesBeforeReturn - 1));
     expect(cluster.freelensServer.get()?.mode).toBe("server");
     expect(restartProxy).toHaveBeenCalledTimes(3);
   });
@@ -189,6 +203,283 @@ describe("FreelensServerConnection", () => {
 
     await expect(connection.recover()).resolves.toBe(false);
     expect(cluster.freelensServer.get()?.mode).toBe("server");
+  });
+
+  describe("when something fails on the way", () => {
+    it("keeps trying the server after the overlay cannot be written", async () => {
+      writeOverlay.mockRejectedValueOnce(Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" }));
+      choose(true);
+      await connection.connected();
+
+      expect(route.overlayPath).toBeUndefined();
+      expect(cluster.freelensServer.get()).toMatchObject({
+        mode: "fallback",
+        message: expect.stringContaining("EACCES"),
+      });
+
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * (successesBeforeReturn - 1));
+
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+      expect(route.overlayPath).toBe("/data/freelens-server/prod.kubeconfig");
+    });
+
+    it("goes back to the API server when the proxy cannot restart through the server", async () => {
+      restartProxy.mockRejectedValueOnce(new Error("proxy did not start"));
+      choose(true);
+      await connection.connected();
+
+      expect(route.overlayPath).toBeUndefined();
+      expect(restartProxy).toHaveBeenCalledTimes(2);
+      expect(cluster.freelensServer.get()).toMatchObject({
+        mode: "fallback",
+        message: expect.stringContaining("proxy did not start"),
+      });
+    });
+
+    it("goes on checking after leaving the server fails", async () => {
+      choose(true);
+      await connection.connected();
+      probe.mockRejectedValue(new Error("timed out"));
+      restartProxy.mockRejectedValueOnce(new Error("proxy did not stop"));
+
+      await vi.advanceTimersByTimeAsync(checkIntervalMs * 2);
+
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+
+      probe.mockResolvedValue(undefined);
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * (successesBeforeReturn - 1));
+
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("does not move to the server after a disconnect during the probe", async () => {
+      let answer: () => void = () => {};
+
+      probe.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)));
+      choose(true);
+
+      const connecting = connection.connected();
+
+      await settle();
+      connection.stop();
+      answer();
+      await connecting;
+      await vi.advanceTimersByTimeAsync(retryIntervalMs * 2);
+
+      expect(route.overlayPath).toBeUndefined();
+      expect(restartProxy).not.toHaveBeenCalled();
+      expect(writeOverlay).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("when the marker changes", () => {
+    const afterMarkerChecks = () => vi.advanceTimersByTimeAsync(checkIntervalMs * markerCheckEvery);
+
+    it("follows a new CA in the marker", async () => {
+      choose(true);
+      await connection.connected();
+
+      const rotated = { ...marker, caBundle: "-----BEGIN CERTIFICATE-----\nnew\n-----END CERTIFICATE-----" };
+
+      readMarker.mockResolvedValue(rotated);
+      await afterMarkerChecks();
+
+      expect(writeOverlay).toHaveBeenLastCalledWith("prod", rotated);
+      expect(probe).toHaveBeenLastCalledWith(rotated);
+      expect(restartProxy).toHaveBeenCalledTimes(2);
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("reads the marker again when the certificate is not trusted, and uses the new one", async () => {
+      choose(true);
+      await connection.connected();
+
+      const rotated = { ...marker, caBundle: "-----BEGIN CERTIFICATE-----\nnew\n-----END CERTIFICATE-----" };
+
+      readMarker.mockResolvedValue(rotated);
+      probe.mockImplementation(async (probed) => {
+        if (probed.caBundle === marker.caBundle) {
+          throw new FreelensServerCertificateError("its certificate is not trusted by the CA in the marker");
+        }
+      });
+      await vi.advanceTimersByTimeAsync(checkIntervalMs);
+
+      expect(writeOverlay).toHaveBeenLastCalledWith("prod", rotated);
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("follows the server to a new address while on it", async () => {
+      choose(true);
+      await connection.connected();
+
+      const moved = { ...marker, url: "https://other.example" };
+
+      readMarker.mockResolvedValue(moved);
+      await afterMarkerChecks();
+
+      expect(writeOverlay).toHaveBeenLastCalledWith("prod", moved);
+      expect(cluster.freelensServer.get()).toMatchObject({ mode: "server", url: "https://other.example" });
+    });
+
+    it("goes back to the API server when the server at the new address does not answer", async () => {
+      choose(true);
+      await connection.connected();
+      readMarker.mockResolvedValue({ ...marker, url: "https://other.example" });
+      probe.mockImplementation(async (probed) => {
+        if (probed.url === "https://other.example") {
+          throw new Error("connect ECONNREFUSED");
+        }
+      });
+      await afterMarkerChecks();
+
+      expect(route.overlayPath).toBeUndefined();
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+    });
+
+    it("leaves the server when the marker is gone at two reads in a row", async () => {
+      choose(true);
+      await connection.connected();
+      readMarker.mockResolvedValue(undefined);
+
+      await afterMarkerChecks();
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+
+      await afterMarkerChecks();
+      expect(route.overlayPath).toBeUndefined();
+      expect(cluster.freelensServer.get()).toMatchObject({
+        mode: "legacy",
+        message: "This cluster no longer has a Freelens server.",
+      });
+    });
+
+    it("stays on the server when the marker is missing at one read only", async () => {
+      choose(true);
+      await connection.connected();
+      readMarker.mockResolvedValueOnce(undefined);
+
+      await afterMarkerChecks();
+      await afterMarkerChecks();
+      await afterMarkerChecks();
+
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("keeps the marker it has when a read fails", async () => {
+      choose(true);
+      await connection.connected();
+      readMarker.mockRejectedValue(new Error("the API server is slow"));
+
+      await afterMarkerChecks();
+      await afterMarkerChecks();
+      await afterMarkerChecks();
+
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("updates the rows route without restarting when only the features change", async () => {
+      choose(true);
+      await connection.connected();
+      readMarker.mockResolvedValue({ ...marker, features: ["timeline"] });
+      await afterMarkerChecks();
+
+      expect(route.rows).toBe(false);
+      expect(route.overlayPath).toBe("/data/freelens-server/prod.kubeconfig");
+      expect(restartProxy).toHaveBeenCalledTimes(1);
+      expect(cluster.freelensServer.get()?.features).toEqual(["timeline"]);
+    });
+
+    it("offers the server once a marker read that failed at connect succeeds", async () => {
+      readMarker.mockRejectedValueOnce(new Error("the API server is slow"));
+      choose(true);
+      await connection.connected();
+
+      expect(cluster.freelensServer.get()).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(retryIntervalMs);
+
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
+
+    it("reads a marker that keeps failing less and less often, down to every ten minutes", async () => {
+      readMarker.mockRejectedValue(new Error("the API server is slow"));
+      await connection.connected();
+
+      await vi.advanceTimersByTimeAsync(retryIntervalMs);
+      expect(readMarker).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(retryIntervalMs);
+      expect(readMarker).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(retryIntervalMs);
+      expect(readMarker).toHaveBeenCalledTimes(3);
+
+      await vi.advanceTimersByTimeAsync(maxRetryIntervalMs * 3);
+      expect(readMarker.mock.calls.length).toBeLessThanOrEqual(7);
+    });
+  });
+
+  describe("returning to a server that failed", () => {
+    it("does not return to a server that answers only once", async () => {
+      choose(true);
+      await connection.connected();
+      probe.mockRejectedValue(new Error("timed out"));
+      await vi.advanceTimersByTimeAsync(checkIntervalMs * 2);
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+
+      probe.mockResolvedValueOnce(undefined);
+      probe.mockRejectedValue(new Error("timed out"));
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * 5);
+
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+      expect(route.overlayPath).toBeUndefined();
+      expect(restartProxy).toHaveBeenCalledTimes(2);
+    });
+
+    it("tries a server that fell back soon after the move less and less often", async () => {
+      choose(true);
+      probe.mockRejectedValue(new Error("connect ECONNREFUSED"));
+      await connection.connected();
+
+      const attempts = () => probe.mock.calls.length;
+
+      expect(attempts()).toBe(1);
+      await vi.advanceTimersByTimeAsync(retryIntervalMs - 1);
+      expect(attempts()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts()).toBe(2);
+
+      await vi.advanceTimersByTimeAsync(retryDelayMs(1) - 1);
+      expect(attempts()).toBe(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts()).toBe(3);
+
+      await vi.advanceTimersByTimeAsync(retryDelayMs(2) - 1);
+      expect(attempts()).toBe(3);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts()).toBe(4);
+      expect([retryDelayMs(0), retryDelayMs(1), retryDelayMs(2)]).toEqual([60_000, 120_000, 240_000]);
+    });
+
+    it("keeps counting when the server falls back soon after the move", async () => {
+      choose(true);
+      await connection.connected();
+      probe.mockRejectedValue(new Error("timed out"));
+      await vi.advanceTimersByTimeAsync(checkIntervalMs * 2);
+
+      probe.mockResolvedValue(undefined);
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * (successesBeforeReturn - 1));
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+
+      probe.mockRejectedValue(new Error("timed out"));
+      await vi.advanceTimersByTimeAsync(checkIntervalMs * 2);
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+
+      probe.mockResolvedValue(undefined);
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * successesBeforeReturn);
+      expect(cluster.freelensServer.get()?.mode).toBe("fallback");
+
+      await vi.advanceTimersByTimeAsync(retryIntervalMs + checkIntervalMs * successesBeforeReturn);
+      expect(cluster.freelensServer.get()?.mode).toBe("server");
+    });
   });
 
   it("does not use a server that cannot take the user's client certificate", async () => {

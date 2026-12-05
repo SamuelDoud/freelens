@@ -94,9 +94,15 @@ func (t *tracker) transform(obj any) (any, error) {
 func (r *Recorder) track(t *tracker, lw cache.ListerWatcher, example runtime.Object) cache.SharedIndexInformer {
 	return r.newInformer(lw, example, t.transform, handlers{
 		add: func(obj any, initial bool) {
-			if s, ok := obj.(*Snapshot); ok && s.Info[skip] == "" {
-				r.trackAdd(t, s, initial)
+			s, ok := obj.(*Snapshot)
+			if !ok {
+				return
 			}
+			if s.Info[skip] != "" {
+				r.markSeen(stateKey(t.spec.Kind, s.UID))
+				return
+			}
+			r.trackAdd(t, s, initial)
 		},
 		update: func(old, obj any) {
 			prev, ok1 := old.(*Snapshot)
@@ -115,9 +121,7 @@ func (r *Recorder) track(t *tracker, lw cache.ListerWatcher, example runtime.Obj
 
 func (r *Recorder) trackAdd(t *tracker, s *Snapshot, initial bool) {
 	key := stateKey(t.spec.Kind, s.UID)
-	if initial && r.seen != nil {
-		r.seen[key] = struct{}{}
-	}
+	r.markSeen(key)
 	prev := (*saved)(nil)
 	if initial {
 		prev = r.loadSaved(key)
@@ -139,6 +143,14 @@ func (r *Recorder) trackAdd(t *tracker, s *Snapshot, initial bool) {
 	r.trackUpdate(t, was, s, true)
 }
 
+// markSeen notes that the first lists, or what the informers have shown since, hold the object, so
+// that the sweep after them does not take it for one deleted while the recorder was down.
+func (r *Recorder) markSeen(key string) {
+	if r.seen != nil {
+		r.seen[key] = struct{}{}
+	}
+}
+
 func (r *Recorder) trackUpdate(t *tracker, prev, cur *Snapshot, restored bool) {
 	cur.Rolled, cur.Revision = prev.Rolled, prev.Revision
 	if t.revision != nil {
@@ -152,13 +164,14 @@ func (r *Recorder) trackUpdate(t *tracker, prev, cur *Snapshot, restored bool) {
 	if t.extra != nil && !restored {
 		t.extra(r, prev, cur)
 	}
-	if restored || !maps.Equal(prev.Template, cur.Template) || !maps.Equal(prev.Rolled, cur.Rolled) ||
+	if !maps.Equal(prev.Template, cur.Template) || !maps.Equal(prev.Rolled, cur.Rolled) ||
 		prev.Revision != cur.Revision || !maps.Equal(prev.Fields, cur.Fields) {
 		r.saveState(stateKey(t.spec.Kind, cur.UID), cur.saved())
 	}
 }
 
 func (r *Recorder) trackDelete(t *tracker, s *Snapshot) {
+	r.markSeen(stateKey(t.spec.Kind, s.UID))
 	o := t.spec.object(s.Namespace, s.Name, string(s.UID))
 	r.emit(timeline.Record{
 		Entry: timeline.Entry{

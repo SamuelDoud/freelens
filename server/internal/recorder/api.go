@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
 
 	"freelens-server/internal/auth"
@@ -22,7 +23,27 @@ type API struct {
 	Authn    *auth.Authenticator
 	// Clients are the usernames allowed, those of the gateways' ServiceAccounts.
 	Clients map[string]bool
+
+	slotsOnce sync.Once
+	slots     chan struct{}
 }
+
+// maxQueries is how many history queries run at once: each can read tens of thousands of records, and
+// the gateways of many users ask at the same time.
+const maxQueries = 4
+
+// acquire takes a slot for a query, or says there is none.
+func (a *API) acquire() bool {
+	a.slotsOnce.Do(func() { a.slots = make(chan struct{}, maxQueries) })
+	select {
+	case a.slots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func (a *API) release() { <-a.slots }
 
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -60,6 +81,12 @@ func (a *API) serveTimeline(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if !a.acquire() {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "too many history queries at once", http.StatusServiceUnavailable)
+		return
+	}
+	defer a.release()
 	page, err := a.Recorder.store.Query(q)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

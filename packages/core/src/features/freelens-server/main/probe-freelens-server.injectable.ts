@@ -6,6 +6,7 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { Agent, fetch } from "undici";
 import { freelensServerApiPath } from "../common/marker";
+import { describeProbeFailure } from "./probe-failure";
 
 import type { FreelensServerMarker } from "../common/marker";
 
@@ -34,9 +35,7 @@ const probeFreelensServerInjectable = getInjectable({
         throw new Error(`it answered ${response.status}`);
       }
     } catch (error) {
-      const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
-
-      throw new Error(`${error instanceof Error ? error.message : String(error)}${cause}`);
+      throw describeProbeFailure(error);
     } finally {
       void dispatcher.close();
     }

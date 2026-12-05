@@ -4,7 +4,7 @@
  */
 
 import { action, computed, observable } from "mobx";
-import { rowsServiceUnavailableStatus } from "../../common/api-rows-prefix";
+import { isRowsServiceUnavailable } from "../../common/api-rows-prefix";
 import { PodRowItem, podRowCell } from "./pod-row-item";
 
 import type { PodRowCells } from "./pod-row-item";
@@ -348,7 +348,7 @@ export class PodRowStore {
     try {
       const watch = await fetch(`${baseUrl}/rows/watch`, { signal });
 
-      if (watch.status === rowsServiceUnavailableStatus) {
+      if (isRowsServiceUnavailable(watch.status)) {
         throw new RowsServiceUnavailable(await watch.text());
       }
 
@@ -372,7 +372,7 @@ export class PodRowStore {
 
       const snapshotResponse = await fetch(`${baseUrl}/rows`, { signal });
 
-      if (snapshotResponse.status === rowsServiceUnavailableStatus) {
+      if (isRowsServiceUnavailable(snapshotResponse.status)) {
         throw new RowsServiceUnavailable(await snapshotResponse.text());
       }
 
