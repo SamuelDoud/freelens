@@ -28,7 +28,7 @@ describe("the skills of the AI chats", () => {
   let service: SkillsService;
   let host: AiChatHost;
   let views: Map<string, AiChatSnapshot>;
-  let cliTurns: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
+  let cliTurns: { start: ReturnType<typeof vi.fn> };
   let sendToolCall: ReturnType<typeof vi.fn<AiChatHostDependencies["sendToolCall"]>>;
   const cluster: SkillScope = { kind: "cluster", id: "c1", name: "alpha" };
   const multiview = {
@@ -59,7 +59,7 @@ describe("the skills of the AI chats", () => {
       newId: () => `p${++id}`,
     });
     views = new Map();
-    cliTurns = { start: vi.fn(), stop: vi.fn() };
+    cliTurns = { start: vi.fn() };
     sendToolCall = vi.fn<AiChatHostDependencies["sendToolCall"]>();
 
     const dependencies: AiChatHostDependencies = {
@@ -93,6 +93,8 @@ describe("the skills of the AI chats", () => {
   afterEach(() => rm(root, { recursive: true, force: true }));
 
   const itemsOf = (chatId: string) => host.get(chatId)?.items ?? [];
+  /** Tools run only inside a running turn: this starts one on the CLI mock, which never ends it. */
+  const running = async (chatId: string) => host.command({ type: "send", chatId, text: "go" });
 
   it("lists the chat's skills in its instructions, with the multiview's when opened in one of its panes", async () => {
     await library.write({ kind: "multiview", id: "m1", name: "fleet" }, "fleet-map", text("fleet-map"), {
@@ -124,6 +126,7 @@ describe("the skills of the AI chats", () => {
     });
 
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const result = await host.callTool(chat.id, "read_skill", { name: "runbook" });
 
     expect(result).toMatchObject({ ok: true, text: expect.stringContaining("Restart the frontend first.") });
@@ -137,6 +140,7 @@ describe("the skills of the AI chats", () => {
     await library.write(cluster, "runbook", text("runbook"), { author: "you", reason: "" });
 
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const pending = host.callTool(chat.id, "propose_skill_edit", {
       scope: "cluster",
       skill: "runbook",
@@ -161,6 +165,7 @@ describe("the skills of the AI chats", () => {
 
   it("settles the question in the chat when the user decides on the Skills page", async () => {
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const pending = host.callTool(chat.id, "propose_skill_edit", {
       scope: "global",
       skill: "naming",
@@ -181,6 +186,7 @@ describe("the skills of the AI chats", () => {
     await library.write(cluster, "runbook", text("runbook"), { author: "you", reason: "" });
 
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const propose = (edit: string) =>
       host.callTool(chat.id, "propose_skill_edit", {
         scope: "cluster",
@@ -210,6 +216,7 @@ describe("the skills of the AI chats", () => {
     await library.write(cluster, "overview", text("overview", `Mine\n${generated}`), { author: "you", reason: "" });
 
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const read = await host.callTool(chat.id, "read_skill", { name: "overview" });
 
     expect(read.text).toContain("BEGIN-CLUSTER-DATA-");
@@ -240,6 +247,7 @@ describe("the skills of the AI chats", () => {
     await library.write(cluster, "runbook", text("runbook"), { author: "you", reason: "" });
 
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
     const pending = host.callTool(chat.id, "propose_skill_edit", {
       scope: "cluster",
       skill: "runbook",
@@ -260,6 +268,7 @@ describe("the skills of the AI chats", () => {
 
   it("refuses the multiview scope outside a multiview, and an invalid change", async () => {
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+    await running(chat.id);
 
     expect(
       await host.callTool(chat.id, "propose_skill_edit", { scope: "multiview", skill: "x", content: "y", reason: "z" }),
@@ -279,6 +288,7 @@ describe("the skills of the AI chats", () => {
 
   it("surveys another cluster of the chat's multiview in that cluster's frame", async () => {
     const chat = host.create({ clusterId: "c1", clusterName: "alpha" }, multiview);
+    await running(chat.id);
 
     void host.callTool(chat.id, "survey_cluster", { cluster: "beta" });
     await vi.waitFor(() => expect(sendToolCall).toHaveBeenCalled());
@@ -323,7 +333,7 @@ describe("the skills of the AI chats", () => {
     // "Stop all agents" stops it like any other turn.
     expect(host.runningCount()).toBe(1);
     expect(host.stopAll()).toBe(1);
-    expect(cliTurns.stop).toHaveBeenCalledWith(chatId);
+    expect((cliTurns.start.mock.calls[0][2] as AbortSignal).aborted).toBe(true);
 
     host.applyCliEvent(chatId, { kind: "done", error: "Stopped." });
     await run;
