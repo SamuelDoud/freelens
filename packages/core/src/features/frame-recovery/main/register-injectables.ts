@@ -8,6 +8,7 @@
 
 import clusterFrameRemovedListenerInjectable from "./cluster-frame-removed-listener.injectable";
 import isFrameAliveInjectable from "./is-frame-alive.injectable";
+import logChildProcessGoneInjectable from "./log-child-process-gone.injectable";
 import rendererMemoryResponderInjectable from "./renderer-memory-responder.injectable";
 import startFrameLivenessInjectable from "./start-frame-liveness.injectable";
 
@@ -21,6 +22,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(isFrameAliveInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(logChildProcessGoneInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

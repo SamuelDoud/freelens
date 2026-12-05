@@ -48,6 +48,9 @@ export interface ElectronWindowConfiguration {
   onFocus?: () => void;
   onBlur?: () => void;
   onDomReady?: () => void;
+  onRenderProcessGone?: (details: { reason: string; exitCode: number }) => void;
+  onUnresponsive?: () => void;
+  onResponsive?: () => void;
 }
 
 export type CreateElectronWindow = (config: ElectronWindowConfiguration) => ElectronWindow;
@@ -135,6 +138,15 @@ const createElectronWindowInjectable = getInjectable({
         .webContents.on("dom-ready", () => {
           configuration.onDomReady?.();
         })
+        .on("render-process-gone", (_event, details) => {
+          configuration.onRenderProcessGone?.(details);
+        })
+        .on("unresponsive", () => {
+          configuration.onUnresponsive?.();
+        })
+        .on("responsive", () => {
+          configuration.onResponsive?.();
+        })
         .on("did-fail-load", (_event, code, desc, url, isMainFrame) => {
           logFailedLoad(logger, configuration.id, { code, desc, url, isMainFrame });
         })
@@ -198,6 +210,7 @@ const createElectronWindowInjectable = getInjectable({
         },
 
         show: () => browserWindow.show(),
+        getLocation: () => (browserWindow.isDestroyed() ? "" : browserWindow.webContents.getURL()),
         close: () => browserWindow.close(),
         send: ({ channel, data, frameInfo }) => {
           if (frameInfo) {
