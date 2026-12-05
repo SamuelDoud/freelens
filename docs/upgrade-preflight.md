@@ -64,3 +64,6 @@ Two checks of the Findings tab come with this: **Privileged containers** and
 **Host network, PID or paths**, for workloads outside `kube-system`. Charts
 often default to these. The existing checks already cover containers without
 requests or a memory limit.
+
+A kind of which the cluster has more than 5,000 objects (APIServices, PodSecurityPolicies,
+PersistentVolumes) is read up to that many, and the preflight says that the rest were not checked.

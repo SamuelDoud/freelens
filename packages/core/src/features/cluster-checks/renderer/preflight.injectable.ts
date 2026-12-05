@@ -13,6 +13,7 @@ import { isLoaded } from "../common/finding";
 import { parseDeprecatedApiMetric } from "../common/preflight/api-usage";
 import { decodeReleaseManifest, deployedReleases } from "../common/preflight/helm-release";
 import { formatMinorVersion, nextMinor, parseMinorVersion } from "../common/preflight/kubernetes-version";
+import { listAllPages, maxListedObjects, truncationNote } from "../common/preflight/list-all-pages";
 import { preflightChecks } from "../common/preflight/preflight-checks";
 import { isPossiblyRemovedApiVersion } from "../common/preflight/removed-apis";
 import clusterCheckFindingsInjectable from "./findings.injectable";
@@ -23,6 +24,7 @@ import type { CheckRunStats } from "../common/all-checks";
 import type { Finding } from "../common/finding";
 import type { DeprecatedApiRequest } from "../common/preflight/api-usage";
 import type { MinorVersion } from "../common/preflight/kubernetes-version";
+import type { ListPage } from "../common/preflight/list-all-pages";
 import type { HelmUse, PreflightInputs } from "../common/preflight/preflight-checks";
 
 export type PreflightStatus = "idle" | "running" | "done";
@@ -50,8 +52,6 @@ export interface Preflight {
 
 const requestTimeoutMs = 20_000;
 const listLimit = 500;
-/** More objects than a cluster has of these, by far: a bound so that a run cannot grow without one. */
-const maxListed = 5_000;
 
 const idle: PreflightResult = { status: "idle", step: "", findings: [], stats: new Map(), notes: [] };
 
@@ -88,21 +88,18 @@ const preflightInjectable = getInjectable({
       return response;
     };
 
-    const listAll = async (path: string, signal: AbortSignal): Promise<any[]> => {
-      const items: any[] = [];
-
-      for (let token = ""; items.length < maxListed; ) {
+    /** Every object of a kind up to the bound, with a note when more were there. */
+    const listAll = async (path: string, signal: AbortSignal, what: string, notes: string[]): Promise<any[]> => {
+      const { items, truncated } = await listAllPages(async (token) => {
         const response = await read(
           `${path}?limit=${listLimit}${token ? `&continue=${encodeURIComponent(token)}` : ""}`,
           signal,
         );
-        const page = (await response.json()) as { items?: any[]; metadata?: { continue?: string } };
 
-        items.push(...(page.items ?? []));
-        token = page.metadata?.continue ?? "";
+        return (await response.json()) as ListPage;
+      });
 
-        if (!token) break;
-      }
+      if (truncated) notes.push(truncationNote(what, items.length));
 
       return items;
     };
@@ -197,7 +194,7 @@ const preflightInjectable = getInjectable({
 
           set({ step: "Listing APIServices and volumes" });
 
-          const apiServices = await listAll("/apis/apiregistration.k8s.io/v1/apiservices", signal)
+          const apiServices = await listAll("/apis/apiregistration.k8s.io/v1/apiservices", signal, "APIServices", notes)
             .then((items) =>
               items.map((item) => asObject("APIService", "apiregistration.k8s.io/v1", "apiservices", item)),
             )
@@ -206,14 +203,24 @@ const preflightInjectable = getInjectable({
 
               return [];
             });
-          const podSecurityPolicies = await listAll("/apis/policy/v1beta1/podsecuritypolicies", signal)
+          const podSecurityPolicies = await listAll(
+            "/apis/policy/v1beta1/podsecuritypolicies",
+            signal,
+            "PodSecurityPolicies",
+            notes,
+          )
             .then((items) =>
               items.map((item) => asObject("PodSecurityPolicy", "policy/v1beta1", "podsecuritypolicies", item)),
             )
             .catch(() => []);
           const persistentVolumes = await volumes
             .loadAll()
-            .then(() => volumes.items.slice(0, maxListed))
+            .then(() => {
+              if (volumes.items.length > maxListedObjects)
+                notes.push(truncationNote("PersistentVolumes", maxListedObjects));
+
+              return volumes.items.slice(0, maxListedObjects);
+            })
             .catch(() => {
               notes.push("PersistentVolumes could not be listed.");
 
