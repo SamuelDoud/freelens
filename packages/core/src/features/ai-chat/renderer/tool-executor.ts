@@ -11,7 +11,7 @@ import {
   textSearchOperators,
   timeSearchOperators,
 } from "../../advanced-search/common/conditions";
-import { isSecretKind, redactSecretInPlace, wrapClusterData } from "../common/cluster-data";
+import { redactObjectInPlace, wrapClusterData } from "../common/cluster-data";
 import { findAiTool } from "../common/tools";
 import {
   describeApiError,
@@ -423,10 +423,8 @@ export class AiToolExecutor {
         const list = (await kube.get(collectionPath(resource, namespace), query)) as RawObject;
 
         // The rows show no values, but nothing past this point may be able to.
-        if (isSecretKind(resource.kind)) {
-          for (const item of list?.items ?? []) {
-            redactSecretInPlace(item);
-          }
+        for (const item of list?.items ?? []) {
+          redactObjectInPlace(item, resource.kind);
         }
 
         const items: RawObject[] = (list?.items ?? []).filter(

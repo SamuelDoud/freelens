@@ -658,6 +658,42 @@ describe("AiToolExecutor", () => {
       expect(text).toContain("a: plain");
     });
 
+    it("are redacted from a Helm release kept in a ConfigMap, and from a last-applied annotation that holds one", async () => {
+      const release = {
+        kind: "ConfigMap",
+        metadata: { name: "sh.helm.release.v1.web.v1", namespace: "a", labels: { owner: "helm" } },
+        data: { release: "helmcm-values" },
+      };
+      const applied = {
+        kind: "Deployment",
+        metadata: {
+          name: "web",
+          namespace: "a",
+          annotations: {
+            "kubectl.kubernetes.io/last-applied-configuration": JSON.stringify({
+              kind: "Secret",
+              data: { p: "lastapplied" },
+            }),
+          },
+        },
+      };
+
+      vi.mocked(dependencies.kube.get).mockResolvedValueOnce(release);
+      expect(
+        (await run("get_resource", { kind: "ConfigMap", name: "r", namespace: "a" }, readOnly)).text,
+      ).not.toContain("helmcm-values");
+
+      vi.mocked(dependencies.kube.get).mockResolvedValueOnce(applied);
+      expect(
+        (await run("get_resource", { kind: "Deployment", name: "web", namespace: "a" }, readOnly)).text,
+      ).not.toContain("lastapplied");
+
+      vi.mocked(dependencies.kube.get).mockResolvedValueOnce({ items: [release, applied] });
+      expect((await run("list_resources", { kind: "ConfigMap", namespace: "a" }, readOnly)).text).not.toMatch(
+        /helmcm-values|lastapplied/,
+      );
+    });
+
     it("are not reachable by a name or namespace that collapses into a collection path", async () => {
       for (const args of [
         { kind: "Secret", name: ".", namespace: "a" },

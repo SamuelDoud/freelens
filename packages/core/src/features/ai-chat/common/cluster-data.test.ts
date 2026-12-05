@@ -4,7 +4,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { findingMessageForModel, isSecretKind, redactSecretInPlace, wrapClusterData } from "./cluster-data";
+import {
+  findingMessageForModel,
+  isSecretKind,
+  redactAppliedSecretInPlace,
+  redactHelmReleaseInPlace,
+  redactSecretInPlace,
+  wrapClusterData,
+} from "./cluster-data";
 
 describe("wrapClusterData", () => {
   it("puts the text between a BEGIN and an END line with the same nonce", () => {
@@ -84,6 +91,59 @@ describe("redactSecretInPlace", () => {
       data: { password: "<redacted>", user: "<redacted>" },
       stringData: { token: "<redacted>" },
     });
+  });
+});
+
+describe("redactHelmReleaseInPlace", () => {
+  const release = () => ({
+    metadata: { name: "sh.helm.release.v1.web.v3", labels: { owner: "helm", name: "web" } },
+    data: { release: "H4sIAAAA-values-and-manifests" },
+  });
+
+  it("replaces what a Helm release stored in a ConfigMap holds", () => {
+    const configMap = release();
+
+    redactHelmReleaseInPlace(configMap);
+    expect(configMap.data).toEqual({ release: "<redacted>" });
+  });
+
+  it("leaves other ConfigMaps alone, even one named like a release without the label", () => {
+    const named = { ...release(), metadata: { name: "sh.helm.release.v1.web.v3" } };
+    const labelled = { ...release(), metadata: { name: "settings", labels: { owner: "helm" } } };
+
+    redactHelmReleaseInPlace(named);
+    redactHelmReleaseInPlace(labelled);
+    expect(named.data.release).toBe("H4sIAAAA-values-and-manifests");
+    expect(labelled.data.release).toBe("H4sIAAAA-values-and-manifests");
+  });
+});
+
+describe("redactAppliedSecretInPlace", () => {
+  const annotated = (applied: string) => ({
+    metadata: { annotations: { "kubectl.kubernetes.io/last-applied-configuration": applied } },
+  });
+
+  it.each([
+    ["a Secret", { kind: "Secret", data: { password: "aHVudGVyMg==" } }],
+    [
+      "a List holding a Secret",
+      { kind: "List", items: [{ kind: "ConfigMap" }, { kind: "Secret", stringData: { a: "b" } }] },
+    ],
+  ])("redacts the annotation of another kind that applied %s", (_, manifest) => {
+    const object = annotated(JSON.stringify(manifest));
+
+    redactAppliedSecretInPlace(object);
+    expect(object.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toBe("<redacted>");
+  });
+
+  it("keeps the annotation of what holds no Secret, and what is not JSON", () => {
+    const deployment = annotated(JSON.stringify({ kind: "Deployment", spec: {} }));
+    const other = annotated("not json");
+
+    redactAppliedSecretInPlace(deployment);
+    redactAppliedSecretInPlace(other);
+    expect(deployment.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toContain("Deployment");
+    expect(other.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"]).toBe("not json");
   });
 });
 

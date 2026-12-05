@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { isSecretKind, redactSecretInPlace } from "../common/cluster-data";
+import { redactObjectInPlace } from "../common/cluster-data";
 
 /** What the tools read from the API: plain JSON, loosely typed. */
 export type RawObject = Record<string, any>;
@@ -190,13 +190,13 @@ export function sanitizeObject(object: RawObject, kind: string | undefined = obj
     delete copy.metadata.managedFields;
   }
 
-  if (isSecretKind(kind?.replace(/List$/, ""), copy.apiVersion)) {
-    redactSecretInPlace(copy);
+  const itemKind = kind?.replace(/List$/, "");
 
-    // Whatever the request was, a collection must not carry values out through its items.
-    for (const item of Array.isArray(copy.items) ? copy.items : []) {
-      redactSecretInPlace(item);
-    }
+  redactObjectInPlace(copy, itemKind, copy.apiVersion);
+
+  // Whatever the request was, a collection must not carry values out through its items.
+  for (const item of Array.isArray(copy.items) ? copy.items : []) {
+    redactObjectInPlace(item, item.kind ?? itemKind, item.apiVersion);
   }
 
   return copy;

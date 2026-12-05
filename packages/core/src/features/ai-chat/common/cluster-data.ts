@@ -69,6 +69,61 @@ export const redactSecretInPlace = (object: Record<string, any>): void => {
   }
 };
 
+const helmReleaseName = /^sh\.helm\.release\.v1\./;
+
+/**
+ * A Helm release kept in a ConfigMap holds the whole release in `data.release`, the chart's values
+ * and the rendered manifests (Secrets among them) included.
+ */
+export const redactHelmReleaseInPlace = (object: Record<string, any>): void => {
+  if (
+    object.metadata?.labels?.owner === "helm" &&
+    helmReleaseName.test(String(object.metadata?.name ?? "")) &&
+    object.data &&
+    typeof object.data === "object"
+  ) {
+    object.data = Object.fromEntries(Object.keys(object.data).map((key) => [key, redactedValue]));
+  }
+};
+
+const holdsSecret = (manifest: unknown): boolean => {
+  if (!manifest || typeof manifest !== "object") return false;
+
+  const { kind, items } = manifest as { kind?: unknown; items?: unknown };
+
+  return kind === "Secret" || (Array.isArray(items) && items.some(holdsSecret));
+};
+
+/**
+ * Any kind's last applied configuration is a copy of what was applied; when that is a Secret (or a
+ * List with one), it holds the values, so the annotation goes the way a Secret's own does.
+ */
+export const redactAppliedSecretInPlace = (object: Record<string, any>): void => {
+  const applied = object.metadata?.annotations?.[lastAppliedAnnotation];
+
+  if (typeof applied !== "string" || applied === redactedValue) return;
+
+  try {
+    if (holdsSecret(JSON.parse(applied))) object.metadata.annotations[lastAppliedAnnotation] = redactedValue;
+  } catch {
+    // Not JSON: kubectl writes JSON, so nothing that holds a Secret's values looks like this.
+  }
+};
+
+/** Redacts, in place, what the object of this kind holds that must not reach a model. */
+export const redactObjectInPlace = (
+  object: Record<string, any>,
+  kind: string | undefined,
+  apiVersion?: string,
+): void => {
+  if (isSecretKind(kind, apiVersion)) {
+    redactSecretInPlace(object);
+  } else {
+    redactHelmReleaseInPlace(object);
+    redactAppliedSecretInPlace(object);
+  }
+};
+
 /** A finding's message for a model: the message of a check over Secrets may quote their values. */
 export const findingMessageForModel = (kind: string, message: string) =>
   isSecretKind(kind) ? `(message hidden: the object is a Secret)` : message;
