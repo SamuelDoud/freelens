@@ -154,7 +154,7 @@ interface ChatRecord {
   multiview?: AiChatMultiview;
   /** A chat about all the connected clusters, kept in the place of the cluster it was opened from. */
   fleet?: boolean;
-  /** The names of the skills the chat's instructions listed last. */
+  /** The names of the user's own skills the chat's instructions listed last. */
   skills: readonly string[];
   /** Background work: a chat no view shows, which ends with its first turn. */
   background?: BackgroundWork;

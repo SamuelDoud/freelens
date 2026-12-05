@@ -79,7 +79,7 @@ export interface AiChatSnapshot extends AiChatSettings {
   readonly items: readonly AiChatItem[];
   /** The multiview the chat was opened in, by name: its skills apply too. */
   readonly multiview?: string;
-  /** The names of the skills the chat's instructions list. */
+  /** The names of the user's own skills (not the built-in ones) the chat's instructions list. */
   readonly skills?: readonly string[];
   /**
    * How many changes the chat has been through: every change the host publishes is a delta that

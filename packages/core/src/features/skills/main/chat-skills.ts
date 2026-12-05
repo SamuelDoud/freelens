@@ -36,7 +36,10 @@ export const chatSkills = (service: SkillsService): AiChatSkills => ({
     const context = contextOf(chat);
     const skills = await service.catalog(context);
 
-    return { text: await service.instructions(context), skills: skills.map((skill) => skill.name) };
+    return {
+      text: await service.instructions(context),
+      skills: skills.filter((skill) => skill.origin !== "builtin").map((skill) => skill.name),
+    };
   },
 
   call: async (chat, name, rawArgs): Promise<AiToolResult> => {

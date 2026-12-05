@@ -119,6 +119,17 @@ describe("the skills of the AI chats", () => {
     });
   });
 
+  it("counts only the user's own skills for the chat, not the built-in ones the agent can read", async () => {
+    const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+
+    await host.command({ type: "send", chatId: chat.id, text: "hello" });
+
+    const { systemPrompt } = cliTurns.start.mock.calls[0][0] as { systemPrompt: string };
+
+    expect(systemPrompt).toContain("generate-freelens-skill");
+    expect(host.get(chat.id)?.skills).toEqual([]);
+  });
+
   it("reads a skill in the main process, without the cluster frame", async () => {
     await library.write(cluster, "runbook", text("runbook", "Restart the frontend first.\n"), {
       author: "you",
