@@ -71,10 +71,13 @@ import { registerInjectables as registerFeaturesFeaturesThemeFilesRendererInject
 import { registerInjectables as registerFeaturesFeaturesThemeSystemTypeRendererInjectables } from "./features/theme/system-type/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesTimelineRendererInjectables } from "./features/timeline/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesTopBarExtensionApiRendererInjectables } from "./features/top-bar/extension-api/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesTrafficMapInjectables } from "./features/traffic-map/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesTrafficMapRendererInjectables } from "./features/traffic-map/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesInjectables } from "./features/user-preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesRendererInjectables } from "./features/user-preferences/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsBuildVersionRendererInjectables } from "./features/vars/build-version/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsInjectables } from "./features/vars/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesVisualizationsRendererInjectables } from "./features/visualizations/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesWeblinksInjectables } from "./features/weblinks/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesWeblinksRendererInjectables } from "./features/weblinks/renderer/register-injectables";
 import { registerInjectables as registerRendererInjectables } from "./renderer/register-injectables";
@@ -148,10 +151,13 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesThemeSystemTypeRendererInjectables(di);
   registerFeaturesFeaturesTimelineRendererInjectables(di);
   registerFeaturesFeaturesTopBarExtensionApiRendererInjectables(di);
+  registerFeaturesFeaturesTrafficMapRendererInjectables(di);
+  registerFeaturesFeaturesTrafficMapInjectables(di);
   registerFeaturesFeaturesUserPreferencesRendererInjectables(di);
   registerFeaturesFeaturesUserPreferencesInjectables(di);
   registerFeaturesFeaturesVarsInjectables(di);
   registerFeaturesFeaturesVarsBuildVersionRendererInjectables(di);
+  registerFeaturesFeaturesVisualizationsRendererInjectables(di);
   registerFeaturesFeaturesWeblinksRendererInjectables(di);
   registerFeaturesFeaturesWeblinksInjectables(di);
   registerRendererInjectables(di);

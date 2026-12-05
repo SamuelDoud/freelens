@@ -12,6 +12,8 @@ import { startCase } from "es-toolkit";
 import { observer } from "mobx-react";
 import React from "react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import { gatewayApiGroup } from "../../../features/traffic-map/common/gateway-api";
+import { TrafficMapBanner } from "../../../features/traffic-map/renderer/turn-on";
 import customResourceDefinitionStoreInjectable from "../custom-resource-definitions/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
@@ -139,6 +141,7 @@ class NonInjectedCustomResources extends React.Component<Dependencies> {
     // One view serves every custom resource, so the resource keys the crash of its list: another one renders again.
     return (
       <TabLayout resetKey={resource.apiBase}>
+        {resource.group === gatewayApiGroup && <TrafficMapBanner />}
         <KubeObjectListLayout
           isConfigurable
           key={`crd_resources_${resource.apiBase}`}

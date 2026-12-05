@@ -19,6 +19,7 @@ import { registerInjectables as registerPersistentStorageInjectables } from "./p
 import { registerInjectables as registerPreferencesInjectables } from "./preferences/register-injectables";
 import { registerInjectables as registerRowsServiceInjectables } from "./rows-service/register-injectables";
 import { registerInjectables as registerSkillsInjectables } from "./skills/register-injectables";
+import { registerInjectables as registerTrafficMapInjectables } from "./traffic-map/register-injectables";
 import { registerInjectables as registerUserPreferencesInjectables } from "./user-preferences/register-injectables";
 import { registerInjectables as registerVarsInjectables } from "./vars/register-injectables";
 import { registerInjectables as registerWeblinksInjectables } from "./weblinks/register-injectables";
@@ -88,6 +89,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerSkillsInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerTrafficMapInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

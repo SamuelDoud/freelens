@@ -110,6 +110,31 @@ describe("AiChatHost", () => {
     expect(host.create({ clusterId: "cluster-1", clusterName: "homelab" }).provider).toBe("claude");
   });
 
+  it("offers the tools of an optional view only while it is on, and refuses them while it is off", async () => {
+    let features = new Set<"trafficMap">();
+
+    host = new AiChatHost({ ...dependencies, toolFeatures: () => features });
+
+    const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const offered = () => host.toolsFor(id)?.map(({ name }) => name);
+
+    expect(offered()).not.toContain("gateway_route_for");
+
+    await running(id);
+
+    const refused = await host.callTool(id, "gateway_route_for", { host: "shop.example.com" });
+
+    expect(refused).toEqual({
+      ok: false,
+      text: "gateway_route_for is not available: the user has turned its view off.",
+    });
+    expect(dependencies.sendToolCall).not.toHaveBeenCalled();
+
+    features = new Set(["trafficMap"]);
+
+    expect(offered()).toContain("gateway_route_for");
+  });
+
   it("refuses a change tool while the chat does not allow changes, without reaching the cluster", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
 

@@ -10,7 +10,14 @@ import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-p
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
 import { aiProviderLabels } from "../common/providers";
-import { aiTools, findAiTool, getChatAiTools, listClustersTool, resolveToolCluster } from "../common/tools";
+import {
+  aiTools,
+  findAiTool,
+  getChatAiTools,
+  isAiToolOffered,
+  listClustersTool,
+  resolveToolCluster,
+} from "../common/tools";
 
 import type { AiLedgerEntry, AiPlanWindow, AiWork } from "../../ai-spending/common/accounting";
 import type { AiBackgroundRunRequest, AiBackgroundRunResult } from "../../ai-spending/common/state";
@@ -29,7 +36,7 @@ import type { AiCliEvent } from "../common/cli-events";
 import type { OpenAiMessage } from "../common/openai-agent";
 import type { AiChatPlacement, AiChatPreferences } from "../common/preferences";
 import type { AiCliProviderId, AiProviderId } from "../common/providers";
-import type { AiToolSpec } from "../common/tools";
+import type { AiToolFeature, AiToolSpec } from "../common/tools";
 import type { AiCliTurns } from "./cli-turns";
 import type { AiMuseSessions } from "./muse-acp";
 
@@ -95,6 +102,8 @@ export interface AiChatHostDependencies {
   spending: AiSpendMeter;
   /** How much of Muse's allowance is used: Muse does not say so in its stream. */
   musePlanUsage: () => Promise<readonly AiPlanWindow[]>;
+  /** The optional views the user has on, whose tools the chats are given; none without it. */
+  toolFeatures?: () => ReadonlySet<AiToolFeature>;
 }
 
 /** What a chat that runs background work, rather than a chat of the user, carries. */
@@ -261,7 +270,12 @@ export class AiChatHost {
     return getChatAiTools(
       chat?.allowChanges ?? false,
       chat?.clusters?.map(({ name }) => name),
+      this.toolFeatures(),
     );
+  }
+
+  private toolFeatures() {
+    return this.dependencies.toolFeatures?.() ?? new Set<AiToolFeature>();
   }
 
   get(chatId: string): AiChatSnapshot | undefined {
@@ -275,13 +289,13 @@ export class AiChatHost {
   }
 
   /**
-   * The tools a chat is given, when not every tool its "Allow changes" allows: background work gets
-   * only the read tools it asked for, a chat of several clusters tools that take the cluster.
+   * The tools a chat is given: background work only the read tools it asked for, a chat of several
+   * clusters tools that take the cluster, and every chat the tools of the optional views that are on.
    */
   toolsFor(chatId: string): readonly AiToolSpec[] | undefined {
     const chat = this.chats.get(chatId);
 
-    return chat?.background?.tools ?? (chat?.clusters ? this.toolsOf(chatId) : undefined);
+    return chat?.background?.tools ?? (chat ? this.toolsOf(chatId) : undefined);
   }
 
   async command(command: AiChatCommand): Promise<void> {
@@ -596,7 +610,9 @@ export class AiChatHost {
       run,
       background: {
         request,
-        tools: aiTools.filter((tool) => tool.access === "read" && wanted.has(tool.name)),
+        tools: aiTools.filter(
+          (tool) => tool.access === "read" && wanted.has(tool.name) && isAiToolOffered(tool, this.toolFeatures()),
+        ),
         toolCalls: 0,
         texts: [],
       },
@@ -666,6 +682,10 @@ export class AiChatHost {
 
     if (!tool) {
       return { ok: false, text: `There is no tool ${name}.` };
+    }
+
+    if (!isAiToolOffered(tool, this.toolFeatures())) {
+      return { ok: false, text: `${name} is not available: the user has turned its view off.` };
     }
 
     if (tool.access === "change" && !chat.allowChanges) {

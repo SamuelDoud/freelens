@@ -147,6 +147,7 @@ export const namedViewPaths: Record<string, string> = {
   "helm-releases": "/helm/releases",
   "helm-charts": "/helm/charts",
   "port-forwards": "/port-forwards",
+  "traffic-map": "/traffic-map",
 };
 
 /** The list view of a resource in Freelens, if it has one. */

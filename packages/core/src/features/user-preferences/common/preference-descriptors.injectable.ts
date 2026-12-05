@@ -17,6 +17,7 @@ import { readAppearance, storeAppearance } from "../../appearance/common/appeara
 import { readChangeRecordsPreferences } from "../../change-records/common/preferences";
 import { readClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import { readMultiViews } from "../../multiview/common/multiview";
+import { readVisualizationPreferences, storeVisualizationPreferences } from "../../visualizations/common/preferences";
 import { defaultZoom, isZoomStep } from "../../zoom/common/zoom-steps";
 import {
   ClusterPageMenuOrder,
@@ -39,6 +40,7 @@ import type { AppearancePreferences } from "../../appearance/common/appearance";
 import type { ChangeRecordsPreferences } from "../../change-records/common/preferences";
 import type { ClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import type { MultiView } from "../../multiview/common/multiview";
+import type { VisualizationPreferences } from "../../visualizations/common/preferences";
 import type {
   EditorConfiguration,
   ExtensionRegistry,
@@ -90,6 +92,7 @@ export type PreferenceDescriptors = {
   readonly aiChat: PreferenceDescription<unknown, AiChatPreferences>;
   readonly clusterChecks: PreferenceDescription<unknown, ClusterChecksPreferences>;
   readonly changeRecords: PreferenceDescription<unknown, ChangeRecordsPreferences>;
+  readonly visualizations: PreferenceDescription<unknown, VisualizationPreferences>;
   readonly logViewerPreferences: PreferenceDescription<Partial<LogViewerPreferences>, LogViewerPreferences>;
   readonly terminalCopyOnSelect: PreferenceDescription<boolean>;
   readonly rowsService: PreferenceDescription<boolean | undefined, boolean>;
@@ -229,6 +232,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       clusterChecks: getPreferenceDescriptor<unknown, ClusterChecksPreferences>({
         fromStore: (val) => readClusterChecksPreferences(val),
         toStore: (val) => ({ background: val.background, disabled: [...val.disabled], cleared: { ...val.cleared } }),
+      }),
+      visualizations: getPreferenceDescriptor<unknown, VisualizationPreferences>({
+        fromStore: readVisualizationPreferences,
+        toStore: storeVisualizationPreferences,
       }),
       changeRecords: getPreferenceDescriptor<unknown, ChangeRecordsPreferences>({
         fromStore: (val) => readChangeRecordsPreferences(val),

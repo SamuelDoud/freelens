@@ -72,6 +72,18 @@ export interface AiToolExecutorDependencies {
   survey?: () => Promise<string>;
   /** The timeline of what changed; `recent_changes` says it is not available without it. */
   timeline?: AiTimelineTools;
+  /** The traffic map; `gateway_route_for` says it is not available without it. */
+  trafficMap?: AiTrafficMapTools;
+}
+
+/** What `gateway_route_for` reads, in the traffic map feature: the text the model reads. */
+export interface AiTrafficMapTools {
+  routeFor: (request: {
+    host: string;
+    path?: string;
+    method?: string;
+    headers?: Record<string, string>;
+  }) => Promise<string>;
 }
 
 /** What `recent_changes` reads, in the timeline feature: the text the model reads. */
@@ -176,6 +188,7 @@ const clusterTextTools = new Set([
   "get_events",
   "get_pod_logs",
   "recent_changes",
+  "gateway_route_for",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -339,6 +352,26 @@ export class AiToolExecutor {
         }
 
         return this.dependencies.survey();
+      }
+      case "gateway_route_for": {
+        const trafficMap = this.dependencies.trafficMap;
+
+        if (!trafficMap) {
+          throw new ToolError("The traffic map is not available in this window.");
+        }
+
+        const headers = args.headers;
+
+        if (headers !== undefined && (typeof headers !== "object" || headers === null || Array.isArray(headers))) {
+          throw new ToolError('"headers" must be an object of header names and values.');
+        }
+
+        return trafficMap.routeFor({
+          host: str(args, "host", true),
+          path: str(args, "path"),
+          method: str(args, "method"),
+          headers: Object.fromEntries(Object.entries(headers ?? {}).map(([name, value]) => [name, String(value)])),
+        });
       }
       case "recent_changes": {
         const timeline = this.dependencies.timeline;

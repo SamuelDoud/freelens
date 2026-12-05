@@ -18,6 +18,7 @@ import agentChangeInjectable from "../../change-records/renderer/agent-change.in
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
 import clusterSurveyInjectable from "../../skills/renderer/cluster-survey.injectable";
 import aiTimelineToolsInjectable from "../../timeline/renderer/ai-timeline-tools.injectable";
+import aiTrafficMapToolsInjectable from "../../traffic-map/renderer/ai-traffic-map-tools.injectable";
 import { AiToolExecutor } from "./tool-executor";
 
 // The linked search of all views, as the search box keeps it when the persistent search is on.
@@ -77,6 +78,7 @@ const aiToolExecutorInjectable = getInjectable({
       changes: di.inject(agentChangeInjectable),
       survey: di.inject(clusterSurveyInjectable),
       timeline: di.inject(aiTimelineToolsInjectable),
+      trafficMap: di.inject(aiTrafficMapToolsInjectable),
     });
   },
 });

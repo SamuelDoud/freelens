@@ -1,0 +1,425 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.3em;
+  color: var(--textColorAccent);
+}
+
+.filter {
+  min-width: 200px;
+}
+
+.muted {
+  color: var(--textColorTertiary);
+}
+
+.hint {
+  color: var(--textColorTertiary);
+  font-size: 0.9em;
+}
+
+.lookup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+  padding: var(--padding);
+  border-radius: 4px;
+  background: var(--contentColor);
+
+  input,
+  select {
+    padding: 5px 8px;
+    border: 1px solid var(--borderFaintColor);
+    border-radius: 4px;
+    background: var(--layoutBackground);
+    color: var(--textColorPrimary);
+    font: inherit;
+  }
+}
+
+.lookupTitle {
+  color: var(--textColorAccent);
+  font-weight: 500;
+}
+
+.host {
+  flex: 2 1 220px;
+}
+
+.path {
+  flex: 1 1 140px;
+}
+
+.headers {
+  flex: 1 1 200px;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding);
+  padding: var(--padding);
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  background: var(--contentColor);
+  max-height: 30vh;
+  overflow: auto;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.winner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.candidates {
+  margin: 0 0 0 20px;
+  padding: 0;
+  list-style: disc;
+  font-size: 0.9em;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--textColorSecondary);
+
+  &.error {
+    color: var(--colorError);
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  gap: var(--padding);
+  min-height: 420px;
+}
+
+.loading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: var(--textColorTertiary);
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  background: var(--contentColor);
+  overflow: hidden;
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.laneTitle {
+  fill: var(--textColorTertiary);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+
+  button {
+    min-width: 28px;
+    padding: 3px 8px;
+    border: 1px solid var(--borderFaintColor);
+    border-radius: 4px;
+    background: var(--layoutBackground);
+    color: var(--textColorPrimary);
+    cursor: pointer;
+    font: inherit;
+  }
+}
+
+.node {
+  cursor: pointer;
+
+  --status: var(--textColorTertiary);
+
+  &.ok {
+    --status: var(--colorOk);
+  }
+
+  &.warning {
+    --status: var(--colorWarning);
+  }
+
+  &.error {
+    --status: var(--colorError);
+  }
+
+  &.lit .nodeBox {
+    stroke: var(--primary);
+    stroke-width: 2.5;
+  }
+
+  &.selected .nodeBox {
+    stroke: var(--textColorAccent);
+    stroke-width: 2.5;
+  }
+}
+
+.nodeBox {
+  fill: var(--layoutBackground);
+  stroke: var(--borderFaintColor);
+  stroke-width: 1;
+}
+
+.nodeStatus {
+  fill: var(--status);
+}
+
+.nodeKind {
+  fill: var(--textColorTertiary);
+  font-size: 10px;
+}
+
+.nodeName {
+  fill: var(--textColorAccent);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.nodeDetail {
+  fill: var(--textColorSecondary);
+  font-size: 10px;
+}
+
+.edge {
+  cursor: pointer;
+
+  --status: var(--textColorTertiary);
+
+  &.ok {
+    --status: var(--borderColor);
+  }
+
+  &.warning {
+    --status: var(--colorWarning);
+  }
+
+  &.error {
+    --status: var(--colorError);
+  }
+
+  &.refused .edgeLine {
+    stroke-dasharray: 5 4;
+  }
+
+  &.lit .edgeLine {
+    stroke: var(--primary);
+    stroke-width: 2.5;
+  }
+
+  &.selected .edgeLine {
+    stroke-width: 3;
+  }
+}
+
+.edgeLine {
+  fill: none;
+  stroke: var(--status);
+  stroke-width: 1.4;
+}
+
+.edgeHit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+}
+
+.edgeLabel {
+  fill: var(--textColorSecondary);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.arrow {
+  fill: var(--borderColor);
+
+  &.warning {
+    fill: var(--colorWarning);
+  }
+
+  &.error {
+    fill: var(--colorError);
+  }
+
+  &.unknown {
+    fill: var(--textColorTertiary);
+  }
+
+  &.highlight {
+    fill: var(--primary);
+  }
+}
+
+.side {
+  flex: 0 0 340px;
+  padding: var(--padding);
+  border-radius: 4px;
+  background: var(--contentColor);
+  overflow: auto;
+}
+
+.sideKind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--textColorTertiary);
+  font-size: 0.9em;
+}
+
+.sideName {
+  margin: 4px 0;
+  color: var(--textColorAccent);
+  font-size: 1.15em;
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  gap: var(--padding);
+  margin: var(--padding) 0;
+}
+
+.notes,
+.problems,
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--padding) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  color: var(--textColorSecondary);
+  font-family: var(--font-monospace);
+  font-size: 0.85em;
+  word-break: break-word;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--textColorTertiary);
+
+  &.ok {
+    background: var(--colorOk);
+  }
+
+  &.warning {
+    background: var(--colorWarning);
+  }
+
+  &.error {
+    background: var(--colorError);
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--textColorAccent);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.off {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--padding);
+  max-width: 640px;
+  margin: 40px auto;
+
+  h2 {
+    margin: 0;
+    color: var(--textColorAccent);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.offIcon {
+  --size: 40px;
+
+  color: var(--primary);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--padding);
+  padding: 6px var(--padding);
+  border-radius: 4px;
+  background: var(--contentColor);
+  color: var(--textColorSecondary);
+}
