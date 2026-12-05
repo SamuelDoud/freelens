@@ -6,7 +6,7 @@
 
 import { SendMessageToChannel, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
-import frameIdsInjectable from "./frameIds.injectable";
+import frameIdsInjectable, { toFrameIdKey } from "./frameIds.injectable";
 import getWebContentsInjectable from "./get-web-contents.injectable";
 
 import type { WebContents } from "electron";
@@ -27,6 +27,19 @@ const sendMessageToChannelInjectable = getInjectable({
     const getWebContents = di.inject(getWebContentsInjectable);
     const frameIds = di.inject(frameIdsInjectable);
 
+    // A frame can die between the moment it registered and the next message; Electron then throws from
+    // sendToFrame, which must neither reach the caller nor stop delivery to the frames after it
+    const sendToFrameOrForget = (webContent: WebContents, frame: FrameId, channelId: string, message: unknown) => {
+      try {
+        webContent.sendToFrame([frame.processId, frame.frameId], channelId, message);
+      } catch (error) {
+        frameIds.delete(toFrameIdKey(frame));
+        console.warn(
+          `Dropped frame ${toFrameIdKey(frame)} that cannot receive messages: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    };
+
     return ((channel, message) => {
       getWebContents()
         .filter((webContent) => !isDestroyed(webContent))
@@ -36,9 +49,9 @@ const sendMessageToChannelInjectable = getInjectable({
 
           ...[...frameIds.values()]
             .filter((frame) => !isMainFrameOf(webContent, frame))
-            .map(({ frameId, processId }) => (channelId: string, ...args: any[]) => {
-              webContent.sendToFrame([processId, frameId], channelId, ...args);
-            }),
+            .map(
+              (frame) => (channelId: string, msg: unknown) => sendToFrameOrForget(webContent, frame, channelId, msg),
+            ),
         ])
         .forEach((send) => {
           send(channel.id, message);

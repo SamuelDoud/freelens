@@ -105,6 +105,34 @@ describe("send-message-to-channel", () => {
       });
     });
 
+    describe("given a frame that was disposed after it registered", () => {
+      beforeEach(() => {
+        sendToFrameMock.mockImplementation((_which: string, [, frameId]: [number, number]) => {
+          if (frameId === 42) {
+            throw new Error("Render frame was disposed before WebFrameMain could be accessed");
+          }
+        });
+
+        const allowCommunicationListener = di.inject(allowCommunicationListenerInjectable);
+
+        allowCommunicationListener.handler(undefined, { frameId: 42, processId: 126 });
+        allowCommunicationListener.handler(undefined, { frameId: 84, processId: 168 });
+      });
+
+      it("a frame that throws is skipped and forgotten, the others still get the message", () => {
+        const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
+
+        expect(() => sendMessageToChannel(someChannel, "one")).not.toThrow();
+        sendMessageToChannel(someChannel, "two");
+
+        const targets = (message: string) =>
+          sendToFrameMock.mock.calls.filter(([, , , msg]) => msg === message).map(([, target]) => target.join(":"));
+
+        expect(targets("one")).toContain("168:84");
+        expect(targets("two")).toEqual(["168:84", "168:84"]);
+      });
+    });
+
     describe("when the main frame of a web contents informs that it is ready to listen messages", () => {
       beforeEach(() => {
         const allowCommunicationListener = di.inject(allowCommunicationListenerInjectable);
