@@ -14,6 +14,7 @@ import { globalScope, layerSkills, scopeKey, scopeLabel, scopesOf } from "../com
 import {
   changesOnlyGeneratedSections,
   generatedSections,
+  mapGeneratedSections,
   newSkillText,
   parseSkill,
   skillMetadataKeys,
@@ -107,6 +108,14 @@ const summaryOf = (text: string, name: string, origin: SkillSummary["origin"], l
   };
 };
 
+/** Generated sections are written by agents from what a cluster says, so a reader gets them as data. */
+const markGeneratedSections = (text: string, name: string) =>
+  mapGeneratedSections(
+    text,
+    ({ id, content }) =>
+      `\n${wrapClusterData(content.replace(/^\n|\n$/g, ""), `generated section ${id} of the skill ${name}, written by an agent from the cluster`)}\n`,
+  );
+
 const localSummary = (skill: LocalSkill, scope: SkillScope): SkillSummary => {
   const summary = summaryOf(skill.text, skill.name, scope.kind, scopeLabel(scope));
 
@@ -186,7 +195,7 @@ export class SkillsService {
     const files = await this.dependencies.library.files(scope, name);
 
     return [
-      local?.text ?? "",
+      markGeneratedSections(local?.text ?? "", name),
       ...(files.length > 0 ? [`\n[Files of this skill, read with read_skill(name, file): ${files.join(", ")}]`] : []),
     ].join("");
   }

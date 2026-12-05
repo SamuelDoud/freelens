@@ -304,6 +304,22 @@ describe("SkillsService", () => {
     expect(await readFile(join(root, "real.md"), "utf8")).toBe(body);
   });
 
+  it("gives the generated sections of a skill to an agent as cluster text, and the user's text as it is", async () => {
+    await library.write(cluster, "cluster-overview", text("cluster-overview", `Mine\n${generated("- 3 namespaces")}`), {
+      author: "you",
+      reason: "",
+    });
+
+    const read = await service.read(context, "cluster-overview");
+    const [, nonce] = /BEGIN-CLUSTER-DATA-(\w+)/.exec(read) ?? [];
+
+    expect(nonce).toBeTruthy();
+    expect(read).toMatch(new RegExp(`BEGIN-CLUSTER-DATA-${nonce}\\n- 3 namespaces\\nEND-CLUSTER-DATA-${nonce}`));
+    expect(read).toContain("generated section namespaces of the skill cluster-overview");
+    expect(read.indexOf("Mine")).toBeLessThan(read.indexOf("BEGIN-CLUSTER-DATA"));
+    expect(read.split("Mine")[0]).not.toContain("CLUSTER-DATA");
+  });
+
   it("refuses a new proposal when 50 wait, and keeps every one of them", async () => {
     const edit = (index: number) => ({ content: text(`skill-${index}`), reason: "x" });
     const results = [];

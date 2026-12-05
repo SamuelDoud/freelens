@@ -200,6 +200,13 @@ export interface GeneratedSection {
 export const generatedSections = (text: string): GeneratedSection[] =>
   [...text.matchAll(generatedSectionPattern)].map((match) => ({ id: match[1], content: match[2] }));
 
+/** The text with the content of each generated section replaced by what `change` makes of it. */
+export const mapGeneratedSections = (text: string, change: (section: GeneratedSection) => string): string =>
+  text.replace(
+    generatedSectionPattern,
+    (_, id: string, content: string) => `${generatedSectionStart(id)}${change({ id, content })}${generatedSectionEnd}`,
+  );
+
 const withoutGeneratedContent = (text: string) =>
   text.replace(generatedSectionPattern, (_, id: string) => `${generatedSectionStart(id)}${generatedSectionEnd}`);
 
