@@ -33,13 +33,18 @@ const loadTimelineInjectable = getInjectable({
         await localLog.reload().catch(() => {});
       }
 
+      // A failed first answer is asked again: a source read once and wrongly skipped would stay skipped.
+      if (changeSettings.installed() === undefined) {
+        await changeSettings.refresh().catch(() => {});
+      }
+
       return collectTimeline(
         target,
         window,
         {
           get,
           localChangeRecords: () => localLog.records(),
-          changeRecordsInCluster: () => changeSettings.installed() === true,
+          changeRecordsInCluster: () => changeSettings.installed(),
           history,
         },
         signal,

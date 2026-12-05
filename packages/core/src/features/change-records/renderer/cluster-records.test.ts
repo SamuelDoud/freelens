@@ -20,6 +20,23 @@ import type { KubeAccess, KubeRequest, RawObject } from "./kube-access";
 const day = 24 * 60 * 60 * 1000;
 
 describe("records in the cluster", () => {
+  describe("whether the kind is installed", () => {
+    const failing = (error: Error) =>
+      new ClusterRecords((async () => {
+        throw error;
+      }) as KubeAccess);
+
+    it("is not installed when the group is not there or not allowed", async () => {
+      expect(await failing(new KubeRequestError("not found", 404)).isInstalled()).toBe(false);
+      expect(await failing(new KubeRequestError("forbidden", 403)).isInstalled()).toBe(false);
+    });
+
+    it("is unknown when the request failed for another reason", async () => {
+      expect(await failing(new KubeRequestError("timed out")).isInstalled()).toBeUndefined();
+      expect(await failing(new KubeRequestError("bad gateway", 502)).isInstalled()).toBeUndefined();
+    });
+  });
+
   it("is a ChangeRecord named after the record, labelled with its target", () => {
     expect(toChangeRecordObject(testRecord(), "shop")).toMatchObject({
       apiVersion: "freelens.app/v1alpha1",

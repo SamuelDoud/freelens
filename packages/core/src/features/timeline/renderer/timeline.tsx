@@ -176,8 +176,9 @@ const describeSources = (result: TimelineResult) => {
 
 export const NonInjectedTimeline = observer(
   ({ object, load, get, focus, windowKey, knownResources, showDetails }: Dependencies & { object: KubeObject }) => {
-    const [result, setResult] = useState<TimelineResult>();
-    const [error, setError] = useState<string>();
+    // What was read is kept with the window it was read for, and shown only while that window is selected.
+    const [answer, setAnswer] = useState<{ readonly window: string; readonly result: TimelineResult }>();
+    const [failure, setFailure] = useState<{ readonly window: string; readonly message: string }>();
     const [loading, setLoading] = useState(true);
     const [until, setUntil] = useState<number>();
     const [refreshed, setRefreshed] = useState(0);
@@ -192,6 +193,9 @@ export const NonInjectedTimeline = observer(
     const key = timelineKey({ kind: object.kind, namespace: object.getNs(), name: object.getName() });
     const selected = windowKey.get();
     const span = timelineWindows[selected];
+    const currentWindow = `${uid}:${span}:${until ?? ""}`;
+    const result = answer?.window === currentWindow ? answer.result : undefined;
+    const error = failure?.window === currentWindow ? failure.message : undefined;
 
     // "What changed before this" opens the timeline at a finding's time.
     useEffect(
@@ -215,7 +219,6 @@ export const NonInjectedTimeline = observer(
       const end = until ?? Date.now();
 
       setLoading(true);
-      setError(undefined);
       load(
         { kind: object.kind, namespace: object.getNs(), name: object.getName() },
         { since: end - span, until: end },
@@ -225,13 +228,14 @@ export const NonInjectedTimeline = observer(
           // A window chosen since: its own answer is the one to show.
           if (abort.signal.aborted) return;
 
-          setResult(loaded);
+          setFailure(undefined);
+          setAnswer({ window: currentWindow, result: loaded });
           setLoading(false);
         },
-        (failure) => {
+        (thrown) => {
           if (abort.signal.aborted) return;
 
-          setError(String(failure?.message ?? failure));
+          setFailure({ window: currentWindow, message: String(thrown?.message ?? thrown) });
           setLoading(false);
         },
       );
