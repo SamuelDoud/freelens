@@ -45,6 +45,14 @@ So a user bound across the cluster to the built-in `view` ClusterRole, which
 leaves out Secrets, loads Pods, Deployments and every other kind it covers as
 an admin does, and only Secrets namespace by namespace.
 
+## When you may not list namespaces
+
+Freelens finds your namespaces by listing them. When the cluster refuses and
+you have named none in the cluster's settings, no namespaced kind can be shown,
+and the Workloads overview says so instead of staying empty: "You may not list
+namespaces in this cluster", with a button to the settings where you name the
+namespaces you can use. Cluster-wide kinds such as Nodes still load.
+
 ## Watches of single namespaces
 
 A cluster keeps at most 150 watches of single namespaces open at once, and

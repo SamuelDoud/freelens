@@ -548,6 +548,7 @@ class ClusterConnection {
       this.activationAbort?.abort();
       this.dependencies.connectionGuard.release(this.cluster.id);
       this.cluster.allowedNamespaces.clear();
+      this.cluster.namespaceListForbidden.set(false);
       this.dependencies.logger.info(`[CLUSTER]: disconnected`, { id: this.cluster.id });
     });
   }
@@ -628,6 +629,7 @@ class ClusterConnection {
       this.cluster.knownResources.replace(accessibility.knownResources);
       this.cluster.resourcesToShow.replace(accessibility.resourcesToShow);
       this.cluster.namespaceListAccess.set(accessibility.namespaceListAccess);
+      this.cluster.namespaceListForbidden.set(accessibility.namespaceListForbidden ?? false);
       this.cluster.ready.set(this.cluster.knownResources.length > 0);
     });
   }
@@ -643,6 +645,7 @@ class ClusterConnection {
       knownResources: [...this.cluster.knownResources],
       resourcesToShow: [...this.cluster.resourcesToShow],
       namespaceListAccess: this.cluster.namespaceListAccess.get(),
+      namespaceListForbidden: this.cluster.namespaceListForbidden.get(),
     };
   }
 
@@ -744,7 +747,7 @@ class ClusterConnection {
     // takes as long as the slowest of them instead of their sum. None of
     // them throws (canI resolves to false, requestAllowedNamespaces to the
     // context namespace and requestApiResources to an AsyncResult).
-    const [isAdmin, isGlobalWatchEnabled, isGlobalListEnabled, allowedNamespaces, knownResources] = await Promise.all([
+    const [isAdmin, isGlobalWatchEnabled, isGlobalListEnabled, namespaces, knownResources] = await Promise.all([
       canI({
         namespace: "kube-system",
         resource: "*",
@@ -787,6 +790,8 @@ class ClusterConnection {
       return undefined;
     }
 
+    const { allowedNamespaces, forbidden: namespaceListForbidden } = namespaces;
+
     // A user who may list and watch every resource in all namespaces needs no answer per
     // resource; any other is asked which resources they may, so that only the others are
     // loaded namespace by namespace.
@@ -818,6 +823,7 @@ class ClusterConnection {
       knownResources,
       resourcesToShow,
       namespaceListAccess,
+      namespaceListForbidden,
     };
   }
 
@@ -959,22 +965,26 @@ class ClusterConnection {
     }
   }
 
-  protected async requestAllowedNamespaces(proxyConfig: KubeConfig) {
+  protected async requestAllowedNamespaces(
+    proxyConfig: KubeConfig,
+  ): Promise<{ allowedNamespaces: string[]; forbidden: boolean }> {
     if (this.cluster.accessibleNamespaces.length) {
-      return this.cluster.accessibleNamespaces;
+      return { allowedNamespaces: this.cluster.accessibleNamespaces, forbidden: false };
     }
 
     try {
       const api = this.dependencies.createCoreApi(proxyConfig);
       const listNamespaces = this.dependencies.createListNamespaces(api);
 
-      return await listNamespaces();
+      return { allowedNamespaces: await listNamespaces(), forbidden: false };
     } catch (error) {
       const ctx = proxyConfig.getContextObject(this.cluster.contextName.get());
       const namespaceList = [ctx?.namespace].filter(isDefined);
 
-      if (namespaceList.length === 0 && error instanceof ApiException && error.code === 403) {
-        const { body } = error;
+      const forbidden = namespaceList.length === 0 && error instanceof ApiException && error.code === 403;
+
+      if (forbidden) {
+        const { body } = error as ApiException<unknown>;
 
         this.dependencies.logger.info("[CLUSTER]: listing namespaces is forbidden, broadcasting", {
           clusterId: this.cluster.id,
@@ -983,7 +993,7 @@ class ClusterConnection {
         this.dependencies.broadcastMessage(clusterListNamespaceForbiddenChannel, this.cluster.id);
       }
 
-      return namespaceList;
+      return { allowedNamespaces: namespaceList, forbidden };
     }
   }
 

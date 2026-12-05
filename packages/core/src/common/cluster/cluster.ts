@@ -89,6 +89,12 @@ export class Cluster {
   readonly namespaceListAccess = observable.box<NamespaceListAccess | undefined>(undefined, { deep: false });
 
   /**
+   * Whether the cluster refused to list its namespaces and none were named in the settings. The user
+   * then sees no namespaced kind, which the views say.
+   */
+  readonly namespaceListForbidden = observable.box(false);
+
+  /**
    * The cluster's Freelens server and whether the cluster uses it, once its marker was found
    */
   readonly freelensServer = observable.box<FreelensServerStatus | undefined>(undefined, { deep: false });
@@ -232,6 +238,7 @@ export class Cluster {
       globalListResources: this.globalListResources.toJSON(),
       globalWatchResources: this.globalWatchResources.toJSON(),
       namespaceListAccess: this.namespaceListAccess.get(),
+      namespaceListForbidden: this.namespaceListForbidden.get(),
       freelensServer: this.freelensServer.get(),
     };
   }
@@ -252,6 +259,7 @@ export class Cluster {
       this.globalListResources.replace(state.globalListResources ?? []);
       this.globalWatchResources.replace(state.globalWatchResources ?? []);
       this.namespaceListAccess.set(state.namespaceListAccess);
+      this.namespaceListForbidden.set(state.namespaceListForbidden ?? false);
       this.freelensServer.set(state.freelensServer);
       this.online.set(state.online);
       this.ready.set(state.ready);

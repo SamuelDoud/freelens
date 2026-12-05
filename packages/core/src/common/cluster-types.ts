@@ -259,6 +259,8 @@ export interface ClusterState {
   globalWatchResources?: string[];
   /** What the user may list in each namespace, when it was reviewed namespace by namespace */
   namespaceListAccess?: NamespaceListAccess;
+  /** Whether the cluster refused to list its namespaces and none were named in the settings */
+  namespaceListForbidden?: boolean;
   /** The cluster's Freelens server, when its marker was found */
   freelensServer?: FreelensServerStatus;
 }

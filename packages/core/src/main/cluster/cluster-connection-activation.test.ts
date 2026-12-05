@@ -4,6 +4,7 @@
  */
 
 import { loggerInjectionToken } from "@freelensapp/logger";
+import { ApiException } from "@kubernetes/client-node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import directoryForTempInjectable from "../../common/app-paths/directory-for-temp/directory-for-temp.injectable";
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
@@ -515,6 +516,32 @@ describe("ClusterConnection activation", () => {
     });
   });
 
+  describe("when the cluster refuses to list namespaces", () => {
+    const activate = async () => {
+      const activation = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await activation;
+    };
+
+    it("marks the cluster until namespaces are known, and not otherwise", async () => {
+      listNamespaces = () => Promise.reject(new ApiException(403, "Forbidden", {}, {}));
+      await activate();
+
+      expect(cluster.allowedNamespaces.length).toBe(0);
+      expect(cluster.namespaceListForbidden.get()).toBe(true);
+
+      listNamespaces = () => Promise.resolve(["default"]);
+      await clusterConnection.activate(true).then(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+
+      expect(cluster.allowedNamespaces.slice()).toEqual(["default"]);
+      expect(cluster.namespaceListForbidden.get()).toBe(false);
+    });
+  });
+
   describe("accessibility refresh", () => {
     it("starts the permission checks, namespace listing and API discovery in parallel", async () => {
       accessibilityResolvers = [];
@@ -574,6 +601,7 @@ describe("ClusterConnection activation", () => {
       ],
       resourcesToShow: ["pods"],
       namespaceListAccess: { sets: [["pods"]], byNamespace: { "old-namespace": 0 } },
+      namespaceListForbidden: false,
     };
     const fresh = {
       isAdmin: true,
@@ -585,6 +613,7 @@ describe("ClusterConnection activation", () => {
       knownResources: [{ apiName: "pods", kind: "Pod", group: "", version: "v1", namespaced: true }],
       resourcesToShow: ["pods"],
       namespaceListAccess: { sets: [["pods"]], byNamespace: { default: 0 } },
+      namespaceListForbidden: false,
     };
     // What the cluster has now, as the mocks above answer it
     const releaseAll = async () => {
@@ -603,6 +632,7 @@ describe("ClusterConnection activation", () => {
       knownResources: [...cluster.knownResources],
       resourcesToShow: [...cluster.resourcesToShow],
       namespaceListAccess: cluster.namespaceListAccess.get(),
+      namespaceListForbidden: cluster.namespaceListForbidden.get(),
     });
 
     const startActivation = async () => {

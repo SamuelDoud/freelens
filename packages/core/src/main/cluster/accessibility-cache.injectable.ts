@@ -46,6 +46,8 @@ export interface Accessibility {
   resourcesToShow: string[];
   /** What each namespace lets the user list; absent when it was not reviewed namespace by namespace */
   namespaceListAccess?: NamespaceListAccess;
+  /** Whether the cluster refused to list its namespaces and none were named in the settings */
+  namespaceListForbidden?: boolean;
 }
 
 interface AccessibilityCacheFile {
@@ -114,7 +116,8 @@ const isAccessibility = (value: unknown): value is Accessibility => {
     Array.isArray(accessibility.knownResources) &&
     accessibility.knownResources.every(isKubeApiResource) &&
     isStringArray(accessibility.resourcesToShow) &&
-    isNamespaceListAccess(accessibility.namespaceListAccess)
+    isNamespaceListAccess(accessibility.namespaceListAccess) &&
+    (accessibility.namespaceListForbidden === undefined || typeof accessibility.namespaceListForbidden === "boolean")
   );
 };
 
