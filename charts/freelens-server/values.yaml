@@ -23,7 +23,8 @@ imagePullSecrets: []
 # may read. One cluster holds one marker, so install the chart once per cluster.
 discovery:
   enabled: true
-  # -- The namespace of the marker. The desktop app looks in kube-public.
+  # -- The namespace of the marker. The desktop app looks only in kube-public, so the chart fails
+  # with any other value while `discovery.enabled` is on.
   namespace: kube-public
   # -- The URL at which laptops reach the gateway, such as https://freelens.example.com or
   # https://192.0.2.10. Required: the address of a LoadBalancer Service or of the Ingress, never a
