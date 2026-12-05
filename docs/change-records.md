@@ -197,6 +197,11 @@ an AI agent is refused until you say to go ahead. In a dialog that is its own
 confirmation, such as Scale, the first press of the button shows the lock or the
 failed check and the button then reads "Scale anyway".
 
+A lock's end is judged by this computer's clock against the time its holder last
+renewed it, so the clocks of the people who lock must agree (NTP): a lock is
+honoured within its duration of skew, and a computer whose clock runs ahead sees
+a lock end early.
+
 A lock ends on its own when its time is up: the lease of a laptop that went to
 sleep runs out. While a change is being made, and while an AI agent is about
 to change an object, Freelens holds a short lock on it, which it renews and
@@ -206,7 +211,9 @@ The lease of a lock lives in the namespace of the object (a Namespace's own
 lease in that namespace; a cluster-scoped object's in the namespace the
 settings name). Its name is `freelens-lock-<kind>-<name>`, shortened with a
 hash when it would be longer than 63 characters, so that two clients that lock
-the same object compete for the same lease. Its labels
+the same object compete for the same lease. The name has no API group, so
+kinds of the same name in two groups (a CRD that reuses a core kind's name, say)
+share a lock name. Its labels
 (`freelens.app/lock-kind`, `freelens.app/lock-name`, `freelens.app/lock-scope`)
 name the target, its annotations the reason and the holder, and its
 `holderIdentity` reads like `sam@corp via claude-code on laptop`. Taking or
