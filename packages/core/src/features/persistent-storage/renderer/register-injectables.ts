@@ -9,6 +9,7 @@
 import shouldBaseStoreDisableSyncInIpcListenerInjectable from "./disable-sync-in-ipc-listener.injectable";
 import baseStoreIpcChannelPrefixInjectable from "./ipc-channel-prefix.injectable";
 import persistStateToConfigInjectable from "./persist-state-to-config.injectable";
+import recoverUnreadableStoreInjectable from "./recover-unreadable-store.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -20,6 +21,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(persistStateToConfigInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(recoverUnreadableStoreInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -50,6 +50,7 @@ export const getOverrideFsWithFakes = () => {
       pathExistsSync: root.existsSync,
       readFile: root.promises.readFile as any,
       readFileSync: root.readFileSync as any,
+      renameSync: root.renameSync,
       readJson: async (file, opts) => readJsonSync(file, opts),
       readJsonSync,
       writeFile: root.promises.writeFile as any,
