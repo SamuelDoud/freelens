@@ -8,7 +8,7 @@ import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { compareShallow, computed, observable, runInAction } from "mobx";
 import { customCheckDefinition } from "../common/custom/custom-check-definition";
-import { parseCustomChecks } from "../common/custom/parse-custom-checks";
+import { localTextLimitBytes, parseCustomChecks, sharedTextLimitBytes } from "../common/custom/parse-custom-checks";
 import {
   checkFileName,
   deleteLocalCheckChannel,
@@ -53,7 +53,9 @@ export interface CustomChecks {
 }
 
 const sourceFile = (source: CheckSource, text: string): CheckSourceFile => {
-  const parsed = parseCustomChecks(text);
+  const parsed = parseCustomChecks(text, {
+    maxBytes: source.type === "cluster" ? sharedTextLimitBytes : localTextLimitBytes,
+  });
 
   return {
     source,

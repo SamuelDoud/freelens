@@ -17,6 +17,11 @@ export interface ParsedCustomChecks {
   readonly problems: string[];
 }
 
+/** The most text of one source that is parsed: a ConfigMap shared in a cluster, which anyone may write, is small. */
+export const sharedTextLimitBytes = 64 * 1024;
+export const localTextLimitBytes = 1024 * 1024;
+export const maxChecksPerSource = 50;
+
 const namePattern = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
 const specFields = new Set([
   "title",
@@ -206,12 +211,24 @@ const parseDocument = (document: unknown, where: string, problems: string[]): Cu
  * The checks of a YAML text: one check per document, or a List of them. Every problem is reported,
  * not only the first, so that one round of fixes can address them all.
  */
-export const parseCustomChecks = (text: string): ParsedCustomChecks => {
+export const parseCustomChecks = (
+  text: string,
+  { maxBytes = localTextLimitBytes }: { maxBytes?: number } = {},
+): ParsedCustomChecks => {
   const problems: string[] = [];
   let documents: unknown[];
 
+  const bytes = text.length * 3 > maxBytes ? new TextEncoder().encode(text).length : text.length;
+
+  if (bytes > maxBytes) {
+    return { checks: [], problems: [`The text is too large: at most ${maxBytes} bytes are read`] };
+  }
+
   try {
-    documents = yaml.loadAll(text).filter((document) => document !== null && document !== undefined);
+    // Aliases and nesting are what make a small text expand into a large structure
+    documents = yaml
+      .loadAll(text, { maxAliases: 50, maxDepth: 32 })
+      .filter((document) => document !== null && document !== undefined);
   } catch (error) {
     return { checks: [], problems: [`Not valid YAML: ${firstLine(error)}`] };
   }
@@ -222,6 +239,13 @@ export const parseCustomChecks = (text: string): ParsedCustomChecks => {
 
   if (flattened.length === 0) {
     return { checks: [], problems: ["No check in the text"] };
+  }
+
+  if (flattened.length > maxChecksPerSource) {
+    return {
+      checks: [],
+      problems: [`A source has at most ${maxChecksPerSource} checks, this one has ${flattened.length}`],
+    };
   }
 
   const checks = flattened.flatMap((document, index) => {

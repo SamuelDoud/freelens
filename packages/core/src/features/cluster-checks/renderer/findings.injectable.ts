@@ -70,7 +70,7 @@ export interface ClusterCheckFindings {
 const signatureOf = ({ findings, stats }: ReturnType<typeof runChecksDetailed>) =>
   [
     ...findings.map((finding) => `${finding.checkId} ${finding.uid} ${finding.severity} ${finding.message}`),
-    ...[...stats].map(([id, { errorCount }]) => `${id} ${errorCount}`),
+    ...[...stats].map(([id, { errorCount, stopped }]) => `${id} ${errorCount} ${stopped ?? ""}`),
   ].join("\n");
 
 const refKey = (ref: ResourceRef) => `${ref.apiVersion ? groupOf(ref.apiVersion) : "*"}/${ref.kind}`;

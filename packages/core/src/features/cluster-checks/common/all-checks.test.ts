@@ -396,3 +396,29 @@ describe("a check that throws", () => {
     expect(stats.get("throws")).toMatchObject({ errorCount: 1, errors: ["boom"] });
   });
 });
+
+describe("a check that stops before the end of its objects", () => {
+  const stopping = {
+    id: "stops",
+    title: "Stops",
+    severity: "info" as const,
+    remedy: "",
+    run: (
+      _inputs: CheckInputs,
+      _finding: unknown,
+      _reportError?: unknown,
+      reportStopped?: (reason: string) => void,
+    ) => {
+      reportStopped?.("stopped: read more than 10 related objects in one run");
+
+      return [];
+    },
+  };
+
+  it("says so in its stats, and a check that runs to the end does not", () => {
+    const { stats } = runChecksDetailed(inputs({}), [stopping as never, builtinChecks[0]]);
+
+    expect(stats.get("stops")?.stopped).toBe("stopped: read more than 10 related objects in one run");
+    expect(stats.get(builtinChecks[0].id)).not.toHaveProperty("stopped");
+  });
+});
