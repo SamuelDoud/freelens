@@ -71,8 +71,12 @@ breaks the chain at the record after it.
 
 A log written before records carried hashes keeps its records as they are and
 starts its chain at its end: the first new record hashes the last old line, and
-the page counts the older records as without a chain. A log that is too large
-to read whole is checked from its first whole line within what Freelens reads.
+the page counts the older records as without a chain.
+
+The whole file is checked, line by line, whatever its size, and a break names
+the line of the file it is on. The first check after Freelens starts, and
+every press of **Refresh**, begin at the first line; after that, the records this
+computer appends are checked as they come, without reading the file again.
 
 The chain shows that a log was changed by someone who did not rewrite every
 record after the change. It does not stop that: whoever can write the file can

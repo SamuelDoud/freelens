@@ -16,9 +16,11 @@ import type { DiContainer } from "@ogre-tools/injectable";
 const dir = "/some-directory-for-user-data";
 const storeFile = `${dir}/freelens-favorites-store.json`;
 
+const getFs = (di: DiContainer) => di.inject(fsInjectable);
+
 describe("an unreadable settings store", () => {
   let di: DiContainer;
-  let fs: ReturnType<typeof di.inject<typeof fsInjectable>>;
+  let fs: ReturnType<typeof getFs>;
 
   const load = () => di.inject(favoritesPersistentStorageInjectable).loadAndStartSyncing();
   const backups = async () =>
@@ -27,7 +29,7 @@ describe("an unreadable settings store", () => {
   beforeEach(async () => {
     di = getDiForUnitTesting();
     di.override(directoryForUserDataInjectable, () => dir);
-    fs = di.inject(fsInjectable);
+    fs = getFs(di);
     await fs.ensureDir(dir);
   });
 

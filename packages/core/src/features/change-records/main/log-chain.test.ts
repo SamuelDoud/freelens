@@ -7,9 +7,12 @@ import { describe, expect, it } from "vitest";
 import { testRecord } from "../common/test-records";
 import { changeLogHandlers } from "./change-log-handlers";
 import { genesisHash, hashLine, nextPrevHash, verifyChangeLog } from "./log-chain";
+import { fakeLogFileReading } from "./test-utils/log-files";
 
 const fakeLog = (initial = "") => {
   const files = new Map<string, string>([["/d/abc.jsonl", initial]]);
+  const reading = fakeLogFileReading(files);
+  const reads = reading.reads;
   const handlers = changeLogHandlers({
     directory: "/d",
     join: (...parts) => parts.join("/"),
@@ -19,13 +22,15 @@ const fakeLog = (initial = "") => {
       await new Promise((resolve) => setTimeout(resolve, Math.random() * 5));
       files.set(path, (files.get(path) ?? "") + text);
     },
-    readTail: async (path, maxBytes) => (files.get(path) ?? "").slice(-maxBytes),
+    readTail: reading.readTail,
+    readLines: reading.readLines,
+    statFile: reading.statFile,
     writeFile: async () => {},
     chooseSaveFile: async () => undefined,
     freelensVersion: "x",
   });
 
-  return { files, handlers, text: () => files.get("/d/abc.jsonl") ?? "" };
+  return { files, handlers, reads, text: () => files.get("/d/abc.jsonl") ?? "" };
 };
 
 const append = (handlers: ReturnType<typeof fakeLog>["handlers"], id: string) =>
@@ -166,24 +171,106 @@ describe("the hash chain of a change log", () => {
     });
   });
 
-  it("does not check the line a partial text starts in, nor the one after it", async () => {
-    const { lines } = await (async () => {
-      const log = fakeLog();
-
-      for (const id of ["a", "b", "c", "d"]) {
-        await append(log.handlers, id);
-      }
-
-      return { lines: log.text().trim().split("\n") };
-    })();
-    const cutText = `${lines[1].slice(20)}\n${lines.slice(2).join("\n")}`;
-
-    expect(verifyChangeLog(cutText, { partial: true })).toMatchObject({ intact: true, chained: 2 });
-    expect(verifyChangeLog(cutText).intact).toBe(false);
-  });
-
   it("is genesis for an empty log", () => {
     expect(nextPrevHash("")).toBe(genesisHash);
     expect(nextPrevHash("\n\n")).toBe(genesisHash);
+  });
+
+  describe("a large log", () => {
+    it("is checked whole: tampering before its last 16 MiB is found, at the file's line number", async () => {
+      // Hashing a growing text per line would be quadratic: chain the lines by hand.
+      const lines: string[] = [];
+      const padding = "x".repeat(4000);
+      let previous = genesisHash;
+
+      for (let index = 0; index < 10_000; index++) {
+        const line = JSON.stringify({ ...testRecord({ id: `r${index}` }), diff: padding, prevHash: previous });
+
+        lines.push(line);
+        previous = hashLine(line);
+      }
+
+      lines[100] = lines[100].replace("Scale", "Rescale");
+      const files = new Map([["/d/abc.jsonl", `${lines.join("\n")}\n`]]);
+      const { handlers } = fakeLog(files.get("/d/abc.jsonl"));
+
+      expect(files.get("/d/abc.jsonl")!.length).toBeGreaterThan(40 * 1024 * 1024);
+
+      const report = await handlers.verify({ clusterId: "abc" });
+
+      expect(report.intact).toBe(false);
+      expect(report.breaks).toEqual([expect.objectContaining({ id: "r101", line: 102 })]);
+      expect(report.chained).toBe(10_000);
+    });
+
+    it("numbers lines as the file does, blank lines included", async () => {
+      const built = fakeLog();
+
+      for (const id of ["a", "b", "c", "d"]) {
+        await append(built.handlers, id);
+      }
+
+      const lines = built.text().trim().split("\n");
+      const tampered = [lines[0], "", lines[1].replace("Scale", "Rescale"), lines[2], lines[3]].join("\n");
+      const { handlers } = fakeLog(`${tampered}\n`);
+
+      expect((await handlers.verify({ clusterId: "abc" })).breaks).toEqual([
+        expect.objectContaining({ id: "c", line: 4 }),
+      ]);
+    });
+  });
+
+  describe("verifying again after appends", () => {
+    it("reads only the new lines when this process appended, and everything on request", async () => {
+      const log = fakeLog();
+
+      await append(log.handlers, "a");
+      await append(log.handlers, "b");
+      await log.handlers.verify({ clusterId: "abc" });
+      const sizeBefore = Buffer.byteLength(log.text());
+
+      await append(log.handlers, "c");
+      log.reads.length = 0;
+
+      expect(await log.handlers.verify({ clusterId: "abc" })).toMatchObject({ intact: true, chained: 3 });
+      expect(log.reads).toEqual([{ from: sizeBefore }]);
+
+      log.reads.length = 0;
+      await log.handlers.verify({ clusterId: "abc", fresh: true });
+
+      expect(log.reads).toEqual([{ from: 0 }]);
+    });
+
+    it("reads everything when the file changed in a way this process did not write", async () => {
+      const log = fakeLog();
+
+      await append(log.handlers, "a");
+      await append(log.handlers, "b");
+      await log.handlers.verify({ clusterId: "abc" });
+      log.files.set("/d/abc.jsonl", `${log.text()}${JSON.stringify(testRecord({ id: "forged" }))}\n`);
+      log.reads.length = 0;
+
+      const report = await log.handlers.verify({ clusterId: "abc" });
+
+      expect(log.reads).toEqual([{ from: 0 }]);
+      expect(report.breaks.map((broken) => broken.id)).toEqual(["forged"]);
+    });
+
+    it("goes on over a cut line that the next append completes", async () => {
+      const log = fakeLog();
+
+      await append(log.handlers, "a");
+      log.files.set("/d/abc.jsonl", `${log.text()}{"id":"cut`);
+
+      expect(await log.handlers.verify({ clusterId: "abc" })).toMatchObject({ intact: true, incomplete: 1 });
+
+      await append(log.handlers, "b");
+
+      expect(await log.handlers.verify({ clusterId: "abc" })).toMatchObject({
+        intact: true,
+        chained: 2,
+        incomplete: 1,
+      });
+    });
   });
 });

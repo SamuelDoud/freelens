@@ -26,28 +26,66 @@ export const nextPrevHash = (text: string): string => {
   return last === undefined ? genesisHash : hashLine(last);
 };
 
-/**
- * Checks the chain of a log: every record that has a `prevHash` must name the hash of the line
- * before it, and no record may lack one after the chain began. Records before the chain began are
- * counted as unchained, and a line that is not JSON (cut by a crash) as incomplete: it is not a
- * record, and not tampering by itself. A change to a line shows at the line after it, so the newest record of a
- * log is vouched for only by the record that follows it, and the end of a log can be cut without
- * a trace.
- *
- * @param partial the text is the end of a larger file, so that its first line is not checked
- */
-export const verifyChangeLog = (text: string, { partial = false } = {}): ChainReport => {
-  const lines = linesOf(text);
-  const breaks: { id: string; startedAt?: string; reason: string }[] = [];
-  let chained = 0;
-  let unchained = 0;
-  let incomplete = 0;
+/** Where a verification is, so that it can go on from there when the log grew. */
+export interface ChainVerifierState {
+  /** Lines seen, blank ones included: the number a line has in the file. */
+  readonly lines: number;
+  /** The hash of the last line that was not blank. */
+  readonly previousHash?: string;
+  readonly chained: number;
+  readonly unchained: number;
+  readonly incomplete: number;
+  readonly breaks: readonly ChainBreak[];
+  readonly breakCount: number;
+}
 
-  lines.forEach((line, index) => {
-    // The first line of a partial text may be cut, and its predecessor is not there.
-    if (partial && index === 0) {
+type ChainBreak = ChainReport["breaks"][number];
+
+const maxReportedBreaks = 20;
+
+export interface ChainVerifier {
+  /** The next line of the file, without its newline. */
+  readonly push: (line: string) => void;
+  readonly report: () => ChainReport;
+  readonly state: () => ChainVerifierState;
+}
+
+/**
+ * Checks the chain of a log line by line, so that a log of any size is checked in bounded memory:
+ * every record that has a `prevHash` must name the hash of the line before it, and no record may
+ * lack one after the chain began. Records before the chain began are counted as unchained, and a
+ * line that is not JSON (cut by a crash) as incomplete: it is not a record, and not tampering by
+ * itself. A change to a line shows at the line after it, so the newest record of a log is vouched
+ * for only by the record that follows it, and the end of a log can be cut without a trace.
+ */
+export const createChainVerifier = (from?: ChainVerifierState): ChainVerifier => {
+  let lines = from?.lines ?? 0;
+  let previousHash = from?.previousHash;
+  let chained = from?.chained ?? 0;
+  let unchained = from?.unchained ?? 0;
+  let incomplete = from?.incomplete ?? 0;
+  let breakCount = from?.breakCount ?? 0;
+  const breaks: ChainBreak[] = [...(from?.breaks ?? [])];
+
+  const addBreak = (found: ChainBreak) => {
+    breakCount++;
+
+    if (breaks.length < maxReportedBreaks) {
+      breaks.push(found);
+    }
+  };
+
+  const push = (line: string) => {
+    lines++;
+
+    if (line.trim() === "") {
       return;
     }
+
+    const hash = hashLine(line);
+    const before = previousHash;
+
+    previousHash = hash;
 
     let record: ReturnType<typeof readChangeRecord>;
 
@@ -61,11 +99,11 @@ export const verifyChangeLog = (text: string, { partial = false } = {}): ChainRe
       return;
     }
 
-    const at = { id: record?.id ?? `line ${index + 1}`, startedAt: record?.startedAt };
+    const at = { id: record?.id ?? `line ${lines}`, line: lines, startedAt: record?.startedAt };
 
     if (record?.prevHash === undefined) {
       if (chained > 0) {
-        breaks.push({ ...at, reason: "it is not chained to the record before it" });
+        addBreak({ ...at, reason: "it is not chained to the record before it" });
       } else {
         unchained++;
       }
@@ -75,17 +113,25 @@ export const verifyChangeLog = (text: string, { partial = false } = {}): ChainRe
 
     chained++;
 
-    // The line before the first whole line of a partial text is not there to compare.
-    if (partial && index === 1) {
-      return;
+    if (record.prevHash !== (before ?? genesisHash)) {
+      addBreak({ ...at, reason: "the record before it was changed or removed" });
     }
+  };
 
-    const expected = index === 0 ? genesisHash : hashLine(lines[index - 1]);
+  return {
+    push,
+    report: () => ({ intact: breakCount === 0, chained, unchained, incomplete, breaks: [...breaks] }),
+    state: () => ({ lines, previousHash, chained, unchained, incomplete, breaks: [...breaks], breakCount }),
+  };
+};
 
-    if (record.prevHash !== expected) {
-      breaks.push({ ...at, reason: "the record before it was changed or removed" });
-    }
-  });
+/** Checks the chain of a log held in memory. */
+export const verifyChangeLog = (text: string): ChainReport => {
+  const verifier = createChainVerifier();
 
-  return { intact: breaks.length === 0, chained, unchained, incomplete, breaks: breaks.slice(0, 20) };
+  for (const line of text.split("\n")) {
+    verifier.push(line);
+  }
+
+  return verifier.report();
 };

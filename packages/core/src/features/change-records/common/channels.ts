@@ -23,9 +23,14 @@ export const listChangeRecordsChannel = getRequestChannel<
 >("change-records:list");
 
 /** Whether the hash chain of a cluster's log holds, and where it breaks. */
-export const verifyChangeRecordsChannel = getRequestChannel<{ readonly clusterId: string }, ChainReport>(
-  "change-records:verify",
-);
+export const verifyChangeRecordsChannel = getRequestChannel<
+  {
+    readonly clusterId: string;
+    /** Checks from the first line, not from where the last check stopped. */
+    readonly fresh?: boolean;
+  },
+  ChainReport
+>("change-records:verify");
 
 /** Asks the user for a file and writes the records there; resolves with the file, or nothing when cancelled. */
 export const exportChangeRecordsChannel = getRequestChannel<

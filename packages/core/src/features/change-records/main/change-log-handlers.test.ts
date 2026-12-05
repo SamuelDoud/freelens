@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { isLogClusterId } from "../common/channels";
 import { testRecord } from "../common/test-records";
 import { changeLogHandlers, parseChangeLog } from "./change-log-handlers";
+import { fakeLogFileReading } from "./test-utils/log-files";
 
 const fakeLogs = ({ cancel = false } = {}) => {
   const files = new Map<string, string>();
@@ -15,7 +16,7 @@ const fakeLogs = ({ cancel = false } = {}) => {
     join: (...parts) => parts.join("/"),
     ensureDirectory: async () => {},
     appendFile: async (path, text) => void files.set(path, (files.get(path) ?? "") + text),
-    readTail: async (path, maxBytes) => (files.get(path) ?? "").slice(-maxBytes),
+    ...fakeLogFileReading(files),
     writeFile: async (path, text) => void files.set(path, text),
     chooseSaveFile: async () => (cancel ? undefined : "/home/sam/changes.jsonl"),
     freelensVersion: "2.8.0",
