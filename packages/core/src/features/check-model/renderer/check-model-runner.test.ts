@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { observable } from "mobx";
+import { observable, reaction } from "mobx";
 import { describe, expect, it, vi } from "vitest";
 import { emptyCheckModelState } from "../common/analysis";
 import { defaultAiCheckModelPreferences } from "../common/preferences";
@@ -286,6 +286,23 @@ describe("the check model's caps and failures", () => {
     await test.runner.run("schedule");
 
     expect(test.runner.status.get().nextRunAt).toBe(test.now() + intervalMs);
+  });
+});
+
+describe("whether the check model is running", () => {
+  it("is observable, so that a view of it follows the run to its end", async () => {
+    const test = setup({ findings: many(2) });
+    const seen: boolean[] = [];
+    const stop = reaction(
+      () => test.runner.isRunning,
+      (running) => seen.push(running),
+    );
+
+    await test.runner.run("manual");
+    stop();
+
+    expect(seen).toEqual([true, false]);
+    expect(test.runner.isRunning).toBe(false);
   });
 });
 
