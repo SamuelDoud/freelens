@@ -34,6 +34,8 @@ import type { CheckDefinition, CheckInputs, Finding, ListName } from "../common/
  */
 const pageIntervalMs = 1_000;
 const backgroundIntervalMs = 30_000;
+/** A check that takes longer than this in a run is logged once, to find what costs a frame. */
+const slowCheckMs = 200;
 /** How often, at least, for the checks that depend on time. */
 const clockTickMs = 60_000;
 
@@ -219,6 +221,7 @@ const clusterCheckFindingsInjectable = getInjectable({
     };
 
     const governor = new CheckGovernor();
+    const loggedSlow = new Set<string>();
 
     const start = () => {
       const timer = setInterval(() => clock.set(Date.now()), clockTickMs);
@@ -259,6 +262,13 @@ const clusterCheckFindingsInjectable = getInjectable({
 
         try {
           const result = await runChecksSliced(inputsNow(), enabledChecks.get(), undefined, governor);
+
+          for (const [id, { ms }] of result.stats) {
+            if (ms > slowCheckMs && !loggedSlow.has(id)) {
+              loggedSlow.add(id);
+              console.warn(`[cluster-checks] the check ${id} took ${Math.round(ms)} ms in one run`);
+            }
+          }
 
           if (!stopped) {
             hasRun = true;

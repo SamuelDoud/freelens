@@ -9,7 +9,7 @@ import { Icon } from "@freelensapp/icon";
 import { NavLink } from "@freelensapp/routing";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
-import React from "react";
+import React, { useState } from "react";
 import { sideBarItemCustomResourcePrefix } from "../custom-resource-definitions/groups-sidebar-items-computed.injectable";
 import favoritesOverviewSidebarItemInjectable from "../favorites/overview/sidebar-item.injectable";
 import favoritesStoreInjectable, { FavoritesStore } from "../favorites/store.injectable";
@@ -26,6 +26,9 @@ interface Dependencies {
   favoritesStore: FavoritesStore;
 }
 
+/** How many children of an item are drawn before "Show more": the custom resources of a cluster can number in the thousands. */
+export const childrenShownAtFirst = 100;
+
 export interface SidebarItemProps {
   item: SidebarItemDeclaration;
 }
@@ -37,6 +40,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
   const isExpandable = item.children.length > 0 && item.children.some(isShownInSidebarTree);
   const isActive = item.isActive.get();
   const isFavorite = favoritesStore.has(id);
+  const [limit, setLimit] = useState(childrenShownAtFirst);
 
   const toggleExpand = () => {
     sidebarStorage.merge((draft) => {
@@ -57,11 +61,27 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
       return null;
     }
 
+    const inTree = item.children.filter(isShownInSidebarTree);
+    // The one the user is on stays in the list, wherever it comes
+    const shown = inTree.filter((child, index) => index < limit || child.isActive.get());
+    const hidden = inTree.length - shown.length;
+
     return (
       <div className={styles.subMenu}>
-        {item.children.map((child) => (
+        {shown.map((child) => (
           <SidebarItem key={child.id} item={child} />
         ))}
+        {hidden > 0 && (
+          <div className={styles.navItem} data-testid={`show-more-in-${id}`}>
+            <a
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                setLimit(Number.MAX_SAFE_INTEGER);
+              }}
+            >{`Show ${hidden.toLocaleString()} more`}</a>
+          </div>
+        )}
       </div>
     );
   };
