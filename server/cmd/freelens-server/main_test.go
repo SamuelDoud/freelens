@@ -204,3 +204,23 @@ func TestTheGatewayExitsAtTheTimeoutWhenARequestDoesNotEnd(t *testing.T) {
 		t.Fatal("serveGateway did not give up at its timeout")
 	}
 }
+
+func TestAnIdleGatewayExitsAfterTheDelayWhateverTheTimeout(t *testing.T) {
+	gw := newGateway(t)
+	srv := &http.Server{Handler: http.NewServeMux()}
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	ctx, stop := context.WithCancel(context.Background())
+	served := make(chan error, 1)
+	go func() { served <- serveGateway(ctx, srv, ln, gw, 50*time.Millisecond, time.Hour) }()
+	time.Sleep(100 * time.Millisecond)
+	started := time.Now()
+	stop()
+	select {
+	case <-served:
+	case <-time.After(time.Second):
+		t.Fatal("an idle gateway waited for the drain timeout")
+	}
+	if time.Since(started) > time.Second {
+		t.Fatalf("an idle gateway took %s to exit", time.Since(started))
+	}
+}
