@@ -48,9 +48,17 @@ export const lingerBudget = {
   watches: 48,
 } as const;
 
+/**
+ * How seldom a store that follows every namespace lists again because one went away: nothing tells
+ * a namespace that was deleted from one that is only gone for a moment, and each removal costs a
+ * list of every namespace that is left.
+ */
+export const removalReloadMs = 30_000;
+
 interface SubscribeStoreParams {
   store: SubscribableStore;
   namespaces: string[] | undefined;
+  followAllNamespaces?: boolean;
   onLoadFailure?: (err: any) => void;
   background?: boolean;
 }
@@ -58,6 +66,7 @@ interface SubscribeStoreParams {
 interface WatchStoreParams {
   store: SubscribableStore;
   namespaces?: string[];
+  followAllNamespaces?: boolean;
   onLoadFailure?: (err: any) => void;
   background: boolean;
 }
@@ -106,6 +115,14 @@ export interface KubeWatchSubscribeStoreOptions {
    * @default all selected namespaces
    */
   namespaces?: string[];
+
+  /**
+   * Watch every namespace of the cluster, whatever is selected, and follow the cluster as namespaces
+   * come and go: one that appears is listed and watched on its own, and one that goes ends the
+   * watch of all of them only once in a while. Without it, a change of the namespaces lists every
+   * namespace again. Overrides `namespaces`.
+   */
+  followAllNamespaces?: boolean;
 
   /**
    * A function that is called when listing fails. If set then blocks errors
@@ -218,14 +235,20 @@ export class KubeWatchApi {
     this.#watch = new WatchCount(this.dependencies);
   }
 
-  private subscribeStore({ store, namespaces, onLoadFailure, background = false }: SubscribeStoreParams): Disposer {
-    if (namespaces) {
+  private subscribeStore({
+    store,
+    namespaces,
+    followAllNamespaces = false,
+    onLoadFailure,
+    background = false,
+  }: SubscribeStoreParams): Disposer {
+    if (namespaces || followAllNamespaces) {
       // A watch of the given namespaces belongs to the subscriptions of the same namespaces. The
       // first one starts it and the last one to be disposed ends it: no subscription's own
       // controller may.
       this.#ownedWatches.set(store, (this.#ownedWatches.get(store) ?? 0) + 1);
 
-      const key = [...new Set(namespaces)].sort().join("\n");
+      const key = followAllNamespaces ? "\0every namespace" : [...new Set(namespaces)].sort().join("\n");
       const byNamespaces = getOrInsert(this.#namespaceWatches, store, new Map());
       const listener = onLoadFailure && ((err: any) => onLoadFailure(err));
       let shared = byNamespaces.get(key);
@@ -236,7 +259,8 @@ export class KubeWatchApi {
         shared = {
           watch: this.watchStore({
             store,
-            namespaces,
+            namespaces: followAllNamespaces ? undefined : namespaces,
+            followAllNamespaces,
             background,
             onLoadFailure: (err) => listeners.forEach((each) => each(err)),
           }),
@@ -423,12 +447,14 @@ export class KubeWatchApi {
   private watchStore({
     store,
     namespaces,
+    followAllNamespaces = false,
     onLoadFailure,
     background: startInBackground,
   }: WatchStoreParams): StoreWatch {
     const { clusterContext } = this.dependencies;
-    const followsSelection = !namespaces;
-    const wantedNamespaces = () => namespaces ?? clusterContext.contextNamespaces;
+    const followsSelection = !namespaces && !followAllNamespaces;
+    const wantedNamespaces = () =>
+      followAllNamespaces ? clusterContext.allNamespaces : (namespaces ?? clusterContext.contextNamespaces);
     const isGlobalWatchEnabled = () =>
       clusterContext.isGlobalWatchEnabled(
         store.api.apiResource === undefined
@@ -444,6 +470,8 @@ export class KubeWatchApi {
     let changedWhilePaused = false;
     let needsReload = false;
     let background = startInBackground;
+    let lastRemovalReload = Number.NEGATIVE_INFINITY;
+    let removalTimer: ReturnType<typeof setTimeout> | undefined;
 
     // The store's subscription of a group, which a change between background and on screen
     // replaces without aborting the group, and so without listing again.
@@ -578,6 +606,21 @@ export class KubeWatchApi {
         }
       }
 
+      if (followAllNamespaces) {
+        const wait = lastRemovalReload + removalReloadMs - Date.now();
+
+        if (wait > 0) {
+          removalTimer ??= setTimeout(() => {
+            removalTimer = undefined;
+            followSelection();
+          }, wait);
+
+          return;
+        }
+
+        lastRemovalReload = Date.now();
+      }
+
       console.log(`[KUBE-WATCH-API]: changing watch ${store.api.apiBase}`, selected);
       reload(selected);
     };
@@ -609,6 +652,16 @@ export class KubeWatchApi {
           )
         : noop;
 
+    const cancelFollowingAll =
+      followAllNamespaces && store.api.isNamespaced
+        ? reaction(
+            // Note: must slice because reaction won't fire if it isn't there
+            () => clusterContext.allNamespaces.slice(),
+            () => (paused ? (changedWhilePaused = true) : followSelection()),
+            { equals: compareShallow },
+          )
+        : noop;
+
     const cancelReloading =
       followsSelection && store.api.isNamespaced
         ? reaction(
@@ -626,6 +679,8 @@ export class KubeWatchApi {
       dispose: () => {
         cancelQueryReloading();
         cancelReloading();
+        cancelFollowingAll();
+        clearTimeout(removalTimer);
 
         for (const { controller, unsubscribe } of groups.splice(0)) {
           controller.abort();
@@ -675,13 +730,14 @@ export class KubeWatchApi {
     };
   }
 
-  subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure, background } = {}) =>
+  subscribeStores: SubscribeStores = (stores, { namespaces, followAllNamespaces, onLoadFailure, background } = {}) =>
     once(
       disposer(
         ...stores.map((store) =>
           this.subscribeStore({
             store,
             namespaces,
+            followAllNamespaces,
             onLoadFailure,
             background,
           }),

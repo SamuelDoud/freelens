@@ -27,6 +27,15 @@ the background, which the switch at the top of the page turns off. In the
 background, the checks do not load ConfigMaps or Secrets, which can be many
 and large: the checks that read them run only while the page is open.
 
+## How often the checks run
+
+While the Checks page is open the checks run again, when objects change, at
+most once a second; in the background, at most every thirty seconds. On a
+large cluster a run that takes long waits at least three times as long as it
+took before the next one, so that the checks never keep the window busy. A
+namespace that appears is listed and watched on its own; one that goes away
+makes the checks list the namespaces again at most once in thirty seconds.
+
 ## Clearing findings
 
 A finding that is known, or already dealt with, can be cleared: from its row

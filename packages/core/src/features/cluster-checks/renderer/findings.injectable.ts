@@ -39,6 +39,22 @@ const slowCheckMs = 200;
 /** How often, at least, for the checks that depend on time. */
 const clockTickMs = 60_000;
 
+/**
+ * How long to wait before the next run: the interval after the last one, and never less than three
+ * times what that took, so that a run that is slow on a large cluster leaves the window most of its time.
+ */
+export const nextRunDelay = ({
+  interval,
+  lastRun,
+  lastDuration,
+  now,
+}: {
+  interval: number;
+  lastRun: number;
+  lastDuration: number;
+  now: number;
+}) => Math.max(0, lastRun + Math.max(interval, 3 * lastDuration) - now);
+
 /** Who wants the checks to run: the Checks page loads every list, the background all but the large ones. */
 export type CheckRunner = "page" | "background";
 
@@ -176,8 +192,9 @@ const clusterCheckFindingsInjectable = getInjectable({
       const sync = () => {
         const wanted = new Set(wantedStores.get());
         // With every namespace selected, the lists open in the window already watch every
-        // namespace: share their watches rather than watch everything twice.
-        const namespaces = clusterContext.hasSelectedAll ? undefined : clusterContext.allNamespaces.slice();
+        // namespace: share their watches rather than watch everything twice. Otherwise the
+        // store follows the cluster's namespaces itself, listing only those that appear.
+        const followAllNamespaces = !clusterContext.hasSelectedAll;
 
         for (const [store, dispose] of subscriptions) {
           if (!wanted.has(store)) {
@@ -191,7 +208,7 @@ const clusterCheckFindingsInjectable = getInjectable({
             // A list the user may not read fails to load, and the checks that need it find nothing in it.
             subscriptions.set(
               store,
-              subscribeStores([store], { namespaces, onLoadFailure: () => {}, background: true }),
+              subscribeStores([store], { followAllNamespaces, onLoadFailure: () => {}, background: true }),
             );
           }
         }
@@ -206,11 +223,9 @@ const clusterCheckFindingsInjectable = getInjectable({
         for (const dispose of previous) dispose();
       };
       const stopFollowingStores = reaction(() => wantedStores.get(), sync, { fireImmediately: true });
-      const stopFollowingNamespaces = reaction(
-        () => [clusterContext.hasSelectedAll, clusterContext.allNamespaces.join("\n")],
-        resubscribeAll,
-        { equals: (a, b) => a[0] === b[0] && a[1] === b[1] },
-      );
+      // Only a switch between the selection and every namespace changes what is shared: a namespace
+      // that comes or goes is followed by the watch of each store itself
+      const stopFollowingNamespaces = reaction(() => clusterContext.hasSelectedAll, resubscribeAll);
 
       return () => {
         stopFollowingStores();
@@ -231,6 +246,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       let changedDuringRun = false;
       let pending: ReturnType<typeof setTimeout> | undefined;
       let lastRun = 0;
+      let lastDuration = 0;
       let lastSignature = "";
       let loadedOnce = false;
 
@@ -253,12 +269,13 @@ const clusterCheckFindingsInjectable = getInjectable({
 
         const interval = withPage.get() || !loadedOnce ? pageIntervalMs : backgroundIntervalMs;
 
-        pending = setTimeout(() => void run(), Math.max(0, lastRun + interval - Date.now()));
+        pending = setTimeout(() => void run(), nextRunDelay({ interval, lastRun, lastDuration, now: Date.now() }));
       };
       const run = async () => {
         pending = undefined;
         inProgress = true;
         lastRun = Date.now();
+        const startedAt = performance.now();
 
         try {
           const result = await runChecksSliced(inputsNow(), enabledChecks.get(), undefined, governor);
@@ -284,6 +301,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         } catch (error) {
           console.error("[cluster-checks] a run of the checks failed", error);
         } finally {
+          lastDuration = performance.now() - startedAt;
           inProgress = false;
 
           if (changedDuringRun) {
