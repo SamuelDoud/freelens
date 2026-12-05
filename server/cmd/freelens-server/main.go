@@ -278,9 +278,12 @@ func runRecorder(ctx context.Context, args []string) error {
 	lead := func(ctx context.Context) error {
 		// The store is opened only while leading, so that a second replica on a shared
 		// volume waits for the lease rather than for the file.
-		st, err := store.Open(filepath.Join(*dataDir, "timeline.db"))
+		st, movedTo, err := store.OpenOrReset(filepath.Join(*dataDir, "timeline.db"), time.Now())
 		if err != nil {
 			return err
+		}
+		if movedTo != "" {
+			metrics.StoreResets.Inc()
 		}
 		defer st.Close()
 		rec := recorder.New(recorder.Config{

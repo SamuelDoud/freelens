@@ -54,8 +54,11 @@ type StateOp struct {
 	Value []byte
 }
 
+// lockTimeout is how long opening the file waits for another process that holds it.
+var lockTimeout = 10 * time.Second
+
 func Open(path string) (*Store, error) {
-	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 10 * time.Second})
+	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: lockTimeout})
 	if err != nil {
 		return nil, fmt.Errorf("opening %s: %w", path, err)
 	}

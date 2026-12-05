@@ -60,6 +60,10 @@ var (
 		Name: "freelens_recorder_dropped_records_total",
 		Help: "Records dropped because the store could not keep up.",
 	})
+	StoreResets = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "freelens_recorder_store_resets_total",
+		Help: "Times a corrupt store file was set aside and an empty one started.",
+	})
 	StoreEntries = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "freelens_recorder_store_entries",
 		Help: "Timeline records in the store.",
@@ -80,6 +84,6 @@ func init() {
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		ActiveConnections, ActiveWatches, Requests, RotatedConnections, RowsSubscribers, Rows,
 		RecorderLeader, RecorderLag, RecorderQueue, RecorderRecords, RecorderDropped,
-		StoreEntries, StoreRecordBytes, StoreFileBytes,
+		StoreResets, StoreEntries, StoreRecordBytes, StoreFileBytes,
 	)
 }

@@ -252,7 +252,9 @@ Among the metrics:
 - `freelens_recorder_leader`, `freelens_recorder_lag_seconds`,
   `freelens_recorder_queue_records`, `freelens_recorder_dropped_records_total`;
 - `freelens_recorder_store_entries`, `freelens_recorder_store_record_bytes`
-  and `freelens_recorder_store_file_bytes`.
+  and `freelens_recorder_store_file_bytes`;
+- `freelens_recorder_store_resets_total`: times a corrupt history file was
+  set aside.
 
 The recorder's `/healthz` fails when it is the leader and has stored nothing
 for two minutes although records wait, so that a disk that cannot be written
@@ -284,6 +286,11 @@ Besides the Kubernetes API, the gateway serves:
   from then on, and what changed while it was not running only as far as the
   cluster still shows it: a change to a Secret while the recorder was down is
   known by the keys that came or went, not by the values that changed.
+- A history file that is corrupt, for example cut short by a full or failing
+  disk, is not read: the recorder renames it to `timeline.db.corrupt-<time>`
+  next to it, keeps only the newest such file, logs it, and starts with an
+  empty history. A file that is only locked by another process, or that
+  cannot be read, is not set aside: the recorder reports the error and exits.
 - Repeated warnings are counted per object, reason and message: after a
   recorder restart, a warning that goes on starts a new entry.
 - A second recorder replica waits for the Lease, but has its own empty volume:
