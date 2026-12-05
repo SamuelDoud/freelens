@@ -100,11 +100,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -112,49 +112,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -1136,11 +1112,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -1148,49 +1124,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-63"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -2177,11 +2129,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -2189,49 +2141,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-37"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -3317,11 +3245,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -3329,49 +3257,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-48"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -4405,11 +4309,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -4417,49 +4321,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-53"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -5595,11 +5475,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -5607,49 +5487,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-56"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -6787,11 +6643,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -6799,49 +6655,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-42"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -7941,11 +7773,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -7953,49 +7785,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-7"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -9090,11 +8898,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -9102,49 +8910,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-19"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -10230,11 +10014,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -10242,49 +10026,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-12"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -11370,11 +11130,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -11382,49 +11142,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -12510,11 +12246,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -12522,49 +12258,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-35"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -13455,11 +13167,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -13467,49 +13179,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-26"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -14604,11 +14292,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -14616,49 +14304,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-30"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -15744,11 +15408,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -15756,49 +15420,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-32"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
@@ -16884,11 +16524,11 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
-                data-testid="sidebar-item-checks"
+                data-testid="sidebar-item-intelligence"
               >
                 <a
                   class="navItem"
-                  data-testid="link-for-sidebar-item-checks"
+                  data-testid="link-for-sidebar-item-intelligence"
                   href="/namespaces"
                 >
                   <i
@@ -16896,49 +16536,25 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                   >
                     <span
                       class="icon"
-                      data-icon-name="fact_check"
+                      data-icon-name="psychology"
                     >
-                      fact_check
+                      psychology
                     </span>
                   </i>
                   <span>
-                    Checks
+                    Intelligence
                   </span>
-                </a>
-              </div>
-            </div>
-            <div
-              aria-describedby="DndDescribedBy-28"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            >
-              <div
-                class="SidebarItem"
-                data-is-active-test="false"
-                data-testid="sidebar-item-skills"
-              >
-                <a
-                  class="navItem"
-                  data-testid="link-for-sidebar-item-skills"
-                  href="/namespaces"
-                >
                   <i
-                    class="Icon material focusable"
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-intelligence"
                   >
                     <span
                       class="icon"
-                      data-icon-name="auto_stories"
+                      data-icon-name="keyboard_arrow_down"
                     >
-                      auto_stories
+                      keyboard_arrow_down
                     </span>
                   </i>
-                  <span>
-                    Skills
-                  </span>
                 </a>
               </div>
             </div>
