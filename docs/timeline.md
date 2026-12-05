@@ -77,6 +77,16 @@ anywhere; the line under the list then says it read only the first of them. A
 workload's timeline makes up for it by asking for the warnings of its pods,
 those that restarted first.
 
+Every list the timeline reads has a cap, and a list that stopped at its cap is
+named in the line under the list ("only the first 2000 ReplicaSets read", "only
+the first 500 change records read"), so that a missing entry is not taken for
+a change that did not happen. A revision whose pod template was not read says
+"the diff was not read", not "no change". The change records of one object are
+asked of the cluster by label, so a namespace with many records does not hide
+them; the records of a workload's pods are read from the namespace's list and
+are subject to its cap. A user who may not get the Namespace itself still gets
+the namespace's timeline, with the Namespace listed as not read.
+
 ## From a finding
 
 **What changed before this** on a finding, in an object's details or on the

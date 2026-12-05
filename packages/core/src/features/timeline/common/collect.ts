@@ -4,6 +4,7 @@
  */
 
 import { readChangeRecord, recordIsAbout } from "../../change-records/common/change-record";
+import { recordsAboutSelector } from "../../change-records/common/record-labels";
 import { changeRecordEntries } from "./sources/change-records";
 import { eventEntries, eventTimes, rolloutEventReasons } from "./sources/events";
 import { helmReleaseOf, helmRevisionEntries } from "./sources/helm";
@@ -239,6 +240,15 @@ class Collector {
     return { items, truncated: next !== undefined };
   }
 
+  /** Says in the sources line that a list stopped at its limit: what follows is not all there is. */
+  noteTruncated(
+    name: string,
+    what: string,
+    result: { readonly items: readonly unknown[]; readonly truncated: boolean },
+  ) {
+    if (result.truncated) this.note(name, `only the first ${result.items.length} ${what} read`);
+  }
+
   /** Runs a source; a source that fails is reported, and the others go on. */
   async source<T>(name: string, run: () => Promise<T>): Promise<T | undefined> {
     try {
@@ -300,18 +310,29 @@ class Collector {
     );
   }
 
-  changeRecords(namespace: string | undefined, isRelated: (record: ChangeRecord) => boolean) {
+  /**
+   * The change records of a timeline, this computer's and the cluster's. `about` asks the cluster
+   * for the records of one object by label, so that a namespace with many records does not hide
+   * them; without it the records of the namespace are listed, up to the limit, and filtered.
+   */
+  changeRecords(
+    namespace: string | undefined,
+    isRelated: (record: ChangeRecord) => boolean,
+    about?: { readonly kind: string; readonly name: string },
+  ) {
     return this.source("Change records", async () => {
       const local = this.dependencies.localChangeRecords();
       let inCluster: ChangeRecord[] = [];
 
       if (namespace && this.dependencies.changeRecordsInCluster()) {
-        const { items } = await this.list(
+        const result = await this.list(
           namespaced("/apis/freelens.app/v1alpha1", namespace, "changerecords"),
           limits.changeRecords,
+          about ? { query: { labelSelector: recordsAboutSelector(about) } } : {},
         );
 
-        inCluster = items.map((item) => readChangeRecord(item.spec)).filter((record) => record !== undefined);
+        this.noteTruncated("Change records", "change records", result);
+        inCluster = result.items.map((item) => readChangeRecord(item.spec)).filter((record) => record !== undefined);
       }
 
       this.add(changeRecordEntries([...inCluster, ...local], this.window, isRelated));
@@ -320,12 +341,13 @@ class Collector {
 
   helmReleases(namespace: string, release?: string) {
     return this.source("Helm", async () => {
-      const { items } = await this.list(namespaced("/api/v1", namespace, "secrets"), limits.helmSecrets, {
+      const result = await this.list(namespaced("/api/v1", namespace, "secrets"), limits.helmSecrets, {
         query: { labelSelector: `owner=helm${release ? `,name=${release}` : ""}` },
         metadataOnly: true,
       });
 
-      this.add(helmRevisionEntries(items, this.window));
+      this.noteTruncated("Helm", "release Secrets", result);
+      this.add(helmRevisionEntries(result.items, this.window));
     });
   }
 
@@ -368,11 +390,14 @@ class Collector {
 
   autoscalers(namespace: string, kind: string, name: string) {
     return this.source("Autoscalers", async () => {
-      const { items } = await this.list(
+      const result = await this.list(
         namespaced("/apis/autoscaling/v2", namespace, "horizontalpodautoscalers"),
         limits.namespaceObjects,
       );
-      const mine = items.filter((hpa) => scalesTarget(hpa, kind, name));
+
+      this.noteTruncated("Autoscalers", "autoscalers", result);
+
+      const mine = result.items.filter((hpa) => scalesTarget(hpa, kind, name));
 
       for (const hpa of mine) this.add(hpaEntries(hpa, this.window));
 
@@ -393,6 +418,10 @@ class Collector {
       this.add(answer.entries);
       this.historySince = answer.oldest;
       this.note("Freelens server", answer.oldest ? `history since ${answer.oldest}` : "history");
+
+      if (answer.entries.length >= query.limit) {
+        this.note("Freelens server", `only the newest ${answer.entries.length} entries read`);
+      }
     });
   }
 
@@ -451,13 +480,21 @@ const collectWorkload = async (
   collector.add(replicaEntries(workload, "apps/v1", kind, collector.window));
 
   const revisionsRead = collector.source(kind === "Deployment" ? "ReplicaSets" : "Revisions", async () => {
-    const { items } = await collector.list(
+    const result = await collector.list(
       namespaced("/apis/apps/v1", namespace, api.revisions),
       limits.namespaceObjects,
       {
         query: selector ? { labelSelector: selector } : {},
       },
     );
+    const { items } = result;
+
+    collector.noteTruncated(
+      kind === "Deployment" ? "ReplicaSets" : "Revisions",
+      kind === "Deployment" ? "ReplicaSets" : "revisions",
+      result,
+    );
+
     const revisions = revisionsOwnedBy(
       owner.uid,
       items,
@@ -488,6 +525,10 @@ const collectWorkload = async (
 
     return owner;
   }
+
+  // The workload's own records are asked for by label; the namespace's list below, which can stop
+  // at its limit, is for those of its pods and autoscaler.
+  work.push(collector.changeRecords(namespace, (record) => recordIsAbout(record, owner), { kind, name }));
 
   // The pods of a Deployment are named after its ReplicaSets, which are named after it.
   const podPrefix = `${name}-`;
@@ -571,8 +612,10 @@ const collectCronJob = async (collector: Collector, namespace: string, name: str
   collector.created(cronJob, "batch/v1", "CronJob");
 
   const jobsRead = collector.source("Jobs", async () => {
-    const { items } = await collector.list(namespaced("/apis/batch/v1", namespace, "jobs"), limits.jobs);
-    const jobs = items.filter((job) => isOwnedBy(job, owner.uid));
+    const result = await collector.list(namespaced("/apis/batch/v1", namespace, "jobs"), limits.jobs);
+    const jobs = result.items.filter((job) => isOwnedBy(job, owner.uid));
+
+    collector.noteTruncated("Jobs", "Jobs", result);
 
     collector.add(cronJobRunEntries(cronJob, jobs, collector.window));
     collector.note("Jobs", `${jobs.length} jobs kept`);
@@ -605,11 +648,12 @@ const collectCronJob = async (collector: Collector, namespace: string, name: str
       names.length === 0
         ? undefined
         : collector.source("Pods", async () => {
-            const { items } = await collector.list(namespaced("/api/v1", namespace, "pods"), limits.podsOfWorkload, {
+            const result = await collector.list(namespaced("/api/v1", namespace, "pods"), limits.podsOfWorkload, {
               query: { labelSelector: `job-name in (${names.join(",")})` },
             });
 
-            collector.add(terminationEntries(items, collector.window));
+            collector.noteTruncated("Pods", "pods", result);
+            collector.add(terminationEntries(result.items, collector.window));
           }),
     ),
     jobNames.then((names) => {
@@ -678,7 +722,7 @@ const collectPod = async (collector: Collector, namespace: string, name: string)
     collector.objectEvents(namespace, ref.uid, name),
     collector.configReferences(namespace, pod.spec),
     pod.spec?.nodeName ? collector.nodes([pod.spec.nodeName]) : undefined,
-    collector.changeRecords(namespace, (record) => recordIsAbout(record, ref)),
+    collector.changeRecords(namespace, (record) => recordIsAbout(record, ref), { kind: "Pod", name }),
   ]);
 };
 
@@ -699,6 +743,11 @@ const namespaceRollouts = (collector: Collector, namespace: string, revisions: "
         }),
       ),
     ]);
+    const resourceNames = revisions === "replicasets" ? "ReplicaSets" : "revisions";
+
+    collector.noteTruncated(revisions === "replicasets" ? "ReplicaSets" : "Revisions", resourceNames, revisionList);
+    owners.forEach((resource, index) => collector.noteTruncated("Rollouts", resource, ownerLists[index]));
+
     const kinds: Record<string, string> = {
       deployments: "Deployment",
       statefulsets: "StatefulSet",
@@ -752,9 +801,12 @@ const namespaceRollouts = (collector: Collector, namespace: string, revisions: "
   });
 
 const collectNamespace = async (collector: Collector, name: string) => {
-  const namespace = await collector.get(`/api/v1/namespaces/${enc(name)}`);
+  // A user who may not get the Namespace still has its Events, workloads and records to read.
+  const namespaceRead = collector.source("Namespace", async () => {
+    const namespace = await collector.get(`/api/v1/namespaces/${enc(name)}`);
 
-  if (namespace) collector.created(namespace, "v1", "Namespace");
+    if (namespace) collector.created(namespace, "v1", "Namespace");
+  });
 
   const podsRead = collector.source("Pods", async () => {
     const { items, truncated } = await collector.list(namespaced("/api/v1", name, "pods"), limits.podsOfNamespace);
@@ -778,6 +830,7 @@ const collectNamespace = async (collector: Collector, name: string) => {
   });
 
   await Promise.all([
+    namespaceRead,
     podsRead,
     namespaceRollouts(collector, name, "replicasets"),
     namespaceRollouts(collector, name, "controllerrevisions"),
@@ -787,6 +840,9 @@ const collectNamespace = async (collector: Collector, name: string) => {
         collector.list(namespaced("/apis/batch/v1", name, "cronjobs"), limits.namespaceObjects, { metadataOnly: true }),
       ]);
 
+      collector.noteTruncated("Jobs", "Jobs", jobs);
+      collector.noteTruncated("Jobs", "CronJobs", cronJobs);
+
       for (const cronJob of cronJobs.items) {
         collector.created(cronJob, "batch/v1", "CronJob");
         collector.add(cronJobRunEntries(cronJob, jobs.items, collector.window));
@@ -795,32 +851,37 @@ const collectNamespace = async (collector: Collector, name: string) => {
     collector.relatedWarnings(name, () => true),
     ...rolloutEventReasons.map((reason) =>
       collector.source(`${reason} events`, async () => {
-        const { items } = await collector.list(namespaced("/api/v1", name, "events"), limits.eventsOfObject, {
+        const result = await collector.list(namespaced("/api/v1", name, "events"), limits.eventsOfObject, {
           query: { fieldSelector: `reason=${reason}` },
         });
 
-        collector.add(eventEntries(items, collector.window));
+        collector.noteTruncated(`${reason} events`, "events", result);
+        collector.add(eventEntries(result.items, collector.window));
       }),
     ),
     collector.source("Autoscalers", async () => {
-      const { items } = await collector.list(
+      const result = await collector.list(
         namespaced("/apis/autoscaling/v2", name, "horizontalpodautoscalers"),
         limits.namespaceObjects,
       );
 
-      for (const hpa of items) collector.add(hpaEntries(hpa, collector.window));
+      collector.noteTruncated("Autoscalers", "autoscalers", result);
+
+      for (const hpa of result.items) collector.add(hpaEntries(hpa, collector.window));
     }),
     collector.helmReleases(name),
     ...(["ConfigMap", "Secret"] as const).map((kind) =>
       collector.source(`${kind}s`, async () => {
-        const { items } = await collector.list(
+        const result = await collector.list(
           namespaced("/api/v1", name, kind === "ConfigMap" ? "configmaps" : "secrets"),
           limits.namespaceObjects,
           { metadataOnly: true },
         );
 
+        collector.noteTruncated(`${kind}s`, `${kind}s`, result);
+
         // Helm's own release Secrets show as Helm revisions.
-        for (const object of items) {
+        for (const object of result.items) {
           if (object.metadata?.labels?.owner !== "helm")
             collector.add(configDataEntries(object, kind, collector.window));
         }
@@ -832,7 +893,7 @@ const collectNamespace = async (collector: Collector, name: string) => {
 
 /** Events and change records of an object the timeline does not follow further. */
 const collectOther = async (collector: Collector, target: TimelineTarget) => {
-  await collector.changeRecords(target.namespace, (record) => recordIsAbout(record, target));
+  await collector.changeRecords(target.namespace, (record) => recordIsAbout(record, target), target);
 
   if (target.namespace) {
     await collector.relatedWarnings(

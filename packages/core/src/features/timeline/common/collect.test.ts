@@ -383,6 +383,98 @@ describe("collectTimeline", () => {
     ).rejects.toThrow();
   });
 
+  describe("change records in the cluster", () => {
+    const recordsPath = "/apis/freelens.app/v1alpha1/namespaces/shop/changerecords";
+    const aboutDeployment = `${recordsPath}?labelSelector=freelens.app/target-kind=Deployment,freelens.app/target-name=payments`;
+
+    it("an object's change records are asked by label", async () => {
+      const { get, calls } = fakeCluster({
+        ...shop,
+        [aboutDeployment]: list({ spec: record }),
+        [recordsPath]: list(),
+      });
+      const result = await collectTimeline(
+        { kind: "Deployment", namespace: "shop", name: "payments" },
+        window,
+        dependencies(get, { changeRecordsInCluster: () => true }),
+      );
+
+      expect(
+        calls.some(
+          (call) =>
+            call.path === recordsPath && call.request.query?.labelSelector?.toString().includes("target-name=payments"),
+        ),
+      ).toBe(true);
+      expect(result.entries.some((entry) => entry.id === "change:01abc")).toBe(true);
+      expect(result.sources.filter((source) => source.error)).toEqual([]);
+    });
+
+    it("asks for a pod's by label too, and for the records of any other object", async () => {
+      const { get, calls } = fakeCluster({
+        "/api/v1/namespaces/shop/pods/payments-new-x1y2z": pod,
+        "/api/v1/namespaces/shop/events?fieldSelector=involvedObject.uid=p-1": list(),
+        "/api/v1/nodes/node-a": shop["/api/v1/nodes/node-a"],
+        [`${recordsPath}?labelSelector=freelens.app/target-kind=Pod,freelens.app/target-name=payments-new-x1y2z`]:
+          list(),
+        [`${recordsPath}?labelSelector=freelens.app/target-kind=Service,freelens.app/target-name=web`]: list(),
+        "/api/v1/namespaces/shop/events?fieldSelector=type=Warning": list(),
+      });
+      const inCluster = dependencies(get, { changeRecordsInCluster: () => true });
+
+      await collectTimeline({ kind: "Pod", namespace: "shop", name: "payments-new-x1y2z" }, window, inCluster);
+      await collectTimeline({ kind: "Service", namespace: "shop", name: "web" }, window, inCluster);
+
+      expect(
+        calls.filter((call) => call.path === recordsPath).map((call) => call.request.query?.labelSelector),
+      ).toEqual([
+        "freelens.app/target-kind=Pod,freelens.app/target-name=payments-new-x1y2z",
+        "freelens.app/target-kind=Service,freelens.app/target-name=web",
+      ]);
+    });
+  });
+
+  it("names a list that stopped at its limit in the sources line", async () => {
+    const { get } = fakeCluster({
+      ...shop,
+      "/apis/apps/v1/namespaces/shop/replicasets?labelSelector=app=payments": () => ({
+        items: [replicaSet("payments-new", 5, at(-28), "payments:v2.14")],
+        metadata: { continue: "more" },
+      }),
+      "/apis/freelens.app/v1alpha1/namespaces/shop/changerecords": () => ({
+        items: [{ spec: record }],
+        metadata: { continue: "more" },
+      }),
+      "/apis/freelens.app/v1alpha1/namespaces/shop/changerecords?labelSelector=freelens.app/target-kind=Deployment,freelens.app/target-name=payments":
+        list(),
+    });
+    const result = await collectTimeline(
+      { kind: "Deployment", namespace: "shop", name: "payments" },
+      window,
+      dependencies(get, { changeRecordsInCluster: () => true }),
+    );
+
+    expect(result.sources).toContainEqual({
+      name: "ReplicaSets",
+      note: `only the first ${limits.namespaceObjects} ReplicaSets read`,
+    });
+    expect(result.sources).toContainEqual({
+      name: "Change records",
+      note: `only the first ${limits.changeRecords} change records read`,
+    });
+  });
+
+  it("a namespace the user may not get still shows its timeline, with a note", async () => {
+    const { get } = fakeCluster({
+      "/api/v1/namespaces/shop": Object.assign(new Error("forbidden"), { code: 403 }),
+      "/api/v1/namespaces/shop/events?fieldSelector=type=Warning":
+        shop["/api/v1/namespaces/shop/events?fieldSelector=type=Warning"],
+    });
+    const result = await collectTimeline({ kind: "Namespace", name: "shop" }, window, dependencies(get));
+
+    expect(result.sources).toContainEqual({ name: "Namespace", error: "not allowed" });
+    expect(result.entries.some((entry) => entry.kind === "event")).toBe(true);
+  });
+
   describe("with the Freelens server's history", () => {
     const serverEntry = {
       id: "rollout:d-1:5",

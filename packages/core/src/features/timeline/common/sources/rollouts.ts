@@ -47,10 +47,12 @@ export const revisionsOwnedBy = (
     .filter((revision) => revision.revision > 0)
     .sort((left, right) => left.revision - right.revision);
 
-const describeChanges = (changes: readonly string[]) =>
-  changes.length === 0
-    ? "no change to the pod template"
-    : `${changes[0]}${changes.length > 1 ? ` (+${changes.length - 1} more)` : ""}`;
+const describeChanges = (changes: readonly string[], templatesRead: boolean) =>
+  !templatesRead
+    ? "the diff was not read"
+    : changes.length === 0
+      ? "no change to the pod template"
+      : `${changes[0]}${changes.length > 1 ? ` (+${changes.length - 1} more)` : ""}`;
 
 /**
  * The rollouts of a workload in the window, from the revisions it keeps: each with what changed in
@@ -73,11 +75,12 @@ export const rolloutEntries = (
 
     if (!isInWindow(time, window)) return;
 
-    const changes = previous ? diffPodTemplates(previous.template, revision.template) : [];
+    const templatesRead = previous?.template !== undefined && revision.template !== undefined;
+    const changes = previous && templatesRead ? diffPodTemplates(previous.template, revision.template) : [];
     const summary = isRollback
-      ? `Rolled back to revision ${revision.revision} (${revision.name}): ${describeChanges(changes)}`
+      ? `Rolled back to revision ${revision.revision} (${revision.name}): ${describeChanges(changes, templatesRead)}`
       : previous
-        ? `Revision ${revision.revision}: ${describeChanges(changes)}`
+        ? `Revision ${revision.revision}: ${describeChanges(changes, templatesRead)}`
         : `Revision ${revision.revision}: ${imagesOf(revision.template) || revision.name}`;
 
     entries.push({

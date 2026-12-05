@@ -54,6 +54,23 @@ const replicaSet = (name: string, revision: number, created: string, image: stri
 });
 
 describe("rollouts", () => {
+  it("an unread template does not read as no change", () => {
+    const withoutTemplate = (name: string, revision: number, created: string) => ({
+      revision,
+      name,
+      created: Date.parse(created),
+    });
+    const [entry] = rolloutEntries(
+      deployment,
+      owner,
+      [withoutTemplate("payments-b", 4, at(-120)), withoutTemplate("payments-c", 5, at(-18))],
+      window,
+    );
+
+    expect(entry.summary).toBe("Revision 5: the diff was not read");
+    expect(entry.summary).not.toContain("no change");
+  });
+
   const replicaSets = [
     replicaSet("payments-c", 5, at(-18), "payments:v2.14"),
     replicaSet("payments-a", 3, at(-300), "payments:v2.12"),
