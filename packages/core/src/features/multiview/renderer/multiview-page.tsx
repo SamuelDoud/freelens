@@ -14,6 +14,7 @@ import { ClusterStatus } from "../../../renderer/components/cluster-manager/clus
 import routePathParametersInjectable from "../../../renderer/routes/route-path-parameters.injectable";
 import requestClusterActivationInjectable from "../../cluster/activation/renderer/request-activation.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
+import { UnresponsiveFramesNotice } from "../../frame-recovery/renderer/unresponsive-frames-notice";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { isCombined, multiViewLayouts, paneRects } from "../common/multiview";
 import { leftOut } from "../common/multiview-duplicates";
@@ -163,6 +164,7 @@ const NonInjectedMultiViewPage = observer(
             duplicates={() => leftOut(getDuplicates(view.clusterIds))}
             banner={<DuplicatePrompts view={view} duplicates={duplicates} />}
           />
+          <UnresponsiveFramesNotice clusterIds={clusterIds} />
           <span className={styles.combinedTools}>
             <span className={styles.viewName}>{`${view.name} · ${layoutLabel}`}</span>
             <Icon
@@ -232,6 +234,7 @@ const NonInjectedMultiViewPage = observer(
             </div>
           );
         })}
+        <UnresponsiveFramesNotice clusterIds={clusterIds} />
       </div>
     );
   },

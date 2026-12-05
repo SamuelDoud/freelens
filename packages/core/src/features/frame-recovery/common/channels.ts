@@ -17,3 +17,17 @@ export const clusterFrameRemovedChannel = getMessageChannel<{ clusterId: string 
 export const rendererMemoryChannel = getRequestChannel<void, { totalBytes: number; processes: number }>(
   "frame-recovery:renderer-memory",
 );
+
+/** The main process asks every frame whether it still answers */
+export const framePingChannel = getMessageChannel<{ seq: number }>("frame-recovery:ping");
+
+/** A cluster frame answers a ping, which it can only do while its main thread is free */
+export const framePongChannel = getMessageChannel<{ clusterId: string; seq: number }>("frame-recovery:pong");
+
+/** The main process tells the window that a cluster frame has not answered since `since`, or that it does again (null) */
+export const frameUnresponsiveChannel = getMessageChannel<{ clusterId: string; since: number | null }>(
+  "frame-recovery:frame-unresponsive",
+);
+
+/** The user asks for a cluster frame that does not answer to be replaced */
+export const reloadFrameChannel = getMessageChannel<{ clusterId: string }>("frame-recovery:reload-frame");

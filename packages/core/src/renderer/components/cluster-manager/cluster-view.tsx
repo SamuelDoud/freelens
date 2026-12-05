@@ -13,6 +13,7 @@ import React from "react";
 import navigateToCatalogInjectable from "../../../common/front-end-routing/routes/catalog/navigate-to-catalog.injectable";
 import requestClusterActivationInjectable from "../../../features/cluster/activation/renderer/request-activation.injectable";
 import getClusterByIdInjectable from "../../../features/cluster/storage/common/get-by-id.injectable";
+import { UnresponsiveFramesNotice } from "../../../features/frame-recovery/renderer/unresponsive-frames-notice";
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import clusterFrameHandlerInjectable from "./cluster-frame-handler.injectable";
 import { ClusterStatus } from "./cluster-status";
@@ -122,7 +123,12 @@ class NonInjectedClusterView extends React.Component<Dependencies> {
   }
 
   render() {
-    return <div className="ClusterView flex flex-col items-center">{this.renderStatus()}</div>;
+    return (
+      <div className="ClusterView flex flex-col items-center">
+        {this.renderStatus()}
+        <UnresponsiveFramesNotice clusterIds={[this.clusterId]} />
+      </div>
+    );
   }
 }
 

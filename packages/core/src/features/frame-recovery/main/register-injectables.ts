@@ -7,9 +7,15 @@
  */
 
 import clusterFrameRemovedListenerInjectable from "./cluster-frame-removed-listener.injectable";
+import frameHeartbeatInjectable from "./frame-heartbeat.injectable";
+import framePongListenerInjectable from "./frame-pong-listener.injectable";
+import frameProcessesInjectable from "./frame-processes.injectable";
 import isFrameAliveInjectable from "./is-frame-alive.injectable";
+import isWindowVisibleInjectable from "./is-window-visible.injectable";
 import logChildProcessGoneInjectable from "./log-child-process-gone.injectable";
+import reloadFrameListenerInjectable from "./reload-frame-listener.injectable";
 import rendererMemoryResponderInjectable from "./renderer-memory-responder.injectable";
+import startFrameHeartbeatInjectable from "./start-frame-heartbeat.injectable";
 import startFrameLivenessInjectable from "./start-frame-liveness.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -21,7 +27,27 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(frameHeartbeatInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(framePongListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(frameProcessesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(isFrameAliveInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(isWindowVisibleInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -31,7 +57,17 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(reloadFrameListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(rendererMemoryResponderInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(startFrameHeartbeatInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -148,3 +148,16 @@ The trade-offs of this design:
   stores rather than loading a second copy.
 - The kinds of the left column are the ones the Combined view lists. A kind
   not among them is opened per cluster.
+
+## When a view stops responding
+
+Every cluster view, alone or in a multiview, runs in its own process. When one
+does not answer for 30 seconds, a notice on its view says so and offers
+**Reload view** or **Keep waiting**. A view that is busy with a long task
+answers again by itself and the notice goes away; Freelens never reloads a view
+on its own, so a task is not ended without a click.
+
+**Reload view** ends the view's process, and Freelens replaces the view as it
+does after a crash; the cluster stays connected. When other views share the
+process, the whole window is reloaded instead. A view is judged only while the
+window is shown, and the count starts again after the computer has been asleep.
