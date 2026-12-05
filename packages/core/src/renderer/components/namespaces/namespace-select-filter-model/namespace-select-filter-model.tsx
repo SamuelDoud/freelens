@@ -49,7 +49,8 @@ export const selectAllNamespaces = Symbol("all-namespaces-selected");
 export const moreNamespacesInfo = Symbol("more-namespaces-info");
 
 export type SelectAllNamespaces = typeof selectAllNamespaces;
-export type NamespaceSelectFilterOption = SelectOption<string | SelectAllNamespaces | typeof moreNamespacesInfo>;
+export type NamespaceSelectFilterValue = string | SelectAllNamespaces | typeof moreNamespacesInfo;
+export type NamespaceSelectFilterOption = SelectOption<NamespaceSelectFilterValue>;
 
 /** How many matches the menu lists: a thousand rows is a freeze on every keystroke, and no list to read. */
 export const maxListedOptions = 200;
@@ -128,17 +129,15 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
       !needle || presentation.allLabel.toLowerCase().includes(needle)
         ? [{ value: selectAllNamespaces, label: presentation.allLabel, id: "all-namespaces" }]
         : [];
-    const listed = matches.slice(0, maxListedOptions).map(({ name }) => ({
+    const listed: NamespaceSelectFilterOption[] = matches.slice(0, maxListedOptions).map(({ name }) => ({
       value: name,
       label: presentation.labelOf(name),
       id: name,
     }));
     const hidden = matches.length - listed.length;
 
-    return [
-      ...all,
-      ...listed,
-      ...(hidden > 0
+    const more: NamespaceSelectFilterOption[] =
+      hidden > 0
         ? [
             {
               value: moreNamespacesInfo,
@@ -147,8 +146,9 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
               isDisabled: true,
             },
           ]
-        : []),
-    ];
+        : [];
+
+    return [...all, ...listed, ...more];
   });
   const menuIsOpen = computed(() => menuState.get() === SelectMenuState.Open);
   const isOptionSelected: NamespaceSelectFilterModel["isOptionSelected"] = (option) => {

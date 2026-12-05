@@ -20,7 +20,7 @@ import type { PlaceholderProps } from "react-select";
 import type {
   NamespaceSelectFilterModel,
   NamespaceSelectFilterOption,
-  SelectAllNamespaces,
+  NamespaceSelectFilterValue,
 } from "./namespace-select-filter-model/namespace-select-filter-model";
 import type { NamespaceStore } from "./store";
 
@@ -48,7 +48,7 @@ const SelectionFilterView = observer(
       className="NamespaceSelectFilterParent"
       data-testid={testId}
     >
-      <Select<string | SelectAllNamespaces, NamespaceSelectFilterOption, true>
+      <Select<NamespaceSelectFilterValue, NamespaceSelectFilterOption, true>
         id={id}
         isMulti={true}
         isClearable={false}

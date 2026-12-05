@@ -206,13 +206,17 @@ class NonInjectedSelect<
     return this.findSelectedSingleValue(value as SingleValue<Value>, options);
   }
 
-  private menuCache?: { key: unknown[]; component: typeof Menu };
+  private menuCache?: { key: unknown[]; component: React.ComponentType<any> };
 
   /**
    * The same component for as long as what it is made of is the same: a new function for each render
    * would unmount the menu and mount it again, with every option in it, on every keystroke.
    */
-  private menuComponent(WrappedMenu: typeof Menu, menuClass: string | undefined, inputId: string | undefined) {
+  private menuComponent(
+    WrappedMenu: React.ComponentType<any>,
+    menuClass: string | undefined,
+    inputId: string | undefined,
+  ) {
     const key = [WrappedMenu, menuClass, this.themeClass, inputId];
 
     if (!this.menuCache || this.menuCache.key.some((part, index) => part !== key[index])) {
@@ -220,7 +224,7 @@ class NonInjectedSelect<
 
       this.menuCache = {
         key,
-        component: ({ className, ...props }) => (
+        component: ({ className, ...props }: { className?: string }) => (
           <WrappedMenu
             {...props}
             className={cssNames(menuClass, themeClass, className, {

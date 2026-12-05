@@ -13,6 +13,7 @@ import {
 
 import type { ClusterContext } from "../../../cluster-frame-context/cluster-frame-context";
 import type { NamespaceStore } from "../store";
+import type { NamespaceSelectFilterOption } from "./namespace-select-filter-model";
 
 describe("namespaceSelectFilterModelFor", () => {
   it("does not reorder the namespaces of the cluster context when it lists the options", () => {
@@ -58,7 +59,7 @@ describe("namespaceSelectFilterModelFor", () => {
       for (const option of [
         ...names.map((name) => ({ value: name, label: name })),
         { value: selectAllNamespaces, label: "all" },
-      ]) {
+      ] as NamespaceSelectFilterOption[]) {
         model.isOptionSelected(option);
       }
 
