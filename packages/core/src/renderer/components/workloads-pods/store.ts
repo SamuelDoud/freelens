@@ -6,6 +6,7 @@
 
 import { cpuUnitsToNumber, unitsToBytes } from "@freelensapp/utilities";
 import { computed, observable } from "mobx";
+import { isForbidden } from "../../../common/k8s-api/is-forbidden";
 import { KubeObjectStore } from "../../../common/k8s-api/kube-object.store";
 import { RetryBackoff } from "../../utils/retry-backoff";
 
@@ -35,12 +36,6 @@ export interface PodStoreDependencies extends KubeObjectStoreDependencies {
    */
   readonly hideCompletedPods?: () => boolean;
 }
-
-const isForbidden = (error: unknown): boolean => {
-  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
-
-  return code === 403 || status === 403;
-};
 
 export class PodStore extends KubeObjectStore<Pod, PodApi> {
   constructor(

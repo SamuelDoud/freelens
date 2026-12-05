@@ -6,7 +6,8 @@
 
 import assert from "node:assert";
 import { getInjectable } from "@ogre-tools/injectable";
-import { computed } from "mobx";
+import { computed, reaction } from "mobx";
+import { createForbiddenNamespaces } from "../../common/k8s-api/forbidden-namespaces";
 import { createNamespaceWatchBudget, namespacePollIntervalMs } from "../../common/k8s-api/namespace-watch-budget";
 import { formatKubeApiResource } from "../../common/rbac";
 import selectedNamespacesStorageInjectable from "../../features/namespace-filtering/renderer/storage.injectable";
@@ -54,7 +55,22 @@ const clusterFrameContextForNamespacedResourcesInjectable = getInjectable({
       );
     });
 
+    // What a store was refused is believed for a while; a change of what the user may do voids it.
+    const forbiddenNamespaces = createForbiddenNamespaces();
+
+    reaction(
+      () => [
+        cluster.isGlobalListEnabled.get(),
+        [...cluster.globalListResources],
+        cluster.allowedNamespaces.slice(),
+        cluster.accessibleNamespaces.slice(),
+      ],
+      () => forbiddenNamespaces.clear(),
+    );
+
     return {
+      mayList: forbiddenNamespaces.mayList,
+      noteForbidden: forbiddenNamespaces.note,
       isLoadingAll: (namespaces) =>
         allNamespaces.get().length > 1 &&
         cluster.accessibleNamespaces.length === 0 &&

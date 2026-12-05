@@ -13,6 +13,7 @@ import { limitAsync } from "es-toolkit";
 import { action, computed, observable, observe, reaction } from "mobx";
 import { ItemStore } from "../item.store";
 import { diffByIdentity, KeyedItemIndex } from "../keyed-item-index";
+import { isForbidden } from "./is-forbidden";
 import { ItemOrder } from "./item-order";
 
 import type { FetchRequestInit as RequestInit } from "@freelensapp/json-api";
@@ -553,8 +554,13 @@ export class KubeObjectStore<
     const loadClusterWide =
       !this.api.isNamespaced ||
       (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled(this.resource)));
+    // A namespace known to refuse the list is left out: asking again only repeats the refusal,
+    // and each repeat is a failure the views report and reload for.
+    const listedNamespaces = loadClusterWide
+      ? namespaces
+      : namespaces.filter((namespace) => this.dependencies.context.mayList?.(this.resource, namespace) ?? true);
     const generation = this.loadGeneration;
-    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : namespaces, generation, onProgress);
+    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : listedNamespaces, generation, onProgress);
     let loadWatch: Awaited<ReturnType<typeof this.startLoadWatch>> | undefined;
 
     try {
@@ -615,7 +621,7 @@ export class KubeObjectStore<
       // permission to watch cluster-wide, every namespace is watched.
       const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
-      this.loadedNamespaces.set(watchedClusterWide ? [] : namespaces);
+      this.loadedNamespaces.set(watchedClusterWide ? [] : listedNamespaces);
 
       // The cluster-wide watch that follows an all-namespaces load starts
       // now, before the namespaces are listed, rather than from the oldest
@@ -647,7 +653,7 @@ export class KubeObjectStore<
           ),
         16,
       );
-      const results = await Promise.allSettled(namespaces.map((namespace) => listNamespace(namespace)));
+      const results = await Promise.allSettled(listedNamespaces.map((namespace) => listNamespace(namespace)));
 
       const caught =
         isLoadingAll && results.every((result) => result.status === "fulfilled")
@@ -678,15 +684,15 @@ export class KubeObjectStore<
         // Each namespace is watched from its own snapshot.
         results.forEach((result, index) => {
           this.holdVersion(
-            namespaces[index],
-            result.status === "fulfilled" ? tracker.streamVersion(namespaces[index]) : undefined,
+            listedNamespaces[index],
+            result.status === "fulfilled" ? tracker.streamVersion(listedNamespaces[index]) : undefined,
           );
         });
       }
 
       const res: K[] = [];
 
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         switch (result.status) {
           case "fulfilled":
             // Not push(...list): a namespace with more than ~120k objects
@@ -701,6 +707,10 @@ export class KubeObjectStore<
             // propagate, not be reported through onLoadFailure.
             if (isAbortError(result.reason) || reqInit?.signal?.aborted) {
               throw result.reason;
+            }
+
+            if (isForbidden(result.reason)) {
+              this.dependencies.context.noteForbidden?.(this.resource, listedNamespaces[index]);
             }
 
             if (onLoadFailure) {
