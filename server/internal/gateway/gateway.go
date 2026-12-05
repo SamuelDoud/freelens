@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -55,6 +56,16 @@ type Gateway struct {
 	rows     *Rows
 	timeline *TimelineSource
 	ready    func() bool
+
+	// draining is closed when the gateway starts to drain: its streams end so that clients move to
+	// another replica.
+	draining  chan struct{}
+	drainOnce sync.Once
+	leaving   atomic.Bool
+	// watches are the cancel functions of the plain watches being served, by request.
+	watchMu   sync.Mutex
+	watches   map[*http.Request]context.CancelFunc
+	upgradedN atomic.Int64
 }
 
 type connInfo struct {
@@ -89,7 +100,10 @@ func New(cfg Config, authn *auth.Authenticator, authz *auth.Authorizer, rows *Ro
 	if err != nil {
 		return nil, err
 	}
-	g := &Gateway{cfg: cfg, upstream: u, authn: authn, authz: authz, rows: rows, timeline: timeline}
+	g := &Gateway{
+		cfg: cfg, upstream: u, authn: authn, authz: authz, rows: rows, timeline: timeline,
+		draining: make(chan struct{}), watches: map[*http.Request]context.CancelFunc{},
+	}
 	g.proxy = &httputil.ReverseProxy{
 		Rewrite:        g.rewrite,
 		Transport:      transport,
@@ -205,11 +219,82 @@ func (g *Gateway) serveAPI(w http.ResponseWriter, r *http.Request) {
 		// The connection leaves the server's accounting when it is hijacked; count it until it ends.
 		metrics.ActiveConnections.Inc()
 		defer metrics.ActiveConnections.Dec()
+		g.upgradedN.Add(1)
+		defer g.upgradedN.Add(-1)
+	} else if watch {
+		var done func()
+		r, done = g.trackWatch(r)
+		defer done()
 	}
 	r = r.WithContext(context.WithValue(r.Context(), modeKey, m))
 	rec := &statusRecorder{ResponseWriter: w}
 	g.proxy.ServeHTTP(rec, r)
 	metrics.Requests.WithLabelValues("api", strconv.Itoa(rec.code())).Inc()
+}
+
+// trackWatch lets Drain end the watch: the request's context is cancelled, which ends the response, and
+// the client watches again, on another replica. A watch that starts while the gateway drains ends at once.
+func (g *Gateway) trackWatch(r *http.Request) (*http.Request, func()) {
+	ctx, cancel := context.WithCancel(r.Context())
+	r = r.WithContext(ctx)
+	g.watchMu.Lock()
+	g.watches[r] = cancel
+	g.watchMu.Unlock()
+	select {
+	case <-g.draining:
+		cancel()
+	default:
+	}
+	return r, func() {
+		g.watchMu.Lock()
+		delete(g.watches, r)
+		g.watchMu.Unlock()
+		cancel()
+	}
+}
+
+// Leave makes the gateway report that it is shutting down, and nothing else: it goes on serving
+// while the Service stops sending it new connections.
+func (g *Gateway) Leave() { g.leaving.Store(true) }
+
+// Draining is whether the gateway is shutting down: Leave or Drain has been called.
+func (g *Gateway) Draining() bool {
+	if g.leaving.Load() {
+		return true
+	}
+	select {
+	case <-g.draining:
+		return true
+	default:
+		return false
+	}
+}
+
+// StartDrain makes the gateway end its rows streams and its watches, and returns at once.
+func (g *Gateway) StartDrain() {
+	g.drainOnce.Do(func() { close(g.draining) })
+	g.watchMu.Lock()
+	for _, cancel := range g.watches {
+		cancel()
+	}
+	g.watchMu.Unlock()
+}
+
+// Drain ends the rows streams and the watches, which the clients start again elsewhere, and then
+// waits until the upgraded connections (exec, attach, port-forward), which nothing else waits for,
+// have ended, or ctx ends. The base context of the server is not cancelled: that would cut them at once.
+func (g *Gateway) Drain(ctx context.Context) {
+	g.StartDrain()
+	t := time.NewTicker(50 * time.Millisecond)
+	defer t.Stop()
+	for g.upgradedN.Load() > 0 {
+		select {
+		case <-ctx.Done():
+			log.Printf("gateway: %d upgraded connections are still open at the end of the drain", g.upgradedN.Load())
+			return
+		case <-t.C:
+		}
+	}
 }
 
 func (g *Gateway) rewrite(pr *httputil.ProxyRequest) {

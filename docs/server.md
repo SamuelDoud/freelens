@@ -176,21 +176,22 @@ not trusted until they have.
 The chart's [`values.yaml`](../charts/freelens-server/values.yaml) describes
 every value. The ones most installations set:
 
-| Value                                                           | What it does                                                                                 |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                             |
-| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.       |
-| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                       |
-| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).   |
-| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                     |
-| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                        |
-| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                         |
-| `recorder.enabled`                                              | Record the timeline history (default on).                                                    |
-| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                       |
-| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata. |
-| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                               |
-| `tls.*`                                                         | Where the certificate comes from.                                                            |
-| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                    |
+| Value                                                           | What it does                                                                                    |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `discovery.url`                                                 | The HTTPS address the apps connect to. Required.                                                |
+| `gateway.service.type`                                          | `ClusterIP` (default), or `LoadBalancer` to reach the server from outside the cluster.          |
+| `gateway.ingress.*`                                             | An Ingress for the gateway instead of a load balancer.                                          |
+| `gateway.maxConnectionAge`                                      | How long a client keeps a connection before it is asked to open a new one (default `30m`).      |
+| `gateway.shutdownDelay`, `gateway.shutdownTimeout`              | How long a stopping replica reports not ready, then waits for sessions in flight (`5s`, `20s`). |
+| `gateway.rows.enabled`                                          | Serve the shared Pods rows (default on).                                                        |
+| `gateway.clientCertificates.enabled`                            | Accept client certificates and impersonate their users (default off).                           |
+| `gateway.autoscaling.*`                                         | The replicas and targets of the HPA.                                                            |
+| `recorder.enabled`                                              | Record the timeline history (default on).                                                       |
+| `recorder.retention`, `recorder.maxEntries`, `recorder.maxSize` | How long and how much history is kept.                                                          |
+| `recorder.secretData`                                           | Read Secrets in full to tell which keys changed (default on); off reads only their metadata.    |
+| `recorder.persistence.*`                                        | The recorder's volume: storage class and size.                                                  |
+| `tls.*`                                                         | Where the certificate comes from.                                                               |
+| `serviceMonitor.enabled`, `networkPolicy.enabled`               | Prometheus scraping and network policies.                                                       |
 
 ## Scaling
 
@@ -213,7 +214,18 @@ age (`gateway.maxConnectionAge`, with a random spread of a tenth):
   replica;
 - the rows stream ends too, and the app loads the rows again;
 - terminals, `exec`, `attach` and port forwards are not cut at their age;
-  they end when the replica stops or the connection breaks.
+  they end when the replica stops, after the drain below, or when the
+  connection breaks.
+
+When a gateway replica stops (an upgrade, a node drain, a scale-down), it first
+reports itself not ready for `gateway.shutdownDelay`, so that the Service stops
+sending it connections. Then it ends its watches and rows streams, which the
+apps start again on another replica, and waits up to `gateway.shutdownTimeout`
+for the requests and the `exec`, `attach` and port-forward sessions in flight.
+Sessions still open at the end of the timeout are cut. A rollout therefore
+takes a few seconds longer per replica, and a session longer than the timeout
+does not survive it; keep `gateway.terminationGracePeriodSeconds` at least five
+seconds above the two together.
 
 Each gateway replica keeps its own copy of the pods' rows, so memory grows
 with the size of the cluster rather than with the number of users. The

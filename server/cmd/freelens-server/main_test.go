@@ -7,7 +7,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"log"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -15,7 +19,10 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
+
+	"freelens-server/internal/gateway"
 )
 
 var testTimings = electionTimings{LeaseDuration: 4 * time.Second, RenewDeadline: 3 * time.Second, RetryPeriod: 200 * time.Millisecond}
@@ -89,5 +96,111 @@ func TestACancelledLeaderFinishesBeforeTheElectionReturns(t *testing.T) {
 	case <-finished:
 	default:
 		t.Fatal("the election returned while the leader was still finishing")
+	}
+}
+
+func newGateway(t *testing.T) *gateway.Gateway {
+	t.Helper()
+	gw, err := gateway.New(gateway.Config{Upstream: &rest.Config{Host: "https://127.0.0.1:1"}}, nil, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return gw
+}
+
+func TestTheGatewayDoesNotExitWhileARequestIsInFlightAndIsNotReadyDuringTheDelay(t *testing.T) {
+	gw := newGateway(t)
+	started, release := make(chan struct{}), make(chan struct{})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/slow", func(w http.ResponseWriter, _ *http.Request) {
+		close(started)
+		<-release
+		_, _ = w.Write([]byte("done"))
+	})
+	srv := &http.Server{Handler: mux}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	probe := httptest.NewServer(probeHandler(func() bool { return !gw.Draining() }, nil))
+	defer probe.Close()
+
+	ctx, stop := context.WithCancel(context.Background())
+	served := make(chan error, 1)
+	go func() { served <- serveGateway(ctx, srv, ln, gw, 600*time.Millisecond, 10*time.Second) }()
+
+	reply := make(chan string, 1)
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String() + "/slow")
+		if err != nil {
+			reply <- err.Error()
+			return
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		reply <- string(body)
+	}()
+	<-started
+
+	status := func() int {
+		resp, err := http.Get(probe.URL + "/readyz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := status(); got != http.StatusOK {
+		t.Fatalf("readyz before the signal: %d", got)
+	}
+	stop()
+	time.Sleep(150 * time.Millisecond)
+	if got := status(); got != http.StatusServiceUnavailable {
+		t.Fatalf("readyz during the delay: %d, want 503", got)
+	}
+	select {
+	case <-served:
+		t.Fatal("serveGateway returned while a request was in flight")
+	case <-time.After(1200 * time.Millisecond):
+	}
+	close(release)
+	if got := <-reply; got != "done" {
+		t.Fatalf("the request in flight was cut: %q", got)
+	}
+	select {
+	case err := <-served:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveGateway did not return once the request had ended")
+	}
+}
+
+func TestTheGatewayExitsAtTheTimeoutWhenARequestDoesNotEnd(t *testing.T) {
+	gw := newGateway(t)
+	started := make(chan struct{})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/stuck", func(_ http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+	})
+	srv := &http.Server{Handler: mux}
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	ctx, stop := context.WithCancel(context.Background())
+	served := make(chan error, 1)
+	go func() { served <- serveGateway(ctx, srv, ln, gw, 0, 500*time.Millisecond) }()
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String() + "/stuck")
+		if err == nil {
+			resp.Body.Close()
+		}
+	}()
+	<-started
+	stop()
+	select {
+	case <-served:
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveGateway did not give up at its timeout")
 	}
 }

@@ -186,6 +186,9 @@ func (g *Gateway) watchRowsAccess(ctx context.Context, user *auth.User, a access
 		select {
 		case <-ctx.Done():
 			return
+		case <-g.draining:
+			close(stop)
+			return
 		case <-deadline:
 			close(stop)
 			return

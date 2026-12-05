@@ -121,6 +121,14 @@ func apiServer(t *testing.T) (*httptest.Server, *seen) {
 			_ = rw.Flush()
 			return
 		}
+		if r.URL.Query().Get("watch") == "true" {
+			// A watch that sends one event and then stays open until the client goes.
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"type":"ADDED"}` + "\n"))
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"kind":"Status"}`))
 	}))
@@ -456,5 +464,89 @@ func TestTheRowsStreamAnswersAtOnceAndCarriesBatches(t *testing.T) {
 	line, err := bufio.NewReader(resp.Body).ReadString('\n')
 	if err != nil || !strings.Contains(line, `"two"`) || strings.Contains(line, "hidden") {
 		t.Fatalf("batch %q, %v", line, err)
+	}
+}
+
+func TestDrainWaitsForAnUpgradedConnection(t *testing.T) {
+	h := newHarness(t, Config{ClientCertificates: true}, nil, nil, nil)
+	pool := x509.NewCertPool()
+	pool.AddCert(h.pki.ca)
+	conn, err := tls.Dial("tcp", h.server.Listener.Addr().String(), &tls.Config{RootCAs: pool, NextProtos: []string{"http/1.1"}, Certificates: []tls.Certificate{*h.userCert(t, "alice")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_, _ = io.WriteString(conn, "POST /api/v1/namespaces/n/pods/p/exec?command=sh HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: SPDY/3.1\r\n\r\n")
+	br := bufio.NewReader(conn)
+	if resp, err := http.ReadResponse(br, nil); err != nil || resp.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("upgrade: %v %v", resp, err)
+	}
+
+	drained := make(chan struct{})
+	go func() {
+		h.gw.Drain(context.Background())
+		close(drained)
+	}()
+	select {
+	case <-drained:
+		t.Fatal("Drain returned while an exec session was open")
+	case <-time.After(300 * time.Millisecond):
+	}
+	if !h.gw.Draining() {
+		t.Fatal("the gateway does not say it drains")
+	}
+	// The session goes on while the gateway drains.
+	_, _ = io.WriteString(conn, "ping\n")
+	if line, _ := br.ReadString('\n'); line != "echo ping\n" {
+		t.Fatalf("the session was cut during the drain: %q", line)
+	}
+	conn.Close()
+	select {
+	case <-drained:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Drain did not return once the session ended")
+	}
+}
+
+func TestDrainEndsWatchesAndRowsStreams(t *testing.T) {
+	cluster := fakeCluster(map[string][]string{"viewer": {"watch pods team-a"}})
+	h := newHarness(t, Config{}, cluster, rowsWith(podIn("team-a", "one")), nil)
+	c := h.client(t, nil, false)
+	open := func(path string) *http.Response {
+		req, _ := http.NewRequest(http.MethodGet, h.server.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer viewer-token")
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		t.Cleanup(cancel)
+		resp, err := c.Do(req.WithContext(ctx))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { resp.Body.Close() })
+		return resp
+	}
+	watch := open("/api/v1/pods?watch=true")
+	rows := open(Prefix + "/rows/watch")
+	ends := func(resp *http.Response) <-chan error {
+		done := make(chan error, 1)
+		go func() {
+			_, err := io.Copy(io.Discard, resp.Body)
+			done <- err
+		}()
+		return done
+	}
+	watchEnded, rowsEnded := ends(watch), ends(rows)
+	select {
+	case <-watchEnded:
+		t.Fatal("the watch ended before the drain")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	h.gw.Drain(context.Background())
+	for name, ended := range map[string]<-chan error{"watch": watchEnded, "rows stream": rowsEnded} {
+		select {
+		case <-ended:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("the %s did not end when the gateway drained", name)
+		}
 	}
 }

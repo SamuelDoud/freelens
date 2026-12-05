@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -79,9 +80,8 @@ func clusterConfig(userAgent string) (*rest.Config, error) {
 	return cfg, nil
 }
 
-// probes serves health, readiness and metrics on their own plain port, apart from the API. healthy
-// may be nil, which is always healthy.
-func probes(addr string, ready, healthy func() bool) *http.Server {
+// probeHandler serves health, readiness and metrics. healthy may be nil, which is always healthy.
+func probeHandler(ready, healthy func() bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		if healthy != nil && !healthy() {
@@ -98,7 +98,12 @@ func probes(addr string, ready, healthy func() bool) *http.Server {
 		_, _ = w.Write([]byte("ok"))
 	})
 	mux.Handle("/metrics", promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{}))
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	return mux
+}
+
+// probes serves health, readiness and metrics on their own plain port, apart from the API.
+func probes(addr string, ready, healthy func() bool) *http.Server {
+	srv := &http.Server{Addr: addr, Handler: probeHandler(ready, healthy), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("probes: %v", err)
@@ -120,6 +125,8 @@ func runGateway(ctx context.Context, args []string) error {
 	rowsOn := fs.Bool("rows", true, "serve the shared Pods rows")
 	rowsRecheck := fs.Duration("rows-access-recheck", 30*time.Second, "how often an open rows stream checks its user's access again")
 	authzTTL := fs.Duration("authorization-cache-ttl", 30*time.Second, "how long token reviews and access decisions are kept")
+	shutdownDelay := fs.Duration("shutdown-delay", 5*time.Second, "how long after SIGTERM the gateway only reports itself not ready, so that the Service stops sending it connections")
+	shutdownTimeout := fs.Duration("shutdown-timeout", 20*time.Second, "how long the gateway then waits for requests and sessions to end before it exits")
 	recorderURL := fs.String("recorder-url", "", "base URL of the recorder's history API; empty turns the timeline history off")
 	recorderToken := fs.String("recorder-token-file", "/var/run/secrets/freelens-server/recorder/token", "projected ServiceAccount token for the recorder")
 	_ = fs.Parse(args)
@@ -158,7 +165,7 @@ func runGateway(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ready := func() bool { return rows == nil || rows.Synced() }
+	ready := func() bool { return !gw.Draining() && (rows == nil || rows.Synced()) }
 	probeServer := probes(*probeListen, ready, nil)
 	srv := &http.Server{
 		Addr:              *listen,
@@ -170,18 +177,58 @@ func runGateway(ctx context.Context, args []string) error {
 		IdleTimeout:       5 * time.Minute,
 		ErrorLog:          log.New(filteredLog{}, "", 0),
 	}
-	go func() {
-		<-ctx.Done()
-		// The pod leaves the Service first; then the open connections are asked to go elsewhere.
-		shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		_ = srv.Shutdown(shutdown)
-		_ = probeServer.Shutdown(shutdown)
-	}()
-	log.Printf("gateway %s listening on %s (client certificates: %v, max connection age: %s)", version, *listen, *clientCerts, *maxAge)
-	if err := srv.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	ln, err := net.Listen("tcp", *listen)
+	if err != nil {
 		return err
 	}
+	log.Printf("gateway %s listening on %s (client certificates: %v, max connection age: %s)", version, *listen, *clientCerts, *maxAge)
+	err = serveGateway(ctx, srv, ln, gw, *shutdownDelay, *shutdownTimeout)
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = probeServer.Shutdown(shutdown)
+	return err
+}
+
+// serveGateway serves until ctx ends, then drains: it reports itself not ready for delay, so that the
+// Service stops sending it connections, ends the streams that clients restart elsewhere, and waits up
+// to timeout for the requests and the sessions (exec, attach, port-forward) in flight. It returns when
+// all that is done, so that the process does not exit in the middle of it.
+func serveGateway(ctx context.Context, srv *http.Server, ln net.Listener, gw *gateway.Gateway, delay, timeout time.Duration) error {
+	serveErr := make(chan error, 1)
+	go func() {
+		if srv.TLSConfig != nil {
+			serveErr <- srv.ServeTLS(ln, "", "")
+		} else {
+			serveErr <- srv.Serve(ln)
+		}
+	}()
+	select {
+	case err := <-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+	}
+	log.Printf("gateway: draining: not ready for %s, then waiting up to %s for what is in flight", delay, timeout)
+	gw.Leave()
+	select {
+	case <-time.After(delay):
+	case err := <-serveErr:
+		return err
+	}
+	drainCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	drained := make(chan struct{})
+	go func() {
+		gw.Drain(drainCtx)
+		close(drained)
+	}()
+	if err := srv.Shutdown(drainCtx); err != nil {
+		log.Printf("gateway: requests still running at the end of the drain: %v", err)
+		_ = srv.Close()
+	}
+	<-drained
 	return nil
 }
 
