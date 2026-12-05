@@ -11,13 +11,14 @@ import writeJsonFileInjectable from "../../common/fs/write-json-file.injectable"
 import joinPathsInjectable from "../../common/path/join-paths.injectable";
 
 import type { Cluster } from "../../common/cluster/cluster";
+import type { NamespaceListAccess } from "../../common/cluster-types";
 import type { KubeApiResource } from "../../common/rbac";
 
 /**
  * Bumped when the shape of the file changes: a file of another version is
  * ignored, and overwritten by the next refresh.
  */
-export const accessibilityCacheVersion = 3;
+export const accessibilityCacheVersion = 4;
 
 /**
  * Who the answers were given to. Only names and the address of the API server,
@@ -43,6 +44,8 @@ export interface Accessibility {
   allowedNamespaces: string[];
   knownResources: KubeApiResource[];
   resourcesToShow: string[];
+  /** What each namespace lets the user list; absent when it was not reviewed namespace by namespace */
+  namespaceListAccess?: NamespaceListAccess;
 }
 
 interface AccessibilityCacheFile {
@@ -76,6 +79,26 @@ const isKubeApiResource = (value: unknown): value is KubeApiResource => {
   );
 };
 
+const isNamespaceListAccess = (value: unknown): value is NamespaceListAccess | undefined => {
+  if (value === undefined) {
+    return true;
+  }
+
+  const access = value as Partial<NamespaceListAccess> | null;
+
+  return (
+    typeof access === "object" &&
+    access !== null &&
+    Array.isArray(access.sets) &&
+    access.sets.every(isStringArray) &&
+    typeof access.byNamespace === "object" &&
+    access.byNamespace !== null &&
+    Object.values(access.byNamespace).every(
+      (index) => Number.isInteger(index) && index >= 0 && index < (access.sets?.length ?? 0),
+    )
+  );
+};
+
 const isAccessibility = (value: unknown): value is Accessibility => {
   const accessibility = value as Partial<Accessibility> | null;
 
@@ -90,7 +113,8 @@ const isAccessibility = (value: unknown): value is Accessibility => {
     isStringArray(accessibility.allowedNamespaces) &&
     Array.isArray(accessibility.knownResources) &&
     accessibility.knownResources.every(isKubeApiResource) &&
-    isStringArray(accessibility.resourcesToShow)
+    isStringArray(accessibility.resourcesToShow) &&
+    isNamespaceListAccess(accessibility.namespaceListAccess)
   );
 };
 

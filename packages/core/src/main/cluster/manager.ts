@@ -67,6 +67,7 @@ const trackClusterState = (cluster: Cluster) => [
   cluster.allowedNamespaces.length,
   cluster.resourcesToShow.size,
   cluster.knownResources.length,
+  cluster.namespaceListAccess.get(),
   cluster.freelensServer.get(),
 ];
 

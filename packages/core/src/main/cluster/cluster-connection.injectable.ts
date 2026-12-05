@@ -627,6 +627,7 @@ class ClusterConnection {
       this.cluster.allowedNamespaces.replace(accessibility.allowedNamespaces);
       this.cluster.knownResources.replace(accessibility.knownResources);
       this.cluster.resourcesToShow.replace(accessibility.resourcesToShow);
+      this.cluster.namespaceListAccess.set(accessibility.namespaceListAccess);
       this.cluster.ready.set(this.cluster.knownResources.length > 0);
     });
   }
@@ -641,6 +642,7 @@ class ClusterConnection {
       allowedNamespaces: [...this.cluster.allowedNamespaces],
       knownResources: [...this.cluster.knownResources],
       resourcesToShow: [...this.cluster.resourcesToShow],
+      namespaceListAccess: this.cluster.namespaceListAccess.get(),
     };
   }
 
@@ -789,10 +791,13 @@ class ClusterConnection {
     // resource; any other is asked which resources they may, so that only the others are
     // loaded namespace by namespace.
     const everyResourceGlobally = isGlobalListEnabled && isGlobalWatchEnabled;
-    const [resourcesToShow, globalAccess] = await Promise.all([
+    const [{ resourcesToShow, namespaceListAccess }, globalAccess] = await Promise.all([
       // The namespaces not reviewed yet when the cluster disconnects are not reviewed at all.
-      this.getResourcesToShow(allowedNamespaces, knownResources, async (namespace) =>
-        isCanceled() ? () => false : requestNamespaceListPermissions(namespace),
+      this.getResourcesToShow(
+        allowedNamespaces,
+        knownResources,
+        async (namespace) => (isCanceled() ? () => false : requestNamespaceListPermissions(namespace)),
+        { everyResourceGlobally },
       ),
       everyResourceGlobally
         ? ({ list: [], watch: [] } satisfies GlobalAccess)
@@ -812,6 +817,7 @@ class ClusterConnection {
       allowedNamespaces,
       knownResources,
       resourcesToShow,
+      namespaceListAccess,
     };
   }
 
@@ -985,8 +991,9 @@ class ClusterConnection {
     allowedNamespaces: string[],
     knownResources: KubeApiResource[],
     req: RequestNamespaceListPermissions,
+    options: { everyResourceGlobally: boolean },
   ) {
-    return getResourcesToShow(allowedNamespaces, knownResources, req);
+    return getResourcesToShow(allowedNamespaces, knownResources, req, options);
   }
 }
 

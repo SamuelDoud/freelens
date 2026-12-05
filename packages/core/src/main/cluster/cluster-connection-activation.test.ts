@@ -573,6 +573,7 @@ describe("ClusterConnection activation", () => {
         { apiName: "widgets", kind: "Widget", group: "example.com", version: "v1", namespaced: true },
       ],
       resourcesToShow: ["pods"],
+      namespaceListAccess: { sets: [["pods"]], byNamespace: { "old-namespace": 0 } },
     };
     const fresh = {
       isAdmin: true,
@@ -583,6 +584,7 @@ describe("ClusterConnection activation", () => {
       allowedNamespaces: ["default"],
       knownResources: [{ apiName: "pods", kind: "Pod", group: "", version: "v1", namespaced: true }],
       resourcesToShow: ["pods"],
+      namespaceListAccess: { sets: [["pods"]], byNamespace: { default: 0 } },
     };
     // What the cluster has now, as the mocks above answer it
     const releaseAll = async () => {
@@ -600,6 +602,7 @@ describe("ClusterConnection activation", () => {
       allowedNamespaces: [...cluster.allowedNamespaces],
       knownResources: [...cluster.knownResources],
       resourcesToShow: [...cluster.resourcesToShow],
+      namespaceListAccess: cluster.namespaceListAccess.get(),
     });
 
     const startActivation = async () => {
@@ -683,6 +686,11 @@ describe("ClusterConnection activation", () => {
 
     it.each([
       ["another version", { version: 0, identity, accessibility: stale }],
+      ["the version before the namespace map", { version: 3, identity, accessibility: stale }],
+      [
+        "a namespace map that names a set that is not there",
+        { version: 4, identity, accessibility: { ...stale, namespaceListAccess: { sets: [], byNamespace: { a: 2 } } } },
+      ],
       ["no accessibility", { version: 1, identity }],
       ["resources of the wrong shape", { version: 1, identity, accessibility: { ...stale, knownResources: [{}] } }],
     ])("ignores a file with %s", async (_, contents) => {

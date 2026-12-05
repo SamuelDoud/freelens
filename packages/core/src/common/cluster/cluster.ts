@@ -19,6 +19,7 @@ import type {
   ClusterPreferences,
   ClusterPrometheusPreferences,
   ClusterState,
+  NamespaceListAccess,
   UpdateClusterModel,
 } from "../cluster-types";
 import type { KubeApiResource } from "../rbac";
@@ -80,6 +81,12 @@ export class Cluster {
   readonly globalListResources = observable.set<string>();
   /** The same as `globalListResources`, for a watch */
   readonly globalWatchResources = observable.set<string>();
+
+  /**
+   * What the user may list in each namespace, when the cluster could tell. Absent means unknown,
+   * which allows everything: the cluster refuses what it must.
+   */
+  readonly namespaceListAccess = observable.box<NamespaceListAccess | undefined>(undefined, { deep: false });
 
   /**
    * The cluster's Freelens server and whether the cluster uses it, once its marker was found
@@ -224,6 +231,7 @@ export class Cluster {
       isGlobalListEnabled: this.isGlobalListEnabled.get(),
       globalListResources: this.globalListResources.toJSON(),
       globalWatchResources: this.globalWatchResources.toJSON(),
+      namespaceListAccess: this.namespaceListAccess.get(),
       freelensServer: this.freelensServer.get(),
     };
   }
@@ -243,6 +251,7 @@ export class Cluster {
       this.isGlobalListEnabled.set(state.isGlobalListEnabled ?? false);
       this.globalListResources.replace(state.globalListResources ?? []);
       this.globalWatchResources.replace(state.globalWatchResources ?? []);
+      this.namespaceListAccess.set(state.namespaceListAccess);
       this.freelensServer.set(state.freelensServer);
       this.online.set(state.online);
       this.ready.set(state.ready);
