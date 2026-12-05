@@ -13,6 +13,7 @@ import { limitAsync } from "es-toolkit";
 import { action, computed, observable, observe, reaction } from "mobx";
 import { ItemStore } from "../item.store";
 import { diffByIdentity, KeyedItemIndex } from "../keyed-item-index";
+import { isForbidden } from "./is-forbidden";
 import { ItemOrder } from "./item-order";
 
 import type { FetchRequestInit as RequestInit } from "@freelensapp/json-api";
@@ -165,6 +166,13 @@ export interface KubeObjectStoreLoadingParams<K extends KubeObject = KubeObject>
   onLoadFailure?: OnLoadFailure;
 
   /**
+   * A failed list is reported and rethrown, and the items the store holds are
+   * left alone. For a list that refreshes what the store holds, such as the one
+   * after a watch lost its version, where nothing listed is no news.
+   */
+  keepOnFailure?: boolean;
+
+  /**
    * Called with the items received so far while a paginated list is still
    * streaming in, so that the caller can already show them. The items are
    * a snapshot; the completed load remains authoritative.
@@ -176,6 +184,9 @@ export interface KubeObjectStoreLoadAllParams {
   namespaces?: string[];
   merge?: boolean;
   reqInit?: RequestInit;
+
+  /** See {@link KubeObjectStoreLoadingParams.keepOnFailure}. */
+  keepOnFailure?: boolean;
 
   /**
    * A function that is called when listing fails. If set then blocks errors
@@ -531,6 +542,7 @@ export class KubeObjectStore<
     namespaces,
     reqInit,
     onLoadFailure,
+    keepOnFailure,
     onProgress,
   }: KubeObjectStoreLoadingParams<K>): Promise<K[]> {
     const isLoadingAll = this.dependencies.context.isLoadingAll(namespaces);
@@ -542,8 +554,13 @@ export class KubeObjectStore<
     const loadClusterWide =
       !this.api.isNamespaced ||
       (isLoadingAll && (namespaces.length <= 1 || this.dependencies.context.isGlobalListEnabled(this.resource)));
+    // A namespace known to refuse the list is left out: asking again only repeats the refusal,
+    // and each repeat is a failure the views report and reload for.
+    const listedNamespaces = loadClusterWide
+      ? namespaces
+      : namespaces.filter((namespace) => this.dependencies.context.mayList?.(this.resource, namespace) ?? true);
     const generation = this.loadGeneration;
-    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : namespaces, generation, onProgress);
+    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : listedNamespaces, generation, onProgress);
     let loadWatch: Awaited<ReturnType<typeof this.startLoadWatch>> | undefined;
 
     try {
@@ -582,7 +599,13 @@ export class KubeObjectStore<
             throw error;
           }
 
-          onLoadFailure(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+          const failure = new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+
+          onLoadFailure(failure);
+
+          if (keepOnFailure) {
+            throw failure;
+          }
 
           // reset the store because we are loading all, so that nothing is displayed
           this.items.clear();
@@ -598,7 +621,7 @@ export class KubeObjectStore<
       // permission to watch cluster-wide, every namespace is watched.
       const watchedClusterWide = isLoadingAll && this.dependencies.context.isGlobalWatchEnabled(this.resource);
 
-      this.loadedNamespaces.set(watchedClusterWide ? [] : namespaces);
+      this.loadedNamespaces.set(watchedClusterWide ? [] : listedNamespaces);
 
       // The cluster-wide watch that follows an all-namespaces load starts
       // now, before the namespaces are listed, rather than from the oldest
@@ -630,7 +653,7 @@ export class KubeObjectStore<
           ),
         16,
       );
-      const results = await Promise.allSettled(namespaces.map((namespace) => listNamespace(namespace)));
+      const results = await Promise.allSettled(listedNamespaces.map((namespace) => listNamespace(namespace)));
 
       const caught =
         isLoadingAll && results.every((result) => result.status === "fulfilled")
@@ -661,15 +684,15 @@ export class KubeObjectStore<
         // Each namespace is watched from its own snapshot.
         results.forEach((result, index) => {
           this.holdVersion(
-            namespaces[index],
-            result.status === "fulfilled" ? tracker.streamVersion(namespaces[index]) : undefined,
+            listedNamespaces[index],
+            result.status === "fulfilled" ? tracker.streamVersion(listedNamespaces[index]) : undefined,
           );
         });
       }
 
       const res: K[] = [];
 
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         switch (result.status) {
           case "fulfilled":
             // Not push(...list): a namespace with more than ~120k objects
@@ -686,8 +709,18 @@ export class KubeObjectStore<
               throw result.reason;
             }
 
+            if (isForbidden(result.reason)) {
+              this.dependencies.context.noteForbidden?.(this.resource, listedNamespaces[index]);
+            }
+
             if (onLoadFailure) {
-              onLoadFailure(new Error(`Failed to load ${this.api.apiBase}`, { cause: result.reason }));
+              const failure = new Error(`Failed to load ${this.api.apiBase}`, { cause: result.reason });
+
+              onLoadFailure(failure);
+
+              if (keepOnFailure) {
+                throw failure;
+              }
             } else {
               // if onLoadFailure is not provided then preserve old behaviour
               throw result.reason;
@@ -1057,6 +1090,7 @@ export class KubeObjectStore<
     merge = true,
     reqInit,
     onLoadFailure,
+    keepOnFailure,
   }: KubeObjectStoreLoadAllParams = {}): Promise<undefined | K[]> {
     namespaces ??= this.dependencies.context.contextNamespaces;
     this.isLoading = true;
@@ -1069,6 +1103,7 @@ export class KubeObjectStore<
         namespaces,
         reqInit,
         onLoadFailure,
+        keepOnFailure,
         // Show the items received so far while the rest is still streaming
         // in; the merge of the completed load below remains authoritative.
         onProgress: (snapshot) => {
@@ -1112,7 +1147,11 @@ export class KubeObjectStore<
       }
 
       console.warn("[KubeObjectStore] loadAll failed", this.api.apiBase, error);
-      this.resetOnError(error);
+
+      if (!keepOnFailure) {
+        this.resetOnError(error);
+      }
+
       this.failedLoading = true;
     } finally {
       timing.dispose();
@@ -1547,15 +1586,34 @@ export class KubeObjectStore<
     const signal = abortController.signal;
     const { watchReconnect } = this.dependencies;
 
-    const retryLater = () => {
+    const retryLater = (action: () => void = startNewWatch) => {
       clearTimeout(timedRetry);
       cancelReconnect?.();
       failures += 1;
 
       if (watchReconnect) {
-        cancelReconnect = watchReconnect.schedule(startNewWatch, failures);
+        cancelReconnect = watchReconnect.schedule(action, failures);
       } else {
-        timedRetry = setTimeout(startNewWatch, 5000);
+        timedRetry = setTimeout(action, 5000);
+      }
+    };
+
+    // The watch starts only from a list that succeeded: after a failed one the store
+    // still holds what it had, and lists again later.
+    const relistAndWatch = async () => {
+      if (signal.aborted) return;
+
+      const params = { reqInit: { signal }, keepOnFailure: true, ...opts };
+      const items = await (namespace
+        ? this.loadAll({ namespaces: [namespace], ...params })
+        : this.loadAll({ merge: false, ...params }));
+
+      if (signal.aborted) return;
+
+      if (items === undefined && this.failedLoading) {
+        retryLater(relistAndWatch);
+      } else {
+        startNewWatch();
       }
     };
 
@@ -1589,7 +1647,16 @@ export class KubeObjectStore<
       // The fetch of an aborted watch rejects with a DOMException, which is
       // not the `{ type: "aborted" }` shape node-fetch used; without checking
       // the signal the abort would be retried.
-      if (signal.aborted || !this.isLoaded || (error as Record<string, unknown> | null)?.type === "aborted") return;
+      if (signal.aborted || (error as Record<string, unknown> | null)?.type === "aborted") return;
+
+      if (!this.isLoaded) {
+        // A store that lost what it held, or never loaded, has nothing to resume a watch from
+        if (error && !this.isLoading) {
+          retryLater(relistAndWatch);
+        }
+
+        return;
+      }
 
       if (error instanceof Response && error.status !== 410) {
         if (error.status === 404 || error.status === 401) {
@@ -1607,13 +1674,7 @@ export class KubeObjectStore<
       ) {
         clearTimeout(timedRetry);
         // resourceVersion has gone, let's try to reload
-        timedRetry = setTimeout(() => {
-          void (
-            namespace
-              ? this.loadAll({ namespaces: [namespace], reqInit: { signal }, ...opts })
-              : this.loadAll({ merge: false, reqInit: { signal }, ...opts })
-          ).then(startNewWatch);
-        }, 1000);
+        timedRetry = setTimeout(() => void relistAndWatch(), 1000);
       } else if (error) {
         // not sure what to do, best to retry
         retryLater();

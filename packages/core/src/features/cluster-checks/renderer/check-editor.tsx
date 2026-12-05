@@ -82,6 +82,12 @@ const TestReport = ({ report, testing }: { report?: CheckTestReport; testing: bo
               ))}
               {findings.length > findingsShown && <li>{`and ${findings.length - findingsShown} more`}</li>}
             </ul>
+            {stats?.stopped ? (
+              <p className={styles.warning}>
+                <Icon material="warning_amber" small />
+                {` The check ${stats.stopped}. Narrow what it reads, or make its expressions cheaper.`}
+              </p>
+            ) : null}
             {stats?.errorCount ? (
               <>
                 <p className={styles.warning}>

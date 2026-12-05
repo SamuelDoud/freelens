@@ -17,6 +17,11 @@ admin for a large cluster to load quickly.
   an authorization webhook, each namespaced kind gets a SelfSubjectAccessReview
   for listing and one for watching across all namespaces, a few at a time.
 
+- Unless you may list everything in all namespaces, what each namespace lets
+  you list: one SelfSubjectRulesReview of every namespace, a few at a time.
+  Namespaces that allow the same kinds share one answer, so that a cluster with
+  thousands of namespaces and a few kinds of grants stays small.
+
 The answers are saved on disk for each context, user and API server, like the
 rest of what the connection learns: the next connection starts from them and
 asks the cluster again in the background.
@@ -29,9 +34,24 @@ asks the cluster again in the background.
 - A kind you may only see namespace by namespace is listed and watched
   namespace by namespace.
 
+A kind is not listed in a namespace that is known to refuse it, either because
+the review of that namespace left it out or because the API server refused it
+once: such a namespace is skipped by every later list, watch and background
+check, is not reported as a failure, and is tried again after ten minutes or
+when your permissions change. What is not known is allowed, so a namespace the
+review did not cover, or a kind installed since, is simply asked.
+
 So a user bound across the cluster to the built-in `view` ClusterRole, which
 leaves out Secrets, loads Pods, Deployments and every other kind it covers as
 an admin does, and only Secrets namespace by namespace.
+
+## When you may not list namespaces
+
+Freelens finds your namespaces by listing them. When the cluster refuses and
+you have named none in the cluster's settings, no namespaced kind can be shown,
+and the Workloads overview says so instead of staying empty: "You may not list
+namespaces in this cluster", with a button to the settings where you name the
+namespaces you can use. Cluster-wide kinds such as Nodes still load.
 
 ## Watches of single namespaces
 

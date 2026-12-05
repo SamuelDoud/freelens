@@ -15,6 +15,7 @@ import React from "react";
 import podRowStoreInjectable from "../../../features/rows-service/renderer/pods-list/pod-row-store.injectable";
 import podsFromRowsInjectable from "../../../features/rows-service/renderer/pods-list/pods-from-rows.injectable";
 import clusterFrameContextForNamespacedResourcesInjectable from "../../cluster-frame-context/for-namespaced-resources.injectable";
+import hostedClusterInjectable from "../../cluster-frame-context/hosted-cluster.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import eventStoreInjectable from "../events/store.injectable";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -26,10 +27,12 @@ import jobStoreInjectable from "../workloads-jobs/store.injectable";
 import podStoreInjectable from "../workloads-pods/store.injectable";
 import replicaSetStoreInjectable from "../workloads-replicasets/store.injectable";
 import statefulSetStoreInjectable from "../workloads-statefulsets/store.injectable";
+import { NamespacesForbiddenNotice, namespacesAreUnknown } from "./namespaces-forbidden-notice";
 import workloadOverviewDetailsInjectable from "./workload-overview-details/workload-overview-details.injectable";
 
 import type { IComputedValue } from "mobx";
 
+import type { Cluster } from "../../../common/cluster/cluster";
 import type { PodRowStore } from "../../../features/rows-service/renderer/pods-list/pod-row-store";
 import type { ClusterContext } from "../../cluster-frame-context/cluster-frame-context";
 import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
@@ -43,6 +46,7 @@ import type { ReplicaSetStore } from "../workloads-replicasets/store";
 import type { StatefulSetStore } from "../workloads-statefulsets/store";
 
 interface Dependencies {
+  cluster: Cluster | undefined;
   detailComponents: IComputedValue<React.ElementType<{}>[]>;
   clusterFrameContext: ClusterContext;
   subscribeStores: SubscribeStores;
@@ -145,9 +149,11 @@ class NonInjectedWorkloadsOverview extends React.Component<Dependencies> {
             <NamespaceSelectFilter id="overview-namespace-select-filter-input" />
           </div>
 
-          {this.props.detailComponents.get().map((Details, index) => (
-            <Details key={`workload-overview-${index}`} />
-          ))}
+          {namespacesAreUnknown(this.props.cluster) ? (
+            <NamespacesForbiddenNotice />
+          ) : (
+            this.props.detailComponents.get().map((Details, index) => <Details key={`workload-overview-${index}`} />)
+          )}
         </div>
       </SiblingsInTabLayout>
     );
@@ -156,6 +162,7 @@ class NonInjectedWorkloadsOverview extends React.Component<Dependencies> {
 
 export const WorkloadsOverview = withInjectables<Dependencies>(NonInjectedWorkloadsOverview, {
   getProps: (di) => ({
+    cluster: di.inject(hostedClusterInjectable),
     detailComponents: di.inject(workloadOverviewDetailsInjectable),
     clusterFrameContext: di.inject(clusterFrameContextForNamespacedResourcesInjectable),
     subscribeStores: di.inject(subscribeStoresInjectable),

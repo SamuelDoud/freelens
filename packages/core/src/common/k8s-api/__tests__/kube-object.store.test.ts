@@ -1413,10 +1413,18 @@ describe("KubeObjectStore", () => {
       const state = {
         listed: new Map<string, { items: KubeObject[]; version: string }>(),
         history: [] as Array<{ type: string; object: KubeObject; version: number }>,
+        /** The next this many lists fail, as if the API server were unreachable. */
+        failLists: 0,
       };
       const watchOptions: WatchOptions[] = [];
       const list = vi.fn(
         async ({ namespace = "", onPage }: { namespace?: string; onPage?: (page: unknown) => void } = {}) => {
+          if (state.failLists > 0) {
+            state.failLists -= 1;
+
+            throw new Error("connection refused");
+          }
+
           const { items, version } = state.listed.get(namespace) ?? state.listed.get("") ?? { items: [], version: "1" };
 
           remembered.set(namespace, version);
@@ -1558,6 +1566,77 @@ describe("KubeObjectStore", () => {
       expect(watch).toHaveBeenCalledTimes(2);
       expect(watchOptions[1].getResourceVersion?.()).toBe("30");
       expect(store.items.map((item) => item.getName())).toEqual(["c"]);
+    });
+
+    it("keeps its items and lists again with backoff when the relist after a 410 fails, then watches from the new list", async () => {
+      const { api, state, watch, list, watchOptions } = createServer();
+      const store = new RealLoadItemsKubeObjectStore(api);
+
+      state.listed.set("", { items: [podNamed("a", "5")], version: "10" });
+      await store.loadAll({});
+      store.subscribe();
+      await vi.advanceTimersByTimeAsync(0);
+
+      state.listed.set("", { items: [podNamed("c", "28")], version: "30" });
+      state.failLists = 1;
+      watchOptions[0].callback?.(null, new Response(null, { status: 410 }));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(store.isLoaded).toBe(true);
+      expect(store.failedLoading).toBe(true);
+      expect(store.items.map((item) => item.getName())).toEqual(["a"]);
+      expect(watch).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(list).toHaveBeenCalledTimes(3);
+      expect(watch).toHaveBeenCalledTimes(2);
+      expect(watchOptions[1].getResourceVersion?.()).toBe("30");
+      expect(store.failedLoading).toBe(false);
+      expect(store.items.map((item) => item.getName())).toEqual(["c"]);
+    });
+
+    it("keeps its items when the relist after a 410 fails with onLoadFailure set", async () => {
+      const { api, state, list, watchOptions } = createServer();
+      const store = new RealLoadItemsKubeObjectStore(api);
+      const onLoadFailure = vi.fn();
+
+      state.listed.set("", { items: [podNamed("a", "5")], version: "10" });
+      await store.loadAll({});
+      store.subscribe({ onLoadFailure });
+      await vi.advanceTimersByTimeAsync(0);
+
+      state.failLists = 1;
+      watchOptions[0].callback?.(null, new Response(null, { status: 410 }));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(onLoadFailure).toHaveBeenCalledTimes(1);
+      expect(store.items.map((item) => item.getName())).toEqual(["a"]);
+
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(list).toHaveBeenCalledTimes(3);
+      expect(store.items.map((item) => item.getName())).toEqual(["a"]);
+    });
+
+    it("lists again, instead of ignoring the error, when a watch fails on a store that has lost its items", async () => {
+      const { api, state, list, watch, watchOptions } = createServer();
+      const store = new RealLoadItemsKubeObjectStore(api);
+
+      state.listed.set("", { items: [podNamed("a", "5")], version: "10" });
+      await store.loadAll({});
+      store.subscribe();
+      await vi.advanceTimersByTimeAsync(0);
+
+      store.reset();
+      watchOptions[0].callback?.(null, new Response(null, { status: 500 }));
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(watch).toHaveBeenCalledTimes(2);
+      expect(store.isLoaded).toBe(true);
+      expect(store.items.map((item) => item.getName())).toEqual(["a"]);
     });
 
     it("holds one version per namespace when only some namespaces are loaded", async () => {

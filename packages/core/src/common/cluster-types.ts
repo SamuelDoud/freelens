@@ -227,6 +227,18 @@ export const initialNodeShellWindowsImage = "mcr.microsoft.com/powershell";
 export const initialDebugContainerImage = "docker.io/library/alpine";
 
 /**
+ * Which namespaced resources the user may list in each namespace, as the cluster's rules review of the
+ * namespace answered. Namespaces that allow the same resources share one set, so the size follows the
+ * number of different grants, not of namespaces. A namespace that is not listed is not known to refuse.
+ */
+export interface NamespaceListAccess {
+  /** Each a list of resources, formatted as in `resourcesToShow` */
+  sets: string[][];
+  /** The index in `sets` of each namespace */
+  byNamespace: Record<string, number>;
+}
+
+/**
  * The data representing a cluster's state, for passing between main and renderer
  */
 export interface ClusterState {
@@ -245,6 +257,10 @@ export interface ClusterState {
   globalListResources?: string[];
   /** The namespaced resources the user may watch in all namespaces at once, when not every one may be */
   globalWatchResources?: string[];
+  /** What the user may list in each namespace, when it was reviewed namespace by namespace */
+  namespaceListAccess?: NamespaceListAccess;
+  /** Whether the cluster refused to list its namespaces and none were named in the settings */
+  namespaceListForbidden?: boolean;
   /** The cluster's Freelens server, when its marker was found */
   freelensServer?: FreelensServerStatus;
 }

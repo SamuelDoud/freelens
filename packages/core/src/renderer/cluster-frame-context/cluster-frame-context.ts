@@ -26,6 +26,14 @@ export interface ClusterContext {
    * resource, whether they may with every namespaced resource.
    */
   isGlobalListEnabled(resource?: KubeApiResourceDescriptor): boolean;
+  /**
+   * Whether the store of the resource may list it in the namespace. False for a namespace known
+   * to refuse it, which is then left out of a load, not even reported as a failure. Unknown means
+   * allowed; a context without the method allows everything.
+   */
+  mayList?(resource: KubeApiResourceDescriptor, namespace: string): boolean;
+  /** Told by a store that the API server refused to list the resource in the namespace */
+  noteForbidden?(resource: KubeApiResourceDescriptor, namespace: string): void;
   /** The watches of single namespaces the cluster may open, shared by its stores */
   readonly namespaceWatchBudget?: NamespaceWatchBudget;
 }

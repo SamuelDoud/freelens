@@ -7,6 +7,7 @@ import { KubeObject, KubeStatus } from "@freelensapp/kube-object";
 import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createForbiddenNamespaces } from "../../common/k8s-api/forbidden-namespaces";
 import { KubeObjectStore, releaseFromItemCount, releaseKeepsLoadedCount } from "../../common/k8s-api/kube-object.store";
 import { KubeWatchApi, storeLingerMs } from "./kube-watch-api";
 
@@ -37,6 +38,7 @@ const objectIn = (namespace: string, name: string, resourceVersion = "1") =>
  */
 const createEnvironment = ({ namespaces = ["default"], objectsPerNamespace = 3 } = {}) => {
   const allNamespaces = ["default", "kube-system", "other"];
+  const forbiddenNamespaces = createForbiddenNamespaces();
   const selected = observable.box<string[]>(namespaces);
   const clusterContext = {
     allNamespaces,
@@ -49,6 +51,8 @@ const createEnvironment = ({ namespaces = ["default"], objectsPerNamespace = 3 }
     isLoadingAll: (given: string[]) => allNamespaces.every((namespace) => given.includes(namespace)),
     isGlobalWatchEnabled: () => false,
     isGlobalListEnabled: () => false,
+    mayList: forbiddenNamespaces.mayList,
+    noteForbidden: forbiddenNamespaces.note,
   };
   const server = new Map<string, KubeObject[]>(
     allNamespaces.map((namespace) => [
@@ -62,6 +66,7 @@ const createEnvironment = ({ namespaces = ["default"], objectsPerNamespace = 3 }
   const pendingLists = new Map<string, () => void>();
   const holdLists = new Set<string>();
   const failLists = new Set<string>();
+  const forbidLists = new Set<string>();
   const watches: Array<{ namespace: string; signal: AbortSignal; opts: WatchOptions }> = [];
   const api = {
     isNamespaced: true,
@@ -85,6 +90,10 @@ const createEnvironment = ({ namespaces = ["default"], objectsPerNamespace = 3 }
         }
 
         reqInit?.signal?.throwIfAborted();
+
+        if (forbidLists.has(namespace)) {
+          throw Object.assign(new Error(`forbidden: ${namespace}`), { code: 403 });
+        }
 
         if (failLists.has(namespace)) {
           throw new Error(`forbidden: ${namespace}`);
@@ -130,6 +139,7 @@ const createEnvironment = ({ namespaces = ["default"], objectsPerNamespace = 3 }
     names: () => store.items.map((item) => `${item.getNs()}/${item.getName()}`).sort(),
     holdList: (namespace: string) => holdLists.add(namespace),
     failList: (namespace: string) => failLists.add(namespace),
+    forbidList: (namespace: string) => forbidLists.add(namespace),
     releaseList: async (namespace: string) => {
       holdLists.delete(namespace);
       pendingLists.get(namespace)?.();
@@ -375,6 +385,47 @@ describe("KubeWatchApi with a store", () => {
 
       expect(first).toHaveBeenCalledTimes(1);
       expect(second).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("given a namespace the user may not list", () => {
+    it("reports it once, and a skipped namespace does not make resume() list again", async () => {
+      const { kubeWatchApi, store, forbidList, lists, openWatches, settle } = createEnvironment({
+        namespaces: ["default", "kube-system", "other"],
+      });
+      const onLoadFailure = vi.fn();
+      const returnToView = async () => {
+        const unsubscribe = kubeWatchApi.subscribeStores([store], { onLoadFailure });
+
+        await settle();
+
+        return unsubscribe;
+      };
+
+      forbidList("kube-system");
+      let unsubscribe = await returnToView();
+
+      expect(lists.sort()).toEqual(["default", "kube-system", "other"]);
+      expect(onLoadFailure).toHaveBeenCalledTimes(1);
+
+      // The refusal made the first load one to repeat: the next view returning lists again, without the namespace
+      unsubscribe();
+      await vi.advanceTimersByTimeAsync(1000);
+      unsubscribe = await returnToView();
+
+      expect(lists.slice(3).sort()).toEqual(["default", "other"]);
+
+      unsubscribe();
+      await vi.advanceTimersByTimeAsync(1000);
+      unsubscribe = await returnToView();
+
+      expect(lists).toHaveLength(5);
+      expect(onLoadFailure).toHaveBeenCalledTimes(1);
+      expect(
+        openWatches()
+          .map((watch) => watch.namespace)
+          .sort(),
+      ).toEqual(["default", "other"]);
     });
   });
 

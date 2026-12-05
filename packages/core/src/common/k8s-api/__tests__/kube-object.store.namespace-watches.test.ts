@@ -7,6 +7,7 @@ import { KubeObject } from "@freelensapp/kube-object";
 import { noop } from "@freelensapp/utilities";
 import { observe } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createForbiddenNamespaces } from "../forbidden-namespaces";
 import { KubeObjectStore } from "../kube-object.store";
 import { createNamespaceWatchBudget } from "../namespace-watch-budget";
 
@@ -254,5 +255,80 @@ describe("KubeObjectStore watches of single namespaces past the cluster's budget
     expect(watches.map(({ namespace }) => namespace)).toEqual([""]);
     expect(budget.acquire()).toBeDefined();
     expect(budget.acquire()).toBeDefined();
+  });
+});
+
+describe("KubeObjectStore of a user who may not list a resource in some namespaces", () => {
+  const forbidden = { code: 403 };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  const listedNamespaces = (list: { mock: { calls: { namespace?: string }[][] } }) =>
+    list.mock.calls.map(([options]) => options.namespace).sort();
+
+  it("remembers a 403 and does not list the namespace again", async () => {
+    const forbiddenNamespaces = createForbiddenNamespaces();
+    const context: ClusterContext = {
+      ...contextWhere([]),
+      mayList: forbiddenNamespaces.mayList,
+      noteForbidden: forbiddenNamespaces.note,
+    };
+    const { store, list } = createStore({ apiGroup: "", apiResource: "secrets" }, context);
+    const onLoadFailure = vi.fn();
+
+    list.mockImplementation(async ({ namespace }: { namespace?: string }) => {
+      if (namespace === "ns2") {
+        throw forbidden;
+      }
+
+      return [objectNamed("a", namespace ?? "")];
+    });
+
+    await store.loadAll({ namespaces, onLoadFailure });
+
+    expect(listedNamespaces(list)).toEqual(namespaces);
+    expect(onLoadFailure).toHaveBeenCalledTimes(1);
+
+    list.mockClear();
+    onLoadFailure.mockClear();
+    await store.loadAll({ namespaces, onLoadFailure });
+
+    expect(listedNamespaces(list)).toEqual(["ns1", "ns3"]);
+    expect(onLoadFailure).not.toHaveBeenCalled();
+    expect(store.items.map((item) => item.getNs()).sort()).toEqual(["ns1", "ns3"]);
+  });
+
+  it("does not list, watch or report a namespace the context says may not be listed", async () => {
+    const context: ClusterContext = { ...contextWhere([]), mayList: (_resource, namespace) => namespace !== "ns2" };
+    const { store, list, watches } = createStore({ apiGroup: "", apiResource: "secrets" }, context);
+    const onLoadFailure = vi.fn();
+
+    await store.loadAll({ namespaces, onLoadFailure });
+    store.subscribe({ onLoadFailure });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(listedNamespaces(list)).toEqual(["ns1", "ns3"]);
+    expect(watches.map(({ namespace }) => namespace).sort()).toEqual(["ns1", "ns3"]);
+    expect(onLoadFailure).not.toHaveBeenCalled();
+    expect(store.failedLoading).toBe(false);
+    expect(store.isLoaded).toBe(true);
+  });
+
+  it("loads without a request when no namespace may be listed", async () => {
+    const context: ClusterContext = { ...contextWhere([]), mayList: () => false };
+    const { store, list } = createStore({ apiGroup: "", apiResource: "secrets" }, context);
+
+    await store.loadAll({ namespaces });
+
+    expect(list).not.toHaveBeenCalled();
+    expect(store.isLoaded).toBe(true);
+    expect(store.items).toHaveLength(0);
   });
 });

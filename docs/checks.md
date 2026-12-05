@@ -98,6 +98,25 @@ button asks the chat to explain the finding and how to fix it.
 The page lists every file and shared ConfigMap, and what is wrong with the
 ones that are not valid.
 
+Anyone who may create a ConfigMap in a namespace shares checks that every user
+of the cluster runs: share only what you trust the writers of the cluster's
+ConfigMaps with. The expressions cannot reach anything but the objects the
+check reads, and each check is bounded:
+
+- A check may read at most two million objects of its related kinds, and run
+  for at most half a second, in one run. A check over that is stopped, its
+  findings so far are kept, and the Checks page says "stopped" on it. A
+  quadratic check, such as every pod compared with every pod, hits the limit
+  on a large cluster; ask the related kind a narrower question, or match
+  fewer objects.
+- A shared ConfigMap is read up to 64 KiB, a file in the checks folder up to
+  1 MiB, and a source holds at most 50 checks. A text over these limits, or
+  with more than 50 YAML aliases or deeper than 32 levels, is reported as not
+  valid and none of its checks run.
+- An expression is at most 5,000 nodes and 64 levels deep.
+
+The cost of a regular expression in `matches` is not bounded.
+
 ## The AI check model
 
 A model of your choice can read the findings as themes, write a digest of the

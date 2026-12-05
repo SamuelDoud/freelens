@@ -141,6 +141,14 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
           <Icon material="info_outline" small className={styles.remedyIcon} tooltip={check.remedy} />
           <span className={styles.count}>{findings.length}</span>
           {tag && <span className={styles.tag}>{tag}</span>}
+          {stats?.stopped ? (
+            <span
+              className={styles.warning}
+              title="The check read more than it may in one run: its findings are incomplete"
+            >
+              {stats.stopped}
+            </span>
+          ) : null}
           {stats?.errorCount ? (
             <span className={styles.warning} title={stats.errors.join("\n")}>
               {`${stats.errorCount} could not be evaluated`}

@@ -41,6 +41,8 @@ export interface CheckRunStats {
   /** The objects the check could not be evaluated for, with the first few messages. */
   readonly errorCount: number;
   readonly errors: readonly string[];
+  /** Why the check stopped before the end of its objects, when it did: it ran over its budget. */
+  readonly stopped?: string;
 }
 
 export interface CheckResults {
@@ -57,6 +59,7 @@ const runOne = <Inputs extends CheckInputs>(
 ): { found: Finding[]; stats: CheckRunStats } => {
   const errors: string[] = [];
   let errorCount = 0;
+  let stopped: string | undefined;
   const started = performance.now();
   const noteError = (object: KubeObject, message: string) => {
     errorCount++;
@@ -92,6 +95,9 @@ const runOne = <Inputs extends CheckInputs>(
         owner: workloadOf(object),
       }),
       noteError,
+      (reason) => {
+        stopped ??= reason;
+      },
     );
   } catch (error) {
     // One check that throws must not cost the findings of all the others.
@@ -101,7 +107,7 @@ const runOne = <Inputs extends CheckInputs>(
 
   const ms = performance.now() - started;
 
-  return { found, stats: { ms, errorCount, errors } };
+  return { found, stats: { ms, errorCount, errors, ...(stopped !== undefined && { stopped }) } };
 };
 
 /**
