@@ -6,6 +6,7 @@ package store
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -148,5 +149,34 @@ func TestStateIsSavedDeletedAndListedByPrefix(t *testing.T) {
 	_ = s.ForEachState("obj/", func(k string, _ []byte) { keys = append(keys, k) })
 	if fmt.Sprint(keys) != "[obj/B/2]" {
 		t.Fatalf("keys: %v", keys)
+	}
+}
+
+// ratio is the file's size over the bytes of the records it holds, after a burst of records in the
+// batches the recorder writes them in.
+func burstRatio(t *testing.T) float64 {
+	t.Helper()
+	s := open(t)
+	for batch := range 40 {
+		var records []timeline.Record
+		for i := range 500 {
+			n := batch*500 + i
+			r := rec(fmt.Sprintf("r%d", n), n, "ns", fmt.Sprintf("cm-%d", n%50))
+			r.Entry.Detail = strings.Repeat("x", 600)
+			records = append(records, r)
+		}
+		if err := s.Apply(records, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, recordBytes, fileBytes := s.Stats()
+	return float64(fileBytes) / float64(recordBytes)
+}
+
+func TestABurstFillsItsPages(t *testing.T) {
+	ratio := burstRatio(t)
+	t.Logf("file over record bytes: %.2f", ratio)
+	if ratio > 2.5 {
+		t.Fatalf("the file is %.2fx the bytes of its records", ratio)
 	}
 }

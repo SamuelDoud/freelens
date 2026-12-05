@@ -242,6 +242,16 @@ with the size of the cluster rather than with the number of users. The
 recorder's memory does not hold whole objects: its caches keep only the fields
 it compares.
 
+### The size of the history
+
+`recorder.maxSize` bounds the bytes of the records the recorder keeps. When the
+recorder finds the store over it, it prunes the oldest records within seconds
+(at most once every ten seconds), not at the next five-minute round. The limit
+counts the records alone: the store also holds indexes of them, about as much
+again, and the file of the database does not shrink when records are removed;
+it only stops growing. Size the volume for roughly three times `maxSize`.
+Compacting the file at start is not done yet.
+
 ## Security
 
 - The server runs with a restricted security context, as a non-root user, on
