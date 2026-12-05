@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   changedMaterially,
   countBucket,
@@ -123,26 +123,30 @@ describe("grouping into themes", () => {
     expect(findingSignature(oomKilled(3), memo)).toBe(theme.signature);
   });
 
-  it("groups 100,000 findings a slice at a time, the same as at once, and faster again with its memo", async () => {
+  it("groups 100,000 findings a slice at a time, the same as at once", async () => {
     const findings = Array.from({ length: 100_000 }, (_, index) =>
       oomKilled(index, `app-${index % 500}`, `ns-${index % 50}`),
     );
-    const memo = new TemplateMemo();
     let turns = 0;
-    const started = performance.now();
-    const sliced = await groupThemesSliced(findings, [], now, memo, async () => {
+    const sliced = await groupThemesSliced(findings, [], now, new TemplateMemo(), async () => {
       turns++;
     });
-    const first = performance.now() - started;
-    const again = performance.now();
 
-    expect(groupThemes(findings, [], now, memo)).toEqual(sliced);
-
-    const second = performance.now() - again;
-
+    expect(groupThemes(findings, [], now)).toEqual(sliced);
     expect(sliced).toHaveLength(500);
     expect(turns).toBe(findings.length / groupingSliceSize - 1);
-    expect(second).toBeLessThan(first);
+  });
+
+  it("computes no template again for findings its memo has seen", () => {
+    const findings = Array.from({ length: 1_000 }, (_, index) => oomKilled(index, `app-${index % 5}`));
+    const memo = new TemplateMemo();
+    const templates = (memo as unknown as { templates: Map<string, string> }).templates;
+    const first = groupThemes(findings, [], now, memo);
+    const newTemplates = vi.spyOn(templates, "set");
+
+    expect(groupThemes(findings, [], now, memo)).toEqual(first);
+    expect(templates.size).toBe(findings.length);
+    expect(newTemplates).not.toHaveBeenCalled();
   });
 });
 
