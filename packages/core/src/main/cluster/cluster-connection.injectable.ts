@@ -167,6 +167,9 @@ class ClusterConnection {
    */
   private disconnects = 0;
 
+  /** Ends the requests of the activation in flight when the cluster is disconnected. */
+  private activationAbort: AbortController | undefined;
+
   constructor(
     private readonly dependencies: Dependencies,
     private readonly cluster: Cluster,
@@ -337,6 +340,27 @@ class ClusterConnection {
   }
 
   private async runActivation(replaceDuplicate: boolean) {
+    const disconnects = this.disconnects;
+    const abort = new AbortController();
+
+    this.activationAbort = abort;
+
+    try {
+      const connected = await this.activateConnection(replaceDuplicate, abort.signal);
+
+      // A disconnect that came while the activation waited ends it: the entry stays connectable
+      if (connected && this.disconnects === disconnects) {
+        this.activated = true;
+      }
+    } finally {
+      if (this.activationAbort === abort) {
+        this.activationAbort = undefined;
+      }
+    }
+  }
+
+  /** Resolves to whether the connection was activated; it resolves to false rather than throw. */
+  private async activateConnection(replaceDuplicate: boolean, signal: AbortSignal) {
     this.dependencies.logger.info(`[CLUSTER]: activate`, this.cluster.getMeta());
     // The proxy and the credential plugins of a kubeconfig are found on the
     // login shell's PATH, which may still be syncing.
@@ -364,7 +388,7 @@ class ClusterConnection {
           message: `Failed to start connection: ${error}`,
         });
 
-        return;
+        return false;
       }
     }
 
@@ -380,11 +404,11 @@ class ClusterConnection {
         message: `Failed to connection status: ${error}`,
       });
 
-      return;
+      return false;
     }
 
-    if (this.cluster.accessible.get() && (await this.refusesDuplicate(replaceDuplicate))) {
-      return;
+    if (this.cluster.accessible.get() && (await this.refusesDuplicate(replaceDuplicate, signal))) {
+      return false;
     }
 
     if (this.cluster.accessible.get()) {
@@ -402,7 +426,7 @@ class ClusterConnection {
           message: `Failed to refresh accessibility: ${error}`,
         });
 
-        return;
+        return false;
       }
       this.dependencies.broadcastConnectionUpdate({
         level: "info",
@@ -410,7 +434,7 @@ class ClusterConnection {
       });
     }
 
-    this.activated = true;
+    return true;
   }
 
   /**
@@ -421,7 +445,7 @@ class ClusterConnection {
    * first. The fingerprint is kept with the cluster, for the views to warn
    * before they connect.
    */
-  private async refusesDuplicate(replaceDuplicate: boolean): Promise<boolean> {
+  private async refusesDuplicate(replaceDuplicate: boolean, signal: AbortSignal): Promise<boolean> {
     const disconnects = this.disconnects;
     const entry = { clusterId: this.cluster.id, clusterName: this.cluster.name.get() };
 
@@ -432,6 +456,7 @@ class ClusterConnection {
         proxyConfig,
         kubeConfig,
         contextName: this.cluster.contextName.get(),
+        signal,
       });
 
       if (this.disconnects !== disconnects) {
@@ -520,8 +545,10 @@ class ClusterConnection {
       this.cluster.ready.set(false);
       this.activated = false;
       this.disconnects += 1;
+      this.activationAbort?.abort();
       this.dependencies.connectionGuard.release(this.cluster.id);
       this.cluster.allowedNamespaces.clear();
+      this.cluster.namespaceListForbidden.set(false);
       this.dependencies.logger.info(`[CLUSTER]: disconnected`, { id: this.cluster.id });
     });
   }
@@ -601,6 +628,8 @@ class ClusterConnection {
       this.cluster.allowedNamespaces.replace(accessibility.allowedNamespaces);
       this.cluster.knownResources.replace(accessibility.knownResources);
       this.cluster.resourcesToShow.replace(accessibility.resourcesToShow);
+      this.cluster.namespaceListAccess.set(accessibility.namespaceListAccess);
+      this.cluster.namespaceListForbidden.set(accessibility.namespaceListForbidden ?? false);
       this.cluster.ready.set(this.cluster.knownResources.length > 0);
     });
   }
@@ -615,6 +644,8 @@ class ClusterConnection {
       allowedNamespaces: [...this.cluster.allowedNamespaces],
       knownResources: [...this.cluster.knownResources],
       resourcesToShow: [...this.cluster.resourcesToShow],
+      namespaceListAccess: this.cluster.namespaceListAccess.get(),
+      namespaceListForbidden: this.cluster.namespaceListForbidden.get(),
     };
   }
 
@@ -716,7 +747,7 @@ class ClusterConnection {
     // takes as long as the slowest of them instead of their sum. None of
     // them throws (canI resolves to false, requestAllowedNamespaces to the
     // context namespace and requestApiResources to an AsyncResult).
-    const [isAdmin, isGlobalWatchEnabled, isGlobalListEnabled, allowedNamespaces, knownResources] = await Promise.all([
+    const [isAdmin, isGlobalWatchEnabled, isGlobalListEnabled, namespaces, knownResources] = await Promise.all([
       canI({
         namespace: "kube-system",
         resource: "*",
@@ -759,14 +790,19 @@ class ClusterConnection {
       return undefined;
     }
 
+    const { allowedNamespaces, forbidden: namespaceListForbidden } = namespaces;
+
     // A user who may list and watch every resource in all namespaces needs no answer per
     // resource; any other is asked which resources they may, so that only the others are
     // loaded namespace by namespace.
     const everyResourceGlobally = isGlobalListEnabled && isGlobalWatchEnabled;
-    const [resourcesToShow, globalAccess] = await Promise.all([
+    const [{ resourcesToShow, namespaceListAccess }, globalAccess] = await Promise.all([
       // The namespaces not reviewed yet when the cluster disconnects are not reviewed at all.
-      this.getResourcesToShow(allowedNamespaces, knownResources, async (namespace) =>
-        isCanceled() ? () => false : requestNamespaceListPermissions(namespace),
+      this.getResourcesToShow(
+        allowedNamespaces,
+        knownResources,
+        async (namespace) => (isCanceled() ? () => false : requestNamespaceListPermissions(namespace)),
+        { everyResourceGlobally },
       ),
       everyResourceGlobally
         ? ({ list: [], watch: [] } satisfies GlobalAccess)
@@ -786,6 +822,8 @@ class ClusterConnection {
       allowedNamespaces,
       knownResources,
       resourcesToShow,
+      namespaceListAccess,
+      namespaceListForbidden,
     };
   }
 
@@ -927,22 +965,26 @@ class ClusterConnection {
     }
   }
 
-  protected async requestAllowedNamespaces(proxyConfig: KubeConfig) {
+  protected async requestAllowedNamespaces(
+    proxyConfig: KubeConfig,
+  ): Promise<{ allowedNamespaces: string[]; forbidden: boolean }> {
     if (this.cluster.accessibleNamespaces.length) {
-      return this.cluster.accessibleNamespaces;
+      return { allowedNamespaces: this.cluster.accessibleNamespaces, forbidden: false };
     }
 
     try {
       const api = this.dependencies.createCoreApi(proxyConfig);
       const listNamespaces = this.dependencies.createListNamespaces(api);
 
-      return await listNamespaces();
+      return { allowedNamespaces: await listNamespaces(), forbidden: false };
     } catch (error) {
       const ctx = proxyConfig.getContextObject(this.cluster.contextName.get());
       const namespaceList = [ctx?.namespace].filter(isDefined);
 
-      if (namespaceList.length === 0 && error instanceof ApiException && error.code === 403) {
-        const { body } = error;
+      const forbidden = namespaceList.length === 0 && error instanceof ApiException && error.code === 403;
+
+      if (forbidden) {
+        const { body } = error as ApiException<unknown>;
 
         this.dependencies.logger.info("[CLUSTER]: listing namespaces is forbidden, broadcasting", {
           clusterId: this.cluster.id,
@@ -951,7 +993,7 @@ class ClusterConnection {
         this.dependencies.broadcastMessage(clusterListNamespaceForbiddenChannel, this.cluster.id);
       }
 
-      return namespaceList;
+      return { allowedNamespaces: namespaceList, forbidden };
     }
   }
 
@@ -959,8 +1001,9 @@ class ClusterConnection {
     allowedNamespaces: string[],
     knownResources: KubeApiResource[],
     req: RequestNamespaceListPermissions,
+    options: { everyResourceGlobally: boolean },
   ) {
-    return getResourcesToShow(allowedNamespaces, knownResources, req);
+    return getResourcesToShow(allowedNamespaces, knownResources, req, options);
   }
 }
 

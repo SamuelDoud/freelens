@@ -5,7 +5,7 @@
  */
 
 import { Button } from "@freelensapp/button";
-import { notificationsStoreInjectable, showSuccessNotificationInjectable } from "@freelensapp/notifications";
+import { notificationsStoreInjectable, showInfoNotificationInjectable } from "@freelensapp/notifications";
 import { getInjectable } from "@ogre-tools/injectable";
 import navigateToEntitySettingsInjectable from "../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import { getMillisecondsFromUnixEpoch } from "../../common/utils/date/get-current-date-time";
@@ -25,7 +25,7 @@ const listNamespacesForbiddenHandlerInjectable = getInjectable({
     const notificationsStore = di.inject(notificationsStoreInjectable);
     const getClusterById = di.inject(getClusterByIdInjectable);
     const notificationLastDisplayedAt = new Map<string, number>();
-    const showSuccessNotification = di.inject(showSuccessNotificationInjectable);
+    const showInfoNotification = di.inject(showInfoNotificationInjectable);
 
     return (event: IpcRendererEvent, ...[clusterId]: ListNamespaceForbiddenArgs): void => {
       const lastDisplayedAt = notificationLastDisplayedAt.get(clusterId);
@@ -45,7 +45,7 @@ const listNamespacesForbiddenHandlerInjectable = getInjectable({
         return;
       }
 
-      showSuccessNotification(
+      showInfoNotification(
         <div className="flex flex-col gap-2">
           <b>Add Accessible Namespaces</b>
           <p>

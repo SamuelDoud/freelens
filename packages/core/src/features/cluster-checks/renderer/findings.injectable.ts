@@ -6,7 +6,9 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed, observable, reaction, runInAction } from "mobx";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import { formatKubeApiResource } from "../../../common/rbac";
 import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
+import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
@@ -68,7 +70,7 @@ export interface ClusterCheckFindings {
 const signatureOf = ({ findings, stats }: ReturnType<typeof runChecksDetailed>) =>
   [
     ...findings.map((finding) => `${finding.checkId} ${finding.uid} ${finding.severity} ${finding.message}`),
-    ...[...stats].map(([id, { errorCount }]) => `${id} ${errorCount}`),
+    ...[...stats].map(([id, { errorCount, stopped }]) => `${id} ${errorCount} ${stopped ?? ""}`),
   ].join("\n");
 
 const refKey = (ref: ResourceRef) => `${ref.apiVersion ? groupOf(ref.apiVersion) : "*"}/${ref.kind}`;
@@ -88,6 +90,7 @@ const clusterCheckFindingsInjectable = getInjectable({
     const subscribeStores = di.inject(subscribeStoresInjectable);
     const clusterContext = di.inject(clusterFrameContextForNamespacedResourcesInjectable);
     const preferences = di.inject(userPreferencesStateInjectable);
+    const cluster = di.inject(hostedClusterInjectable);
     const { results, visible, findingsByUid } = di.inject(checkResultsInjectable);
     const runners = observable.map<CheckRunner, number>();
     const clock = observable.box(Date.now());
@@ -137,9 +140,13 @@ const clusterCheckFindingsInjectable = getInjectable({
 
       return byRef;
     });
-    const wantedStores = computed(() => [
-      ...new Set([...lists.get().map((list) => stores[list]), ...customStores.get().values()]),
-    ]);
+    // A kind the user may not list is not subscribed: its list would only be refused, in every namespace.
+    const isShown = (store: KubeObjectStore<KubeObject, any, any>) =>
+      cluster === undefined ||
+      cluster.resourcesToShow.has(formatKubeApiResource({ group: store.api.apiGroup, apiName: store.api.apiResource }));
+    const wantedStores = computed(() =>
+      [...new Set([...lists.get().map((list) => stores[list]), ...customStores.get().values()])].filter(isShown),
+    );
 
     const inputsNow = (): CheckInputs => {
       const inputs = Object.fromEntries(

@@ -7,12 +7,19 @@ import { describe, expect, it } from "vitest";
 import { runChecksDetailed } from "../all-checks";
 import { parseQuantity } from "./cel";
 import { customCheckDefinition } from "./custom-check-definition";
-import { formatCustomCheck, parseCustomChecks } from "./parse-custom-checks";
+import {
+  formatCustomCheck,
+  localTextLimitBytes,
+  maxChecksPerSource,
+  parseCustomChecks,
+  sharedTextLimitBytes,
+} from "./parse-custom-checks";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
 import type { CheckInputs } from "../finding";
 import type { ResourceRef } from "./custom-check";
+import type { CheckBudget } from "./custom-check-definition";
 
 const now = Date.parse("2026-12-02T12:00:00Z");
 
@@ -65,14 +72,14 @@ spec:
   remedy: Do the right thing to the object.
 ${spec}`;
 
-const run = (yamlText: string, objects: KubeObject[]) => {
+const run = (yamlText: string, objects: KubeObject[], budget?: Partial<CheckBudget>) => {
   const parsed = parseCustomChecks(yamlText);
 
   expect(parsed.problems).toEqual([]);
 
   const result = runChecksDetailed(
     inputs(objects),
-    parsed.checks.map((spec) => customCheckDefinition(spec, { type: "local", file: "mine.yaml" })),
+    parsed.checks.map((spec) => customCheckDefinition(spec, { type: "local", file: "mine.yaml" }, budget)),
   );
 
   return {
@@ -185,6 +192,104 @@ describe("checks of the user", () => {
     expect(
       run(text, [object("Deployment", "a", { spec: { paused: true } }), object("Deployment", "b", { spec: {} })]).found,
     ).toEqual(["local/my-check a: My check"]);
+  });
+});
+
+describe("the budget of a check of the user", () => {
+  const pods = (count: number) => Array.from({ length: count }, (_, index) => object("Pod", `pod-${index}`));
+  // Every pod is compared with every pod: 3,000 x 3,000 reads
+  const quadratic = check(`  resources: [Pod]
+  related: [Pod]
+  problem: related.Pod.exists(p, p.metadata.name == object.metadata.name + "-x")`);
+  const linear = check(`  resources: [Namespace]
+  related: [Pod]
+  problem: related.Pod.exists(p, p.metadata.name == "absent")`);
+
+  it("stops a check that reads more than its budget, and says so", () => {
+    const { stats } = run(quadratic, pods(3000), { reads: 100_000 });
+
+    expect(stats[0].stopped).toMatch(/read more than 100000 related objects/);
+    expect(stats[0].ms).toBeLessThan(2000);
+  });
+
+  it("stops a check that runs longer than its time budget", () => {
+    let clock = 0;
+    const { stats } = run(quadratic, pods(3000), { reads: Number.MAX_SAFE_INTEGER, ms: 500, now: () => (clock += 1) });
+
+    expect(stats[0].stopped).toMatch(/500 ms/);
+  });
+
+  it("runs a linear check over the same objects to the end", () => {
+    const { found, stats } = run(linear, [object("Namespace", "default"), ...pods(3000)], { reads: 100_000 });
+
+    expect(stats[0].stopped).toBeUndefined();
+    expect(stats[0].errorCount).toBe(0);
+    expect(found).toEqual([]);
+  });
+
+  it("does not let exists() absorb a budget that ran out inside it", () => {
+    // Without the budget this check finds the namespace
+    const absent = check(`  resources: [Namespace]
+  related: [Pod]
+  problem: '!related.Pod.exists(p, p.metadata.name == "absent")'`);
+    const objects = [object("Namespace", "default"), ...pods(3000)];
+
+    expect(run(absent, objects).found).toEqual(["local/my-check default: My check"]);
+
+    const { found, stats } = run(absent, objects, { reads: 100 });
+
+    expect(found).toEqual([]);
+    expect(stats[0].stopped).toBeDefined();
+  });
+
+  it("keeps the findings of the objects it evaluated before it stopped", () => {
+    const early = check(`  resources: [Pod]
+  related: [Pod]
+  problem: related.Pod.exists(p, p.metadata.name == object.metadata.name)`);
+    const { found, stats } = run(early, pods(1000), { reads: 50_000 });
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.length).toBeLessThan(1000);
+    expect(stats[0].stopped).toBeDefined();
+  });
+});
+
+describe("the size of the text of checks", () => {
+  const minimal = (name: string) => `apiVersion: freelens.app/v1alpha1
+kind: Check
+metadata:
+  name: ${name}
+spec:
+  title: ${name}
+  severity: warning
+  remedy: Do the right thing to the object.
+  resources: [Pod]
+  problem: "true"
+`;
+
+  it("rejects a text with too many aliases", () => {
+    const aliases = Array.from({ length: 60 }, () => "*a").join(", ");
+    const parsed = parseCustomChecks(`${minimal("bomb")}---\nanchor: &a [1]\nalias: [${aliases}]\n`);
+
+    expect(parsed.problems[0]).toMatch(/^Not valid YAML/);
+  });
+
+  it("refuses a shared text over the cap, before parsing it", () => {
+    const text = `${minimal("big")}# ${"x".repeat(sharedTextLimitBytes)}\n`;
+
+    expect(parseCustomChecks(text, { maxBytes: sharedTextLimitBytes }).problems).toEqual([
+      expect.stringMatching(/too large/),
+    ]);
+    expect(parseCustomChecks(text).problems).toEqual([]);
+    expect(localTextLimitBytes).toBeGreaterThan(sharedTextLimitBytes);
+  });
+
+  it("refuses a text with more checks than a source may have", () => {
+    const text = Array.from({ length: maxChecksPerSource + 1 }, (_, index) => minimal(`check-${index}`)).join("---\n");
+    const parsed = parseCustomChecks(text);
+
+    expect(parsed.checks).toEqual([]);
+    expect(parsed.problems).toEqual([expect.stringMatching(/at most 50 checks/)]);
   });
 });
 

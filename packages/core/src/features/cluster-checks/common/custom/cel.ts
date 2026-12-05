@@ -47,6 +47,8 @@ export const checkCelEnvironment = new Environment({
   unlistedVariablesAreDyn: true,
   enableOptionalTypes: true,
   homogeneousAggregateLiterals: false,
+  // An expression of a check is a line or two: the limits stop one made to be large, at parse time.
+  limits: { maxAstNodes: 5_000, maxDepth: 64 },
 }).registerFunction("quantity(string): double", (value: string) => parseQuantity(value), {
   description: "A Kubernetes quantity as a number: quantity('500m') is 0.5, quantity('1Gi') is 1073741824.",
 });

@@ -104,10 +104,12 @@ export interface CheckDefinition<Inputs extends CheckInputs = CheckInputs> {
    * `severity` overrides the check's for one finding, such as a webhook that cannot block anything;
    * `detail` is kept on the finding for the AI that explains it.
    * `reportError` says that the check could not be evaluated for an object, which is no finding.
+   * `reportStopped` says that the check stopped before the end of its objects, and why.
    */
   readonly run: (
     inputs: Inputs,
     finding: FindingFactory,
     reportError?: (object: KubeObject, message: string) => void,
+    reportStopped?: (message: string) => void,
   ) => Finding[];
 }

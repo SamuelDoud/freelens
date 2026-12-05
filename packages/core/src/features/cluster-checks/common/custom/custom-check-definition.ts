@@ -23,6 +23,93 @@ export const customCheckId = (source: CheckSource, name: string): string => {
   }
 };
 
+/** What one run of a check may spend reading related objects: a check that needs more is stopped. */
+export interface CheckBudget {
+  /** How many objects of the related lists it may read in one run */
+  reads: number;
+  /** How long it may run */
+  ms: number;
+  /** The clock, for tests */
+  now?: () => number;
+}
+
+export const defaultCheckBudget: CheckBudget = { reads: 2_000_000, ms: 500 };
+
+/** How many reads pass between looks at the clock, which costs more than a read. */
+const readsPerClockLook = 1024;
+const objectsPerClockLook = 256;
+
+class BudgetExhausted extends Error {}
+
+/**
+ * The reads and the time of one run. Once the budget is spent every read of a related list throws, so
+ * that `exists()` and the other macros of CEL, which swallow an error to keep looking, cannot go on.
+ */
+const createMeter = ({ reads: readLimit, ms, now = () => performance.now() }: CheckBudget) => {
+  const started = now();
+  let reads = 0;
+  let objects = 0;
+  let exhausted: string | undefined;
+
+  const exhaust = (reason: string): never => {
+    exhausted = reason;
+    throw new BudgetExhausted(reason);
+  };
+  const lookAtClock = () => {
+    if (now() - started > ms) {
+      exhaust(`stopped: ran longer than ${ms} ms in one run`);
+    }
+  };
+
+  return {
+    exhausted: () => exhausted,
+    read: () => {
+      if (exhausted) {
+        throw new BudgetExhausted(exhausted);
+      }
+
+      if (++reads > readLimit) {
+        exhaust(`stopped: read more than ${readLimit} related objects in one run`);
+      }
+
+      if (reads % readsPerClockLook === 0) {
+        lookAtClock();
+      }
+    },
+    /** Before each object, so that a check that reads nothing is bounded in time too */
+    beforeObject: () => {
+      if (exhausted) {
+        return exhausted;
+      }
+
+      if (++objects % objectsPerClockLook === 0) {
+        try {
+          lookAtClock();
+        } catch {
+          return exhausted;
+        }
+      }
+
+      return undefined;
+    },
+  };
+};
+
+const isIndex = (property: string | symbol): property is string =>
+  typeof property === "string" && property.length > 0 && property.charCodeAt(0) >= 48 && property.charCodeAt(0) <= 57;
+
+/** The list, with every read of an element counted: CEL loops read `length` and then each `items[i]`. */
+const metered = <T>(list: T[], read: () => void): T[] =>
+  new Proxy(list, {
+    get(target, property, receiver) {
+      if (isIndex(property)) {
+        read();
+      }
+
+      return Reflect.get(target, property, receiver);
+    },
+  });
+
 const describeValue = (value: unknown) =>
   Array.isArray(value)
     ? "a list"
@@ -37,7 +124,11 @@ const describeValue = (value: unknown) =>
  * `related` (by kind, the related objects of its namespace, or of the cluster for a cluster-scoped
  * object) and `now` (a timestamp).
  */
-export const customCheckDefinition = (spec: CustomCheckSpec, source: CheckSource): CheckDefinition => {
+export const customCheckDefinition = (
+  spec: CustomCheckSpec,
+  source: CheckSource,
+  budget: Partial<CheckBudget> = {},
+): CheckDefinition => {
   const match = spec.match === undefined ? undefined : compileExpression(spec.match);
   const problem = spec.problem === undefined ? undefined : compileExpression(spec.problem);
   const problems = spec.problems === undefined ? undefined : compileExpression(spec.problems);
@@ -52,7 +143,8 @@ export const customCheckDefinition = (spec: CustomCheckSpec, source: CheckSource
     source,
     spec,
     reads: [...spec.resources, ...spec.related],
-    run: ({ objectsOf = () => [], now }, finding, reportError = () => {}) => {
+    run: ({ objectsOf = () => [], now }, finding, reportError = () => {}, reportStopped = () => {}) => {
+      const meter = createMeter({ ...defaultCheckBudget, ...budget });
       const related = spec.related.map((ref) => {
         const objects = objectsOf(ref);
 
@@ -67,7 +159,7 @@ export const customCheckDefinition = (spec: CustomCheckSpec, source: CheckSource
           views = Object.fromEntries(
             related.map(({ kind, all, byNamespace }) => [
               kind,
-              namespace === undefined ? all : (byNamespace.get(namespace) ?? []).map(plainView),
+              metered(namespace === undefined ? all : (byNamespace.get(namespace) ?? []).map(plainView), meter.read),
             ]),
           );
           relatedByNamespace.set(key, views);
@@ -78,7 +170,7 @@ export const customCheckDefinition = (spec: CustomCheckSpec, source: CheckSource
       const time = new Date(now);
       const objects = spec.resources.flatMap((ref: ResourceRef) => objectsOf(ref));
 
-      return objects.flatMap((object: KubeObject): Finding[] => {
+      const evaluate = (object: KubeObject): Finding[] => {
         const context = { object: plainView(object), related: relatedFor(object.metadata.namespace), now: time };
 
         try {
@@ -130,11 +222,39 @@ export const customCheckDefinition = (spec: CustomCheckSpec, source: CheckSource
 
           return (messages as string[]).map((message) => finding(object, message));
         } catch (error) {
-          reportError(object, firstLine(error));
+          // Not a fault of the object: the run is over, and its caller says so
+          if (!(error instanceof BudgetExhausted)) {
+            reportError(object, firstLine(error));
+          }
 
           return [];
         }
-      });
+      };
+      const found: Finding[] = [];
+
+      for (const object of objects) {
+        const stopped = meter.beforeObject();
+
+        if (stopped) {
+          reportStopped(stopped);
+          break;
+        }
+
+        const findings = evaluate(object);
+        const spent = meter.exhausted();
+
+        // What an expression answered while its reads threw is not an answer
+        if (spent) {
+          reportStopped(spent);
+          break;
+        }
+
+        for (const each of findings) {
+          found.push(each);
+        }
+      }
+
+      return found;
     },
   };
 };

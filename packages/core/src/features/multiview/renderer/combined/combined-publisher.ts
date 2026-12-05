@@ -17,6 +17,8 @@ import type { KubeCombinedKind, RowContext } from "./combined-kinds";
 export interface PublishedStore {
   readonly items: readonly KubeObject[];
   readonly isLoaded: boolean;
+  /** Whether a load is in flight, so that a load that ended without a failure can end the one before it. */
+  readonly isLoading: boolean;
 }
 
 export interface CombinedPublisherDependencies {
@@ -170,10 +172,24 @@ export class CombinedPublisher {
     }
 
     let error: string | undefined;
+    let failedThisLoad = false;
     const onLoadFailure = (failure: unknown) => {
       error = messageOf(failure);
+      failedThisLoad = true;
       send({ reset: false, upserts: [], removals: [], loaded: store.isLoaded, error });
     };
+    // A failure stands until the kind loads again without one: then the view is told it is gone.
+    const stopWatchingLoads = reaction(
+      () => store.isLoading,
+      (isLoading) => {
+        if (isLoading) {
+          failedThisLoad = false;
+        } else if (error !== undefined && !failedThisLoad) {
+          error = undefined;
+          send({ reset: false, upserts: [], removals: [], loaded: store.isLoaded, error });
+        }
+      },
+    );
     const unsubscribe = namespaces
       ? this.dependencies.subscribe(kindId, namespaces, onLoadFailure)
       : this.subscribeEveryNamespace(kindId, onLoadFailure);
@@ -188,6 +204,7 @@ export class CombinedPublisher {
 
     this.watches.set(watchId, {
       dispose: () => {
+        stopWatchingLoads();
         stopDiffing();
         unsubscribe();
       },

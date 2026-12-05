@@ -65,8 +65,12 @@ a cluster's own view in the pane, with its full sidebar.
 
 Above the list, one chip per cluster says how many objects it lists, whether
 it is still loading, what failed, or that it is disconnected, with
-**Connect**. A cluster that is slow or disconnected holds up none of the
-others.
+**Connect**. A cluster that is connected but does not answer reads
+"connecting…" and is muted, never "0": a count means the cluster answered. A
+failure shows until the kind loads again without one, then the chip returns to
+its count. A cluster that is slow, unreachable or disconnected holds up none
+of the others: each cluster's frame starts once the page of the one before it
+has loaded, whether or not that cluster connects.
 
 ## AI chat
 
@@ -104,7 +108,11 @@ own name in the Cluster filter and the Cluster column. A Combined view never
 lists the same object twice because of duplicate entries.
 
 A cluster is told apart by the UID of its `kube-system` namespace and a user
-by the API server's own answer to who they are.
+by the API server's own answer to who they are. The check waits at most five
+seconds: a cluster that does not answer in time is connected anyway, so a slow
+cluster never holds a connection back, and a duplicate may get through in that
+case. Disconnecting while the check runs ends the connection attempt, and the
+entry can be connected again.
 
 ## How Combined works
 

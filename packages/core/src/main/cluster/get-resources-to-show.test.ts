@@ -63,7 +63,7 @@ describe("getResourcesToShow", () => {
       Object.fromEntries(namespaces.map((ns) => [ns, [{ apiGroups: ["*"], resources: ["*"], verbs: ["list"] }]])),
     );
 
-    await getResourcesToShow(namespaces, resources, req);
+    await getResourcesToShow(namespaces, resources, req, { everyResourceGlobally: true });
 
     expect(calls).toEqual(["ns-0"]);
   });
@@ -81,7 +81,7 @@ describe("getResourcesToShow", () => {
     });
 
     const { req, calls, maxInFlight } = setup(rules);
-    const result = await getResourcesToShow(namespaces, resources, req);
+    const { resourcesToShow: result } = await getResourcesToShow(namespaces, resources, req);
 
     expect(result).toEqual(await referenceGetResourcesToShow(namespaces, resources, setup(rules).req));
     expect(result).toEqual(["secrets", "example.com/widgets"]);
@@ -98,7 +98,7 @@ describe("getResourcesToShow", () => {
       ]),
     );
 
-    expect(await getResourcesToShow(namespaces, resources, setup(rules).req)).toEqual(
+    expect((await getResourcesToShow(namespaces, resources, setup(rules).req)).resourcesToShow).toEqual(
       await referenceGetResourcesToShow(namespaces, resources, setup(rules).req),
     );
   });
@@ -107,14 +107,14 @@ describe("getResourcesToShow", () => {
     const rules: Record<string, V1ResourceRule[] | "fail"> = { "ns-0": [], "ns-1": "fail", "ns-2": [] };
     const ns = ["ns-0", "ns-1", "ns-2"];
 
-    expect(await getResourcesToShow(ns, resources, setup(rules).req)).toHaveLength(resources.length);
+    expect((await getResourcesToShow(ns, resources, setup(rules).req)).resourcesToShow).toHaveLength(resources.length);
   });
 
   it("returns nothing for no namespaces and no resources, without reviewing", async () => {
     const { req, calls } = setup({});
 
-    expect(await getResourcesToShow([], resources, req)).toEqual([]);
-    expect(await getResourcesToShow(["a", "b"], [], req)).toEqual([]);
+    expect((await getResourcesToShow([], resources, req)).resourcesToShow).toEqual([]);
+    expect((await getResourcesToShow(["a", "b"], [], req)).resourcesToShow).toEqual([]);
     expect(calls).toEqual([]);
   });
 
@@ -124,5 +124,48 @@ describe("getResourcesToShow", () => {
     };
 
     await expect(getResourcesToShow(["a"], resources, req)).rejects.toThrow("boom");
+  });
+
+  it("reviews every namespace when not everything is listable cluster-wide, and returns what each allows, de-duplicated", async () => {
+    const readers: V1ResourceRule[] = [{ apiGroups: [""], resources: ["pods"], verbs: ["list"] }];
+    const everything: V1ResourceRule[] = [{ apiGroups: ["*"], resources: ["*"], verbs: ["list"] }];
+    const rules = Object.fromEntries(namespaces.map((ns, i) => [ns, i < 3 ? everything : readers]));
+    const { req, calls } = setup(rules);
+
+    const { namespaceListAccess } = await getResourcesToShow(namespaces, resources, req, {
+      everyResourceGlobally: false,
+    });
+
+    expect(calls).toHaveLength(100);
+    expect(namespaceListAccess.sets).toHaveLength(2);
+    expect(namespaceListAccess.sets).toContainEqual(["pods"]);
+    expect(namespaceListAccess.sets).toContainEqual(["pods", "secrets", "apps/deployments", "example.com/widgets"]);
+
+    const setOf = (ns: string) => namespaceListAccess.sets[namespaceListAccess.byNamespace[ns]];
+
+    expect(setOf("ns-0")).toHaveLength(4);
+    expect(setOf("ns-99")).toEqual(["pods"]);
+  });
+
+  it("keeps the early stop, and says nothing of the namespaces, when everything is listable cluster-wide", async () => {
+    const everything: V1ResourceRule[] = [{ apiGroups: ["*"], resources: ["*"], verbs: ["list"] }];
+    const { req, calls } = setup(Object.fromEntries(namespaces.map((ns) => [ns, everything])));
+
+    const { namespaceListAccess } = await getResourcesToShow(namespaces, resources, req, {
+      everyResourceGlobally: true,
+    });
+
+    expect(calls).toEqual(["ns-0"]);
+    expect(namespaceListAccess).toEqual({ sets: [], byNamespace: {} });
+  });
+
+  it("allows everything in a namespace whose review failed", async () => {
+    const { req } = setup({ "ns-0": [{ apiGroups: [""], resources: ["pods"], verbs: ["list"] }], "ns-1": "fail" });
+
+    const { namespaceListAccess } = await getResourcesToShow(["ns-0", "ns-1"], resources, req);
+    const setOf = (ns: string) => namespaceListAccess.sets[namespaceListAccess.byNamespace[ns]];
+
+    expect(setOf("ns-0")).toEqual(["pods"]);
+    expect(setOf("ns-1")).toEqual(["pods", "secrets", "apps/deployments", "example.com/widgets"]);
   });
 });

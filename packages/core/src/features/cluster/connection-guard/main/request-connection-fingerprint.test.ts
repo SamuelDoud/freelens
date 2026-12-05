@@ -21,27 +21,54 @@ const makeKubeConfig = (user: Record<string, unknown>, server = "https://a.examp
   });
 };
 
+const refusal = (code: number) => Object.assign(new Error(`status ${code}`), { code });
+
 interface Answers {
   namespaceUid?: string;
   review?: { username?: string; uid?: string; groups?: string[] };
+  /** Replaces both answers with a request that never answers and reports the signal it was given. */
+  hang?: (signal: AbortSignal | undefined) => void;
+  failWith?: Error;
 }
 
-const fingerprint = async (kubeConfig: KubeConfigData, answers: Answers): Promise<ConnectionFingerprint> => {
+const signalOf = (options?: { middleware?: { pre: (context: unknown) => unknown }[] }) => {
+  let signal: AbortSignal | undefined;
+
+  options?.middleware?.[0]?.pre({ setSignal: (given: AbortSignal) => (signal = given) });
+
+  return signal;
+};
+
+const fingerprint = async (
+  kubeConfig: KubeConfigData,
+  answers: Answers,
+  request: { deadlineMs?: number; signal?: AbortSignal } = {},
+): Promise<ConnectionFingerprint> => {
   const di = getDiForUnitTesting();
 
   di.unoverride(requestConnectionFingerprintInjectable);
 
   di.override(loggerInjectionToken, () => ({ warn: vi.fn(), info: vi.fn(), debug: vi.fn(), error: vi.fn() }) as never);
 
-  const request = di.inject(requestConnectionFingerprintInjectable);
+  const requestFingerprint = di.inject(requestConnectionFingerprintInjectable);
   const proxyConfig = new KubeConfig();
 
   vi.spyOn(proxyConfig, "makeApiClient").mockImplementation(((apiClass: unknown) => {
     if (apiClass === CoreV1Api) {
       return {
-        readNamespace: async () => {
+        readNamespace: async (_param: unknown, options?: never) => {
+          if (answers.failWith) {
+            throw answers.failWith;
+          }
+
+          if (answers.hang) {
+            answers.hang(signalOf(options));
+
+            return new Promise(() => {});
+          }
+
           if (!answers.namespaceUid) {
-            throw new Error("forbidden");
+            throw refusal(403);
           }
 
           return { metadata: { uid: answers.namespaceUid } };
@@ -51,9 +78,15 @@ const fingerprint = async (kubeConfig: KubeConfigData, answers: Answers): Promis
 
     if (apiClass === AuthenticationV1Api) {
       return {
-        createSelfSubjectReview: async () => {
+        createSelfSubjectReview: async (_param: unknown, options?: never) => {
+          if (answers.hang) {
+            answers.hang(signalOf(options));
+
+            return new Promise(() => {});
+          }
+
           if (!answers.review) {
-            throw new Error("not found");
+            throw refusal(404);
           }
 
           return { status: { userInfo: answers.review } };
@@ -64,7 +97,7 @@ const fingerprint = async (kubeConfig: KubeConfigData, answers: Answers): Promis
     throw new Error("unexpected api");
   }) as never);
 
-  return request({ proxyConfig, kubeConfig, contextName: "ctx" });
+  return requestFingerprint({ proxyConfig, kubeConfig, contextName: "ctx", ...request });
 };
 
 describe("request-connection-fingerprint", () => {
@@ -108,5 +141,51 @@ describe("request-connection-fingerprint", () => {
     const result = await fingerprint(makeKubeConfig({ token: "super-secret-token" }), {});
 
     expect(JSON.stringify(result)).not.toContain("super-secret-token");
+  });
+
+  it("gives an unknown fingerprint once the deadline passes, and aborts its requests", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const signals: (AbortSignal | undefined)[] = [];
+      const pending = fingerprint(
+        makeKubeConfig({ token: "t1" }),
+        { hang: (signal) => signals.push(signal) },
+        { deadlineMs: 5_000 },
+      );
+
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(signals.every((signal) => signal && !signal.aborted)).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(1);
+      const result = await pending;
+
+      expect(signals).toHaveLength(2);
+      expect(signals.every((signal) => signal?.aborted)).toBe(true);
+      expect(result.cluster).toMatch(/^unknown:/);
+      expect(result.user).toMatch(/^unknown:/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends the check when the caller aborts it", async () => {
+    const controller = new AbortController();
+    const pending = fingerprint(makeKubeConfig({}), { hang: () => {} }, { signal: controller.signal });
+
+    controller.abort();
+
+    const result = await pending;
+
+    expect(result.cluster).toMatch(/^unknown:/);
+  });
+
+  it("falls back to address and credentials on a 403, not on a timeout or a network error", async () => {
+    const refused = await fingerprint(makeKubeConfig({ token: "t1" }), {});
+    const failed = await fingerprint(makeKubeConfig({ token: "t1" }), { failWith: new Error("ECONNRESET") });
+
+    expect(refused.cluster).toMatch(/^server:/);
+    expect(failed.cluster).toMatch(/^unknown:/);
+    expect(failed.user).toMatch(/^credentials:/);
   });
 });

@@ -4,6 +4,7 @@
  */
 
 import { loggerInjectionToken } from "@freelensapp/logger";
+import { ApiException } from "@kubernetes/client-node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import directoryForTempInjectable from "../../common/app-paths/directory-for-temp/directory-for-temp.injectable";
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
@@ -57,7 +58,12 @@ describe("ClusterConnection activation", () => {
   let detectResolvers: (() => void)[] | undefined;
   let listNamespaces: () => Promise<string[]>;
   let fingerprintCount: number;
-  let fingerprint: () => { cluster: string; user: string };
+  let fingerprint: (request?: { signal?: AbortSignal }) =>
+    | { cluster: string; user: string }
+    | Promise<{
+        cluster: string;
+        user: string;
+      }>;
   let notices: unknown[];
 
   const countOf = (event: string) => events.filter((each) => each === event).length;
@@ -100,7 +106,7 @@ describe("ClusterConnection activation", () => {
     fingerprint = () => ({ cluster: `cluster-${fingerprintCount++}`, user: "user" });
     notices = [];
 
-    di.override(requestConnectionFingerprintInjectable, () => async () => fingerprint());
+    di.override(requestConnectionFingerprintInjectable, () => async (request) => fingerprint(request));
     di.override(broadcastMessageInjectable, () => (channel, notice) => {
       notices.push({ channel, notice });
     });
@@ -464,6 +470,78 @@ describe("ClusterConnection activation", () => {
     });
   });
 
+  describe("when the cluster is disconnected during the duplicate check", () => {
+    let signal: AbortSignal | undefined;
+    let release: () => void;
+    let activation: Promise<void>;
+
+    beforeEach(async () => {
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      fingerprint = async (request) => {
+        signal = request?.signal;
+        await held;
+
+        return { cluster: "uid:1", user: "review:a" };
+      };
+      activation = clusterConnection.activate();
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await vi.advanceTimersByTimeAsync(0);
+      clusterConnection.disconnect();
+    });
+
+    it("aborts the check", () => {
+      expect(signal?.aborted).toBe(true);
+    });
+
+    it("ends the activation without marking it activated, so that a later non-forced activation connects again", async () => {
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      await activation;
+
+      events = [];
+      fingerprint = () => ({ cluster: "uid:1", user: "review:a" });
+
+      const again = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await again;
+
+      expect(countOf("[CLUSTER]: activate")).toBe(1);
+      expect(cluster.disconnected.get()).toBe(false);
+    });
+  });
+
+  describe("when the cluster refuses to list namespaces", () => {
+    const activate = async () => {
+      const activation = clusterConnection.activate();
+
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+      await activation;
+    };
+
+    it("marks the cluster until namespaces are known, and not otherwise", async () => {
+      listNamespaces = () => Promise.reject(new ApiException(403, "Forbidden", {}, {}));
+      await activate();
+
+      expect(cluster.allowedNamespaces.length).toBe(0);
+      expect(cluster.namespaceListForbidden.get()).toBe(true);
+
+      listNamespaces = () => Promise.resolve(["default"]);
+      await clusterConnection.activate(true).then(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+      await settleAllRestarts();
+
+      expect(cluster.allowedNamespaces.slice()).toEqual(["default"]);
+      expect(cluster.namespaceListForbidden.get()).toBe(false);
+    });
+  });
+
   describe("accessibility refresh", () => {
     it("starts the permission checks, namespace listing and API discovery in parallel", async () => {
       accessibilityResolvers = [];
@@ -522,6 +600,8 @@ describe("ClusterConnection activation", () => {
         { apiName: "widgets", kind: "Widget", group: "example.com", version: "v1", namespaced: true },
       ],
       resourcesToShow: ["pods"],
+      namespaceListAccess: { sets: [["pods"]], byNamespace: { "old-namespace": 0 } },
+      namespaceListForbidden: false,
     };
     const fresh = {
       isAdmin: true,
@@ -532,6 +612,8 @@ describe("ClusterConnection activation", () => {
       allowedNamespaces: ["default"],
       knownResources: [{ apiName: "pods", kind: "Pod", group: "", version: "v1", namespaced: true }],
       resourcesToShow: ["pods"],
+      namespaceListAccess: { sets: [["pods"]], byNamespace: { default: 0 } },
+      namespaceListForbidden: false,
     };
     // What the cluster has now, as the mocks above answer it
     const releaseAll = async () => {
@@ -549,6 +631,8 @@ describe("ClusterConnection activation", () => {
       allowedNamespaces: [...cluster.allowedNamespaces],
       knownResources: [...cluster.knownResources],
       resourcesToShow: [...cluster.resourcesToShow],
+      namespaceListAccess: cluster.namespaceListAccess.get(),
+      namespaceListForbidden: cluster.namespaceListForbidden.get(),
     });
 
     const startActivation = async () => {
@@ -632,6 +716,11 @@ describe("ClusterConnection activation", () => {
 
     it.each([
       ["another version", { version: 0, identity, accessibility: stale }],
+      ["the version before the namespace map", { version: 3, identity, accessibility: stale }],
+      [
+        "a namespace map that names a set that is not there",
+        { version: 4, identity, accessibility: { ...stale, namespaceListAccess: { sets: [], byNamespace: { a: 2 } } } },
+      ],
       ["no accessibility", { version: 1, identity }],
       ["resources of the wrong shape", { version: 1, identity, accessibility: { ...stale, knownResources: [{}] } }],
     ])("ignores a file with %s", async (_, contents) => {
