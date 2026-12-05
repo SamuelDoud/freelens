@@ -308,7 +308,7 @@ export class SkillsLibrary {
       throw new Error(`The file ${file} of the skill ${name} links outside the skills folder; it is not read.`);
     }
 
-    const info = real && (await stat(real).catch(() => undefined));
+    const info = real === undefined ? undefined : await stat(real).catch(() => undefined);
 
     if (!info?.isFile()) {
       throw new Error(`There is no file ${file} in the skill ${name}.`);
