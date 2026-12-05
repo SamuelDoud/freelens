@@ -98,6 +98,33 @@ Each change is recorded in the [change records](change-records.md) as made by
 the Freelens check model, with its model, and approved by you. One fix
 changes at most fifty objects.
 
+### What a patch may change
+
+A patch is offered only for Deployments, StatefulSets, DaemonSets,
+ReplicaSets, CronJobs, HorizontalPodAutoscalers, PodDisruptionBudgets and
+PersistentVolumeClaims, and only where it touches fields that fix capacity,
+scheduling and health problems:
+
+- a workload's replicas, update strategy and `minReadySeconds`;
+- a container's resources, `image`, `imagePullPolicy` and its probes other
+  than `exec`, found by the container's `name`;
+- the pod's `nodeSelector`, `affinity`, `topologySpreadConstraints`,
+  `tolerations`, `priorityClassName` and `terminationGracePeriodSeconds`;
+- a HorizontalPodAutoscaler's min and max replicas, metrics and behavior, a
+  PodDisruptionBudget's `minAvailable` and `maxUnavailable`, and a
+  PersistentVolumeClaim's storage request.
+
+Setting a field to `null` to remove it is allowed on these paths. A fix that
+would change anything else, such as a security context, volumes, a command or
+environment, a service account, metadata, patch directives like `$patch`, or
+an object of another kind such as a Secret, ConfigMap or RBAC object, is not
+offered: the view says "Not offered" with the paths and cannot be previewed.
+The fix is not made even when it is right; make that change yourself.
+
+Some fixes are offered with a flag to look at twice: an image change (saying
+the image it replaces, and when the new one is not pinned or comes from
+another repository), tolerations, a priority class, and scaling to zero.
+
 The check model never makes a change on its own.
 
 ## Suggest checks

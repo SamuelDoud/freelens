@@ -85,6 +85,7 @@ Rules:
   {"type": "patch", "target": "workload" | "objects", "patch": <a strategic merge patch of the target, as JSON>, "summary": "..."}
   {"type": "delete", "target": "objects", "summary": "..."} (Pods only: their controller recreates them)
   "workload" is the theme's workload; "objects" is each object of the theme.
+- A patch may change only: replicas, strategy and minReadySeconds of a workload; its containers' name-matched resources, probes other than exec, image and imagePullPolicy; nodeSelector, affinity, topologySpreadConstraints, tolerations, priorityClassName and terminationGracePeriodSeconds of its pod; the min and max, metrics and behavior of a HorizontalPodAutoscaler; the minAvailable and maxUnavailable of a PodDisruptionBudget; the storage request of a PersistentVolumeClaim. Nothing else is offered to the user: not security contexts, volumes, commands, environment, service accounts, metadata, or any other kind of object such as Secrets, ConfigMaps and RBAC.
 - A theme's "spec=" is a summary of its workload's spec. When the cause shows there, such as a nodeSelector no node matches, a missing limit or a wrong image, suggest the fix of that spec. A strategic merge patch removes a field with null, for example {"spec": {"template": {"spec": {"nodeSelector": null}}}}.
 - You may read objects with the tools you are given, within the number of calls the request allows. Do not read Secrets.
 - Answer with one JSON object and nothing else:
