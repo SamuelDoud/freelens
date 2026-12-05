@@ -19,12 +19,13 @@ import {
   skillMetadataKeys,
   withSkillMetadata,
 } from "../common/skill-document";
+import { SkillChangedError } from "./skills-library";
 
 import type { SharedSkillOverview, SkillRefreshInterval, SkillsOverview, SkillVersionView } from "../common/channels";
 import type { ClusterFingerprint } from "../common/drift";
 import type { SkillEditRequest, SkillProposal } from "../common/proposals";
 import type { SkillContext, SkillScope, SkillSummary } from "../common/scopes";
-import type { SkillsLibrary } from "./skills-library";
+import type { LocalSkill, SkillsLibrary } from "./skills-library";
 
 /** A skill in a ConfigMap of a cluster. */
 export interface SharedSkill {
@@ -104,6 +105,12 @@ const summaryOf = (text: string, name: string, origin: SkillSummary["origin"], l
     ...(metadata[skillMetadataKeys.updated] ? { updated: metadata[skillMetadataKeys.updated] } : {}),
     ...(metadata[skillMetadataKeys.updatedFrom] ? { updatedFrom: metadata[skillMetadataKeys.updatedFrom] } : {}),
   };
+};
+
+const localSummary = (skill: LocalSkill, scope: SkillScope): SkillSummary => {
+  const summary = summaryOf(skill.text, skill.name, scope.kind, scopeLabel(scope));
+
+  return skill.problem ? { ...summary, problems: [skill.problem] } : summary;
 };
 
 /**
@@ -194,7 +201,14 @@ export class SkillsService {
     request: SkillEditRequest & { reason: string },
     origin: ProposalOrigin,
   ): Promise<ProposeResult> {
-    const current = (await this.dependencies.library.read(scope, name))?.text;
+    let current: string | undefined;
+
+    try {
+      current = (await this.dependencies.library.read(scope, name))?.text;
+    } catch (error) {
+      return { kind: "error", text: error instanceof Error ? error.message : String(error) };
+    }
+
     const result = proposedSkillText(name, current, request);
 
     if ("error" in result) {
@@ -222,7 +236,11 @@ export class SkillsService {
     };
 
     if (proposal.generatedOnly && this.state.autoUpdate[scopeKey(scope)]) {
-      await this.apply(proposal, `${origin.author}, without asking (generated sections only)`);
+      try {
+        await this.apply(proposal, `${origin.author}, without asking (generated sections only)`);
+      } catch (error) {
+        return { kind: "error", text: error instanceof Error ? error.message : String(error) };
+      }
 
       return { kind: "saved", proposal: { ...proposal, state: "approved" } };
     }
@@ -262,15 +280,18 @@ export class SkillsService {
 
     try {
       if (approved) {
-        const current = (await this.dependencies.library.read(proposal.scope, proposal.skill))?.text;
+        try {
+          await this.apply(proposal, `${proposal.author}, approved by you`, { text: proposal.before });
+        } catch (error) {
+          if (error instanceof SkillChangedError) {
+            throw new Error(
+              `The skill ${proposal.skill} changed since the agent proposed this; ask it to propose it again.`,
+            );
+          }
 
-        if (current !== proposal.before) {
-          throw new Error(
-            `The skill ${proposal.skill} changed since the agent proposed this; ask it to propose it again.`,
-          );
+          throw error;
         }
 
-        await this.apply(proposal, `${proposal.author}, approved by you`);
         saved = true;
       }
     } finally {
@@ -292,9 +313,7 @@ export class SkillsService {
   async summaries(scope: SkillScope): Promise<SkillSummary[]> {
     const skills = await this.dependencies.library.list(scope);
 
-    return skills.map((skill) =>
-      this.withDrift(scope, summaryOf(skill.text, skill.name, scope.kind, scopeLabel(scope))),
-    );
+    return skills.map((skill) => this.withDrift(scope, localSummary(skill, scope)));
   }
 
   async overview(scopes: readonly SkillScope[], context: SkillContext | undefined): Promise<SkillsOverview> {
@@ -457,11 +476,14 @@ export class SkillsService {
     return drift ? { ...summary, drift } : summary;
   }
 
-  private async apply(proposal: SkillProposal, author: string) {
-    await this.dependencies.library.write(proposal.scope, proposal.skill, proposal.after, {
-      author,
-      reason: proposal.reason,
-    });
+  private async apply(proposal: SkillProposal, author: string, expectBefore?: { text: string | undefined }) {
+    await this.dependencies.library.write(
+      proposal.scope,
+      proposal.skill,
+      proposal.after,
+      { author, reason: proposal.reason },
+      expectBefore,
+    );
 
     if (generatedSections(proposal.after).length > 0) {
       const baselines: Record<string, ClusterFingerprint> = {

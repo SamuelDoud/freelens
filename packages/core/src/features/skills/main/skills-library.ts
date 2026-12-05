@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, sep } from "node:path";
 import {
   isValidSkillName,
@@ -15,6 +15,15 @@ import {
   withSkillMetadata,
 } from "../common/skill-document";
 import { readZip } from "./read-zip";
+import {
+  insideRoot,
+  isLink,
+  realPathInside,
+  realRootOf,
+  refuseLink,
+  refuseLinkedFolder,
+  writeFileAtomic,
+} from "./safe-fs";
 
 import type { SkillScope } from "../common/scopes";
 
@@ -34,6 +43,15 @@ export interface LocalSkill {
   readonly name: string;
   readonly path: string;
   readonly text: string;
+  /** Why the skill cannot be used as it is, such as a SKILL.md that is a link out of the skills folder. */
+  readonly problem?: string;
+}
+
+/** A skill was edited between the moment a change was prepared and the moment it was saved. */
+export class SkillChangedError extends Error {
+  constructor(name: string) {
+    super(`The skill ${name} changed since this change was prepared.`);
+  }
 }
 
 export interface SkillChange {
@@ -50,6 +68,9 @@ export interface SkillVersion extends SkillChange {
   /** The text after it; undefined when the change deleted the skill. */
   readonly after?: string;
 }
+
+const linkedOutside = (name: string) =>
+  `The SKILL.md of ${name} links outside the skills folder; Freelens does not read or save through such links.`;
 
 const isHidden = (name: string) => name.startsWith(".");
 
@@ -142,7 +163,15 @@ export class SkillsLibrary {
     const skills = await Promise.all(
       (await directories(directory)).map(async (name) => {
         const path = join(directory, name);
-        const text = await readText(join(path, skillFileName));
+        const file = join(path, skillFileName);
+
+        if (!(await lstat(file).catch(() => undefined))) return undefined;
+
+        if (!(await realPathInside(await realRootOf(this.root()), file))) {
+          return { name, path, text: "", problem: linkedOutside(name) };
+        }
+
+        const text = await readText(file);
 
         return text === undefined ? undefined : { name, path, text };
       }),
@@ -153,9 +182,18 @@ export class SkillsLibrary {
 
   async read(scope: SkillScope, name: string): Promise<LocalSkill | undefined> {
     const path = await this.skillDirectory(scope, name);
-    const text = path && (await readText(join(path, skillFileName)));
 
-    return path && text !== undefined ? { name, path, text } : undefined;
+    if (!path) return undefined;
+
+    const file = join(path, skillFileName);
+
+    if ((await lstat(file).catch(() => undefined)) && !(await realPathInside(await realRootOf(this.root()), file))) {
+      throw new Error(linkedOutside(name));
+    }
+
+    const text = await readText(file);
+
+    return text !== undefined ? { name, path, text } : undefined;
   }
 
   /** The other files of a skill (its references, scripts, assets), relative to its folder. */
@@ -190,13 +228,19 @@ export class SkillsLibrary {
     if (
       !path ||
       isAbsolute(file) ||
-      relative.split(/[/\\]/).some((part) => part === ".." || isHidden(part)) ||
+      relative.split(/[/\\]/).some((part) => part === ".." || isHidden(part) || part.includes(":")) ||
       relative === skillFileName
     ) {
       throw new Error(`There is no file ${file} in the skill ${name}.`);
     }
 
-    const info = await stat(join(path, relative)).catch(() => undefined);
+    const real = await realpath(join(path, relative)).catch(() => undefined);
+
+    if (real !== undefined && !insideRoot(await realRootOf(this.root()), real)) {
+      throw new Error(`The file ${file} of the skill ${name} links outside the skills folder; it is not read.`);
+    }
+
+    const info = real && (await stat(real).catch(() => undefined));
 
     if (!info?.isFile()) {
       throw new Error(`There is no file ${file} in the skill ${name}.`);
@@ -206,21 +250,39 @@ export class SkillsLibrary {
       throw new Error(`The file ${file} is larger than ${maxReferenceBytes / 1024} KiB.`);
     }
 
-    return readFile(join(path, relative), "utf8");
+    return readFile(real as string, "utf8");
   }
 
   /**
    * Saves a skill's SKILL.md and records the change in its history. An edit made outside Freelens
    * since the last recorded version is recorded first, so that every state can be gone back to.
    */
-  async write(scope: SkillScope, name: string, text: string, change: SkillChange): Promise<void> {
+  async write(
+    scope: SkillScope,
+    name: string,
+    text: string,
+    change: SkillChange,
+    expectBefore?: { readonly text: string | undefined },
+  ): Promise<void> {
     const directory = await this.scopeDirectory(scope, true);
     const path = join(directory as string, checkedName(name));
-    const current = await readText(join(path, skillFileName));
 
     await mkdir(path, { recursive: true });
+    await this.assertInside(path, `The folder of the skill ${name}`);
+
+    const file = join(path, skillFileName);
+
+    await refuseLink(file, `The SKILL.md of ${name}`);
+    await this.assertHistoryFolder(path, name);
+
+    const current = await readText(file);
+
+    if (expectBefore && current !== expectBefore.text) {
+      throw new SkillChangedError(name);
+    }
+
     await this.recordOutsideEdit(path, current);
-    await writeFile(join(path, skillFileName), text, "utf8");
+    await writeFileAtomic(file, text, `The SKILL.md of ${name}`);
     await this.record(path, { ...change, before: current, after: text });
   }
 
@@ -407,8 +469,27 @@ export class SkillsLibrary {
     if (!isValidSkillName(name)) return undefined;
 
     const directory = await this.scopeDirectory(scope);
+    const path = directory && join(directory, name);
 
-    return directory && join(directory, name);
+    if (
+      path &&
+      (await lstat(path).catch(() => undefined)) &&
+      !(await realPathInside(await realRootOf(this.root()), path))
+    ) {
+      return undefined;
+    }
+
+    return path;
+  }
+
+  private async assertInside(path: string, what: string) {
+    if (!(await realPathInside(await realRootOf(this.root()), path))) {
+      throw new Error(`${what} links outside the skills folder; Freelens does not save through such links.`);
+    }
+  }
+
+  private async assertHistoryFolder(path: string, name: string) {
+    await refuseLinkedFolder(join(path, historyFolder), `The history of ${name}`);
   }
 
   private async readMarker(directory: string): Promise<string[]> {
@@ -422,15 +503,18 @@ export class SkillsLibrary {
   }
 
   private async writeMarker(directory: string, ids: string[]) {
-    await writeFile(
+    await writeFileAtomic(
       join(directory, scopeMarkerFile),
       `${JSON.stringify({ ids: [...new Set(ids)] }, null, 2)}\n`,
-      "utf8",
+      `The scope marker ${scopeMarkerFile}`,
     );
   }
 
   private async versions(path: string): Promise<SkillVersion[]> {
     const directory = join(path, historyFolder);
+
+    if (await isLink(directory)) return [];
+
     const files = (await readdir(directory).catch(() => [])).filter((file) => /^\d+\.json$/.test(file)).sort();
     const versions = await Promise.all(
       files.map(async (file) => {
@@ -465,13 +549,17 @@ export class SkillsLibrary {
   private async record(path: string, version: Omit<SkillVersion, "id" | "time">) {
     const directory = join(path, historyFolder);
     const versions = await this.versions(path);
-    const next = versions.length > 0 ? Number(versions[versions.length - 1].id) + 1 : 1;
+    const numbers = (await readdir(directory).catch(() => []))
+      .filter((file) => /^\d+\.json$/.test(file))
+      .map((file) => Number.parseInt(file, 10));
+    const next = Math.max(0, ...numbers) + 1;
 
+    await refuseLinkedFolder(directory, "The history folder");
     await mkdir(directory, { recursive: true });
     await writeFile(
       join(directory, `${String(next).padStart(6, "0")}.json`),
       JSON.stringify({ time: this.now().toISOString(), ...version }),
-      "utf8",
+      { encoding: "utf8", flag: "wx" },
     );
 
     for (const old of versions.slice(0, Math.max(0, versions.length + 1 - maxVersions))) {

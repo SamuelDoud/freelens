@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -139,6 +139,67 @@ describe("SkillsLibrary", () => {
     await expect(library.readSkillFile(cluster, "runbook", "../../../global/x")).rejects.toThrow(/no file/);
     await expect(library.readSkillFile(cluster, "runbook", ".history/000001.json")).rejects.toThrow(/no file/);
     await expect(library.readSkillFile(cluster, "runbook", "/etc/passwd")).rejects.toThrow(/no file/);
+  });
+
+  describe.skipIf(process.platform === "win32")("links that leave the skills folder", () => {
+    let outside: string;
+    const victim = () => join(outside, "victim.txt");
+    const runbook = () => join(root, "skills/cluster/prod-eu/runbook");
+
+    beforeEach(async () => {
+      outside = await mkdtemp(join(tmpdir(), "skills-outside-"));
+      await writeFile(victim(), "keep");
+      await library.write(cluster, "runbook", text("runbook"), you);
+    });
+
+    afterEach(() => rm(outside, { recursive: true, force: true }));
+
+    it("are not followed to read a reference, but a link inside the folder is", async () => {
+      await mkdir(join(runbook(), "references"));
+      await writeFile(join(runbook(), "references/real.md"), "Inside");
+      await symlink(victim(), join(runbook(), "references/linked.md"));
+      await symlink(join(runbook(), "references/real.md"), join(runbook(), "references/alias.md"));
+      await symlink(outside, join(runbook(), "linked-dir"));
+
+      await expect(library.readSkillFile(cluster, "runbook", "references/linked.md")).rejects.toThrow(/outside/);
+      await expect(library.readSkillFile(cluster, "runbook", "linked-dir/victim.txt")).rejects.toThrow(/outside/);
+      expect(await library.readSkillFile(cluster, "runbook", "references/alias.md")).toBe("Inside");
+    });
+
+    it("make a linked SKILL.md a problem of the skill that is neither read nor written", async () => {
+      await rm(join(runbook(), "SKILL.md"));
+      await symlink(victim(), join(runbook(), "SKILL.md"));
+
+      const [listed] = await library.list(cluster);
+
+      expect(listed.problem).toMatch(/link/);
+      await expect(library.read(cluster, "runbook")).rejects.toThrow(/link/);
+      await expect(library.write(cluster, "runbook", text("runbook", "new\n"), you)).rejects.toThrow(/link/);
+      expect(await readFile(victim(), "utf8")).toBe("keep");
+    });
+
+    it("are not written through by a history folder, a version file or a scope marker", async () => {
+      await rm(join(runbook(), ".history"), { recursive: true });
+      await symlink(outside, join(runbook(), ".history"));
+      await expect(library.write(cluster, "runbook", text("runbook", "two\n"), you)).rejects.toThrow(/link/);
+      expect((await readdir(outside)).sort()).toEqual(["victim.txt"]);
+      expect(await readFile(join(runbook(), "SKILL.md"), "utf8")).toBe(text("runbook"));
+
+      await rm(join(runbook(), ".history"));
+      await mkdir(join(runbook(), ".history"));
+      await symlink(victim(), join(runbook(), ".history/000001.json"));
+      await library.write(cluster, "runbook", text("runbook", "three\n"), you);
+      expect(await readFile(victim(), "utf8")).toBe("keep");
+
+      const marker = join(root, "skills/cluster/prod-eu", scopeMarkerFile);
+
+      await rm(marker);
+      await symlink(victim(), marker);
+      await expect(
+        library.write({ ...cluster, id: "other" }, "runbook", text("runbook", "four\n"), you),
+      ).rejects.toThrow(/link/);
+      expect(await readFile(victim(), "utf8")).toBe("keep");
+    });
   });
 
   it("imports a folder, a SKILL.md and a zip archive, recording where each came from", async () => {
