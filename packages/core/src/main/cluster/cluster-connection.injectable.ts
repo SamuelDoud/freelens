@@ -21,6 +21,7 @@ import {
   isKnownFingerprint,
 } from "../../features/cluster/connection-guard/common/duplicate-connection";
 import connectionGuardInjectable from "../../features/cluster/connection-guard/main/connection-guard.injectable";
+import { contextIdentity } from "../../features/cluster/connection-guard/main/context-identity";
 import requestConnectionFingerprintInjectable from "../../features/cluster/connection-guard/main/request-connection-fingerprint.injectable";
 import freelensServerConnectionInjectable from "../../features/freelens-server/main/freelens-server-connection.injectable";
 import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shell-environment-ready.injectable";
@@ -465,7 +466,10 @@ class ClusterConnection {
 
       if (isKnownFingerprint(fingerprint)) {
         runInAction(() => {
-          this.cluster.metadata[connectionFingerprintMetadataKey] = fingerprint;
+          this.cluster.metadata[connectionFingerprintMetadataKey] = {
+            ...fingerprint,
+            identity: contextIdentity(kubeConfig, this.cluster.contextName.get()),
+          };
         });
       }
 

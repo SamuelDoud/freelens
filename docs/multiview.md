@@ -100,7 +100,9 @@ files with the same credentials, say) are never connected at once, anywhere:
   connected outside it gets **Disconnect _other_ and connect _cluster_**.
 - The settings page warns about such a pair as soon as both have been
   connected once, because each cluster keeps the fingerprint of its last
-  connection.
+  connection. The fingerprint is kept with the server and the user the entry
+  had then: when the kubeconfig now points the entry at another server or
+  user, it is forgotten, and learned again at the next connection.
 
 The same cluster as a **different user**, such as an admin and a viewer, is
 not a duplicate: both connect, and a Combined view lists both, each under its

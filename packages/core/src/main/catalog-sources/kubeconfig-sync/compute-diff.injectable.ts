@@ -7,10 +7,15 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { getInjectable } from "@ogre-tools/injectable";
-import { action } from "mobx";
+import { action, runInAction } from "mobx";
 import directoryForKubeConfigsInjectable from "../../../common/app-paths/directory-for-kube-configs/directory-for-kube-configs.injectable";
 import { Cluster } from "../../../common/cluster/cluster";
 import { loadConfigFromString } from "../../../common/kube-helpers";
+import {
+  connectionFingerprintMetadataKey,
+  storedIdentityOf,
+} from "../../../features/cluster/connection-guard/common/duplicate-connection";
+import { contextIdentity } from "../../../features/cluster/connection-guard/main/context-identity";
 import getClusterByIdInjectable from "../../../features/cluster/storage/common/get-by-id.injectable";
 import clustersThatAreBeingDeletedInjectable from "../../cluster/are-being-deleted.injectable";
 import clusterConnectionInjectable from "../../cluster/cluster-connection.injectable";
@@ -21,6 +26,20 @@ import kubeconfigSyncLoggerInjectable from "./logger.injectable";
 import type { ObservableMap } from "mobx";
 
 import type { CatalogEntity } from "../../../common/catalog";
+
+/**
+ * The fingerprint of a cluster says which cluster and user its connection reached, as of the
+ * server and user the context had then. When the file now points the context elsewhere, or as
+ * someone else, it says nothing true any more, and the views would warn of a duplicate that
+ * no longer is one. It is learned again at the next connection.
+ */
+const forgetStaleFingerprint = (cluster: Cluster, identity: string) => {
+  if (connectionFingerprintMetadataKey in cluster.metadata && storedIdentityOf(cluster.metadata) !== identity) {
+    runInAction(() => {
+      delete cluster.metadata[connectionFingerprintMetadataKey];
+    });
+  }
+};
 
 export type ComputeKubeconfigDiff = (
   contents: string,
@@ -75,6 +94,7 @@ const computeKubeconfigDiffInjectable = getInjectable({
 
           // or update the model and mark it as not needed to be added
           value[0].updateModel(model);
+          forgetStaleFingerprint(value[0], contextIdentity(config, contextName));
           models.delete(contextName);
           logger.debug(`Updated old cluster from sync`, { filePath, contextName });
         }
@@ -84,6 +104,8 @@ const computeKubeconfigDiffInjectable = getInjectable({
           try {
             const clusterId = createHash("md5").update(`${filePath}:${contextName}`).digest("hex");
             const cluster = getClusterById(clusterId) ?? new Cluster({ ...model, id: clusterId });
+
+            forgetStaleFingerprint(cluster, contextIdentity(config, contextName));
             const entity = catalogEntityFromCluster(cluster);
 
             if (!filePath.startsWith(directoryForKubeConfigs)) {
