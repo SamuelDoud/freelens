@@ -214,9 +214,9 @@ describe("SkillsLibrary", () => {
       zip({ "zipped/SKILL.md": text("zipped"), "zipped/references/a.md": "A" }),
     );
 
-    expect(await library.importFrom({ kind: "global" }, join(source, "pdf"), "you")).toBe("pdf");
-    expect(await library.importFrom({ kind: "global" }, join(source, "SKILL.md"), "you")).toBe("loose");
-    expect(await library.importFrom({ kind: "global" }, join(source, "archive.zip"), "you")).toBe("zipped");
+    expect((await library.importFrom({ kind: "global" }, join(source, "pdf"), "you")).name).toBe("pdf");
+    expect((await library.importFrom({ kind: "global" }, join(source, "SKILL.md"), "you")).name).toBe("loose");
+    expect((await library.importFrom({ kind: "global" }, join(source, "archive.zip"), "you")).name).toBe("zipped");
 
     expect(await library.files({ kind: "global" }, "pdf")).toEqual(["references/forms.md"]);
     expect(await library.readSkillFile({ kind: "global" }, "zipped", "references/a.md")).toBe("A");
@@ -224,6 +224,62 @@ describe("SkillsLibrary", () => {
     const imported = parseSkill((await library.read({ kind: "global" }, "pdf"))!.text);
 
     expect(imported.frontMatter.metadata[skillMetadataKeys.source]).toMatch(/^imported from pdf on /);
+  });
+
+  describe.skipIf(process.platform === "win32")("importing", () => {
+    let outside: string;
+
+    beforeEach(async () => {
+      outside = await mkdtemp(join(tmpdir(), "skills-outside-"));
+      await writeFile(join(outside, "secret.txt"), "keep");
+    });
+
+    afterEach(() => rm(outside, { recursive: true, force: true }));
+
+    it("a folder leaves its links out, and says how many", async () => {
+      const source = join(root, "source/pdf");
+
+      await mkdir(join(source, "references"), { recursive: true });
+      await writeFile(join(source, "SKILL.md"), text("pdf"));
+      await writeFile(join(source, "references/forms.md"), "Forms");
+      await symlink(join(outside, "secret.txt"), join(source, "references/linked.md"));
+      await symlink(outside, join(source, "linked-dir"));
+
+      const imported = await library.importFrom({ kind: "global" }, source, "you");
+
+      expect(imported).toEqual({ name: "pdf", linksLeftOut: 2 });
+      expect(await library.files({ kind: "global" }, "pdf")).toEqual(["references/forms.md"]);
+      expect(await readdir(join(root, "skills/global/pdf"))).not.toContain("linked-dir");
+    });
+
+    it("into a skill that holds a link is refused, and writes nothing through it", async () => {
+      await library.write({ kind: "global" }, "pdf", text("pdf"), you);
+      await symlink(outside, join(root, "skills/global/pdf/references"));
+
+      const source = join(root, "source/pdf");
+
+      await mkdir(join(source, "references"), { recursive: true });
+      await writeFile(join(source, "SKILL.md"), text("pdf"));
+      await writeFile(join(source, "references/forms.md"), "Forms");
+      await writeFile(join(root, "pdf.zip"), zip({ "pdf/SKILL.md": text("pdf"), "pdf/references/z.md": "Z" }));
+
+      await expect(library.importFrom({ kind: "global" }, source, "you")).rejects.toThrow(/link/);
+      await expect(library.importFrom({ kind: "global" }, join(root, "pdf.zip"), "you")).rejects.toThrow(/link/);
+      expect(await readdir(outside)).toEqual(["secret.txt"]);
+    });
+
+    it("a zip archive never writes outside the skill's folder", async () => {
+      await writeFile(
+        join(root, "evil.zip"),
+        zip({ "evil/SKILL.md": text("evil"), "evil/../../outside.txt": "x", "evil/C:x": "y", "/abs.txt": "z" }),
+      );
+
+      expect(await library.importFrom({ kind: "global" }, join(root, "evil.zip"), "you")).toMatchObject({
+        name: "evil",
+      });
+      expect(await readdir(join(root, "skills/global"))).toEqual(["evil"]);
+      expect(await library.files({ kind: "global" }, "evil")).toEqual([]);
+    });
   });
 
   it("refuses to import a skill whose front matter is an alias bomb, or too large", async () => {

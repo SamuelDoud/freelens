@@ -4,7 +4,7 @@
  */
 
 import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, normalize, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import {
   isUnreadable,
   isValidSkillName,
@@ -38,6 +38,7 @@ export const trashFolder = ".trash";
 const maxVersions = 100;
 const maxReferenceBytes = 256 * 1024;
 const maxListedFiles = 200;
+const maxLinkCheckDepth = 4;
 const importLimits = { maxEntries: 500, maxTotalBytes: 10 * 1024 * 1024 };
 
 export interface LocalSkill {
@@ -46,6 +47,12 @@ export interface LocalSkill {
   readonly text: string;
   /** Why the skill cannot be used as it is, such as a SKILL.md that is a link out of the skills folder. */
   readonly problem?: string;
+}
+
+export interface ImportResult {
+  readonly name: string;
+  /** The links of an imported folder that were not copied. */
+  readonly linksLeftOut: number;
 }
 
 /** A skill was edited between the moment a change was prepared and the moment it was saved. */
@@ -345,9 +352,10 @@ export class SkillsLibrary {
 
   /**
    * Imports a skill: a folder with a SKILL.md, a SKILL.md file, or a zip archive of a skill folder.
-   * The skill keeps where it came from in its metadata. Returns its name.
+   * The skill keeps where it came from in its metadata. Links in a folder are left out, and a skill
+   * that holds a link is not imported into.
    */
-  async importFrom(scope: SkillScope, source: string, author: string): Promise<string> {
+  async importFrom(scope: SkillScope, source: string, author: string): Promise<ImportResult> {
     const info = await stat(source).catch(() => undefined);
 
     if (!info) {
@@ -367,19 +375,25 @@ export class SkillsLibrary {
 
       return name;
     };
-    const save = async (name: string, text: string, files: { path: string; data: Buffer }[]) => {
+    const save = async (name: string, text: string, files: { path: string; data: Buffer }[], linksLeftOut = 0) => {
       const directory = (await this.scopeDirectory(scope, true)) as string;
       const path = join(directory, checkedName(name));
+
+      await this.refuseLinksIn(path, name);
 
       for (const file of files) {
         const relative = normalize(file.path);
 
-        if (isAbsolute(relative) || relative.split(sep).some((part) => part === ".." || part === historyFolder)) {
+        if (
+          isAbsolute(relative) ||
+          relative.split(sep).some((part) => part === ".." || part === historyFolder || part.includes(":"))
+        ) {
           continue;
         }
 
         await mkdir(dirname(join(path, relative)), { recursive: true });
-        await writeFile(join(path, relative), file.data);
+        await this.assertInside(dirname(join(path, relative)), `The folder of the skill ${name}`);
+        await writeFileAtomic(join(path, relative), file.data, relative);
       }
 
       const parsed = parseSkill(text);
@@ -391,10 +405,12 @@ export class SkillsLibrary {
         reason: `Imported from ${source}`,
       });
 
-      return name;
+      return { name, linksLeftOut };
     };
 
     if (info.isDirectory()) {
+      await refuseLink(join(source, skillFileName), `The ${skillFileName} of ${source}`);
+
       const text = await readText(join(source, skillFileName));
 
       if (text === undefined) {
@@ -404,13 +420,25 @@ export class SkillsLibrary {
       const name = named(text, basename(source));
       const directory = (await this.scopeDirectory(scope, true)) as string;
 
-      await cp(source, join(directory, checkedName(name)), {
+      let linksLeftOut = 0;
+
+      await this.refuseLinksIn(join(directory, checkedName(name)), name);
+      await cp(source, join(directory, name), {
         recursive: true,
-        filter: (path) =>
-          !basename(path).startsWith(".git") && basename(path) !== historyFolder && basename(path) !== skillFileName,
+        filter: async (path) => {
+          if (await isLink(path)) {
+            linksLeftOut += 1;
+
+            return false;
+          }
+
+          return (
+            !basename(path).startsWith(".git") && basename(path) !== historyFolder && basename(path) !== skillFileName
+          );
+        },
       });
 
-      return save(name, text, []);
+      return save(name, text, [], linksLeftOut);
     }
 
     if (extname(source).toLowerCase() === ".zip") {
@@ -485,6 +513,23 @@ export class SkillsLibrary {
     }
 
     return path;
+  }
+
+  /** A skill that holds a link, near its top, is not written into: the link may lead anywhere. */
+  private async refuseLinksIn(path: string, name: string) {
+    const walk = async (directory: string, depth: number) => {
+      for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+        if (entry.isSymbolicLink()) {
+          throw new Error(
+            `The skill ${name} holds a link (${relative(path, join(directory, entry.name))}); Freelens does not import into it. Remove the link first.`,
+          );
+        }
+
+        if (entry.isDirectory() && depth < maxLinkCheckDepth) await walk(join(directory, entry.name), depth + 1);
+      }
+    };
+
+    await walk(path, 0);
   }
 
   private async assertInside(path: string, what: string) {

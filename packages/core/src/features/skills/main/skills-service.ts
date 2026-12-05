@@ -425,11 +425,11 @@ export class SkillsService {
   }
 
   async importSkill(scope: SkillScope, path: string) {
-    const name = await this.dependencies.library.importFrom(scope, path, "you");
+    const imported = await this.dependencies.library.importFrom(scope, path, "you");
 
     this.dependencies.notifyChanged();
 
-    return name;
+    return imported;
   }
 
   setAutoUpdate(scope: SkillScope, enabled: boolean) {
