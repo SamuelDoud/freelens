@@ -370,7 +370,7 @@ func runRecorder(ctx context.Context, args []string) error {
 		}
 	}
 	return runElection(ctx, lock, electionTimings{LeaseDuration: 30 * time.Second, RenewDeadline: 20 * time.Second, RetryPeriod: 5 * time.Second},
-		*leaseName, lead, func() { log.Printf("recorder: lost the lease") })
+		*leaseName, lead, func() { log.Printf("recorder: no longer holds the lease") })
 }
 
 func kubeconfig() (*rest.Config, error) {

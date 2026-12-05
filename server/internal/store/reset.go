@@ -97,6 +97,8 @@ func inspect(path string) (corrupt bool, why string, err error) {
 	switch {
 	case errors.Is(err, bolt.ErrInvalid), errors.Is(err, bolt.ErrChecksum):
 		return true, err.Error(), nil
+	case errors.Is(err, bolt.ErrTimeout):
+		return false, "", fmt.Errorf("opening %s: another process holds the file: %w", path, err)
 	case err != nil:
 		return false, "", fmt.Errorf("opening %s: %w", path, err)
 	}
