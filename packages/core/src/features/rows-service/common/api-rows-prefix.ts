@@ -13,3 +13,9 @@ export const apiRowsPrefix = "/api-rows";
  * objects instead.
  */
 export const rowsServiceUnavailableStatus = 501;
+
+/**
+ * Whether a status says the rows are not served here: the proxy's 501, or the 404 of a Freelens
+ * server that is older than the rows API or is not a Freelens server.
+ */
+export const isRowsServiceUnavailable = (status: number) => status === rowsServiceUnavailableStatus || status === 404;

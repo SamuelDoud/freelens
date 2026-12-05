@@ -20,8 +20,10 @@ turn it on: Freelens then talks to the API server as it always has.
 
 When Freelens connects to a cluster, it reads one ConfigMap,
 `kube-public/freelens-server`, which the server's Helm chart creates and every
-signed-in user may read. When it is there, Freelens tells you once that the
-cluster has a Freelens server, with a button to use it.
+signed-in user may read, and reads it again regularly while the cluster is
+connected. When it is there, Freelens tells you once that the cluster has a
+Freelens server, with a button to use it. Freelens does not check the version
+in the marker.
 
 The choice is per cluster and per computer, and is off until you turn it on:
 **Cluster Settings → Freelens server → Use the Freelens server**. The same
@@ -37,8 +39,21 @@ Each connection to the cluster starts on the API server; once the cluster
 answers, Freelens checks that the server answers too and moves to it. While
 on the server, Freelens asks it regularly whether it still answers, and at
 once when a request to the cluster fails. When it stops answering, Freelens
-goes back to the API server by itself, says so, and tries the server again
-every minute.
+goes back to the API server by itself and says so. It reads the marker again
+at every new try, and tries the server again after a minute, then after two,
+four and so on up to ten minutes while it keeps failing. It returns to the
+server only after the server has answered several times in a row, so a server
+that comes and goes does not move the cluster back and forth.
+
+The marker is followed while the cluster uses the server: a new address or CA
+certificate in it moves the cluster to the new server after a check, and a
+marker that is gone at two reads in a row, within about two minutes, sends the
+cluster back to the API server.
+
+Moving between the server and the API server restarts the cluster's proxy,
+which ends every request in flight. Commands running in the cluster's
+terminals, such as `kubectl -w`, and its port forwards, end with the switch,
+and Freelens says so when it falls back.
 
 The server is not used for a cluster reached through a remote host, nor for a
 kubeconfig that signs in with a client certificate when the server does not
@@ -150,6 +165,12 @@ without anything installed on the computers. Alternatives:
   the certificate. Set `discovery.caBundle` unless the issuer is publicly
   trusted.
 
+To rotate the CA, publish the new CA in the marker first, or both the old and
+the new in one bundle, and move the server's certificate to the new CA after
+the apps have read the marker. The apps follow a new CA in the marker without
+reconnecting; a server whose certificate changes before the marker does is
+not trusted until they have.
+
 ### Values
 
 The chart's [`values.yaml`](../charts/freelens-server/values.yaml) describes
@@ -191,7 +212,8 @@ age (`gateway.maxConnectionAge`, with a random spread of a tenth):
   client opens a new connection, which the Service may give to another
   replica;
 - the rows stream ends too, and the app loads the rows again;
-- terminals, `exec`, `attach` and port forwards are never cut.
+- terminals, `exec`, `attach` and port forwards are not cut at their age;
+  they end when the replica stops or the connection breaks.
 
 Each gateway replica keeps its own copy of the pods' rows, so memory grows
 with the size of the cluster rather than with the number of users. The

@@ -54,6 +54,8 @@ describe("the notices of a cluster's Freelens server", () => {
 
     expect(showErrorNotification).toHaveBeenCalledTimes(1);
     expect(showErrorNotification.mock.calls[0][0]).toContain("stopped answering");
+    expect(showErrorNotification.mock.calls[0][0]).toContain("less often while it keeps failing");
+    expect(showErrorNotification.mock.calls[0][0]).toContain("terminals and its port forwards were ended");
 
     set(status("server"));
     expect(showInfoNotification).toHaveBeenCalledTimes(1);
@@ -79,7 +81,8 @@ describe("the notices of a cluster's Freelens server", () => {
 
   it("describes the status in a sentence", () => {
     expect(describeServerStatus(status("server"), true)).toBe("Connected through the Freelens server.");
-    expect(describeServerStatus(status("fallback", "It failed."), true)).toContain("tried again every minute");
+    expect(describeServerStatus(status("fallback", "It failed."), true)).toContain("tried again later, less often");
+    expect(describeServerStatus(status("fallback", "It failed."), true)).toContain("port forwards were ended");
     expect(describeServerStatus(status("legacy"), false)).toBe("Connected directly.");
   });
 });
