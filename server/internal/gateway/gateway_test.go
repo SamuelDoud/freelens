@@ -463,6 +463,31 @@ func TestTheTimelineShowsOnlyEntriesAboutWhatTheUserMayList(t *testing.T) {
 	}
 }
 
+func TestTheTimelinePassesOnTheRecordersRetryAfter(t *testing.T) {
+	recorder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+	}))
+	defer recorder.Close()
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	_ = os.WriteFile(tokenFile, []byte("recorder-audience-token\n"), 0o600)
+	cluster := fakeCluster(map[string][]string{"viewer": {"list deployments team-a"}})
+	h := newHarness(t, Config{}, cluster, nil, NewTimelineSource(recorder.URL, tokenFile))
+	req, _ := http.NewRequest(http.MethodGet, h.server.URL+Prefix+"/timeline", nil)
+	req.Header.Set("Authorization", "Bearer viewer-token")
+	resp, err := h.client(t, nil, false).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status %d, want 503", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Retry-After"); got != "1" {
+		t.Fatalf("Retry-After %q, want 1", got)
+	}
+}
+
 // timelineAnswer asks the gateway, as a viewer of team-a, for a timeline of a recorder that holds
 // `held` entries about team-a in one page.
 func timelineAnswer(t *testing.T, held int, limit string) timeline.Response {

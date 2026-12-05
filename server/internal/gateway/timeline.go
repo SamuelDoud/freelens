@@ -6,6 +6,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -19,6 +20,15 @@ import (
 	"freelens-server/internal/metrics"
 	"freelens-server/internal/timeline"
 )
+
+// recorderError is an answer of the recorder that is not a page; it keeps the pause the recorder
+// asked for, so that the gateway's own answer carries it on.
+type recorderError struct {
+	status     string
+	retryAfter string
+}
+
+func (e *recorderError) Error() string { return fmt.Sprintf("the recorder answered %s", e.status) }
 
 // TimelineSource reads the recorder's history, with a token of the gateway's ServiceAccount meant
 // for the recorder only.
@@ -85,7 +95,7 @@ func (s *TimelineSource) Page(ctx context.Context, q timeline.Query) (timeline.P
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return page, fmt.Errorf("the recorder answered %s", resp.Status)
+		return page, &recorderError{status: resp.Status, retryAfter: resp.Header.Get("Retry-After")}
 	}
 	return page, json.NewDecoder(resp.Body).Decode(&page)
 }
@@ -141,6 +151,10 @@ func (g *Gateway) serveTimeline(w http.ResponseWriter, r *http.Request) {
 	}
 	resp, err := g.visibleTimeline(r.Context(), user, q)
 	if err != nil {
+		var busy *recorderError
+		if errors.As(err, &busy) && busy.retryAfter != "" {
+			w.Header().Set("Retry-After", busy.retryAfter)
+		}
 		writeStatus(w, http.StatusServiceUnavailable, "ServiceUnavailable", err.Error())
 		return
 	}

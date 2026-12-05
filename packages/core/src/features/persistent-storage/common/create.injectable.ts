@@ -129,7 +129,7 @@ const createPersistentStorageInjectable = getInjectable({
     // then overwrite (valid JSON that is not an object).
     const findUnreadableReason = (
       filePath: string,
-      storedTypes: Readonly<Record<string, StoredValueType>> = {},
+      storedTypes: Readonly<Partial<Record<string, StoredValueType>>> = {},
     ): string | undefined => {
       if (!pathExistsSync(filePath)) {
         return undefined;
@@ -157,6 +157,8 @@ const createPersistentStorageInjectable = getInjectable({
 
       for (const [key, type] of Object.entries(storedTypes)) {
         const value = (parsed as Record<string, unknown>)[key];
+
+        if (!type) continue;
 
         if (value !== undefined && value !== null && !hasStoredType(value, type)) {
           return `"${key}" is not ${type === "array" || type === "object" ? `an ${type}` : `a ${type}`}`;
