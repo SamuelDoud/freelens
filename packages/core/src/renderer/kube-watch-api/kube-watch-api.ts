@@ -496,6 +496,7 @@ export class KubeWatchApi {
         await store.loadAll({
           namespaces: loadNamespaces,
           reqInit: { signal: controller.signal },
+          background: () => background,
           onLoadFailure:
             onLoadFailure &&
             ((error) => {

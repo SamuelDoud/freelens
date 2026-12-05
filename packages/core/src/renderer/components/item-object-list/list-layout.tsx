@@ -74,6 +74,8 @@ export type ItemListStore<I extends ItemObject, PreLoadStores extends boolean> =
   readonly failedLoading: boolean;
   /** Set while a paginated load is still streaming items in */
   readonly loadingProgress?: LoadingProgress;
+  /** Namespaces kept current by lists instead of watches, which shows as a lag */
+  readonly listedNamespaces?: { count: number; intervalMs: number };
   getTotalCount: () => number;
   isSelected: (item: I) => boolean;
   toggleSelection: (item: I) => void;

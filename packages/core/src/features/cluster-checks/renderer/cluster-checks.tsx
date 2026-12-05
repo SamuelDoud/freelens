@@ -13,6 +13,7 @@ import { runInAction } from "mobx";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
 import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
+import { formatInterval } from "../../../renderer/components/item-object-list/header";
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
@@ -429,12 +430,25 @@ const WriteWithAi = ({ openAiChat, onDone }: { openAiChat: OpenAiChat; onDone: (
  * The kinds the user may only watch namespace by namespace are listed again periodically for the
  * checks, so that their watches stay for the lists on screen: the findings of those lag.
  */
-const RelistedNamespaces = observer(({ budget }: { budget: NamespaceWatchBudget | undefined }) =>
-  budget && budget.polledCount(true) > 0 ? (
-    <span className={styles.note} data-testid="checks-relisted">
-      {`${budget.polledCount(true)} namespace lists refresh every ${Math.round(budget.pollIntervalMs(true) / 1000)} s instead of being watched.`}
-    </span>
-  ) : null,
+const RelistedNamespaces = observer(
+  ({ budget, reads }: { budget: NamespaceWatchBudget | undefined; reads: ClusterCheckFindings["namespaceReads"] }) => {
+    const reading = reads.get();
+
+    return (
+      <>
+        {budget && budget.polledCount(true) > 0 ? (
+          <span className={styles.note} data-testid="checks-relisted">
+            {`${budget.polledCount(true).toLocaleString()} namespace lists refresh every ${formatInterval(budget.pollIntervalMs(true))} instead of being watched.`}
+          </span>
+        ) : null}
+        {reading ? (
+          <span className={styles.note} data-testid="checks-namespace-reads">
+            {`Read ${reading.done.toLocaleString()} of ${reading.total.toLocaleString()} namespace lists.`}
+          </span>
+        ) : null}
+      </>
+    );
+  },
 );
 
 type ChecksTab = "findings" | "ai" | "preflight" | "vulnerabilities";
@@ -608,7 +622,7 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
               <span className={styles.note}>
                 {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
               </span>
-              <RelistedNamespaces budget={dependencies.namespaceWatchBudget} />
+              <RelistedNamespaces budget={dependencies.namespaceWatchBudget} reads={checks.namespaceReads} />
             </div>
             {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}
             <CheckEditor />

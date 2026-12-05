@@ -178,6 +178,14 @@ export interface KubeObjectStoreLoadingParams<K extends KubeObject = KubeObject>
    * a snapshot; the completed load remains authoritative.
    */
   onProgress?: (items: K[]) => void;
+
+  /**
+   * Whether nothing on screen waits for this load, like the one of the background checks. The lists
+   * of the namespaces of a load that fans out start at the rate of the lane of the load, which is
+   * asked again as each one is due: a load that comes on screen meanwhile moves to the faster lane.
+   * Without it a load is for the screen.
+   */
+  background?: () => boolean;
 }
 
 export interface KubeObjectStoreLoadAllParams {
@@ -187,6 +195,9 @@ export interface KubeObjectStoreLoadAllParams {
 
   /** See {@link KubeObjectStoreLoadingParams.keepOnFailure}. */
   keepOnFailure?: boolean;
+
+  /** See {@link KubeObjectStoreLoadingParams.background}. */
+  background?: () => boolean;
 
   /**
    * A function that is called when listing fails. If set then blocks errors
@@ -544,6 +555,7 @@ export class KubeObjectStore<
     onLoadFailure,
     keepOnFailure,
     onProgress,
+    background,
   }: KubeObjectStoreLoadingParams<K>): Promise<K[]> {
     const isLoadingAll = this.dependencies.context.isLoadingAll(namespaces);
     // A namespaced load spanning several namespaces fans out into one
@@ -639,20 +651,23 @@ export class KubeObjectStore<
       // progressive snapshots. At most 16 streams are in flight at once,
       // so that a load spanning hundreds of namespaces does not open
       // hundreds of list requests per store.
-      const listNamespace = limitAsync(
-        async (namespace: string) =>
-          this.api.list(
-            {
-              namespace,
-              reqInit,
-              pageSize: this.pageSize,
-              maxPageSize: this.maxPageSize,
-              onPage: tracker.onPageFor(namespace),
-            },
-            this.query,
-          ),
-        16,
-      );
+      const listOne = async (namespace: string) =>
+        this.api.list(
+          {
+            namespace,
+            reqInit,
+            pageSize: this.pageSize,
+            maxPageSize: this.maxPageSize,
+            onPage: tracker.onPageFor(namespace),
+          },
+          this.query,
+        );
+      // All the stores of a cluster share the rate of its lists, so that the stores together do not
+      // start thousands at once; without a budget each load limits itself
+      const budget = this.dependencies.context.namespaceWatchBudget;
+      const listNamespace = budget
+        ? (namespace: string) => budget.list(() => listOne(namespace), background ?? (() => false))
+        : limitAsync(listOne, 16);
       const results = await Promise.allSettled(listedNamespaces.map((namespace) => listNamespace(namespace)));
 
       const caught =
@@ -1084,6 +1099,17 @@ export class KubeObjectStore<
     return items;
   }
 
+  /**
+   * How many namespaces of the cluster, over all its stores, are kept current by lists on screen
+   * instead of watches, and how long each waits for its next list. Undefined when none is.
+   */
+  get listedNamespaces(): { count: number; intervalMs: number } | undefined {
+    const budget = this.dependencies.context.namespaceWatchBudget;
+    const count = budget?.polledCount(false) ?? 0;
+
+    return budget && count > 0 ? { count, intervalMs: budget.pollIntervalMs(false) } : undefined;
+  }
+
   @action
   async loadAll({
     namespaces,
@@ -1091,6 +1117,7 @@ export class KubeObjectStore<
     reqInit,
     onLoadFailure,
     keepOnFailure,
+    background,
   }: KubeObjectStoreLoadAllParams = {}): Promise<undefined | K[]> {
     namespaces ??= this.dependencies.context.contextNamespaces;
     this.isLoading = true;
@@ -1104,6 +1131,7 @@ export class KubeObjectStore<
         reqInit,
         onLoadFailure,
         keepOnFailure,
+        background,
         // Show the items received so far while the rest is still streaming
         // in; the merge of the completed load below remains authoritative.
         onProgress: (snapshot) => {
@@ -1603,7 +1631,7 @@ export class KubeObjectStore<
     const relistAndWatch = async () => {
       if (signal.aborted) return;
 
-      const params = { reqInit: { signal }, keepOnFailure: true, ...opts };
+      const params = { ...opts, reqInit: { signal }, keepOnFailure: true, background: () => opts.background === true };
       const items = await (namespace
         ? this.loadAll({ namespaces: [namespace], ...params })
         : this.loadAll({ merge: false, ...params }));
@@ -1713,13 +1741,15 @@ export class KubeObjectStore<
       // A load in flight lists the namespace anyway.
       if (this.isLoaded && !this.isLoading) {
         try {
-          const items = await budget.poll(() =>
-            signal.aborted
-              ? Promise.resolve(undefined)
-              : this.api.list(
-                  { namespace, reqInit: { signal }, pageSize: this.pageSize, maxPageSize: this.maxPageSize },
-                  this.query,
-                ),
+          const items = await budget.poll(
+            () =>
+              signal.aborted
+                ? Promise.resolve(undefined)
+                : this.api.list(
+                    { namespace, reqInit: { signal }, pageSize: this.pageSize, maxPageSize: this.maxPageSize },
+                    this.query,
+                  ),
+            background,
           );
 
           if (items && !signal.aborted && this.isLoaded && !this.isLoading && emptiedCount === this.emptiedCount) {
@@ -1739,7 +1769,9 @@ export class KubeObjectStore<
       }
     };
 
-    timer = setTimeout(poll, budget.pollIntervalMs(background));
+    // The first lists of many namespaces would otherwise come together, as they were all counted
+    // while there were few of them
+    timer = setTimeout(poll, Math.random() * budget.pollIntervalMs(background));
     signal.addEventListener(
       "abort",
       () => {

@@ -3,8 +3,13 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { createNamespaceWatchBudget, namespacePollConcurrency } from "./namespace-watch-budget";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createNamespaceWatchBudget,
+  namespaceListConcurrency,
+  namespaceListLanes,
+  namespacePollConcurrency,
+} from "./namespace-watch-budget";
 
 describe("createNamespaceWatchBudget", () => {
   it("hands out as many watches as the limit, and one more once one is given back", () => {
@@ -96,5 +101,101 @@ describe("createNamespaceWatchBudget", () => {
 
     expect(results).toEqual(Array(20).fill("some-items"));
     expect(mostInFlight).toBe(namespacePollConcurrency);
+  });
+
+  describe("the lanes of the lists of a load over many namespaces", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const startsOver = async (lane: "onScreen" | "background", seconds: number) => {
+      const budget = createNamespaceWatchBudget();
+      let started = 0;
+      const load = () => {
+        started += 1;
+
+        return Promise.resolve();
+      };
+      const onScreen = lane === "background";
+
+      for (let index = 0; index < 500; index++) {
+        void budget.list(load, () => onScreen);
+      }
+
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+
+      return started;
+    };
+
+    it("starts no more than N lists a second per lane, on-screen first", async () => {
+      const { onScreen, background } = namespaceListLanes;
+
+      // the burst at once, then the rate
+      expect(await startsOver("onScreen", 0)).toBe(onScreen.burst);
+      expect(await startsOver("onScreen", 4)).toBe(onScreen.burst + 4 * onScreen.perSecond);
+      expect(await startsOver("background", 0)).toBe(background.burst);
+      expect(await startsOver("background", 4)).toBe(background.burst + 4 * background.perSecond);
+    });
+
+    it("lets the lists of the screen take the places first, and no more than 16 run at once", async () => {
+      const budget = createNamespaceWatchBudget();
+      const order: string[] = [];
+      let inFlight = 0;
+      let most = 0;
+      const gate = (name: string) => () => {
+        order.push(name);
+        inFlight += 1;
+        most = Math.max(most, inFlight);
+
+        return new Promise<void>((resolve) => setTimeout(resolve, 1000)).finally(() => {
+          inFlight -= 1;
+        });
+      };
+      const behind = () => true;
+      const ahead = () => false;
+
+      for (let index = 0; index < 20; index++) {
+        void budget.list(gate("background"), behind);
+      }
+
+      for (let index = 0; index < 20; index++) {
+        void budget.list(gate("screen"), ahead);
+      }
+
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(order).toEqual(Array(16).fill("screen"));
+      expect(most).toBe(namespaceListConcurrency);
+    });
+
+    it("moves a load that comes on screen while it waits to the faster lane", async () => {
+      const budget = createNamespaceWatchBudget();
+      let background = true;
+      let started = 0;
+
+      for (let index = 0; index < 500; index++) {
+        void budget.list(
+          () => {
+            started += 1;
+
+            return Promise.resolve();
+          },
+          () => background,
+        );
+      }
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(started).toBe(namespaceListLanes.background.burst);
+
+      background = false;
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(started).toBeGreaterThan(namespaceListLanes.background.burst + namespaceListLanes.background.perSecond);
+    });
   });
 });

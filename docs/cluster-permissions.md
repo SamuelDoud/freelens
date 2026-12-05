@@ -66,8 +66,19 @@ five of these lists a second for the screen and five for the background, paced
 apart. Every list still loads every namespace and stays complete; a change in
 a namespace without a watch shows at its next list instead of at once. The
 Checks page says how many namespace lists of the checks refresh this way, and
-how often, as their findings lag by as much. All this matters only to a user
-who may see some kinds just namespace by namespace.
+how often, as their findings lag by as much, and the header of a list says the
+same when its namespaces lag. All this matters only to a user who may see some
+kinds just namespace by namespace.
+
+The lists that a load makes namespace by namespace share one rate in a cluster,
+whatever the number of kinds that load at once: 25 a second for the lists on
+screen and 10 a second for the background, never more than 16 in flight, those
+on screen first. A store that comes on screen while its load waits moves to the
+faster lane. With a thousand namespaces the first read of every kind for the
+background checks therefore takes a long time, and the Checks page says how
+many namespace lists it has read of the total. The first list of each namespace
+without a watch comes at a random time within its interval, so that they do
+not arrive together.
 
 The limit exists because the window sends at most 256 requests at a time over
 the connection of a cluster, and queues the others until one ends. A watch

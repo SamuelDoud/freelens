@@ -66,6 +66,8 @@ export interface ClusterCheckFindings {
   /** Every check, built in or the user's, turned off or not. */
   readonly checks: IComputedValue<readonly CheckDefinition[]>;
   readonly checkById: IComputedValue<ReadonlyMap<string, CheckDefinition>>;
+  /** While the lists are read namespace by namespace, how many of those lists are done, over all the stores */
+  readonly namespaceReads: IComputedValue<{ done: number; total: number } | undefined>;
   /** Whether the checks have run over every list they read, once loaded. */
   readonly isLoaded: IComputedValue<boolean>;
   /** Whether the checks run now, for the page or in the background. */
@@ -360,6 +362,21 @@ const clusterCheckFindingsInjectable = getInjectable({
       stats: computed(() => results.get().stats),
       checks,
       checkById: computed(() => new Map(checks.get().map((check) => [check.id, check]))),
+      namespaceReads: computed(() => {
+        let done = 0;
+        let total = 0;
+
+        for (const store of wantedStores.get()) {
+          const reading = store.loadingProgress?.namespaces;
+
+          if (reading) {
+            done += reading.done;
+            total += reading.total;
+          }
+        }
+
+        return total > 0 ? { done, total } : undefined;
+      }),
       isLoaded: computed(() => {
         results.get();
 
