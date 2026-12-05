@@ -29,7 +29,7 @@ const showUnreadableStoreNoticesInjectable = getInjectable({
           )
           .join("\n\n");
 
-        void showMessagePopup("Freelens", "A settings file could not be read", detail, { type: "warning" });
+        void showMessagePopup("Freelens", "A settings file could not be read", detail, { type: "none" });
       },
     };
   },
