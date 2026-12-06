@@ -137,6 +137,46 @@ check reads, and each check is bounded:
 
 The cost of a regular expression in `matches` is not bounded.
 
+## Policy reports
+
+When the cluster runs a policy engine such as Kyverno, its audit-mode
+violations are findings of a **Policy reports** group, on the Checks page, in
+the marks of the lists, at the top of an object's details and in the sidebar
+count. Freelens reads two report API groups, each when the cluster serves it,
+and nothing when it serves neither:
+
+- `wgpolicyk8s.io`: `PolicyReport` and `ClusterPolicyReport`;
+- `openreports.io`: `Report` and `ClusterReport`.
+
+A cluster that serves both is read in both; a violation of the same policy and
+rule on the same object is one finding.
+
+A report is about one object, its scope, and the finding is on that object. A
+finding says the policy and the rule, then the policy's message. Only results
+that are `fail`, `warn` or `error` are findings; `pass` and `skip` results are
+only counted, not kept. The severity follows the result:
+
+| Result                                   | Severity |
+| ---------------------------------------- | -------- |
+| `fail`, policy severity critical or high | critical |
+| `fail`, medium or no severity            | warning  |
+| `fail`, low or info                      | info     |
+| `warn`                                   | warning  |
+| `error`: the policy itself failed        | warning  |
+
+The description of a Kyverno ClusterPolicy (the annotation
+`policies.kyverno.io/description`) goes with its findings to the AI chat and the
+AI check model, which read the findings as they read any other. Messages are
+written by whoever writes the policies, so the AI gets them framed as cluster
+data, like every finding.
+
+The reports load with the other lists of the checks, in the background too, a
+namespace at a time where you may not list them all. A report is read again only
+when its resourceVersion changes, so the work follows the reports that change,
+not their results. At most 50,000 findings are kept for a cluster: past that the
+most severe stay and the group says how many there are. Freelens only reads the
+reports; it writes nothing to the cluster.
+
 ## The AI check model
 
 A model of your choice can read the findings as themes, write a digest of the

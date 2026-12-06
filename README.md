@@ -69,6 +69,10 @@ the cluster.
   cluster by the vulnerabilities that have a fix, from the reports of a scanner
   running in the cluster, read once per image digest however many pods run it.
   See [docs/vulnerabilities.md](docs/vulnerabilities.md).
+- **Policy reports:** the audit-mode violations that Kyverno, or any engine
+  that writes PolicyReports, reports for the objects of the cluster show as
+  findings in the lists, the details and the sidebar count, with the policy,
+  the rule and the message. See [docs/checks.md](docs/checks.md#policy-reports).
 
 See [docs/checks.md](docs/checks.md).
 
