@@ -149,11 +149,10 @@ export class ReachabilitySourceImpl implements ReachabilitySource {
             }),
         );
 
-        return candidates
-          .filter(({ store }) => store)
-          .slice(0, 1)
-          .concat(candidates)
-          .slice(0, 1);
+        // A group with a store is watched; one without, such as an aggregated API, is listed once.
+        const [chosen] = [...candidates.filter(({ store }) => store), ...candidates];
+
+        return chosen ? [chosen] : [];
       });
     },
     {
