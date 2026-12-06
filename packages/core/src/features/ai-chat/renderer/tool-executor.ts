@@ -74,6 +74,13 @@ export interface AiToolExecutorDependencies {
   timeline?: AiTimelineTools;
   /** The traffic map; `gateway_route_for` says it is not available without it. */
   trafficMap?: AiTrafficMapTools;
+  /** The reachability view; `network_reachability` says it is not available without it. */
+  reachability?: AiReachabilityTools;
+}
+
+/** What `network_reachability` reads, in the reachability feature: the text the model reads. */
+export interface AiReachabilityTools {
+  check: (request: { from: string; to: string; port?: number; protocol?: string }) => Promise<string>;
 }
 
 /** What `gateway_route_for` reads, in the traffic map feature: the text the model reads. */
@@ -189,6 +196,7 @@ const clusterTextTools = new Set([
   "get_pod_logs",
   "recent_changes",
   "gateway_route_for",
+  "network_reachability",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -352,6 +360,26 @@ export class AiToolExecutor {
         }
 
         return this.dependencies.survey();
+      }
+      case "network_reachability": {
+        const reachability = this.dependencies.reachability;
+
+        if (!reachability) {
+          throw new ToolError("The reachability view is not available in this window.");
+        }
+
+        const port = args.port;
+
+        if (port !== undefined && (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535)) {
+          throw new ToolError('"port" must be a port number from 1 to 65535.');
+        }
+
+        return reachability.check({
+          from: str(args, "from", true),
+          to: str(args, "to", true),
+          ...(port !== undefined ? { port } : {}),
+          ...(str(args, "protocol") ? { protocol: str(args, "protocol") } : {}),
+        });
       }
       case "gateway_route_for": {
         const trafficMap = this.dependencies.trafficMap;

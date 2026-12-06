@@ -9,6 +9,7 @@ import "./network-policies.scss";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
+import { ReachabilityBanner } from "../../../features/reachability/renderer/turn-on";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -34,6 +35,7 @@ class NonInjectedNetworkPolicies extends React.Component<Dependencies> {
   render() {
     return (
       <SiblingsInTabLayout>
+        <ReachabilityBanner />
         <KubeObjectListLayout
           isConfigurable
           tableId="network_policies"

@@ -518,6 +518,25 @@ exports[`preferences - closing-preferences > given accessing preferences directl
                     While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
                      While it is on, the AI chat can ask which route serves a request.
                   </small>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Reachability
+                    <input
+                      data-testid="reachability-preference"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    Network → Reachability: whether one pod can reach another under the cluster's network policies and which rule decides, the policies of a pod in its details, and a matrix and a graph of the flows a namespace's policies allow.
+                     
+                    While its page or a pod's or policy's details are open, it lists and watches the network policies, reads the DaemonSets once to find the network plugin, and reads only the pods you pick or the pods of a namespace you show; it never watches Pods. Nothing runs while it is closed.
+                     While it is on, the AI chat can ask whether a connection is allowed.
+                  </small>
                 </section>
               </div>
               <div
@@ -2801,6 +2820,25 @@ exports[`preferences - closing-preferences > given already in a page and then na
                     Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
                     While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
                      While it is on, the AI chat can ask which route serves a request.
+                  </small>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Reachability
+                    <input
+                      data-testid="reachability-preference"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    Network → Reachability: whether one pod can reach another under the cluster's network policies and which rule decides, the policies of a pod in its details, and a matrix and a graph of the flows a namespace's policies allow.
+                     
+                    While its page or a pod's or policy's details are open, it lists and watches the network policies, reads the DaemonSets once to find the network plugin, and reads only the pods you pick or the pods of a namespace you show; it never watches Pods. Nothing runs while it is closed.
+                     While it is on, the AI chat can ask whether a connection is allowed.
                   </small>
                 </section>
               </div>

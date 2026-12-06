@@ -17,6 +17,7 @@ import { registerInjectables as registerLicensesInjectables } from "./licenses/r
 import { registerInjectables as registerMultiviewInjectables } from "./multiview/register-injectables";
 import { registerInjectables as registerPersistentStorageInjectables } from "./persistent-storage/register-injectables";
 import { registerInjectables as registerPreferencesInjectables } from "./preferences/register-injectables";
+import { registerInjectables as registerReachabilityInjectables } from "./reachability/register-injectables";
 import { registerInjectables as registerRowsServiceInjectables } from "./rows-service/register-injectables";
 import { registerInjectables as registerSkillsInjectables } from "./skills/register-injectables";
 import { registerInjectables as registerTrafficMapInjectables } from "./traffic-map/register-injectables";
@@ -79,6 +80,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerPreferencesInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerReachabilityInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

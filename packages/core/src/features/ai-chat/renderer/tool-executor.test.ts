@@ -128,6 +128,26 @@ describe("AiToolExecutor", () => {
     });
   });
 
+  it("asks reachability whether a connection is allowed, framing the answer as cluster data", async () => {
+    const check = vi.fn(async () => "ALLOWED: prod/web-0 → prod/db-0 on TCP 5432.");
+
+    executor = new AiToolExecutor({ ...dependencies, reachability: { check } });
+
+    expect(
+      await executor.execute("network_reachability", { from: "prod/web-0", to: "prod/db-0", port: 5432 }, readOnly),
+    ).toEqual({ ok: true, text: expect.stringMatching(/BEGIN-CLUSTER-DATA-n0nce[\s\S]*ALLOWED: prod\/web-0/) });
+    expect(check).toHaveBeenLastCalledWith({ from: "prod/web-0", to: "prod/db-0", port: 5432 });
+    expect(await executor.execute("network_reachability", { from: "prod/web-0" }, readOnly)).toEqual({
+      ok: false,
+      text: '"to" is required.',
+    });
+    expect(await executor.execute("network_reachability", { from: "a", to: "b", port: 70000 }, readOnly)).toMatchObject(
+      {
+        ok: false,
+      },
+    );
+  });
+
   it("lists objects as a table, through the resource's API path and selectors", async () => {
     vi.mocked(dependencies.kube.get).mockResolvedValue({
       items: [

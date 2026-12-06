@@ -136,7 +136,10 @@ describe("the traffic map", () => {
     });
 
     it("remembers it in the preferences", () => {
-      expect(windowDi.inject(userPreferencesStateInjectable).visualizations).toEqual({ trafficMap: true });
+      expect(windowDi.inject(userPreferencesStateInjectable).visualizations).toEqual({
+        trafficMap: true,
+        reachability: false,
+      });
     });
 
     it("watches the Gateway API kinds and the Ingresses in every namespace", () => {

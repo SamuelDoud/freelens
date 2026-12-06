@@ -10,10 +10,15 @@
 export interface VisualizationPreferences {
   /** Network → Traffic map: the Gateway API graph, with the Ingresses beside it. */
   readonly trafficMap: boolean;
+  /** Network → Reachability: what the NetworkPolicies let through, pod to pod. */
+  readonly reachability: boolean;
 }
+
+export type Visualization = keyof VisualizationPreferences;
 
 export const defaultVisualizationPreferences: VisualizationPreferences = {
   trafficMap: false,
+  reachability: false,
 };
 
 export const readVisualizationPreferences = (value: unknown): VisualizationPreferences => {
@@ -21,9 +26,21 @@ export const readVisualizationPreferences = (value: unknown): VisualizationPrefe
 
   return {
     trafficMap: stored.trafficMap === true,
+    reachability: stored.reachability === true,
   };
 };
 
-/** What is stored: nothing while every visualization is off, so a profile that never used one is unchanged. */
-export const storeVisualizationPreferences = (value: VisualizationPreferences): VisualizationPreferences | undefined =>
-  value.trafficMap ? { trafficMap: true } : undefined;
+const visualizations = Object.keys(defaultVisualizationPreferences) as Visualization[];
+
+/** The visualizations that are on: their AI tools are offered. */
+export const visualizationsOn = (value: VisualizationPreferences | undefined): ReadonlySet<Visualization> =>
+  new Set(visualizations.filter((name) => (value ?? defaultVisualizationPreferences)[name]));
+
+/** What is stored: only the visualizations that are on, and nothing while all are off, so a profile that never used one is unchanged. */
+export const storeVisualizationPreferences = (
+  value: VisualizationPreferences,
+): Partial<VisualizationPreferences> | undefined => {
+  const on = [...visualizationsOn(value)];
+
+  return on.length ? Object.fromEntries(on.map((name) => [name, true])) : undefined;
+};

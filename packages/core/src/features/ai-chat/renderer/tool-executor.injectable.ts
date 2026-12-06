@@ -16,6 +16,7 @@ import navigateInjectable from "../../../renderer/navigation/navigate.injectable
 import advancedSearchStateInjectable from "../../advanced-search/renderer/advanced-search-state.injectable";
 import agentChangeInjectable from "../../change-records/renderer/agent-change.injectable";
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
+import aiReachabilityToolsInjectable from "../../reachability/renderer/ai-reachability-tools.injectable";
 import clusterSurveyInjectable from "../../skills/renderer/cluster-survey.injectable";
 import aiTimelineToolsInjectable from "../../timeline/renderer/ai-timeline-tools.injectable";
 import aiTrafficMapToolsInjectable from "../../traffic-map/renderer/ai-traffic-map-tools.injectable";
@@ -79,6 +80,7 @@ const aiToolExecutorInjectable = getInjectable({
       survey: di.inject(clusterSurveyInjectable),
       timeline: di.inject(aiTimelineToolsInjectable),
       trafficMap: di.inject(aiTrafficMapToolsInjectable),
+      reachability: di.inject(aiReachabilityToolsInjectable),
     });
   },
 });

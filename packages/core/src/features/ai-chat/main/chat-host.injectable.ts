@@ -13,7 +13,7 @@ import aiSpendMeterInjectable from "../../ai-spending/main/spend-meter.injectabl
 import { chatSkills } from "../../skills/main/chat-skills";
 import skillsServiceInjectable from "../../skills/main/skills-service.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { defaultVisualizationPreferences } from "../../visualizations/common/preferences";
+import { visualizationsOn } from "../../visualizations/common/preferences";
 import { aiChatClosedChannel, aiChatStateChannel, aiRunningChatsChannel, aiToolCallChannel } from "../common/channels";
 import { defaultAiChatPreferences } from "../common/preferences";
 import { AiChatHost } from "./chat-host";
@@ -102,8 +102,7 @@ const aiChatHostInjectable = getInjectable({
       spending: di.inject(aiSpendMeterInjectable),
       musePlanUsage: () => di.inject(aiCliDiscoveryInjectable).musePlanUsage(),
       skills: () => chatSkills(di.inject(skillsServiceInjectable)),
-      toolFeatures: () =>
-        new Set((state.visualizations ?? defaultVisualizationPreferences).trafficMap ? (["trafficMap"] as const) : []),
+      toolFeatures: () => visualizationsOn(state.visualizations),
     });
 
     return host;
