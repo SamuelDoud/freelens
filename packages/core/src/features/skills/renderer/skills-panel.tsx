@@ -19,6 +19,7 @@ import { skillsActionChannel, skillsOverviewChannel } from "../common/channels";
 import { generateTooltips } from "../common/generation-prompts";
 import styles from "./skills-panel.module.scss";
 import skillsRevisionInjectable from "./skills-revision.injectable";
+import { UserSkillsSection } from "./user-skills-section";
 
 import type { RequestFromChannel } from "@freelensapp/messaging";
 
@@ -488,9 +489,19 @@ const NonInjectedSkillsPanel = observer(
     }
 
     const noSkillsOfTheirOwn = overview.scopes.every((scope) => scope.skills.length === 0);
+    const freelensSkills = new Set([
+      ...overview.builtIn.map((skill) => skill.name),
+      ...overview.scopes.flatMap((scope) =>
+        scope.skills.filter((skill) => skill.problems.length === 0).map((skill) => skill.name),
+      ),
+      ...overview.shared.filter((skill) => skill.trust === "trusted").map((skill) => skill.name),
+    ]);
 
     return (
       <div className={styles.panel} data-testid="skills-panel">
+        {overview.user && (
+          <UserSkillsSection overview={overview.user} freelensSkills={freelensSkills} act={act} pickPaths={pickPaths} />
+        )}
         {noSkillsOfTheirOwn && (
           <div className={styles.muted} data-testid="skills-empty">
             Skills are notes your AI agents read when they help: how your clusters are laid out, your conventions,
