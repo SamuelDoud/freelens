@@ -42,6 +42,15 @@ export const redactSecrets = (text: string): string =>
           return match;
         }
 
+        // After a name such as "token:", a plain word is prose ("tokens: Reauthentication failed"), not a value.
+        if (keepPrefix && typeof prefix === "string") {
+          const value = match.slice(prefix.length);
+
+          if (!/\d/.test(value) && value.length < 24) {
+            return match;
+          }
+        }
+
         return keepPrefix && typeof prefix === "string" ? `${prefix}[redacted]` : "[redacted]";
       }),
     text,

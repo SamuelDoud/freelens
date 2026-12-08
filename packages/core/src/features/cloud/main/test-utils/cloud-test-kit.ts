@@ -84,9 +84,14 @@ export const fixture = (directory: string, name: string) => readFileSync(join(di
 
 /** The cost guard and inventory over a month kept in memory. */
 export const memoryUsage = (
-  options: { preferences?: () => CloudPreferences; now?: () => number; nodes?: Record<string, number> } = {},
+  options: {
+    preferences?: () => CloudPreferences;
+    now?: () => number;
+    nodes?: Record<string, number>;
+    months?: Map<string, CloudMonthUsage>;
+  } = {},
 ) => {
-  const months = new Map<string, CloudMonthUsage>();
+  const months = options.months ?? new Map<string, CloudMonthUsage>();
   const notices: { text: string; level: string }[] = [];
   const published: CloudUsageState[] = [];
   const usage = new CloudUsage({

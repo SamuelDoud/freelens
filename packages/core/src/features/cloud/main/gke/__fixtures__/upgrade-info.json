@@ -1,0 +1,9 @@
+{
+  "autoUpgradeStatus": ["MINOR_UPGRADE_PAUSED"],
+  "pausedReason": ["MAINTENANCE_EXCLUSION_NO_MINOR_UPGRADES"],
+  "upgradeDetails": [],
+  "endOfStandardSupportTimestamp": "2025-01-31T00:00:00Z",
+  "endOfExtendedSupportTimestamp": "2026-01-31T00:00:00Z",
+  "minorTargetVersion": "1.30",
+  "patchTargetVersion": "1.29.12-gke.1055000"
+}

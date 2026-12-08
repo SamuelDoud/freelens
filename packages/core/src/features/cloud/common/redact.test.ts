@@ -21,6 +21,12 @@ describe("what a failing credential command printed", () => {
     expect(redacted).toContain("aws_secret_access_key = [redacted]");
   });
 
+  it("keeps prose that merely names a secret", () => {
+    const text = "There was a problem refreshing your current auth tokens: Reauthentication failed.";
+
+    expect(redactSecrets(text)).toBe(text);
+  });
+
   it("keeps what says why it failed: paths, profile names, messages", () => {
     const text = "Error: profile work-sso: open /home/me/.aws/sso/cache/token.json: no such file or directory";
 
