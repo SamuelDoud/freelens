@@ -233,6 +233,18 @@ exports[`preferences - navigation to proxy preferences > given in preferences, w
                     AI spending
                   </div>
                 </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
               </div>
               <div
                 class="TabSeparator"
@@ -1348,6 +1360,18 @@ exports[`preferences - navigation to proxy preferences > given in preferences, w
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
               </div>

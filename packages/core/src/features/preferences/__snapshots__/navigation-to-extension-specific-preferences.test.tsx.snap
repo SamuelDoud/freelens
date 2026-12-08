@@ -236,6 +236,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                   </div>
                   <div
                     class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
                     data-preference-tab-link-test="extension-registered-tab-page-id-metrics-extension-tab"
                     role="tab"
                     tabindex="0"
@@ -1365,6 +1377,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                   </div>
                 </div>
                 <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
+                <div
                   class="Tab flex gap-2 items-center active"
                   data-preference-tab-link-test="extension-registered-tab-page-id-metrics-extension-tab"
                   role="tab"
@@ -1922,6 +1946,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
                 <div
@@ -2498,6 +2534,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                 </div>
                 <div
                   class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
                   data-preference-tab-link-test="extension-registered-tab-page-id-metrics-extension-tab"
                   role="tab"
                   tabindex="0"
@@ -3066,6 +3114,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
               </div>
@@ -3637,6 +3697,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
               </div>
@@ -4753,6 +4825,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
               </div>
@@ -5884,6 +5968,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                     AI spending
                   </div>
                 </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
               </div>
               <div
                 class="TabSeparator"
@@ -6443,6 +6539,18 @@ exports[`preferences - navigation to extension specific preferences > given in p
                       class="label"
                     >
                       AI spending
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
                     </div>
                   </div>
                 </div>
