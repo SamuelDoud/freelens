@@ -1,0 +1,35 @@
+{
+  "description": "the plugin assumes a role, with the profile in its arguments",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.gr7.us-west-2.eks.amazonaws.com",
+    "contextName": "prod",
+    "clusterName": "prod",
+    "userName": "prod",
+    "apiGroups": [],
+    "exec": {
+      "command": "/usr/local/bin/aws",
+      "args": [
+        "--profile",
+        "example-profile",
+        "--region",
+        "us-west-2",
+        "eks",
+        "get-token",
+        "--cluster-name",
+        "prod-east",
+        "--role-arn",
+        "arn:aws:iam::111122223333:role/example-viewer"
+      ],
+      "env": {}
+    }
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "us-west-2",
+      "clusterName": "prod-east",
+      "profile": "example-profile",
+      "roleArn": "arn:aws:iam::111122223333:role/example-viewer"
+    }
+  }
+}

@@ -24,6 +24,12 @@ import { registerInjectables as registerFeaturesFeaturesClusterStateSyncMainInje
 import { registerInjectables as registerFeaturesFeaturesClusterStorageMainInjectables } from "./features/cluster/storage/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterChecksMainInjectables } from "./features/cluster-checks/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterChecksInjectables } from "./features/cluster-checks/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneMainInjectables } from "./features/control-plane/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneProvidersAksMainInjectables } from "./features/control-plane/providers/aks/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneProvidersEksMainInjectables } from "./features/control-plane/providers/eks/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneProvidersGenericMainInjectables } from "./features/control-plane/providers/generic/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneProvidersGkeMainInjectables } from "./features/control-plane/providers/gke/main/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneInjectables } from "./features/control-plane/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesDebugContainersMainInjectables } from "./features/debug-containers/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsMainInjectables } from "./features/extension-credentials/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsInjectables } from "./features/extension-credentials/register-injectables";
@@ -97,6 +103,12 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesClusterStorageMainInjectables(di);
   registerFeaturesFeaturesClusterChecksMainInjectables(di);
   registerFeaturesFeaturesClusterChecksInjectables(di);
+  registerFeaturesFeaturesControlPlaneMainInjectables(di);
+  registerFeaturesFeaturesControlPlaneProvidersAksMainInjectables(di);
+  registerFeaturesFeaturesControlPlaneProvidersEksMainInjectables(di);
+  registerFeaturesFeaturesControlPlaneProvidersGenericMainInjectables(di);
+  registerFeaturesFeaturesControlPlaneProvidersGkeMainInjectables(di);
+  registerFeaturesFeaturesControlPlaneInjectables(di);
   registerFeaturesFeaturesDebugContainersMainInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsMainInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsInjectables(di);

@@ -1,0 +1,25 @@
+{
+  "description": "the DNS endpoint, regional cluster, Application Default Credentials",
+  "signals": {
+    "server": "https://gke-0123456789abcdef0123456789abcdef-111122223333.us-central1.gke.goog",
+    "contextName": "gke_example-project_us-central1_regional",
+    "clusterName": "gke_example-project_us-central1_regional",
+    "userName": "x",
+    "apiGroups": [],
+    "exec": {
+      "command": "gke-gcloud-auth-plugin",
+      "args": ["--use_application_default_credentials"],
+      "env": {},
+      "provideClusterInfo": true
+    }
+  },
+  "expected": {
+    "provider": "gke",
+    "identity": {
+      "project": "example-project",
+      "location": "us-central1",
+      "region": "us-central1",
+      "clusterName": "regional"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "source": "apiserver",
+  "samples": ["k8s/homelab-1.prom", "k8s/homelab-2.prom"],
+  "secondsApart": 15,
+  "expected": "homelab-apiserver.json"
+}

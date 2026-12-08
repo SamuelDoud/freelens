@@ -1,0 +1,24 @@
+{
+  "description": "aws-iam-authenticator as the plugin, renamed context",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.gr7.us-west-2.eks.amazonaws.com",
+    "contextName": "legacy",
+    "clusterName": "legacy",
+    "userName": "legacy",
+    "apiGroups": [],
+    "exec": {
+      "command": "aws-iam-authenticator",
+      "args": ["token", "-i", "prod-east"],
+      "env": {
+        "AWS_PROFILE": "example-profile"
+      }
+    }
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "clusterName": "prod-east",
+      "region": "us-west-2"
+    }
+  }
+}

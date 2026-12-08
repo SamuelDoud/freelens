@@ -33,6 +33,7 @@
     "packages/core/src/extensions/renderer-extensions.injectable.ts",
     "packages/core/types/freelensapp-styles.d.ts",
     "packages/core/types/mocks.d.ts",
+    "packages/core/types/node-worker.d.ts",
     "scripts/type-check-environments/expected-failures/**/*"
   ],
   "exclude": [

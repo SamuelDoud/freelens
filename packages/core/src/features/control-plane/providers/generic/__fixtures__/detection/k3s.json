@@ -1,0 +1,14 @@
+{
+  "description": "k3s",
+  "signals": {
+    "server": "https://127.0.0.1:6443",
+    "contextName": "default",
+    "clusterName": "default",
+    "userName": "default",
+    "apiGroups": [],
+    "version": "v1.31.4+k3s1"
+  },
+  "expected": {
+    "provider": "generic"
+  }
+}

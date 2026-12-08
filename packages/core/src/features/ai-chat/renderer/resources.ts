@@ -143,6 +143,7 @@ export const kindViewPaths: Record<string, string> = {
 
 export const namedViewPaths: Record<string, string> = {
   "cluster-overview": "/overview",
+  "control-plane": "/control-plane",
   "workloads-overview": "/workloads",
   "helm-releases": "/helm/releases",
   "helm-charts": "/helm/charts",

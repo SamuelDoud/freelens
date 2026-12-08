@@ -1,0 +1,25 @@
+{
+  "description": "update-kubeconfig --alias prod --user-alias prod: only the cluster entry keeps the ARN",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.gr7.us-west-2.eks.amazonaws.com",
+    "contextName": "prod",
+    "clusterName": "arn:aws:eks:us-west-2:111122223333:cluster/prod-east",
+    "userName": "prod",
+    "apiGroups": [],
+    "exec": {
+      "command": "aws",
+      "args": ["--region", "us-west-2", "eks", "get-token", "--cluster-name", "prod-east", "--output", "json"],
+      "env": {
+        "AWS_PROFILE": "example-profile"
+      }
+    }
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "us-west-2",
+      "clusterName": "prod-east",
+      "account": "111122223333"
+    }
+  }
+}

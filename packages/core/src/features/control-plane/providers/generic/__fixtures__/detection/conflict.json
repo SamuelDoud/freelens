@@ -1,0 +1,14 @@
+{
+  "description": "two providers' names with the same strength: neither wins",
+  "signals": {
+    "server": "https://203.0.113.10",
+    "contextName": "arn:aws:eks:us-west-2:111122223333:cluster/prod-east",
+    "clusterName": "gke_example-project_us-central1-a_prod-gke",
+    "userName": "x",
+    "apiGroups": []
+  },
+  "expected": {
+    "provider": "generic",
+    "conflict": ["eks", "gke"]
+  }
+}

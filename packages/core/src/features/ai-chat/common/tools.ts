@@ -167,6 +167,23 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "control_plane_health",
+    access: "read",
+    description:
+      "The health of the cluster's control plane: API server request rate, errors and latency, flow control, storage size and latency, scheduler queue, controller-manager work queues, admission webhooks and the readiness checks, over a window, with the provider, which sources were available and why the others were not. Call it when the cluster is slow, requests fail or time out, pods stay Pending, or before an upgrade.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        window: { type: "string", enum: ["15m", "1h", "6h", "24h", "7d"], description: "Default 1h." },
+        component: {
+          type: "string",
+          enum: ["apiserver", "flowcontrol", "storage", "scheduler", "controller-manager", "webhooks", "health"],
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "recent_changes",
     access: "read",
     description:
@@ -318,7 +335,7 @@ export const aiTools: readonly AiToolSpec[] = [
     name: "open_view",
     access: "navigate",
     description:
-      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses).',
+      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses).',
     inputSchema: {
       type: "object",
       properties: {

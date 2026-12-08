@@ -1,0 +1,6 @@
+{
+  "source": "apiserver",
+  "samples": ["k8s/kwok-1.prom", "k8s/kwok-2.prom"],
+  "secondsApart": 15,
+  "expected": "kwok-apiserver.json"
+}

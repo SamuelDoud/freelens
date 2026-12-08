@@ -1,0 +1,27 @@
+{
+  "values": {
+    "apf.inQueue": {
+      "": 0,
+      "priorityLevel=catch-all": 0,
+      "priorityLevel=exempt": 0,
+      "priorityLevel=global-default": 0,
+      "priorityLevel=leader-election": 0,
+      "priorityLevel=node-high": 0,
+      "priorityLevel=system": 0,
+      "priorityLevel=workload-high": 0,
+      "priorityLevel=workload-low": 0
+    },
+    "apf.rejectedRate": {
+      "": 0,
+      "priorityLevel=catch-all": 0,
+      "priorityLevel=exempt": 0,
+      "priorityLevel=global-default": 0,
+      "priorityLevel=leader-election": 0,
+      "priorityLevel=node-high": 0,
+      "priorityLevel=system": 0,
+      "priorityLevel=workload-high": 0,
+      "priorityLevel=workload-low": 0
+    }
+  },
+  "missing": {}
+}
