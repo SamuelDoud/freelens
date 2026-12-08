@@ -8,6 +8,7 @@ import { getMessageChannel, getRequestChannel } from "@freelensapp/messaging";
 import type { ClusterFingerprint } from "./drift";
 import type { SkillProposal } from "./proposals";
 import type { SkillScope, SkillScopeKind, SkillSummary } from "./scopes";
+import type { UserSkillsOverview } from "./user-skills";
 
 /** How often generated skills are refreshed while their cluster is connected. */
 export type SkillRefreshInterval = "off" | "daily" | "weekly";
@@ -47,6 +48,8 @@ export interface SkillsOverview {
   readonly shared: readonly SharedSkillOverview[];
   /** The changes waiting for the user in these scopes. */
   readonly proposals: readonly SkillProposal[];
+  /** "Use my skills", where the global skills are shown. */
+  readonly user?: UserSkillsOverview;
 }
 
 /** What the overview is for: a cluster (and the multiview it is shown in), or one scope. */
@@ -88,6 +91,7 @@ export type SkillsAction =
   | { readonly type: "auto-update"; readonly scope: SkillScope; readonly enabled: boolean }
   | { readonly type: "folder"; readonly folder: string }
   | { readonly type: "refresh-interval"; readonly interval: SkillRefreshInterval }
+  | { readonly type: "user-skills"; readonly enabled?: boolean; readonly folders?: readonly string[] }
   | { readonly type: "open-folder"; readonly scope?: SkillScope; readonly name?: string }
   | {
       readonly type: "trust";

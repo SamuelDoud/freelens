@@ -18,6 +18,12 @@ import { SkillsFolderWatcher } from "./skills-folder-watcher";
 import skillsLibraryInjectable from "./skills-library.injectable";
 import skillsServiceInjectable from "./skills-service.injectable";
 
+/**
+ * How often the user's own skill folders are looked at while "Use my skills" is on: they are read
+ * only for listing, and may be on a share.
+ */
+const userSkillsPollIntervalMs = 5000;
+
 /** How often the refresher looks for a generated skill that is due. */
 const refreshCheckIntervalMs = 10 * 60 * 1000;
 
@@ -54,6 +60,12 @@ const startSkillsInjectable = getInjectable({
           return library.signature();
         },
         () => service.notifyFolderChanged(),
+      );
+      // Polled for the same reasons as the skills folder; while "Use my skills" is off, it reads nothing.
+      const userSkillsWatcher = new SkillsFolderWatcher(
+        () => service.userSkillsSignature(),
+        () => service.notifyUserSkillsChanged(),
+        userSkillsPollIntervalMs,
       );
       const refresher = new SkillRefresher({
         service,
@@ -103,6 +115,7 @@ const startSkillsInjectable = getInjectable({
       });
 
       watcher.start();
+      userSkillsWatcher.start();
       setInterval(() => void refresher.tick(), refreshCheckIntervalMs);
     },
   }),

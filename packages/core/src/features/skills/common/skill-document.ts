@@ -78,11 +78,19 @@ const readFields = (yaml: string): Record<string, unknown> | string => {
   }
 };
 
+export interface ParseSkillOptions {
+  /**
+   * A missing name is the folder's, as Claude Code takes it, rather than a problem: for skills
+   * written for other agents.
+   */
+  readonly nameFromFolder?: boolean;
+}
+
 /**
  * Reads a SKILL.md. `folderName` is the name of the skill's folder, which the format wants the
  * name to equal.
  */
-export function parseSkill(text: string, folderName?: string): ParsedSkill {
+export function parseSkill(text: string, folderName?: string, options: ParseSkillOptions = {}): ParsedSkill {
   // Before anything reads it: a large text is neither parsed nor measured twice.
   if (text.length > maxSkillBytes || (text.length * 3 > maxSkillBytes && byteLength(text) > maxSkillBytes)) {
     return {
@@ -108,7 +116,8 @@ export function parseSkill(text: string, folderName?: string): ParsedSkill {
     }
   }
 
-  const name = typeof fields.name === "string" ? fields.name : "";
+  const written = typeof fields.name === "string" ? fields.name : "";
+  const name = !written && options.nameFromFolder && folderName !== undefined ? folderName : written;
   const description = typeof fields.description === "string" ? fields.description.trim() : "";
   const metadata: Record<string, string> = {};
 

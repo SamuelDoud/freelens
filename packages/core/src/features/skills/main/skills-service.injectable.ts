@@ -6,12 +6,14 @@
 import { randomUUID } from "node:crypto";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
+import homeDirectoryPathInjectable from "../../../common/os/home-directory-path.injectable";
 import k8sRequestInjectable from "../../../main/k8s-request.injectable";
 import { skillsChangedChannel } from "../common/channels";
 import { sharedSkillKey, sharedSkillLabel } from "../common/shared-skills";
 import skillsLibraryInjectable from "./skills-library.injectable";
 import { SkillsService } from "./skills-service";
 import skillsStateInjectable from "./skills-state.injectable";
+import { UserSkillsLibrary } from "./user-skills-library";
 
 import type { SharedSkill } from "./skills-service";
 
@@ -25,6 +27,7 @@ const skillsServiceInjectable = getInjectable({
     const k8sRequest = di.inject(k8sRequestInjectable);
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
     const state = di.inject(skillsStateInjectable);
+    const home = di.inject(homeDirectoryPathInjectable);
     const sharedByCluster = new Map<string, { time: number; skills: Promise<readonly SharedSkill[]> }>();
     let notifyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -46,6 +49,8 @@ const skillsServiceInjectable = getInjectable({
 
     return new SkillsService({
       library: di.inject(skillsLibraryInjectable),
+      userLibrary: new UserSkillsLibrary(() => home),
+      home: () => home,
       loadState: () => state.load(),
       saveState: (next) => state.save(next),
       sharedSkills: (clusterId) => {
