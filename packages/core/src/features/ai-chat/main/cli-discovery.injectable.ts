@@ -3,6 +3,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
@@ -27,6 +30,17 @@ const aiCliDiscoveryInjectable = getInjectable({
         return { claude: preferences.claudePath, codex: preferences.codexPath, muse: preferences.musePath };
       },
       logWarn: (message) => logger.warn(message),
+      // The file Claude Code reads for the user scope; process.env is the shell-synced environment.
+      readLocalClaudeSettings: () => {
+        try {
+          return readFileSync(
+            path.join(process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), ".claude"), "settings.json"),
+            "utf8",
+          );
+        } catch {
+          return undefined;
+        }
+      },
     });
 
     discovery.onChange((current) => sendMessageToChannel(aiDiscoveryChangedChannel, current));

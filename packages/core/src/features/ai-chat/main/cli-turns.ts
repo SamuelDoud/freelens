@@ -7,10 +7,12 @@ import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { parseClaudeStreamLine, parseCodexStreamLine } from "../common/cli-events";
 import { buildClaudeArgs, buildClaudeMcpConfig, buildCodexArgs, codexMcpTokenVariable } from "./cli-args";
+import { describeClaudeSettings, noSignIn, redactArgs } from "./cli-sign-in";
 import type { ChildProcess } from "node:child_process";
 
 import type { AiCliEvent } from "../common/cli-events";
 import type { AiCliHost } from "./cli-host";
+import type { AiCliSignIn } from "./cli-sign-in";
 
 export interface CliTurn {
   readonly chatId: string;
@@ -33,6 +35,9 @@ export interface AiCliTurnsDependencies {
   /** Where the CLIs run now: this computer, or another host over SSH */
   host: () => AiCliHost;
   logInfo: (message: string) => void;
+  logDebug?: (message: string) => void;
+  /** The sign-in part of the user's own configuration of the CLI, which the turn's isolation leaves out */
+  signIn?: (provider: "claude" | "codex", command: string) => Promise<AiCliSignIn>;
   /** How long a process has to end after SIGTERM before it is killed; see `terminate`. */
   killGraceMs?: number;
 }
@@ -86,19 +91,28 @@ export class AiCliTurns {
     const mcpUrl = await host.mcpUrl(turn.mcpUrl);
     const newSessionId = turn.resumeSessionId ? undefined : randomUUID();
     const mcpConfigPath = turn.provider === "claude" ? host.join(workDir, `mcp-${turn.chatId}.json`) : undefined;
+    const signIn = (await this.dependencies.signIn?.(turn.provider, turn.command)) ?? noSignIn;
+    const settingsPath = signIn.claudeSettings ? host.join(workDir, `settings-${turn.chatId}.json`) : undefined;
     const removeConfig = () => {
-      // It holds the bearer token: no reason to leave it on the host once the CLI has read it.
-      if (mcpConfigPath) void host.remove(mcpConfigPath).catch(() => {});
+      // They hold the bearer token and maybe credentials: no reason to leave them on the host once the CLI has read them.
+      for (const file of [mcpConfigPath, settingsPath]) {
+        if (file) void host.remove(file).catch(() => {});
+      }
     };
     let args: string[];
     let parse: (line: string) => AiCliEvent[];
 
     if (mcpConfigPath) {
       await host.writeFile(mcpConfigPath, JSON.stringify(buildClaudeMcpConfig(mcpUrl, turn.mcpToken)));
-      args = buildClaudeArgs({ ...turn, mcpUrl, mcpConfigPath, newSessionId });
+
+      if (settingsPath) {
+        await host.writeFile(settingsPath, JSON.stringify(signIn.claudeSettings));
+      }
+
+      args = buildClaudeArgs({ ...turn, mcpUrl, mcpConfigPath, newSessionId, settingsPath });
       parse = parseClaudeStreamLine;
     } else {
-      args = buildCodexArgs({ ...turn, mcpUrl });
+      args = buildCodexArgs({ ...turn, mcpUrl, codexSignInArgs: signIn.codexArgs });
       parse = parseCodexStreamLine;
     }
 
@@ -110,11 +124,16 @@ export class AiCliTurns {
     }
 
     this.dependencies.logInfo(`[AI-CHAT]: starting ${turn.command} on ${host.label} for chat ${turn.chatId}`);
+    this.dependencies.logDebug?.(
+      `[AI-CHAT]: ${turn.command} ${redactArgs(args)}` +
+        (settingsPath ? ` (${settingsPath}: ${describeClaudeSettings(signIn.claudeSettings)})` : "") +
+        (Object.keys(signIn.env).length > 0 ? ` (sign-in variables: ${Object.keys(signIn.env).join(", ")})` : ""),
+    );
 
     const child = await host
       .spawn(turn.command, args, {
         cwd: workDir,
-        env: { KUBECONFIG: emptyKubeconfig, [codexMcpTokenVariable]: turn.mcpToken },
+        env: { ...signIn.env, KUBECONFIG: emptyKubeconfig, [codexMcpTokenVariable]: turn.mcpToken },
         readsStdin: false,
       })
       .catch((error) => {

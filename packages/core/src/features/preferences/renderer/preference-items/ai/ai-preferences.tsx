@@ -12,6 +12,7 @@ import { Input } from "../../../../../renderer/components/input";
 import { SubTitle } from "../../../../../renderer/components/layout/sub-title";
 import { Select } from "../../../../../renderer/components/select";
 import { defaultAiSystemPrompt } from "../../../../ai-chat/common/default-system-prompt";
+import { aiCliSignInLabel, isAiCliAvailable } from "../../../../ai-chat/common/discovery";
 import { modelsFor } from "../../../../ai-chat/common/models";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../../../../ai-chat/common/preferences";
 import {
@@ -101,7 +102,7 @@ const describeStatus = (status: AiCliStatus) => {
     case "found":
       return [
         status.version,
-        status.signedIn === false ? "not signed in" : status.signedIn ? "signed in" : undefined,
+        aiCliSignInLabel(status) ?? (status.signedIn ? "signed in" : undefined),
         `${status.models.length} model${status.models.length === 1 ? "" : "s"}`,
       ]
         .filter(Boolean)
@@ -122,7 +123,12 @@ const NonInjectedAiPreferences = observer(({ state, discovery }: Dependencies) =
     update({ providers: { ...preferences.providers, [id]: { ...preferences.providers[id], ...changes } } });
   const label = (id: AiProviderId) => (id === "openai" ? preferences.openAiLabel : aiProviderLabels[id]);
   const endpoint = preferences.openAiEndpoint;
-  const backends = aiProviderIds.filter((id) => id !== "openai" || isOpenAiConfigured(preferences));
+  const installed = aiCliProviderIds.filter((id) => isAiCliAvailable(discovered[id]));
+  const missing = aiCliProviderIds.filter((id) => !installed.includes(id));
+  const lookedOn = discoveredOn ?? "this computer";
+  const backends = aiProviderIds.filter((id) =>
+    id === "openai" ? isOpenAiConfigured(preferences) : installed.includes(id),
+  );
 
   return (
     <div className={styles.aiPreferences} data-testid="ai-preferences">
@@ -207,7 +213,7 @@ const NonInjectedAiPreferences = observer(({ state, discovery }: Dependencies) =
         {discoveredOn && (
           <small className="hint" data-testid="ai-discovered-on">{`Looked for on ${discoveredOn}`}</small>
         )}
-        {aiCliProviderIds.map((id) => (
+        {installed.map((id) => (
           <div key={id} className={styles.cli} data-testid={`ai-cli-${id}`}>
             <div className={styles.cliName}>{aiProviderLabels[id]}</div>
             <div className={styles.cliStatus} data-testid={`ai-cli-status-${id}`}>
@@ -222,66 +228,90 @@ const NonInjectedAiPreferences = observer(({ state, discovery }: Dependencies) =
             />
           </div>
         ))}
+        {missing.length > 0 && (
+          <>
+            <small className="hint" data-testid="ai-cli-missing">
+              {installed.length === 0
+                ? `No command-line agent is installed on ${lookedOn}. Install Claude Code, Codex or Muse, set the path of one here, or set an OpenAI-compatible server below.`
+                : `Not found on ${lookedOn}: ${missing.map((id) => aiProviderLabels[id]).join(", ")}. To use one installed outside the PATH, set its path:`}
+            </small>
+            <div className={styles.row}>
+              {missing.map((id) => (
+                <Input
+                  key={id}
+                  theme="round-black"
+                  data-testid={`ai-cli-path-${id}`}
+                  placeholder={`Path to ${aiProviderLabels[id]}`}
+                  value={preferences[pathKeys[id]]}
+                  onChange={(value) => update({ [pathKeys[id]]: value })}
+                />
+              ))}
+            </div>
+          </>
+        )}
         <small className="hint">
           Claude Code, Codex and Muse run as installed on {remote.enabled ? "the host" : "this computer"}, signed in to
-          your account as in a terminal. Freelens asks each for its models and efforts
+          your account as in a terminal: their own login, an API key, Bedrock, Vertex, a gateway or a provider of their
+          configuration. Freelens asks each for its models and efforts
           {remote.enabled ? " when it connects" : " when it starts"}. In the chat they get only Freelens&apos;s tools:
           their own shell, file and web tools are switched off or sandboxed.
         </small>
       </section>
 
-      <section>
-        <SubTitle title="Defaults for new chats" />
-        <Select
-          id="ai-default-provider"
-          themeName="lens"
-          options={backends.map((id) => ({ value: id, label: label(id) }))}
-          value={backends.includes(preferences.defaultProvider) ? preferences.defaultProvider : backends[0]}
-          onChange={(option) => {
-            const provider = aiProviderIds.find((id) => id === option?.value);
+      {backends.length > 0 && (
+        <section>
+          <SubTitle title="Defaults for new chats" />
+          <Select
+            id="ai-default-provider"
+            themeName="lens"
+            options={backends.map((id) => ({ value: id, label: label(id) }))}
+            value={backends.includes(preferences.defaultProvider) ? preferences.defaultProvider : backends[0]}
+            onChange={(option) => {
+              const provider = aiProviderIds.find((id) => id === option?.value);
 
-            if (provider) update({ defaultProvider: provider });
-          }}
-        />
-        {backends.map((id) => {
-          const provider = preferences.providers[id];
-          const models = modelsFor(id, isAiCliProviderId(id) ? discovered[id].models : [], provider.extraModels);
-          const model = models.find((candidate) => candidate.id === provider.defaultModel) ?? models[0];
-          const efforts = id === "openai" ? openAiEfforts : (model?.efforts ?? []);
+              if (provider) update({ defaultProvider: provider });
+            }}
+          />
+          {backends.map((id) => {
+            const provider = preferences.providers[id];
+            const models = modelsFor(id, isAiCliProviderId(id) ? discovered[id].models : [], provider.extraModels);
+            const model = models.find((candidate) => candidate.id === provider.defaultModel) ?? models[0];
+            const efforts = id === "openai" ? openAiEfforts : (model?.efforts ?? []);
 
-          return (
-            <div key={id} className={styles.row} data-testid={`ai-defaults-${id}`}>
-              <span className={styles.backend}>{label(id)}</span>
-              <Select
-                id={`ai-default-model-${id}`}
-                themeName="lens"
-                isCreatable
-                options={modelOptions(models, provider.defaultModel)}
-                value={
-                  provider.defaultModel || (models.some((candidate) => candidate.id === "default") ? "default" : "")
-                }
-                onChange={(option) =>
-                  updateProvider(id, { defaultModel: option?.value === "default" ? "" : (option?.value ?? "") })
-                }
-              />
-              <label className={styles.effort}>
-                <span>Effort</span>
+            return (
+              <div key={id} className={styles.row} data-testid={`ai-defaults-${id}`}>
+                <span className={styles.backend}>{label(id)}</span>
                 <Select
-                  id={`ai-default-effort-${id}`}
+                  id={`ai-default-model-${id}`}
                   themeName="lens"
-                  isDisabled={efforts.length === 0}
-                  options={[
-                    { value: "", label: "default" },
-                    ...efforts.map((effort) => ({ value: effort, label: effort })),
-                  ]}
-                  value={efforts.includes(provider.defaultEffort) ? provider.defaultEffort : ""}
-                  onChange={(option) => updateProvider(id, { defaultEffort: option?.value ?? "" })}
+                  isCreatable
+                  options={modelOptions(models, provider.defaultModel)}
+                  value={
+                    provider.defaultModel || (models.some((candidate) => candidate.id === "default") ? "default" : "")
+                  }
+                  onChange={(option) =>
+                    updateProvider(id, { defaultModel: option?.value === "default" ? "" : (option?.value ?? "") })
+                  }
                 />
-              </label>
-            </div>
-          );
-        })}
-      </section>
+                <label className={styles.effort}>
+                  <span>Effort</span>
+                  <Select
+                    id={`ai-default-effort-${id}`}
+                    themeName="lens"
+                    isDisabled={efforts.length === 0}
+                    options={[
+                      { value: "", label: "default" },
+                      ...efforts.map((effort) => ({ value: effort, label: effort })),
+                    ]}
+                    value={efforts.includes(provider.defaultEffort) ? provider.defaultEffort : ""}
+                    onChange={(option) => updateProvider(id, { defaultEffort: option?.value ?? "" })}
+                  />
+                </label>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       <section>
         <SubTitle title="OpenAI-compatible server" />

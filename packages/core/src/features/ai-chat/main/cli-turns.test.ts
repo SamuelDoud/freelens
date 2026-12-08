@@ -112,6 +112,66 @@ describe("AiCliTurns", () => {
     expect(host.remove).toHaveBeenCalledWith("/w/mcp-chat-1.json");
   });
 
+  it("passes the sign-in of the user's settings in a file of its own, removed with the token's", async () => {
+    const { child, host, releaseSpawn } = setup();
+    const turns = new AiCliTurns({
+      host: () => host,
+      logInfo: () => {},
+      signIn: async () => ({ claudeSettings: { env: { AWS_PROFILE: "work" } }, codexArgs: [], env: {} }),
+    });
+
+    turns.start(turn, () => {}, new AbortController().signal);
+    releaseSpawn();
+    await flush();
+
+    const [, args] = vi.mocked(host.spawn).mock.calls[0] as unknown as [string, string[]];
+
+    expect(host.writeFile).toHaveBeenCalledWith(
+      "/w/settings-chat-1.json",
+      JSON.stringify({ env: { AWS_PROFILE: "work" } }),
+    );
+    expect(args[args.indexOf("--settings") + 1]).toBe("/w/settings-chat-1.json");
+
+    child.emit("close", 0, null);
+
+    expect(host.remove).toHaveBeenCalledWith("/w/settings-chat-1.json");
+  });
+
+  it("gives Codex its provider's overrides, and their secrets through the environment", async () => {
+    const { host, releaseSpawn } = setup();
+    const logged: string[] = [];
+    const turns = new AiCliTurns({
+      host: () => host,
+      logInfo: () => {},
+      logDebug: (message) => logged.push(message),
+      signIn: async () => ({
+        codexArgs: [
+          "-c",
+          'model_provider="corp"',
+          "-c",
+          'model_providers.corp={env_key = "FREELENS_CODEX_PROVIDER_TOKEN"}',
+        ],
+        env: { FREELENS_CODEX_PROVIDER_TOKEN: "s3cret" },
+      }),
+    });
+
+    turns.start({ ...turn, provider: "codex", command: "codex" }, () => {}, new AbortController().signal);
+    releaseSpawn();
+    await flush();
+
+    const [, args, options] = vi.mocked(host.spawn).mock.calls[0] as unknown as [
+      string,
+      string[],
+      { env: Record<string, string> },
+    ];
+
+    expect(args).toContain('model_provider="corp"');
+    expect(options.env.FREELENS_CODEX_PROVIDER_TOKEN).toBe("s3cret");
+    expect(logged.join("\n")).toContain("model_providers.corp={env_key}");
+    expect(logged.join("\n")).toContain("sign-in variables: FREELENS_CODEX_PROVIDER_TOKEN");
+    expect(logged.join("\n")).not.toContain("s3cret");
+  });
+
   describe("stopping a running turn", () => {
     const startRunning = async (options?: { ignoresSigterm?: boolean }) => {
       const context = setup(options);

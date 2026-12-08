@@ -19,9 +19,16 @@ import aiSpendingMirrorInjectable from "../../ai-spending/renderer/spending-mirr
 import { DiffView } from "../../change-records/renderer/change-preview";
 import navigateToSkillsInjectable from "../../skills/common/navigate-to-skills.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import { aiCliSignInLabel, isAiCliAvailable } from "../common/discovery";
 import { modelsFor } from "../common/models";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
-import { aiProviderIds, aiProviderLabels, isAiCliProviderId, openAiEfforts } from "../common/providers";
+import {
+  aiCliProviderIds,
+  aiProviderIds,
+  aiProviderLabels,
+  isAiCliProviderId,
+  openAiEfforts,
+} from "../common/providers";
 import styles from "./ai-chat-view.module.scss";
 import aiChatMirrorInjectable from "./chat-mirror.injectable";
 import aiDiscoveryMirrorInjectable from "./discovery.injectable";
@@ -196,18 +203,21 @@ const NonInjectedAiChatView = observer(
     const model = models.find((candidate) => candidate.id === chat.model) ?? models[0];
     const efforts = chat.provider === "openai" ? openAiEfforts : (model?.efforts ?? []);
 
-    const providerOptions = aiProviderIds
-      .filter((id) => id !== "openai" || isOpenAiConfigured(preferences))
-      .map((id) => {
-        const status = isAiCliProviderId(id) ? discovered[id] : undefined;
-        const unavailable = status?.state === "missing" || status?.state === "error";
+    // Only what can run where the chat's agents run; the chat's own backend stays, to show what it is set to.
+    const backends = aiProviderIds.filter((id) =>
+      id === "openai" ? isOpenAiConfigured(preferences) : isAiCliAvailable(discovered[id]),
+    );
+    const providerOptions = [...backends, ...(backends.includes(chat.provider) ? [] : [chat.provider])].map((id) => {
+      const status = isAiCliProviderId(id) ? discovered[id] : undefined;
+      const note = status?.state === "missing" ? "not installed" : status ? aiCliSignInLabel(status) : undefined;
 
-        return {
-          value: id,
-          label: `${providerLabel(id)}${status?.state === "missing" ? " (not installed)" : status?.signedIn === false ? " (not signed in)" : ""}`,
-          isDisabled: unavailable,
-        };
-      });
+      return {
+        value: id,
+        label: note ? `${providerLabel(id)} (${note})` : providerLabel(id),
+        isDisabled: status?.state === "missing" || status?.state === "error",
+      };
+    });
+    const lookedOn = aiCliProviderIds.map((id) => discovered[id].host).find(Boolean) ?? "this computer";
 
     const send = () => {
       if (!draft.trim() || chat.running) return;
@@ -356,6 +366,12 @@ const NonInjectedAiChatView = observer(
           </div>
         </div>
 
+        {backends.length === 0 && (
+          <div className={cssNames(styles.notice, styles.info)} data-testid="ai-chat-no-backend">
+            No AI agent is installed on {lookedOn}. Install Claude Code, Codex or Muse there, or in Preferences → AI set
+            the path of one or an OpenAI-compatible server.
+          </div>
+        )}
         <div className={styles.messages} data-testid="ai-chat-messages">
           {chat.items.length === 0 && (
             <div className={styles.empty}>

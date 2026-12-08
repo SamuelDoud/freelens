@@ -13,6 +13,15 @@ import {
   parseMuseModels,
 } from "../common/discovery";
 import { aiCliCommands, aiCliProviderIds } from "../common/providers";
+import {
+  claudeSignInSettings,
+  codexSignInOverrides,
+  describeClaudeAuth,
+  describeCodexDoctor,
+  describeCodexLogin,
+  describeMuseSession,
+  noSignIn,
+} from "./cli-sign-in";
 import { parseMuseAllowance } from "./muse-acp";
 
 import type { AiPlanWindow } from "../../ai-spending/common/accounting";
@@ -20,6 +29,7 @@ import type { AiBillingHint } from "../../ai-spending/common/sources";
 import type { AiCliModel, AiCliStatus, AiDiscovery } from "../common/discovery";
 import type { AiCliProviderId } from "../common/providers";
 import type { AiCliHost } from "./cli-host";
+import type { AiCliSignIn, AiCliSignInState } from "./cli-sign-in";
 
 export interface AiCliDiscoveryDependencies {
   /** Where the CLIs run now: this computer, or another host over SSH */
@@ -27,6 +37,8 @@ export interface AiCliDiscoveryDependencies {
   /** The paths set in the preferences; empty finds the command on the PATH. */
   configuredPaths: () => Readonly<Record<AiCliProviderId, string>>;
   logWarn: (message: string) => void;
+  /** Claude Code's user settings on this computer, as their file holds them; undefined when there is none. */
+  readLocalClaudeSettings: () => string | undefined;
 }
 
 interface ProcessResult {
@@ -48,9 +60,12 @@ const parseJsonLines = (text: string) =>
     }
   });
 
+// The user settings of Claude Code on a remote host, where its login shell's CLAUDE_CONFIG_DIR applies.
+const readRemoteClaudeSettings = 'cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" 2>/dev/null; exit 0';
+
 /**
  * Finds the command-line agents installed on this computer and asks each what it offers: its
- * version, whether it is signed in, and its models with their efforts. Nothing is listed in
+ * version, whether it is signed in and how, and its models with their efforts. Nothing is listed in
  * Freelens itself, so that a new model shows as soon as the CLI knows it.
  */
 export class AiCliDiscovery {
@@ -102,6 +117,52 @@ export class AiCliDiscovery {
     const { stdout } = await this.run(command, ["usage", "--json"]);
 
     return parseMuseAllowance(stdout);
+  }
+
+  /**
+   * The part of the user's own configuration of a CLI that signs it in, read on the CLI's host at
+   * each call, for a turn that leaves out the rest of that configuration. Nothing when it cannot be
+   * read: the turn then signs in as the CLI does without it.
+   */
+  async signIn(provider: "claude" | "codex", command: string): Promise<AiCliSignIn> {
+    const host = this.dependencies.host();
+
+    try {
+      const { workDir } = await host.workDir();
+
+      if (provider === "claude") {
+        const text = host.remote
+          ? (await this.run("/bin/sh", ["-c", readRemoteClaudeSettings], { cwd: workDir })).stdout
+          : this.dependencies.readLocalClaudeSettings();
+        const claudeSettings = text?.trim() ? claudeSignInSettings(JSON.parse(text)) : undefined;
+
+        return claudeSettings ? { ...noSignIn, claudeSettings } : noSignIn;
+      }
+
+      // The app server resolves the configuration as Codex does: its CODEX_HOME, defaults and managed layers.
+      const { stdout } = await this.run(command, ["app-server"], {
+        cwd: workDir,
+        input: [
+          { jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "freelens", version: "1" } } },
+          { jsonrpc: "2.0", method: "initialized" },
+          { jsonrpc: "2.0", id: 2, method: "config/read", params: {} },
+        ]
+          .map((message) => JSON.stringify(message))
+          .join("\n")
+          .concat("\n"),
+        until: (output) => parseJsonLines(output).some((line) => line.id === 2),
+        keepStdinOpen: true,
+      });
+      const reply = parseJsonLines(stdout).find((line) => line.id === 2);
+
+      return codexSignInOverrides(reply?.result?.config);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
+      this.dependencies.logWarn(`[AI-CHAT]: reading how ${provider} signs in on ${host.label} failed: ${message}`);
+
+      return noSignIn;
+    }
   }
 
   /** The host the CLIs were last found on */
@@ -163,11 +224,13 @@ export class AiCliDiscovery {
     }
 
     try {
-      const [version, { signedIn, billing }, models] = await Promise.all([
+      const [version, account, catalog] = await Promise.all([
         this.version(command),
         this.account(provider, command),
         this.models(provider, command),
       ]);
+      const signedIn = catalog.signIn?.signedIn ?? account.signedIn;
+      const method = signedIn === false ? undefined : (catalog.signIn?.method ?? account.method);
 
       return {
         provider,
@@ -175,8 +238,9 @@ export class AiCliDiscovery {
         path: command,
         version,
         signedIn,
-        ...(billing ? { billing } : {}),
-        models,
+        ...(method ? { signIn: method } : {}),
+        ...(account.billing ? { billing: account.billing } : {}),
+        models: catalog.models,
         checkedAt,
       };
     } catch (error) {
@@ -194,48 +258,77 @@ export class AiCliDiscovery {
     return lines(stdout || stderr)[0]?.trim();
   }
 
-  /** Whether the CLI is signed in, and how that account is paid for: a plan, or per use. */
+  /**
+   * Whether the CLI can reach a model and how it signs in, and how that is paid for: a plan, or per
+   * use. "Not signed in" only where the CLI itself says nothing usable is set up.
+   */
   private async account(
     provider: AiCliProviderId,
     command: string,
-  ): Promise<{ signedIn?: boolean; billing?: AiBillingHint }> {
+  ): Promise<AiCliSignInState & { billing?: AiBillingHint }> {
     switch (provider) {
       case "claude": {
-        const { stdout } = await this.run(command, ["auth", "status"]);
+        const [json, text] = await Promise.all([
+          this.run(command, ["auth", "status"]),
+          this.run(command, ["auth", "status", "--text"]),
+        ]);
         let status: Record<string, unknown> | undefined;
 
         // It prints one JSON document, over several lines.
         try {
-          status = JSON.parse(stdout) as Record<string, unknown>;
+          status = JSON.parse(json.stdout) as Record<string, unknown>;
         } catch {
           status = undefined;
         }
 
-        return {
-          signedIn: typeof status?.loggedIn === "boolean" ? status.loggedIn : undefined,
-          billing: classifyClaudeAuth(status),
-        };
+        return { ...describeClaudeAuth(status, text.stdout), billing: classifyClaudeAuth(status) };
       }
       case "codex": {
-        const { code, stdout, stderr } = await this.run(command, ["login", "status"]);
-        const output = stdout + stderr;
+        const [doctor, login] = await Promise.all([
+          // Older Codex has no doctor; one that hangs on a network check is no answer either.
+          this.run(command, ["doctor", "--json"]).catch(() => undefined),
+          this.run(command, ["login", "status"]),
+        ]);
+        const output = login.stdout + login.stderr;
+        let report: unknown;
 
-        return {
-          signedIn: code === 0 && /logged in/i.test(output) && !/not logged in/i.test(output),
-          billing: classifyCodexLogin(output),
-        };
-      }
-      case "muse": {
-        const { code } = await this.run(command, ["usage"]);
+        try {
+          report = doctor ? JSON.parse(doctor.stdout) : undefined;
+        } catch {
+          report = undefined;
+        }
 
-        return { signedIn: code === 0, billing: museBillingHint };
+        const state = describeCodexDoctor(report) ?? describeCodexLogin(output);
+        const billing =
+          classifyCodexLogin(output) ??
+          (state.signedIn && state.method && state.method !== "ChatGPT account"
+            ? { kind: "pay-per-use" as const, detail: `signed in with ${state.method}` }
+            : undefined);
+
+        return { ...state, billing };
       }
+      case "muse":
+        // Whether Muse can work is told by the session its models come from.
+        return { billing: museBillingHint };
     }
   }
 
-  private async models(provider: AiCliProviderId, command: string): Promise<AiCliModel[]> {
+  private async models(
+    provider: AiCliProviderId,
+    command: string,
+  ): Promise<{ models: AiCliModel[]; signIn?: AiCliSignInState }> {
     switch (provider) {
       case "claude": {
+        // The account's models need its sign-in, which `--setting-sources ""` would leave out.
+        const { claudeSettings } = await this.signIn("claude", command);
+        const settingsPath = claudeSettings
+          ? this.dependencies.host().join(this.workDir, "discovery-settings.json")
+          : undefined;
+
+        if (settingsPath) {
+          await this.dependencies.host().writeFile(settingsPath, JSON.stringify(claudeSettings));
+        }
+
         // The control protocol answers `initialize` with the models of the signed-in account,
         // without starting a turn.
         const { stdout } = await this.run(
@@ -253,21 +346,28 @@ export class AiCliDiscovery {
             "--strict-mcp-config",
             "--setting-sources",
             "",
+            ...(settingsPath ? ["--settings", settingsPath] : []),
           ],
           {
             input: `${JSON.stringify({ type: "control_request", request_id: "freelens-models", request: { subtype: "initialize" } })}\n`,
             until: (output) => output.includes('"control_response"'),
             keepStdinOpen: true,
           },
-        );
+        ).finally(() => {
+          if (settingsPath)
+            void this.dependencies
+              .host()
+              .remove(settingsPath)
+              .catch(() => {});
+        });
         const reply = parseJsonLines(stdout).find((line) => line.type === "control_response");
 
-        return parseClaudeModels(reply?.response?.response);
+        return { models: parseClaudeModels(reply?.response?.response) };
       }
       case "codex": {
         const { stdout } = await this.run(command, ["debug", "models"]);
 
-        return parseCodexModels(JSON.parse(stdout));
+        return { models: parseCodexModels(JSON.parse(stdout)) };
       }
       case "muse": {
         // Muse lists its models as the options of the `model` config option of a new ACP session.
@@ -287,16 +387,17 @@ export class AiCliDiscovery {
           until: (output) => parseJsonLines(output).some((line) => line.id === 2),
           keepStdinOpen: true,
         });
-        const models = parseMuseModels(parseJsonLines(stdout).find((line) => line.id === 2)?.result);
-
-        return Promise.all(
-          models.map(async (model) => {
+        const session = parseJsonLines(stdout).find((line) => line.id === 2);
+        const models = await Promise.all(
+          parseMuseModels(session?.result).map(async (model) => {
             const profile = await this.run(command, ["model-profile", "show", model.id]).catch(() => undefined);
             const defaultEffort = profile ? parseMuseDefaultEffort(profile.stdout) : undefined;
 
             return defaultEffort ? { ...model, defaultEffort } : model;
           }),
         );
+
+        return { models, signIn: describeMuseSession(session) };
       }
     }
   }
@@ -304,9 +405,11 @@ export class AiCliDiscovery {
   private run(
     command: string,
     args: string[],
-    options: { input?: string; until?: (stdout: string) => boolean; keepStdinOpen?: boolean } = {},
+    options: { input?: string; until?: (stdout: string) => boolean; keepStdinOpen?: boolean; cwd?: string } = {},
   ): Promise<ProcessResult> {
-    const spawned = this.dependencies.host().spawn(command, args, { cwd: this.workDir, env: {}, readsStdin: true });
+    const spawned = this.dependencies
+      .host()
+      .spawn(command, args, { cwd: options.cwd ?? this.workDir, env: {}, readsStdin: true });
 
     return spawned.then(
       (child) =>
