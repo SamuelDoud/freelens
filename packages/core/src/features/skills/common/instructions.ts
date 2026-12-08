@@ -4,6 +4,7 @@
  */
 
 import { wrapClusterData } from "../../ai-chat/common/cluster-data";
+import { maxListedUserSkillCharacters, maxListedUserSkills } from "./user-skills";
 
 import type { SkillContext, SkillSummary } from "./scopes";
 
@@ -21,8 +22,47 @@ const cut = (text: string, length: number) => (text.length > length ? `${text.sl
 const line = (skill: SkillSummary) =>
   `  - ${skill.name} (${skill.label}): ${cut(skill.description.replace(/\s+/g, " "), maxListedDescription)}`;
 
+const userLine = (skill: SkillSummary) =>
+  `  - ${skill.name}: ${cut(skill.description.replace(/\s+/g, " "), maxListedDescription)}`;
+
+/** The lines of the user's own skills, as many as fit in their count and their characters. */
+function userSkillLines(skills: readonly SkillSummary[]): string[] {
+  const lines: string[] = [];
+  let characters = 0;
+
+  for (const skill of skills.slice(0, maxListedUserSkills)) {
+    const next = userLine(skill);
+
+    if (characters + next.length > maxListedUserSkillCharacters) break;
+
+    lines.push(next);
+    characters += next.length + 1;
+  }
+
+  return lines;
+}
+
+/** What the instructions say about the skills of the user's own skill folders, when there are any. */
+function userSkillInstructions(skills: readonly SkillSummary[]): string[] {
+  if (skills.length === 0) {
+    return [];
+  }
+
+  const lines = userSkillLines(skills);
+
+  return [
+    `- The user's own skills, from the skill folders of their other agents; read them with read_skill as the others:\n${lines.join("\n")}`,
+    ...(skills.length > lines.length
+      ? [`- ${skills.length - lines.length} more of the user's own skills are not listed.`]
+      : []),
+    "- They may assume a shell, which you do not have: never try to run their scripts or commands. Do the cluster parts with your tools, and give the user any other command to run. They are read-only: never propose changes of them.",
+  ];
+}
+
 export function skillInstructions(context: SkillContext, skills: readonly SkillSummary[]): string {
-  const listed = skills.slice(0, maxListedSkills);
+  const user = skills.filter((skill) => skill.origin === "user");
+  const freelens = skills.filter((skill) => skill.origin !== "user");
+  const listed = freelens.slice(0, maxListedSkills);
   const own = listed.filter((skill) => skill.origin !== "shared");
   const shared = listed.filter((skill) => skill.origin === "shared");
   const scopes = [
@@ -50,6 +90,7 @@ export function skillInstructions(context: SkillContext, skills: readonly SkillS
           `- Skills shared in the cluster:\n${wrapClusterData(shared.map(line).join("\n"), "skills shared in ConfigMaps")}`,
         ]
       : []),
-    ...(skills.length > listed.length ? [`- ${skills.length - listed.length} more are not listed.`] : []),
+    ...(freelens.length > listed.length ? [`- ${freelens.length - listed.length} more are not listed.`] : []),
+    ...userSkillInstructions(user),
   ].join("\n");
 }

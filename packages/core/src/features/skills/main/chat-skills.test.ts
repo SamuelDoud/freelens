@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { memorySpendMeter } from "../../ai-spending/main/test-utils/memory-spend
 import { chatSkills } from "./chat-skills";
 import { SkillsLibrary } from "./skills-library";
 import { defaultSkillsState, SkillsService } from "./skills-service";
+import { UserSkillsLibrary } from "./user-skills-library";
 
 import type { AiChatSnapshot } from "../../ai-chat/common/chat-state";
 import type { AiChatHostDependencies } from "../../ai-chat/main/chat-host";
@@ -145,6 +146,47 @@ describe("the skills of the AI chats", () => {
     expect(itemsOf(chat.id)).toContainEqual(
       expect.objectContaining({ kind: "tool", name: "read_skill", status: "done" }),
     );
+  });
+
+  it("lists the user's own skills with Use my skills on, and reads one and its files", async () => {
+    const folder = join(root, "home", ".claude", "skills");
+    let state = defaultSkillsState;
+
+    await mkdir(join(folder, "deploy-checklist", "references"), { recursive: true });
+    await writeFile(join(folder, "deploy-checklist", "SKILL.md"), text("deploy-checklist", "Run scripts/check.sh.\n"));
+    await writeFile(join(folder, "deploy-checklist", "references", "rollout.md"), "Watch the rollout.\n");
+    service = new SkillsService({
+      library,
+      userLibrary: new UserSkillsLibrary(() => join(root, "home")),
+      loadState: () => state,
+      saveState: (next) => {
+        state = next;
+      },
+      sharedSkills: async () => [],
+      notifyChanged: () => {},
+      now: () => new Date("2026-12-04T10:00:00Z"),
+      newId: () => "p1",
+    });
+    await service.setUserSkills({ enabled: true, folders: [folder] });
+
+    const chat = host.create({ clusterId: "c1", clusterName: "alpha" });
+
+    await running(chat.id);
+
+    const { systemPrompt } = cliTurns.start.mock.calls[0][0] as { systemPrompt: string };
+
+    expect(systemPrompt).toContain("  - deploy-checklist: About deploy-checklist.");
+    expect(host.get(chat.id)?.skills).toEqual(["deploy-checklist"]);
+    expect(await host.callTool(chat.id, "read_skill", { name: "deploy-checklist" })).toMatchObject({
+      ok: true,
+      text: expect.stringMatching(/Run scripts\/check.sh[\s\S]*read_skill\(name, file\): references\/rollout.md/),
+    });
+    expect(
+      await host.callTool(chat.id, "read_skill", { name: "deploy-checklist", file: "references/rollout.md" }),
+    ).toMatchObject({ ok: true, text: "Watch the rollout.\n" });
+    expect(await host.callTool(chat.id, "read_skill", { name: "deploy-checklist", file: "../../x" })).toMatchObject({
+      ok: false,
+    });
   });
 
   it("asks the user in the chat with the diff, and saves the change once approved", async () => {

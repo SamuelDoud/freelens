@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { generatedSectionEnd, generatedSectionStart, parseSkill, skillMetadataKe
 import { minRefreshGapMs, SkillRefresher } from "./skill-refresher";
 import { SkillsLibrary } from "./skills-library";
 import { defaultSkillsState, hashText, SkillsService } from "./skills-service";
+import { UserSkillsLibrary } from "./user-skills-library";
 
 import type { SkillContext, SkillScope } from "../common/scopes";
 import type { SharedSkill, SkillsState } from "./skills-service";
@@ -343,5 +344,112 @@ describe("SkillsService", () => {
     expect(await decision).toBe(false);
     expect(await service.decision("never-existed")).toBe(false);
     expect(await service.decide("never-existed", true)).toBeUndefined();
+  });
+
+  describe("Use my skills", () => {
+    let home: string;
+    let claudeSkills: string;
+    let userLibrary: UserSkillsLibrary;
+    let listCalls: number;
+
+    const userService = () =>
+      new SkillsService({
+        library,
+        userLibrary,
+        home: () => home,
+        loadState: () => state,
+        saveState: (next) => {
+          state = next;
+        },
+        sharedSkills: async () => [],
+        notifyChanged: vi.fn(),
+        now: () => new Date(now),
+        newId: () => "p",
+      });
+
+    beforeEach(async () => {
+      home = join(root, "home");
+      claudeSkills = join(home, ".claude", "skills");
+      await mkdir(join(claudeSkills, "deploy-checklist"), { recursive: true });
+      await writeFile(
+        join(claudeSkills, "deploy-checklist", "SKILL.md"),
+        text("deploy-checklist", "Check the rollout.\n"),
+      );
+      await mkdir(join(claudeSkills, "runbook"), { recursive: true });
+      await writeFile(join(claudeSkills, "runbook", "SKILL.md"), text("runbook", "Mine from Claude Code\n"));
+      userLibrary = new UserSkillsLibrary(() => home);
+      listCalls = 0;
+
+      const list = userLibrary.list.bind(userLibrary);
+
+      userLibrary.list = (folders) => {
+        listCalls += 1;
+
+        return list(folders);
+      };
+    });
+
+    it("is off by default and reads nothing of the folders while off", async () => {
+      const off = userService();
+      const overview = await off.overview([{ kind: "global" }], undefined);
+
+      expect(off.userSkillsSettings).toEqual({ enabled: false });
+      expect((await off.catalog(context)).some((skill) => skill.origin === "user")).toBe(false);
+      expect(await off.userSkillsSignature()).toBe("");
+      expect(overview.user).toEqual({
+        enabled: false,
+        folders: [{ path: claudeSkills, exists: true, skills: [], more: 0 }],
+        suggestions: [],
+        home,
+      });
+      expect(listCalls).toBe(0);
+      expect((await off.overview([cluster], context)).user).toBeUndefined();
+    });
+
+    it("keeps the suggested folders that exist when turned on, and the list as the user changes it", async () => {
+      const service = userService();
+
+      await service.setUserSkills({ enabled: true });
+
+      expect(state.userSkills).toEqual({ enabled: true, folders: [claudeSkills] });
+
+      const other = join(root, "team-skills");
+
+      await service.setUserSkills({ folders: [claudeSkills, other, other] });
+      await service.setUserSkills({ enabled: false });
+
+      expect(state.userSkills).toEqual({ enabled: false, folders: [claudeSkills, other] });
+      expect(userService().userSkillsSettings).toEqual({ enabled: false, folders: [claudeSkills, other] });
+
+      await mkdir(join(home, ".agents", "skills"), { recursive: true });
+
+      expect((await service.userSkillsOverview()).suggestions).toEqual([join(home, ".agents", "skills")]);
+    });
+
+    it("offers the user's skills to the chats, read-only, and Freelens's skill of the same name wins", async () => {
+      await library.write({ kind: "global" }, "runbook", text("runbook", "Freelens global\n"), {
+        author: "you",
+        reason: "",
+      });
+
+      const service = userService();
+
+      await service.setUserSkills({ enabled: true });
+
+      const catalog = await service.catalog(context);
+
+      expect(catalog.filter((skill) => skill.name === "runbook").map((skill) => skill.origin)).toEqual(["global"]);
+      expect(catalog.find((skill) => skill.name === "deploy-checklist")).toMatchObject({
+        origin: "user",
+        label: "Yours",
+      });
+      expect(await service.read(context, "deploy-checklist")).toContain("Check the rollout.");
+      expect(await service.read(context, "runbook")).toContain("Freelens global");
+      expect(await service.instructions(context)).toContain("  - deploy-checklist: About deploy-checklist.");
+
+      await service.setUserSkills({ enabled: false });
+
+      await expect(service.read(context, "deploy-checklist")).rejects.toThrow(/no skill deploy-checklist/);
+    });
   });
 });
