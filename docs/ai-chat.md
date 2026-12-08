@@ -15,6 +15,42 @@ Besides objects, events and logs, the tools read the check findings
 [timeline](timeline.md)) and the health of the control plane
 (`control_plane_health`, see [control plane](control-plane.md)).
 
+The chat lists only the agents installed where the chats run (this computer, or
+the SSH host). Preferences → AI lists them with their version, how each signs
+in and its models, and takes the path of one installed outside the `PATH`.
+
+### Signing in
+
+The agents sign in as they do in your terminal, and the provider list shows
+how: **Claude account**, **ChatGPT account**, **API key**, **Bedrock**,
+**Vertex**, **Foundry**, **gateway** (a company's endpoint, such as
+`ANTHROPIC_BASE_URL`) or **custom provider** (a `model_provider` of Codex's
+`config.toml`). "Not signed in" shows only when the agent itself says that
+nothing it could use is set up; when it cannot tell, the list says nothing.
+
+A chat turn leaves out your own configuration of the agent: your hooks, MCP
+servers, permissions, plugins, sandbox and approval settings, status line and
+output style do not apply in Freelens. Only its sign-in part is carried over:
+
+- **Claude Code**: from your user settings (`settings.json` in
+  `CLAUDE_CONFIG_DIR`, or `~/.claude`), the `env` variables that choose and
+  reach the API (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `GOOGLE_*`,
+  `CLOUDSDK_*`, `AZURE_*`, `CLOUD_ML_REGION`, the proxy variables,
+  `NODE_EXTRA_CA_CERTS` and the client certificate variables), and
+  `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh`
+  and `modelOverrides`. Your organization's managed settings apply as always.
+- **Codex**: from the configuration as Codex resolves it (`CODEX_HOME`
+  honoured), `model_provider` with that provider's definition, `model`,
+  `openai_base_url` and where the login is kept. A provider's static headers
+  and bearer token reach Codex through its environment rather than its command
+  line.
+
+`apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh` and
+a Codex provider's `auth` command are your own commands, and Freelens runs the
+agent that runs them as they run in your terminal. Variables exported in your
+shell reach the agents too. With the agents on an SSH host, the host's own
+configuration is read there.
+
 Changes are off in every chat. The change tools (scale, restart, delete, patch,
 cordon) exist only while **Allow changes** is ticked, and every change goes
 through the lock check, the dry run and your approval, and is recorded. See
