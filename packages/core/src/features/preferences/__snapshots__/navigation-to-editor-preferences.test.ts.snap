@@ -515,7 +515,7 @@ exports[`preferences - navigation to editor preferences > given in preferences, 
                     class="hint"
                   >
                     Network → Traffic Map: Gateways, listeners, routes and backend Services as a graph, with Ingresses beside them, and which route serves a host and path. 
-                    While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.
+                    While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads the endpoints of a Service when you expand it, or those of every Service in view, a namespace at a time, when you choose to show them, and never watches Pods. Nothing runs while the page is closed.
                      While it is on, the AI chat can ask which route serves a request.
                   </small>
                   <label
