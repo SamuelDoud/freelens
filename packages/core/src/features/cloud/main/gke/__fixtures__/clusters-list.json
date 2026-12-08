@@ -1,0 +1,11 @@
+{
+  "clusters": [
+    { "name": "other", "location": "us-central1", "endpoint": "35.9.9.9" },
+    {
+      "name": "web",
+      "location": "europe-west1-b",
+      "endpoint": "34.1.2.3",
+      "currentMasterVersion": "1.29.10-gke.1227000"
+    }
+  ]
+}

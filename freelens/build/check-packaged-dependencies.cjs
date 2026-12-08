@@ -34,6 +34,11 @@ const isPackageName = (name) => /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i.test(n
 // renderer's are under assets/).
 const imported = new Set();
 
+// Packages that bundled code names only inside a message, never imports: the AWS SDK's error for
+// multi-region signing tells the user to "require('@aws-sdk/signature-v4a')", which Freelens never
+// uses.
+const namedInMessagesOnly = new Set(["@aws-sdk/signature-v4a"]);
+
 for (const file of readdirSync(buildDir).filter((name) => name.endsWith(".js"))) {
   // Without the comment lines: bundled packages keep their documentation, whose
   // examples are full of require() calls that never run.
@@ -50,7 +55,7 @@ for (const file of readdirSync(buildDir).filter((name) => name.endsWith(".js")))
     // Workspace packages are bundled from source and never packed (see
     // electron-builder.yml); a name of one in the bundle is not a runtime import.
     if (!builtins.has(specifier) && !builtins.has(name) && isPackageName(name) && !name.startsWith("@freelensapp/")) {
-      imported.add(name);
+      if (!namedInMessagesOnly.has(name)) imported.add(name);
     }
   }
 }

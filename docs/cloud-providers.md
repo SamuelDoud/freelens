@@ -308,11 +308,19 @@ few shapes, so that the engine, not the provider, does the arithmetic:
 - `health`: the checks of `/readyz` or `/livez`.
 - `objects`: one of the engine's own object queries (`leader-leases`,
   `unscheduled-pods`).
-- `promql`: a PromQL template for a query API, with `{{cluster}}`-style
-  placeholders that the engine fills and escapes.
-- `cloudwatch`: namespace, metric name, statistic, dimensions, and which
-  catalog dimension value the metric stands for (EKS publishes one metric per
-  verb, such as `apiserver_request_duration_seconds_GET_P99`).
+- `promql`: a PromQL template for a query API, with `{{cluster}}`,
+  `{{location}}` and `{{window}}` placeholders that the runner fills and
+  escapes; `dimensions` maps catalog dimensions to labels of the answer, and
+  `total` says how a grouped query's series make the metric's total (`sum`,
+  the default, or `max` for a quantile).
+- `cloudwatch`: namespace, statistic, `derive` and a list of metrics, each
+  with the catalog dimension value it stands for (EKS publishes one metric
+  per verb, such as `apiserver_request_duration_seconds_GET_P99`); a metric
+  that stands for none is the total. `rate` divides a counter's per-period
+  `Sum` by the period, `gauge` keeps the statistic, `ratio` divides the first
+  metric by the second. `alternatives` reads only the first of the metrics
+  the cluster publishes, for names AWS's documents disagree on; `total` says
+  how the parts make a total when no metric is one.
 - `azure`: metric name, aggregation and dimension filter.
 
 The engine normalizes dimension values (`common/dimensions.ts`): verbs
@@ -321,9 +329,21 @@ upper-case, status codes as classes with `429` on its own, the webhook type
 
 Each kind of source is read by a runner (`main/sources/`), registered under
 `sourceRunnerFactoryInjectionToken` with the kind it reads. The engine reads
-`k8s-prometheus`, `k8s-health` and `k8s-objects`; a source whose kind has no
-runner is reported unavailable, so a provider can list a source before its
-runner exists. A new kind of source is a new runner injectable, nothing else.
+`k8s-prometheus`, `k8s-health`, `k8s-objects`, `cloudwatch` and
+`gcm-promql`; a source whose kind has no runner is reported unavailable, so a
+provider can list a source before its runner exists. A new kind of source is
+a new runner injectable, nothing else.
+
+A live source's runner answers `run(context)`, a sample. A history source's
+runner also answers `history(context, range)`: whole series for a time range
+(`HistoryRange`: its bounds and a step of whole minutes, at most a few
+hundred points), as `HistoryResult`. The monitor reads a history source when
+the page chooses a range, and again only once the source's
+`cadence.historyRefreshSeconds` has passed, or its `retryAt` after a failure;
+it keeps one range per source. `context.clusterId` names the cluster, which a
+cloud runner needs for the credentials tied to it. In Live, a metric only a
+history source maps says it is in the history; over a range, a metric no
+history source maps says only Live has it.
 
 When a source is unavailable it returns an `Unavailable` with one of these
 reasons, which the page and the AI tool turn into words, a `message` with the
@@ -408,9 +428,26 @@ These run in the main process with credentials tied to the cluster (see
 and every call goes through the cost guard, which counts it and refuses it
 past the user's limit.
 
-- `cloudwatch`: `GetMetricData`, one call for every metric of a refresh.
+- `cloudwatch`: `ListMetrics` once per session, for the names the cluster
+  publishes, then `GetMetricData`, one call for every metric of a refresh; a
+  metric two mappings read with the same statistic is requested once.
 - `gcm-promql`: the PromQL API of Cloud Monitoring, `query_range` with a
-  grouped query for each metric.
+  grouped query for each metric, a few at a time, for the components the
+  cluster's `monitoringConfig` turns on.
+
+A cloud runner gets the cluster's cloud from `ClusterClouds.forCluster(clusterId,
+purpose)` (`features/cloud/main/cluster-clouds.ts`): the tied target, the
+identity the cloud proved, the access through which every call goes, and what
+the identity check read of the cluster; or an `Unavailable` to pass on. An AWS
+SDK client for a cluster comes from `AwsClusterAccess.client(purpose, key,
+create)`, which configures its region, credentials and HTTP layer and puts
+every command it sends through the gate; a Google or Azure REST call goes
+through `GcpClusterAccess.request` or `AzureClusterAccess.request`. The gate
+(`features/cloud/main/cloud-gate.ts`) is the one place that checks the
+switches, the read-only list of operations (`features/cloud/common/operations.ts`)
+and the cost guard, and logs the call. A new cloud operation is an entry of
+that list, with its permission, purposes, cadence and price.
+
 - `azure-metrics`: the Azure Monitor metrics REST API.
 
 ### Prometheus sources
@@ -530,6 +567,14 @@ rules, which every provider follows and the tests enforce:
   main process, for their lifetime, and are not written to disk, to logs, to
   the renderer or to any model. The AI tool sees catalog values and source
   states; it does not see account ids, ARNs, profile names or tokens.
+- **Tied by the detection.** The credentials follow the provider the
+  detection chose and the identity it read from the kubeconfig
+  (`detectedCloudOf` and `resolveCloudTarget` in
+  `features/cloud/common/target.ts`); a provider chosen in Cluster Settings →
+  Cloud reaches the detection as its `choice`. The credentials are tied only
+  when the detection's signals include the kubeconfig's own credential
+  plugin; credentials named in the settings come next. A cluster whose proxy
+  runs on another computer has none tied.
 
 ### External credential commands
 
@@ -541,7 +586,9 @@ lets them:
 - **The cloud's own chain resolves the credentials.** Freelens never parses
   `~/.aws/config`, `~/.aws/credentials`, gcloud's or az's files, and never
   copies credentials anywhere. The AWS SDK's `fromIni` provider, given the
-  profile, runs `credential_process`, SSO or whatever the profile says.
+  profile, runs `credential_process`, SSO or whatever the profile says. Without
+  a profile, the environment's keys and then the default profile are used;
+  the instance metadata service never is.
 - **The profile is the kubeconfig's.** The provider takes the profile and
   region from the credential plugin's arguments (`--profile`, `--region`) or
   its `env` (`AWS_PROFILE`, `AWS_REGION`, `AWS_DEFAULT_REGION`), and falls
@@ -549,27 +596,36 @@ lets them:
   goes for `CLOUDSDK_CONFIG` and `CLOUDSDK_CORE_ACCOUNT` (gcloud) and
   `AZURE_CONFIG_DIR` (az).
 - **Expiry belongs to the source.** Credentials are kept in memory only until
-  their `Expiration`, and the SDK's own refresh runs the command again when
-  they expire. Freelens adds no cache of its own on top of it.
+  their `Expiration`: an SDK client asks again five minutes before it, and
+  at once for credentials that come back already that close to it. Freelens
+  adds no cache of its own on top of it, beyond the same rule for the one
+  call it signs itself (EC2 `DescribeSubnets`), and lets every client go when
+  the cluster disconnects.
 - **The user's environment.** Commands run with the environment of the
   user's login shell, which Freelens's shell sync merges into the main
   process at start, so that corporate tools on `PATH` work. Cloud calls wait
   for the shell sync to finish.
-- **A timeout, and never a prompt.** A command is given a bounded time (the
+- **A timeout, and never a prompt.** A command is given 30 seconds (the
   SDK's process provider has no timeout of its own, so the provider races it)
-  and no terminal: one that waits for input fails rather than hangs.
+  and no terminal: one that waits for input fails rather than hangs. gcloud
+  and az run with no input at all, and are stopped with their process group
+  at the timeout; a `credential_process` that hangs is left to the SDK, which
+  gives no way to stop it.
 - **Failures are shown, not hidden.** When the command fails, the page and
   the settings show the profile and the command's stderr, cut to a few lines
   and with anything shaped like a key or a token removed, and say when
-  Freelens tries again. The retry follows the back-off of failed
-  credential plugins described in the cluster permissions document.
+  Freelens tries again: after a minute, then five, then only when the user
+  presses **Try again** in Cluster Settings → Cloud. An identity that does
+  not match waits for the user at once.
 
-The tests include a fake `credential_process`: a script that prints
-credentials with an `Expiration` a few seconds ahead, a new key at each run,
-and fails or hangs on demand. They check that the SDK runs it again after
-expiry, that no credential outlives its expiration in Freelens's memory, that
-a hang ends at the timeout, and that a failure's stderr reaches the page
-redacted.
+The tests include a fake `credential_process`
+(`features/cloud/main/aws/aws-credentials.test.ts`), run by the real SDK: a
+script that prints credentials with an `Expiration` the test sets, a new key
+at each run, and fails, hangs or waits for input on demand. They check that
+the SDK runs it again near expiry and not before, that short-lived
+credentials are asked for again for every call, that a hang ends at the
+timeout, that a failure's stderr reaches the page redacted, and that nothing
+runs while cloud integration is off.
 
 ### Per cloud
 
@@ -581,11 +637,14 @@ redacted.
   `TokenProviderError` whose message names `aws sso login`; match the error's
   `name` and `/aws sso login/`, not the whole message, which differs between
   SDK versions and from the AWS CLI's.
-- **Google Cloud:** a token from `gcloud auth print-access-token`, run with
-  the plugin's environment (`CLOUDSDK_CONFIG`, `CLOUDSDK_CORE_ACCOUNT`), which
-  is the account `gke-gcloud-auth-plugin` uses; or, when the plugin is run
-  with `--use_application_default_credentials`, Application Default
-  Credentials. Errors with `invalid_grant`, `invalid_rapt` or "reauth" are
+- **Google Cloud:** a token from `gcloud config config-helper --format=json`,
+  which gives its expiry, run with the plugin's environment
+  (`CLOUDSDK_CONFIG`, `CLOUDSDK_CORE_ACCOUNT`), which is the account
+  `gke-gcloud-auth-plugin` uses, and kept until a minute before it expires;
+  or, when the plugin is run with `--use_application_default_credentials`,
+  `gcloud auth application-default print-access-token`, which gives no
+  expiry, so its token is not kept. gcloud next to the plugin is preferred
+  to the one on `PATH`. Errors with `invalid_grant`, `invalid_rapt` or "reauth" are
   `credentials-expired`, with `gcloud auth login` (or
   `gcloud auth application-default login`) as the command.
 - **Azure:** a token from `az account get-access-token` for the plugin's
@@ -826,12 +885,13 @@ says "preview".
 | Nodes (weak)      | `providerID` `aws:///<zone>/<instance-id>`; label `eks.amazonaws.com/nodegroup`; Fargate nodes named `fargate-ip-…`; hybrid nodes `eks-hybrid:///…`                                                                                                                 |
 
 The region and cluster name come from the plugin's arguments or the ARN; the
-account and partition from the ARN or from STS `GetCallerIdentity`.
+account and partition from the ARN, the kubeconfig's or the one DescribeCluster
+returns.
 
 **Identity check:** `eks:DescribeCluster` with the name and region, and
 `cluster.endpoint` must equal the kubeconfig's server URL. The same call
-returns `platformVersion`, `health.issues` and `logging`, which the page
-shows in its header.
+returns `platformVersion`, `health.issues` and `logging`, which the posture
+checks read.
 
 **Sources:**
 
@@ -892,7 +952,8 @@ mapping above is one call. The provider reads CloudWatch when the page opens,
 when the time range changes and at most every five minutes while it stays
 open; live values come from the free Kubernetes API sources. One call takes
 up to 500 queries; the API's default quota is 500 calls a second per region,
-far above what the provider sends.
+far above what the provider sends. The cost guard estimates each call from the
+metrics it requests before it is sent, and counts it after.
 
 **Managed Prometheus (AMP):** `aps:ListScrapers` filtered by the cluster's
 ARN as `sourceArn` finds a scraper and its workspace
@@ -931,7 +992,7 @@ AWS IAM, all read-only:
 
 | Capability        | Operations                                                                                                                                                                               | IAM (all read)                                                                                                                                                                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `posture`         | `DescribeCluster`; `ListAddons`, `DescribeAddon`, `DescribeAddonVersions`; `ListNodegroups`, `DescribeNodegroup`                                                                         | `eks:DescribeCluster`, `eks:ListAddons`, `eks:DescribeAddon`, `eks:DescribeAddonVersions`, `eks:ListNodegroups`, `eks:DescribeNodegroup`                                                                         | `resourcesVpcConfig.endpointPublicAccess`, `publicAccessCidrs` (default `0.0.0.0/0`), `logging.clusterLogging`, `encryptionConfig`, `upgradePolicy.supportType` (`EXTENDED` is billed at a higher hourly rate than `STANDARD`), `accessConfig.authenticationMode`, `health.issues`; add-on `status` and `health.issues` and newer compatible versions; node group `releaseVersion`, `amiType`, `health.issues` (whose `resourceIds` may name instances: count them, never list them) |
+| `posture`         | `DescribeCluster`, `DescribeClusterVersions`; `ListAddons`, `DescribeAddon`, `DescribeAddonVersions`; `ListNodegroups`, `DescribeNodegroup`                                              | `eks:DescribeCluster`, `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon`, `eks:DescribeAddonVersions`, `eks:ListNodegroups`, `eks:DescribeNodegroup`                                          | `resourcesVpcConfig.endpointPublicAccess`, `publicAccessCidrs` (default `0.0.0.0/0`), `logging.clusterLogging`, `encryptionConfig`, `upgradePolicy.supportType` (`EXTENDED` is billed at a higher hourly rate than `STANDARD`), `accessConfig.authenticationMode`, `health.issues`; add-on `status` and `health.issues` and newer compatible versions; node group `releaseVersion`, `amiType`, `health.issues` (whose `resourceIds` may name instances: count them, never list them) |
 | `upgradeInsights` | `ListInsights`, `DescribeInsight`                                                                                                                                                        | `eks:ListInsights`, `eks:DescribeInsight`                                                                                                                                                                        | categories `UPGRADE_READINESS`, `MISCONFIGURATION`, `ROLLBACK_READINESS`; status `PASSING`, `WARNING`, `ERROR`, `UNKNOWN`; deprecated API callers in `deprecationDetails[].clientStats[]` (user agent, requests in 30 days, last request). EKS refreshes insights daily. `eks:StartInsightsRefresh` is a write and is never called.                                                                                                                                                  |
 | `auditLog`        | CloudWatch Logs `StartQuery`, `GetQueryResults`, `StopQuery` on `/aws/eks/<cluster>/cluster`, streams `kube-apiserver-audit-*`                                                           | `logs:StartQuery`, `logs:GetQueryResults`, `logs:StopQuery`, `logs:DescribeLogGroups`                                                                                                                            | needs the cluster's `audit` log type on (off by default). Logs Insights bills per GB scanned, so a query names one object, a window of at most a day by default, and shows its estimated scan before it runs; start time is in seconds, a query string at most 10,000 characters, and the account has a limit of concurrent queries shared with its dashboards                                                                                                                       |
 | `loadBalancers`   | ELBv2 `DescribeLoadBalancers`, `DescribeTargetGroups`, `DescribeTags` (at most 20 ARNs a call), `DescribeTargetHealth`                                                                   | `elasticloadbalancing:Describe*`                                                                                                                                                                                 | the AWS Load Balancer Controller tags with `elbv2.k8s.aws/cluster`, `ingress.k8s.aws/stack` (the IngressGroup, or `namespace/name`) and `service.k8s.aws/stack`                                                                                                                                                                                                                                                                                                                      |

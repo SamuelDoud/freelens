@@ -193,10 +193,10 @@ const CheckGroup = observer(({ checkId, findings, dependencies, cleared = false 
               key={`${finding.uid}-${index}`}
               className={cssNames(styles.finding, { [styles.selected]: finding.selfLink === selectedUrl.get() })}
               // Handled here, so that the details drawer does not take it for a click outside it and close.
-              onClick={prevDefault(() => toggleDetails(finding.selfLink))}
+              onClick={prevDefault(() => finding.selfLink && toggleDetails(finding.selfLink))}
               role="button"
               tabIndex={0}
-              onKeyDown={(event) => event.key === "Enter" && toggleDetails(finding.selfLink)}
+              onKeyDown={(event) => event.key === "Enter" && finding.selfLink && toggleDetails(finding.selfLink)}
             >
               <span className={styles.object} title={`${finding.kind} ${finding.namespace ?? ""}/${finding.name}`}>
                 <span className={styles.objectKind}>{finding.kind} </span>

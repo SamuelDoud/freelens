@@ -20,8 +20,6 @@ export type AiOpenAiEndpoint =
 /** Where a chat shows: in the bottom dock, in a panel at the right of the cluster view, or in a window. */
 export type AiChatPlacement = "bottom" | "right" | "window";
 
-export const aiChatPlacements: readonly AiChatPlacement[] = ["bottom", "right", "window"];
-
 export interface AiProviderPreferences {
   /** The model a new chat starts with; empty is the backend's default. */
   readonly defaultModel: string;

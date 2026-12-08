@@ -1,0 +1,13 @@
+{
+  "addon": {
+    "addonName": "coredns",
+    "clusterName": "prod",
+    "status": "ACTIVE",
+    "addonVersion": "v1.11.1-eksbuild.9",
+    "health": { "issues": [] },
+    "addonArn": "arn:aws:eks:us-west-2:012345678910:addon/prod/coredns/2ec8f7a4-0000-0000-0000-000000000000",
+    "createdAt": 1700000000,
+    "modifiedAt": 1700000000,
+    "tags": {}
+  }
+}

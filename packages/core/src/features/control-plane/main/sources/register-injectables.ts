@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import { cloudwatchRunnerFactoryInjectable, gcmRunnerFactoryInjectable } from "./cloud-runner-factories.injectable";
 import {
   healthRunnerFactoryInjectable,
   objectsRunnerFactoryInjectable,
@@ -15,6 +16,16 @@ import {
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(cloudwatchRunnerFactoryInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(gcmRunnerFactoryInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(healthRunnerFactoryInjectable);
   } catch (e) {

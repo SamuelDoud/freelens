@@ -6,18 +6,17 @@
 import { genericSources } from "../../generic/common/generic-mappings";
 import { genericPermissions } from "../../generic/common/generic-permissions";
 import { detectGke } from "./gke-detection";
+import { clusterViewerPermission, gcmSource, monitoringViewerPermission } from "./gke-sources";
 
 import type { ControlPlaneProvider } from "../../../common/provider";
 
-const fromCloudMonitoring =
-  "GKE publishes it to Cloud Monitoring when the cluster's control-plane metrics are turned on, which this version of Freelens does not read yet.";
 const noStorage = "GKE stores the cluster's state in etcd or in Spanner, and lets no one reach either.";
 const noWorkQueues = "GKE does not export the controller manager's work queues.";
 const noLoad = "GKE does not report the load of the control plane itself.";
 
 /**
- * Google GKE. The Kubernetes API sources are the generic ones; Cloud Monitoring and the identity
- * check come with cloud integration.
+ * Google GKE: the generic Kubernetes API sources, and Cloud Monitoring for history and for the
+ * scheduler, which GKE serves nowhere else.
  */
 export const gkeProvider: ControlPlaneProvider = {
   id: "gke",
@@ -26,25 +25,21 @@ export const gkeProvider: ControlPlaneProvider = {
   preview: true,
   cloud: "gcp",
   detect: detectGke,
-  sources: genericSources,
+  sources: [...genericSources, gcmSource],
   notExposed: {
     "storage.dbInUseBytes": noStorage,
     "storage.dbUsagePercent": noStorage,
     "etcd.hasLeader": noStorage,
     "etcd.leaderChanges": noStorage,
-    "scheduler.pendingPods": fromCloudMonitoring,
-    "scheduler.attemptRate": fromCloudMonitoring,
-    "scheduler.attemptLatencyP99": fromCloudMonitoring,
     "kcm.workqueueDepth": noWorkQueues,
     "kcm.workqueueLatencyP99": noWorkQueues,
     "kcm.workqueueAddRate": noWorkQueues,
-    "kcm.nodeEvictionRate": fromCloudMonitoring,
     "resources.apiserverCpuPercent": noLoad,
     "resources.apiserverMemoryPercent": noLoad,
     "resources.etcdCpuPercent": noLoad,
     "resources.etcdMemoryPercent": noLoad,
   },
-  permissions: genericPermissions,
+  permissions: [...genericPermissions, clusterViewerPermission, monitoringViewerPermission],
   docs: [
     {
       title: "Use control plane metrics",

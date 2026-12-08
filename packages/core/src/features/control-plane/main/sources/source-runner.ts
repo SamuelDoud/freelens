@@ -10,9 +10,10 @@ import type { FetchResponse } from "@freelensapp/json-api";
 
 import type { CatalogId } from "../../common/catalog";
 import type { NodeSignal, SourceDefinition, SourceKind, Unavailable } from "../../common/provider";
-import type { StatusCheck, WebhookView } from "../../common/summary";
+import type { ControlPlaneRange, StatusCheck, WebhookView } from "../../common/summary";
 import type { DerivedPoint } from "../engine/derive";
 import type { ReduceStream } from "../engine/reduce-stream";
+import type { StoredMetric } from "../engine/series-store";
 
 export interface ClusterFetchInit {
   readonly accept?: string;
@@ -24,10 +25,55 @@ export interface ClusterFetchInit {
 export type ClusterFetch = (path: string, init?: ClusterFetchInit) => Promise<FetchResponse>;
 
 export interface SourceContext {
+  /** The cluster the source reads: a cloud source reads its cloud with the credentials tied to it. */
+  readonly clusterId?: string;
   readonly fetch: ClusterFetch;
   readonly reduce: ReduceStream;
   readonly now: () => number;
   readonly signal: AbortSignal;
+}
+
+/** A time range a history source answers: its bounds, and the step of its points. */
+export interface HistoryRange {
+  readonly range: Exclude<ControlPlaneRange, "live">;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly stepSeconds: number;
+}
+
+const rangeSeconds: Record<HistoryRange["range"], number> = {
+  "1h": 3_600,
+  "6h": 6 * 3_600,
+  "24h": 24 * 3_600,
+  "7d": 7 * 24 * 3_600,
+};
+
+/** The step of each range: whole minutes, as CloudWatch takes them, and at most a few hundred points. */
+const rangeSteps: Record<HistoryRange["range"], number> = {
+  "1h": 60,
+  "6h": 300,
+  "24h": 600,
+  "7d": 3_600,
+};
+
+/** The range ending now, its bounds on whole steps so that two reads of the same range ask the same question. */
+export const historyRangeOf = (range: HistoryRange["range"], now: number): HistoryRange => {
+  const stepSeconds = rangeSteps[range];
+  const endMs = Math.floor(now / (stepSeconds * 1000)) * stepSeconds * 1000;
+
+  return { range, startMs: endMs - rangeSeconds[range] * 1000, endMs, stepSeconds };
+};
+
+/** What a history source answered for a range: whole series, by catalog metric. */
+export interface HistoryResult {
+  readonly time: number;
+  readonly durationMs: number;
+  readonly range: HistoryRange;
+  readonly metrics: ReadonlyMap<CatalogId, StoredMetric>;
+  /** Metrics the source maps but could not give for this range, and why. */
+  readonly missing: ReadonlyMap<CatalogId, Unavailable>;
+  /** Set when the source gave nothing at all. */
+  readonly unavailable?: Unavailable;
 }
 
 export interface MetricResult {
@@ -55,6 +101,8 @@ export interface SourceResult {
 
 export interface SourceRunner {
   run(context: SourceContext): Promise<SourceResult>;
+  /** For a source whose role is `history` or `both`: what it holds for a time range. */
+  history?(context: SourceContext, range: HistoryRange): Promise<HistoryResult>;
   /** The distinct API servers the samples came from, for a source that tells them apart. */
   replicasSeen?(): number;
 }

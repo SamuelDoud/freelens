@@ -46,6 +46,18 @@ const reasonPriority: readonly UnavailableReason[] = [
   "not-exposed",
 ];
 
+/** A metric only a history source gives. */
+export const historyOnly: Unavailable = {
+  reason: "not-exposed",
+  message: "The cluster does not expose it live; its history has it: choose 1 h or more.",
+};
+
+/** A metric no history source gives. */
+export const liveOnly: Unavailable = {
+  reason: "not-exposed",
+  message: "Not in the cluster's history: only Live shows it.",
+};
+
 const notReadable = (source: string): Unavailable => ({
   reason: "switched-off",
   message: `This version of Freelens cannot read the source ${source}.`,
@@ -61,7 +73,16 @@ export const resolveMetric = (
   id: CatalogId,
 ): { supplier?: SourceRuntime; unavailable?: Unavailable } => {
   const notExposed = monitor.selection.provider.notExposed[id];
-  const mappers = monitor.sources.filter(({ definition }) => id in definition.mappings);
+  const mappers = monitor.sources.filter(
+    ({ definition }) => definition.role !== "history" && id in definition.mappings,
+  );
+  const inHistory = monitor.sources.some(
+    ({ definition }) => definition.role === "history" && id in definition.mappings,
+  );
+
+  if (mappers.length === 0 && inHistory) {
+    return { unavailable: historyOnly };
+  }
   const supplier = mappers.find(({ last }) => last?.metrics.has(id));
 
   if (supplier) {
@@ -95,8 +116,12 @@ export const resolveMetric = (
 };
 
 const dimensionsOfMapping = (mapping: Mapping | undefined): Dimension[] => {
-  if (mapping?.kind === "prom") return Object.keys(mapping.dimensions ?? {}) as Dimension[];
+  if (mapping?.kind === "prom" || mapping?.kind === "promql")
+    return Object.keys(mapping.dimensions ?? {}) as Dimension[];
   if (mapping?.kind === "apf-dump") return ["priorityLevel"];
+  if (mapping?.kind === "cloudwatch") {
+    return [...new Set(mapping.metrics.flatMap(({ standsFor }) => Object.keys(standsFor ?? {}) as Dimension[]))];
+  }
 
   return [];
 };
@@ -239,6 +264,22 @@ export const sourceStateOf = (runtime: SourceRuntime): SourceState => {
     return { ...base, state: "unavailable", unavailable: notReadable(definition.id) };
   }
 
+  if (definition.role === "history") {
+    const answer = runtime.history?.result;
+
+    if (!answer) {
+      return { ...base, state: runtime.history?.inFlight ? "pending" : "idle" };
+    }
+
+    return {
+      ...base,
+      state: answer.unavailable ? "unavailable" : "available",
+      ...(answer.unavailable ? { unavailable: answer.unavailable } : {}),
+      lastSampleAt: answer.time,
+      durationMs: answer.durationMs,
+    };
+  }
+
   if (runtime.idle) {
     return { ...base, state: "idle" };
   }
@@ -259,15 +300,66 @@ export const sourceStateOf = (runtime: SourceRuntime): SourceState => {
 };
 
 export const metricViewOf = (monitor: ControlPlaneMonitor, id: CatalogId): MetricView => {
-  const entry = catalogEntry(id);
   const { supplier, unavailable } = resolveMetric(monitor, id);
 
   if (!supplier) {
     return { id, ...(unavailable ? { unavailable } : {}) };
   }
 
-  const stored = monitor.store.get(id);
-  const mapping = supplier.definition.mappings[id];
+  return viewOfStored(
+    id,
+    monitor.store.get(id),
+    supplier.definition.mappings[id],
+    supplier.definition.id,
+    replicaNoteOf(monitor, supplier),
+  );
+};
+
+/**
+ * A metric over a time range, from the first history source in order of preference that has it;
+ * when none does, the most actionable reason of those that map it.
+ */
+export const historyMetricViewOf = (histories: readonly SourceRuntime[], id: CatalogId): MetricView => {
+  const mappers = histories.filter(({ definition }) => id in definition.mappings);
+  const supplier = mappers.find(({ history }) => history?.result?.metrics.has(id));
+
+  if (supplier) {
+    return viewOfStored(
+      id,
+      supplier.history!.result!.metrics.get(id),
+      supplier.definition.mappings[id],
+      supplier.definition.id,
+    );
+  }
+
+  if (mappers.length === 0) {
+    return { id, unavailable: liveOnly };
+  }
+
+  if (mappers.some(({ history }) => !history?.result)) {
+    return { id };
+  }
+
+  const reasons = mappers.flatMap(({ history }) => {
+    const reason = history?.result?.missing.get(id) ?? history?.result?.unavailable;
+
+    return reason ? [reason] : [];
+  });
+  const best = [...reasons].sort(
+    (left, right) => reasonPriority.indexOf(left.reason) - reasonPriority.indexOf(right.reason),
+  )[0];
+
+  return { id, unavailable: best ?? { reason: "not-exposed", message: "The history has no values for this range." } };
+};
+
+const viewOfStored = (
+  id: CatalogId,
+  stored: StoredMetric | undefined,
+  mapping: Mapping | undefined,
+  source: string,
+  replicaNote?: string,
+): MetricView => {
+  const entry = catalogEntry(id);
   const total = stored?.series.get("");
   const byDimension =
     stored && entry.kind !== "status"
@@ -276,12 +368,11 @@ export const metricViewOf = (monitor: ControlPlaneMonitor, id: CatalogId): Metri
           .filter(({ series }) => series.length > 0)
       : [];
   const severity = severityOf(id, stored);
-  const replicaNote = replicaNoteOf(monitor, supplier);
   const latest = total ? lastValue(total.values) : undefined;
 
   return {
     id,
-    source: supplier.definition.id,
+    source,
     ...(latest !== undefined ? { latest } : {}),
     ...(total && stored ? { total: downsampleMinMax(pointsOf(stored.times, total.values), maxPoints) } : {}),
     ...(byDimension.length > 0 ? { byDimension } : {}),
@@ -300,15 +391,38 @@ export const overallStatus = (metrics: readonly MetricView[]): HealthState => {
   return readyz?.latest === 1 ? "healthy" : "unknown";
 };
 
-export const historyMessage =
-  "Ranges beyond Live need a history source: CloudWatch on EKS, Cloud Monitoring on GKE, or a Prometheus that scrapes the API server. Freelens reads none for this cluster yet.";
+/**
+ * The status of a time range, from what it shows: no data at all is unknown, a threshold crossed is
+ * a warning or critical, and data within the thresholds is healthy.
+ */
+export const rangeStatus = (metrics: readonly MetricView[]): HealthState => {
+  if (
+    !metrics.some(({ total, byDimension, checks }) => (total?.length ?? 0) > 0 || byDimension?.length || checks?.length)
+  ) {
+    return "unknown";
+  }
 
+  if (metrics.some(({ severity }) => severity === "critical")) return "critical";
+  if (metrics.some(({ severity }) => severity === "warning")) return "warning";
+
+  return "healthy";
+};
+
+export const historyMessage =
+  "Ranges beyond Live need a history source: CloudWatch on EKS, or Cloud Monitoring on GKE. This cluster has none.";
+
+/**
+ * What the page shows: the live buffers, or over a time range the history sources' answers, which
+ * the caller reads first. The status is that of what is shown.
+ */
 export const buildView = (
   monitor: ControlPlaneMonitor,
   clusterId: string,
   range: ControlPlaneRange,
+  histories?: readonly SourceRuntime[],
 ): ControlPlaneView => {
-  const metrics = catalog.map(({ id }) => metricViewOf(monitor, id));
+  const live = catalog.map(({ id }) => metricViewOf(monitor, id));
+  const metrics = range !== "live" && histories ? catalog.map(({ id }) => historyMetricViewOf(histories, id)) : live;
   const hasHistory = monitor.sources.some(
     ({ definition, runner }) => runner && definition.role !== "live" && definition.kind !== "k8s-prometheus",
   );
@@ -317,7 +431,7 @@ export const buildView = (
     clusterId,
     provider: providerInfoOf(monitor),
     range,
-    status: overallStatus(metrics),
+    status: metrics === live ? overallStatus(live) : rangeStatus(metrics),
     sources: monitor.sources.map(sourceStateOf),
     metrics,
     history: hasHistory ? { available: true } : { available: false, message: historyMessage },

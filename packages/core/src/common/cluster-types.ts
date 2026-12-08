@@ -6,6 +6,7 @@
 
 import Joi from "joi";
 
+import type { ClusterCloudPreferences } from "../features/cloud/common/preferences";
 import type { FreelensServerStatus } from "../features/freelens-server/common/marker";
 import type { KubeApiResource } from "./rbac";
 
@@ -141,6 +142,8 @@ export interface ClusterPreferences extends ClusterPrometheusPreferences {
   kubectlPath?: string;
   /** The helm to run for this cluster. Wins over the "Path to helm binary" preference. */
   helmPath?: string;
+  /** Cluster Settings → Cloud: the provider, credentials named by the user, and a switch for this cluster. */
+  cloud?: ClusterCloudPreferences;
 }
 
 /**

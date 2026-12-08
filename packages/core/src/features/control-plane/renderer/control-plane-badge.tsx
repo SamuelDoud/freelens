@@ -12,7 +12,7 @@ export const healthTitles: Record<HealthState, string> = {
   healthy: "healthy",
   warning: "needs attention",
   critical: "unhealthy",
-  unknown: "unknown",
+  unknown: "no data",
 };
 
 /** The provider's short name, and "preview" until the provider has been validated on real clusters. */

@@ -1,0 +1,32 @@
+{
+  "name": "web",
+  "location": "europe-west1-b",
+  "endpoint": "34.1.2.3",
+  "currentMasterVersion": "1.29.10-gke.1227000",
+  "currentNodeVersion": "1.28.15-gke.1159000",
+  "status": "RUNNING",
+  "conditions": [],
+  "releaseChannel": { "channel": "REGULAR" },
+  "autopilot": {},
+  "privateClusterConfig": { "privateEndpoint": "10.128.0.2", "publicEndpoint": "34.1.2.3" },
+  "controlPlaneEndpointsConfig": {
+    "dnsEndpointConfig": {
+      "endpoint": "gke-0123456789abcdef-123456789012.europe-west1.gke.goog",
+      "allowExternalTraffic": false
+    },
+    "ipEndpointsConfig": {
+      "enabled": true,
+      "enablePublicEndpoint": true,
+      "globalAccess": false,
+      "authorizedNetworksConfig": { "enabled": false },
+      "publicEndpoint": "34.1.2.3",
+      "privateEndpoint": "10.128.0.2"
+    }
+  },
+  "databaseEncryption": { "state": "DECRYPTED" },
+  "loggingConfig": { "componentConfig": { "enableComponents": ["SYSTEM_COMPONENTS", "WORKLOADS"] } },
+  "monitoringConfig": {
+    "componentConfig": { "enableComponents": ["SYSTEM_COMPONENTS", "APISERVER", "SCHEDULER", "CONTROLLER_MANAGER"] }
+  },
+  "ipAllocationPolicy": { "useIpAliases": true, "defaultPodIpv4RangeUtilization": 0.86 }
+}

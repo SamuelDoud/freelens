@@ -13,6 +13,7 @@ import { registerInjectables as registerFeaturesFeaturesAppearanceMainInjectable
 import { registerInjectables as registerFeaturesFeaturesApplicationMenuMainInjectables } from "./features/application-menu/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsMainInjectables } from "./features/change-records/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsInjectables } from "./features/change-records/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesCloudMainInjectables } from "./features/cloud/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterActivationMainInjectables } from "./features/cluster/activation/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterConnectionGuardMainInjectables } from "./features/cluster/connection-guard/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterConnectionsMainInjectables } from "./features/cluster/connections/main/register-injectables";
@@ -93,6 +94,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesApplicationMenuMainInjectables(di);
   registerFeaturesFeaturesChangeRecordsMainInjectables(di);
   registerFeaturesFeaturesChangeRecordsInjectables(di);
+  registerFeaturesFeaturesCloudMainInjectables(di);
   registerFeaturesFeaturesClusterInjectables(di);
   registerFeaturesFeaturesClusterActivationMainInjectables(di);
   registerFeaturesFeaturesClusterConnectionGuardMainInjectables(di);

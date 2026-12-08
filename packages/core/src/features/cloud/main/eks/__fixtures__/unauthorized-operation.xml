@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response><Errors><Error><Code>UnauthorizedOperation</Code><Message>You are not authorized to perform this operation. User: arn:aws:sts::012345678910:assumed-role/viewer/freelens is not authorized to perform: ec2:DescribeSubnets</Message></Error></Errors><RequestID>b0e91dc8-0000-0000-0000-000000000000</RequestID></Response>

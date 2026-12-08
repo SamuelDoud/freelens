@@ -1,0 +1,36 @@
+{
+  "cluster": {
+    "name": "prod",
+    "arn": "arn:aws:eks:us-west-2:012345678910:cluster/prod",
+    "createdAt": 1565804921.901,
+    "version": "1.29",
+    "endpoint": "https://A0DCCD80A04F01705DD065655C30CC3D.yl4.us-west-2.eks.amazonaws.com",
+    "roleArn": "arn:aws:iam::012345678910:role/eks-cluster-role",
+    "resourcesVpcConfig": {
+      "subnetIds": ["subnet-0a1b2c3d4e5f60001", "subnet-0a1b2c3d4e5f60002"],
+      "securityGroupIds": ["sg-0123456789abcdef0"],
+      "clusterSecurityGroupId": "sg-0fedcba9876543210",
+      "vpcId": "vpc-0123456789abcdef0",
+      "endpointPublicAccess": true,
+      "endpointPrivateAccess": false,
+      "publicAccessCidrs": ["0.0.0.0/0"]
+    },
+    "kubernetesNetworkConfig": { "serviceIpv4Cidr": "10.100.0.0/16", "ipFamily": "ipv4" },
+    "logging": {
+      "clusterLogging": [
+        { "types": ["authenticator"], "enabled": true },
+        { "types": ["api", "audit", "controllerManager", "scheduler"], "enabled": false }
+      ]
+    },
+    "identity": {
+      "oidc": { "issuer": "https://oidc.eks.us-west-2.amazonaws.com/id/A0DCCD80A04F01705DD065655C30CC3D" }
+    },
+    "status": "ACTIVE",
+    "certificateAuthority": { "data": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCg==" },
+    "platformVersion": "eks.13",
+    "tags": {},
+    "health": { "issues": [] },
+    "accessConfig": { "authenticationMode": "API_AND_CONFIG_MAP" },
+    "upgradePolicy": { "supportType": "EXTENDED" }
+  }
+}

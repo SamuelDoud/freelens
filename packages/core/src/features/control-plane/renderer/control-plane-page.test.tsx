@@ -187,6 +187,38 @@ describe("<ControlPlanePage/>", () => {
     expect(forbidden?.querySelector("pre")).toHaveTextContent("freelens-control-plane-viewer");
   });
 
+  it("says a reason that several sections share once, at the top with its fix, and the sections point to it", async () => {
+    const noCredentials = {
+      reason: "credentials-expired" as const,
+      message: "The SSO session of the AWS profile work has expired.",
+      fix: { kind: "command" as const, text: "aws sso login --profile work" },
+    };
+    const ranged: ControlPlaneView = {
+      ...view,
+      range: "1h",
+      status: "unknown",
+      metrics: [
+        { id: "apiserver.requestRate", unavailable: noCredentials },
+        { id: "apf.executingSeats", unavailable: noCredentials },
+        { id: "scheduler.pendingPods", unavailable: noCredentials },
+      ],
+    };
+
+    request.mockImplementation(async (channel: { id: string }) =>
+      channel.id === controlPlaneViewChannel.id ? ranged : undefined,
+    );
+
+    const result = render(<ControlPlanePage />);
+    const shared = await waitFor(() => result.getByTestId("control-plane-shared-credentials-expired"));
+
+    expect(shared).toHaveTextContent(noCredentials.message);
+    expect(shared.querySelector("pre")).toHaveTextContent("aws sso login --profile work");
+    expect(result.getAllByText(noCredentials.message, { exact: false })).toHaveLength(1);
+    expect(result.getByTestId("control-plane-section-scheduler")).toHaveTextContent("Pending pods — see above.");
+    expect(result.getByTestId("control-plane-dot")).toHaveAttribute("data-status", "unknown");
+    expect(result.getByText("no data")).toBeInTheDocument();
+  });
+
   it("enables only Live without a history source, and says why", async () => {
     const result = render(<ControlPlanePage />);
 

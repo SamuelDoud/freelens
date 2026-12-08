@@ -1,0 +1,16 @@
+{
+  "addons": [
+    {
+      "addonName": "coredns",
+      "type": "networking",
+      "addonVersions": [
+        {
+          "addonVersion": "v1.11.1-eksbuild.9",
+          "architecture": ["amd64", "arm64"],
+          "compatibilities": [{ "clusterVersion": "1.29", "platformVersions": ["*"], "defaultVersion": true }],
+          "requiresConfiguration": false
+        }
+      ]
+    }
+  ]
+}

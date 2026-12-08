@@ -9,6 +9,7 @@
 import { registerInjectables as registerAiInjectables } from "./ai/register-injectables";
 import { registerInjectables as registerAiSpendingInjectables } from "./ai-spending/register-injectables";
 import { registerInjectables as registerApplicationInjectables } from "./application/register-injectables";
+import { registerInjectables as registerCloudInjectables } from "./cloud/register-injectables";
 import currentPreferenceTabCompositeInjectable from "./current-preference-tab-composite.injectable";
 import currentPreferenceTabIdInjectable from "./current-preference-tab-id.injectable";
 import { registerInjectables as registerEditorInjectables } from "./editor/register-injectables";
@@ -61,6 +62,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerApplicationInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerCloudInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

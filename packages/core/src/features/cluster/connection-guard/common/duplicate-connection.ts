@@ -50,11 +50,6 @@ export const fingerprintOf = (metadata: Record<string, unknown>): ConnectionFing
   return typeof cluster === "string" && typeof user === "string" ? { cluster, user } : undefined;
 };
 
-/** What a fingerprint is kept with: the identity of the context it was learned for. */
-export interface StoredFingerprint extends ConnectionFingerprint {
-  identity?: string;
-}
-
 /** The identity a cluster's metadata keeps its fingerprint with, when it does. */
 export const storedIdentityOf = (metadata: Record<string, unknown>): string | undefined => {
   const value = metadata[connectionFingerprintMetadataKey];

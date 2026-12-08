@@ -245,7 +245,8 @@ const sourceChipText = (source: SourceState) => {
     case "unavailable":
       return source.unavailable ? reasonTitles[source.unavailable.reason].toLowerCase() : "unavailable";
     case "idle":
-      return "not needed";
+      // A history source is read when a range is chosen; a fallback when the others lack a metric.
+      return source.role === "history" ? "for ranges" : "not needed";
     default:
       return "…";
   }
@@ -593,14 +594,61 @@ const Checks = ({ metric }: { metric: MetricView }) => {
   );
 };
 
-/** Unavailable metrics of a section, one line per reason and message. */
-const UnavailableGroups = ({ metrics, provider }: { metrics: readonly MetricView[]; provider: ProviderInfo }) => {
+const reasonKey = (unavailable: Unavailable) => `${unavailable.reason}\n${unavailable.message}`;
+
+/**
+ * The reasons that more than one section gives, such as credentials a cloud source lacks: said
+ * once, at the top, with what fixes them; the sections only point to them.
+ */
+export const sharedReasons = (view: ControlPlaneView): Unavailable[] => {
+  const sections = new Map<string, { unavailable: Unavailable; components: Set<ControlPlaneComponent> }>();
+
+  for (const metric of view.metrics) {
+    if (!metric.unavailable || metric.unavailable.reason === "sampling") continue;
+
+    const key = reasonKey(metric.unavailable);
+    const known = sections.get(key) ?? { unavailable: metric.unavailable, components: new Set() };
+
+    known.components.add(catalogEntry(metric.id).component);
+    sections.set(key, known);
+  }
+
+  return [...sections.values()].filter(({ components }) => components.size > 1).map(({ unavailable }) => unavailable);
+};
+
+const SharedReasons = ({ reasons }: { reasons: readonly Unavailable[] }) => (
+  <>
+    {reasons.map((unavailable) => (
+      <div
+        key={reasonKey(unavailable)}
+        className={styles.unavailable}
+        data-testid={`control-plane-shared-${unavailable.reason}`}
+      >
+        <p>
+          <strong>{reasonTitles[unavailable.reason]}:</strong> {unavailable.message} {retryText(unavailable.retryAt)}
+        </p>
+        {unavailable.fix && <Fix fix={unavailable.fix} />}
+      </div>
+    ))}
+  </>
+);
+
+/** Unavailable metrics of a section, one line per reason and message; a reason said at the top is only pointed to. */
+const UnavailableGroups = ({
+  metrics,
+  provider,
+  shared,
+}: {
+  metrics: readonly MetricView[];
+  provider: ProviderInfo;
+  shared: ReadonlySet<string>;
+}) => {
   const groups = new Map<string, { unavailable: Unavailable; ids: CatalogId[] }>();
 
   for (const metric of metrics) {
     if (!metric.unavailable) continue;
 
-    const key = `${metric.unavailable.reason}\n${metric.unavailable.message}`;
+    const key = reasonKey(metric.unavailable);
     const group = groups.get(key);
 
     if (group) group.ids.push(metric.id);
@@ -624,11 +672,15 @@ const UnavailableGroups = ({ metrics, provider }: { metrics: readonly MetricView
           ))}
           <p>
             <strong>{reasonTitles[unavailable.reason]}:</strong> {ids.map((id) => catalogEntry(id).title).join(", ")} —{" "}
-            {unavailable.reason === "sampling" ? "Waiting for a second sample." : unavailable.message}{" "}
-            {retryText(unavailable.retryAt)}
+            {shared.has(reasonKey(unavailable))
+              ? "see above."
+              : unavailable.reason === "sampling"
+                ? "Waiting for a second sample."
+                : unavailable.message}{" "}
+            {!shared.has(reasonKey(unavailable)) && retryText(unavailable.retryAt)}
           </p>
-          {unavailable.fix && <Fix fix={unavailable.fix} />}
-          {index === lastNotExposed && provider.docs.length > 0 && (
+          {unavailable.fix && !shared.has(reasonKey(unavailable)) && <Fix fix={unavailable.fix} />}
+          {index === lastNotExposed && !shared.has(reasonKey(unavailable)) && provider.docs.length > 0 && (
             <p className={styles.muted}>
               {provider.docs.map(({ title, url }, index) => (
                 <React.Fragment key={url}>
@@ -688,10 +740,12 @@ const Section = ({
   component,
   view,
   bounds,
+  shared,
 }: {
   component: ControlPlaneComponent;
   view: ControlPlaneView;
   bounds: { minTime: number; maxTime: number };
+  shared: ReadonlySet<string>;
 }) => {
   const metrics = catalogOfComponent(component).map(({ id }) => metricOf(view, id) ?? { id });
   const supplied = metrics.filter((metric) => metric.source && !metric.unavailable);
@@ -731,7 +785,7 @@ const Section = ({
         })}
       </div>
       {component === "webhooks" && <Webhooks view={view} />}
-      <UnavailableGroups metrics={metrics} provider={view.provider} />
+      <UnavailableGroups metrics={metrics} provider={view.provider} shared={shared} />
       {pending.length > 0 && (
         <p className={styles.muted}>
           {`Waiting for the first sample: ${pending.map(({ id }) => catalogEntry(id).title.toLowerCase()).join(", ")}`}
@@ -745,6 +799,8 @@ const NonInjectedControlPlanePage = observer((dependencies: Dependencies) => {
   const range = dependencies.range.get();
   const view = useControlPlaneView(dependencies, range);
   const setRange = (next: ControlPlaneRange) => dependencies.range.set(next);
+  const shared = view ? sharedReasons(view) : [];
+  const sharedKeys = new Set(shared.map(reasonKey));
 
   return (
     <TabLayout scrollable>
@@ -759,9 +815,16 @@ const NonInjectedControlPlanePage = observer((dependencies: Dependencies) => {
               onRange={setRange}
               onAskAi={() => void dependencies.openAiChat(undefined, askAiMessage)}
             />
+            <SharedReasons reasons={shared} />
             <HealthSummary view={view} />
             {controlPlaneComponents.map((component) => (
-              <Section key={component} component={component} view={view} bounds={timeBounds(view, range)} />
+              <Section
+                key={component}
+                component={component}
+                view={view}
+                bounds={timeBounds(view, range)}
+                shared={sharedKeys}
+              />
             ))}
           </>
         )}
