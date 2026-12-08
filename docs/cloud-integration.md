@@ -9,13 +9,15 @@ turned off.
 
 ## What it reads
 
-| Feature                   | What you see                                                                                                                                     | Default |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| Control-plane history     | The **1 h**, **6 h**, **24 h** and **7 d** ranges of the [Control plane](control-plane.md) page: CloudWatch on EKS, Cloud Monitoring on GKE      | on      |
-| Posture checks            | Findings on the [Checks](checks.md) page about the cluster's cloud configuration                                                                 | on      |
-| Upgrade insights          | The platform's own findings in **Upgrade preflight**: EKS cluster insights, GKE deprecation insights, with the clients that still call old APIs  | on      |
-| Managed Prometheus        | A switch for history from a managed Prometheus; Freelens does not read one yet                                                                   | on      |
-| Audit log in the timeline | A switch for who changed an object, from the platform's audit log; Freelens does not read it yet. It stays off: it is billed by the data scanned | off     |
+| Feature               | What you see                                                                                                                                    | Default |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Control-plane history | The **1 h**, **6 h**, **24 h** and **7 d** ranges of the [Control plane](control-plane.md) page: CloudWatch on EKS, Cloud Monitoring on GKE     | on      |
+| Posture checks        | Findings on the [Checks](checks.md) page about the cluster's cloud configuration                                                                | on      |
+| Upgrade insights      | The platform's own findings in **Upgrade preflight**: EKS cluster insights, GKE deprecation insights, with the clients that still call old APIs | on      |
+
+Planned: history from a managed Prometheus, who changed an object from the
+platform's audit log, and Azure. AKS clusters are detected; nothing of Azure
+is read.
 
 On EKS the scheduler's and the controller manager's live metrics come from
 the paths EKS serves through the Kubernetes API, with no cloud call at all.
@@ -127,7 +129,7 @@ never turns anything on.
 ## Turning it off
 
 - **Use cloud APIs** in Preferences → Cloud: no cloud call at all.
-- **AWS**, **Google Cloud**, **Azure**: per cloud.
+- **AWS**, **Google Cloud**: per cloud.
 - Each feature has its own switch.
 - **Cloud calls for this cluster** in Cluster Settings → Cloud.
 

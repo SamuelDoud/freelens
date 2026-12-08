@@ -47,6 +47,8 @@ export interface CloudOperation {
   readonly for: string;
   /** When Freelens calls it. */
   readonly when: string;
+  /** For a feature that is planned: nothing calls it yet, so the settings do not list it. */
+  readonly planned?: true;
   readonly match: CloudOperationMatch;
 }
 
@@ -191,6 +193,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["managed-prometheus"],
     for: "the managed Prometheus scraper whose source is the cluster",
     when: "once per session",
+    planned: true,
     match: awsSdk("AmpClient", "ListScrapers"),
   },
   {
@@ -200,6 +203,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["managed-prometheus"],
     for: "the managed Prometheus workspace's query endpoint",
     when: "once per session",
+    planned: true,
     match: awsSdk("AmpClient", "DescribeWorkspace"),
   },
   {
@@ -210,6 +214,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     billing: { unit: "sample", usdPerUnit: 0.1 / 1e9, price: "$0.10 per billion samples processed" },
     for: "control-plane history from the managed Prometheus",
     when: "as control-plane history",
+    planned: true,
     match: {
       kind: "http",
       methods: ["GET", "POST"],
@@ -225,6 +230,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     billing: { unit: "gb-scanned", usdPerUnit: 0.005, price: "$0.005 per GB scanned" },
     for: "a Logs Insights query of the cluster's audit log, for one object and one window",
     when: "when a timeline asks, with the audit log switched on",
+    planned: true,
     match: awsSdk("CloudWatchLogsClient", "StartQuery"),
   },
   {
@@ -234,6 +240,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["audit-log"],
     for: "the results of an audit-log query",
     when: "while an audit-log query runs",
+    planned: true,
     match: awsSdk("CloudWatchLogsClient", "GetQueryResults"),
   },
   {
@@ -243,6 +250,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["audit-log"],
     for: "stopping an audit-log query Freelens started, when it is no longer wanted",
     when: "when an audit-log query is cancelled",
+    planned: true,
     match: awsSdk("CloudWatchLogsClient", "StopQuery"),
   },
   {
@@ -376,6 +384,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["audit-log"],
     for: "the cluster's Admin Activity audit log, for one object and one window",
     when: "when a timeline asks, with the audit log switched on",
+    planned: true,
     match: googleApi("logging.googleapis.com", /^\/v2\/entries:list$/, ["POST"]),
   },
   {
@@ -385,6 +394,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     purposes: ["identity", "posture"],
     for: "the identity check (the cluster's FQDN) and its configuration",
     when: "once per connection",
+    planned: true,
     match: {
       kind: "http",
       methods: ["GET"],
@@ -400,6 +410,7 @@ export const cloudOperations: readonly CloudOperation[] = [
     billing: { unit: "request", usdPerUnit: perThousand(0.01), price: "$0.01 per 1,000 API calls" },
     for: "control-plane history from Azure Monitor",
     when: "as control-plane history",
+    planned: true,
     match: {
       kind: "http",
       methods: ["GET"],

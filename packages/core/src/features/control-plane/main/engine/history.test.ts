@@ -108,7 +108,11 @@ describe("the history of the Control plane page", () => {
       now: () => clock.now,
     });
 
-    await monitor.history("1h");
+    const failed = await monitor.history("1h");
+
+    // Nothing to show is no data, whatever Live says.
+    expect(buildView(monitor, "c1", "1h", failed).status).toBe("unknown");
+
     clock.now += 30_000;
     await monitor.history("1h");
     expect(reads).toHaveLength(1);
@@ -127,6 +131,7 @@ describe("the history of the Control plane page", () => {
     const metric = (id: string) => view.metrics.find((each) => each.id === id);
 
     expect(view.history.available).toBe(true);
+    expect(view.status).toBe("healthy");
     expect(metric("storage.dbInUseBytes")).toMatchObject({ source: "cloudwatch", latest: 2 });
     expect(metric("apiserver.requestRate")?.unavailable).toEqual({ reason: "not-exposed", message: "none" });
     expect(metric("apiserver.longRunning")?.unavailable).toEqual(liveOnly);
