@@ -3,7 +3,6 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { XMLParser } from "fast-xml-parser";
 import { findAwsQueryOperation, findHttpOperation } from "../../common/operations";
 import { CloudUnavailableError } from "../../common/unavailable";
 import { textOf } from "../cloud-fetch";
@@ -117,7 +116,14 @@ const memoized = (credentials: AwsCredentials, now: () => number): AwsCredential
 const ec2Host = (region: string) =>
   region.startsWith("cn-") ? `ec2.${region}.amazonaws.com.cn` : `ec2.${region}.amazonaws.com`;
 
-const xml = new XMLParser({ ignoreAttributes: true, parseTagValue: false, isArray: (name) => name === "item" });
+/** The EC2 Query API answers in XML; its parser is loaded with the call, as the SDK is. */
+const parseXml = async (text: string) => {
+  const { XMLParser } = await import("fast-xml-parser");
+
+  return new XMLParser({ ignoreAttributes: true, parseTagValue: false, isArray: (name) => name === "item" }).parse(
+    text,
+  ) as Record<string, any>;
+};
 
 /** An error of an AWS Query API, with its code as the SDK's errors have it. */
 export class AwsQueryError extends Error {
@@ -245,7 +251,7 @@ export class AwsClusterAccess {
           headers: Object.fromEntries(Object.entries(signed.headers).filter(([name]) => name.toLowerCase() !== "host")),
           body,
         });
-        const parsed = xml.parse(textOf(response)) as Record<string, any>;
+        const parsed = await parseXml(textOf(response));
 
         if (response.status >= 400) {
           const error = parsed?.Response?.Errors?.Error ?? {};
