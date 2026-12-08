@@ -12,6 +12,7 @@ const chat = (seq: number, texts: string[]): AiChatSnapshot => ({
   id: "chat",
   clusterId: "c",
   clusterName: "n",
+  title: "AI chat",
   placement: "bottom",
   provider: "claude",
   model: "m",
@@ -67,5 +68,14 @@ describe("AiChatMirror", () => {
 
     mirror.receive({ kind: "delta", delta: { chatId: "chat", seq: 7, settings: { running: true } } });
     expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows a rename by a delta", () => {
+    const { mirror } = setup();
+
+    mirror.receive({ kind: "snapshot", snapshot: chat(0, []) });
+    mirror.receive({ kind: "delta", delta: { chatId: "chat", seq: 1, settings: { title: "Failing pods" } } });
+
+    expect(mirror.get("chat")?.title).toBe("Failing pods");
   });
 });

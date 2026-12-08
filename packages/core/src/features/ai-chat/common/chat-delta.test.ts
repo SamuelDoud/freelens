@@ -217,6 +217,7 @@ describe("AiChat deltas", () => {
       id: "chat",
       clusterId: "c",
       clusterName: "n",
+      title: "AI chat",
       placement: "bottom",
       provider: "claude",
       model: "m",

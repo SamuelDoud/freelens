@@ -35,7 +35,7 @@ const syncAiChatDockTabsInjectable = getInjectable({
         () =>
           mirror
             .forCluster(cluster.id)
-            .map((chat) => `${chat.id}:${chat.placement}`)
+            .map((chat) => `${chat.id}:${chat.placement}:${chat.title}`)
             .join(","),
         () => {
           const atBottom = new Set(mirror.forCluster(cluster.id, "bottom").map((chat) => chat.id));
@@ -48,9 +48,14 @@ const syncAiChatDockTabsInjectable = getInjectable({
             }
           }
 
-          for (const chatId of atBottom) {
-            if (!dockStore.getTabById(aiChatTabId(chatId))) {
-              dockStore.createTab({ id: aiChatTabId(chatId), kind: TabKind.AI_CHAT, title: "AI chat" });
+          for (const chat of mirror.forCluster(cluster.id, "bottom")) {
+            const tab = dockStore.getTabById(aiChatTabId(chat.id));
+
+            if (!tab) {
+              // The dock would number a second tab of the kind; the chat's title says which it is.
+              dockStore.createTab({ id: aiChatTabId(chat.id), kind: TabKind.AI_CHAT, title: chat.title }, false);
+            } else if (tab.title !== chat.title) {
+              dockStore.renameTab(tab.id, chat.title);
             }
           }
         },

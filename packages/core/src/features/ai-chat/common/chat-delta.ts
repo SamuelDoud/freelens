@@ -8,11 +8,12 @@ import type { AiChatItem, AiChatSnapshot } from "./chat-state";
 /** What of a chat can change besides its items: the id and the cluster are fixed. */
 export type AiChatMutableSettings = Pick<
   AiChatSnapshot,
-  "clusterName" | "placement" | "provider" | "model" | "effort" | "allowChanges" | "running" | "skills"
+  "clusterName" | "title" | "placement" | "provider" | "model" | "effort" | "allowChanges" | "running" | "skills"
 >;
 
 const mutableSettingKeys = [
   "clusterName",
+  "title",
   "placement",
   "provider",
   "model",

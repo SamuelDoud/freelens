@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { countedTokens } from "../../ai-spending/common/prices";
 import { diffAiChat } from "../common/chat-delta";
+import { cleanChatTitle, defaultChatTitle, newChatTitle, titleFromMessage } from "../common/chat-title";
 import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
@@ -129,6 +130,9 @@ interface ChatRecord {
   clusterName: string;
   /** The clusters of a chat of several clusters, which its tools pick from. */
   clusters?: readonly AiChatCluster[];
+  title: string;
+  /** Who named the chat: the first message names an unnamed chat, and never one the user renamed. */
+  titleSource: "default" | "message" | "user";
   placement: AiChatPlacement;
   provider: AiProviderId;
   model: string;
@@ -227,6 +231,8 @@ export class AiChatHost {
       clusterName,
       ...(clusters?.length ? { clusters } : {}),
       ...(fleet ? { fleet } : {}),
+      title: this.newTitle(clusterId),
+      titleSource: "default",
       // A chat of several clusters shows in no cluster's frame.
       placement: clusters?.length && !fleet ? "window" : (placement ?? preferences.placement),
       provider,
@@ -330,10 +336,14 @@ export class AiChatHost {
 
         this.rejectApprovals(chat);
         chat.items = [];
+        if (chat.titleSource === "message") this.setDefaultTitle(chat);
         chat.heldPrompt = undefined;
         chat.sessions.clear();
         chat.openAiHistory = [];
         this.dependencies.muse.close(chat.id);
+        break;
+      case "rename":
+        this.rename(chat, command.title);
         break;
       case "close":
         return this.close(chat);
@@ -591,6 +601,8 @@ export class AiChatHost {
       id: randomUUID(),
       clusterId: request.clusterId,
       clusterName: request.clusterName,
+      title: defaultChatTitle,
+      titleSource: "default",
       placement: "bottom",
       provider: request.provider,
       model: request.model,
@@ -987,6 +999,11 @@ export class AiChatHost {
       return;
     }
 
+    if (chat.titleSource === "default" && !chat.items.some((item) => item.kind === "user")) {
+      chat.title = titleFromMessage(text) || chat.title;
+      chat.titleSource = "message";
+    }
+
     this.add(chat, { kind: "user", text });
     this.publish(chat);
     await this.startTurn(chat, text);
@@ -1252,7 +1269,32 @@ export class AiChatHost {
   }
 
   private windowTitle(chat: ChatRecord) {
-    return `AI chat — ${chat.clusterName}`;
+    return `${chat.title} — ${chat.clusterName}`;
+  }
+
+  /** The first free default name among the chats open on the cluster. */
+  private newTitle(clusterId: string, except?: ChatRecord) {
+    const taken = [...this.chats.values()]
+      .filter((chat) => chat !== except && !chat.background && chat.clusterId === clusterId)
+      .map((chat) => chat.title);
+
+    return newChatTitle(taken);
+  }
+
+  private setDefaultTitle(chat: ChatRecord) {
+    chat.title = this.newTitle(chat.clusterId, chat);
+    chat.titleSource = "default";
+  }
+
+  private rename(chat: ChatRecord, title: string) {
+    const name = cleanChatTitle(title);
+
+    if (!name) {
+      this.setDefaultTitle(chat);
+    } else {
+      chat.title = name;
+      chat.titleSource = "user";
+    }
   }
 
   private requestApproval(chat: ChatRecord, description: string, details?: AiChangeDetails): Promise<boolean> {
@@ -1296,6 +1338,7 @@ export class AiChatHost {
       id: chat.id,
       clusterId: chat.clusterId,
       clusterName: chat.clusterName,
+      title: chat.title,
       ...(chat.clusters ? { clusters: chat.clusters } : {}),
       placement: chat.placement,
       provider: chat.provider,

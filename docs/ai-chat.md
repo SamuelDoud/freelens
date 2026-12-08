@@ -3,6 +3,13 @@
 The AI chat answers questions about the cluster that is open and can change it
 when you let it. It runs in a dock tab, a side panel or a window of its own.
 
+Open as many chats as you like: **+** in the dock opens a new one each time. Chats
+are named "AI chat", "AI chat 2" and so on, and take a short title from your first
+message. To rename one, double-click its dock tab or choose **Rename** in the tab's
+menu, or click the title in the chat's header; Enter saves, Escape cancels, and an
+empty name restores a default one. The title shows in the tab, the side panel and
+the window title.
+
 ## Backends
 
 A chat runs on Claude Code, Codex or Muse as installed on your computer (or on

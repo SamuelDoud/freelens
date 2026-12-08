@@ -97,3 +97,15 @@
   text-overflow: ellipsis;
   margin-right: calc(var(--margin) * 3);
 }
+
+.rename {
+  width: 100%;
+  min-width: 0;
+  margin-right: calc(var(--margin) * 3);
+  padding: 0 4px;
+  border: 1px solid var(--primary);
+  border-radius: 2px;
+  background: var(--inputControlBackground);
+  color: var(--textColorPrimary);
+  font: inherit;
+}

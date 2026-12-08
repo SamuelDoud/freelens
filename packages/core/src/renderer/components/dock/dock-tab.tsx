@@ -13,6 +13,7 @@ import { observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import isMacInjectable from "../../../common/vars/is-mac.injectable";
+import { InlineRenameInput } from "../inline-rename/inline-rename-input";
 import { Menu, MenuItem } from "../menu";
 import { Tab } from "../tabs";
 import dockStoreInjectable from "./dock/store.injectable";
@@ -25,6 +26,8 @@ import type { DockStore, DockTab as DockTabModel } from "./dock/store";
 
 export interface DockTabProps extends TabProps<DockTabModel> {
   moreActions?: StrictReactNode;
+  /** Makes the tab renamable: by double-click and by "Rename" in its menu. An empty name is passed on as it is. */
+  onRename?: (title: string) => void;
 }
 
 interface Dependencies {
@@ -35,6 +38,7 @@ interface Dependencies {
 @observer
 class NonInjectedDockTab extends React.Component<DockTabProps & Dependencies> {
   private readonly menuVisible = observable.box(false);
+  private readonly renaming = observable.box(false);
 
   constructor(props: DockTabProps & Dependencies) {
     super(props);
@@ -63,6 +67,7 @@ class NonInjectedDockTab extends React.Component<DockTabProps & Dependencies> {
         close={() => this.menuVisible.set(false)}
         toggleEvent="contextmenu"
       >
+        {this.props.onRename && <MenuItem onClick={() => this.renaming.set(true)}>Rename</MenuItem>}
         <MenuItem onClick={() => closeTab(tabId)}>Close</MenuItem>
         <MenuItem onClick={() => closeAllTabs()} disabled={closeAllDisabled}>
           Close all tabs
@@ -81,7 +86,7 @@ class NonInjectedDockTab extends React.Component<DockTabProps & Dependencies> {
   }
 
   render() {
-    const { className, moreActions, dockStore, active, isMac, ...tabProps } = this.props;
+    const { className, moreActions, dockStore, active, isMac, onRename, ...tabProps } = this.props;
 
     if (!tabProps.value) {
       return;
@@ -101,7 +106,26 @@ class NonInjectedDockTab extends React.Component<DockTabProps & Dependencies> {
           onContextMenu={() => this.menuVisible.set(true)}
           label={
             <div className="flex items-center" onAuxClick={isMiddleClick(close)}>
-              <span className={styles.title}>{title}</span>
+              {onRename && this.renaming.get() ? (
+                <InlineRenameInput
+                  value={title}
+                  className={styles.rename}
+                  data-testid={`dock-tab-rename-${id}`}
+                  onSave={(name) => {
+                    this.renaming.set(false);
+                    onRename(name);
+                  }}
+                  onCancel={() => this.renaming.set(false)}
+                />
+              ) : (
+                <span
+                  className={styles.title}
+                  onDoubleClick={onRename ? () => this.renaming.set(true) : undefined}
+                  data-testid={`dock-tab-title-${id}`}
+                >
+                  {title}
+                </span>
+              )}
               {moreActions}
               {!pinned && (
                 <div className={styles.close}>

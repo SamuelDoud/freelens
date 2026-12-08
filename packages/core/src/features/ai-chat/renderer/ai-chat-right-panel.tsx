@@ -73,14 +73,15 @@ const NonInjectedAiChatRightPanel = observer(({ mirror, cluster, state }: Depend
       />
       {chats.length > 1 && (
         <div className={styles.tabs}>
-          {chats.map((chat, index) => (
+          {chats.map((chat) => (
             <button
               type="button"
               key={chat.id}
               className={cssNames(styles.tab, { [styles.active]: chat.id === shown.id })}
+              title={chat.title}
               onClick={() => setSelected(chat.id)}
             >
-              Chat {index + 1}
+              {chat.title}
             </button>
           ))}
         </div>
