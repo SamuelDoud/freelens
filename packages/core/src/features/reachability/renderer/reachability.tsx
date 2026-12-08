@@ -54,6 +54,8 @@ interface Dependencies {
 const podsPerNamespace = 500;
 const maxNamespaces = 5;
 
+const protocols: readonly Protocol[] = ["TCP", "UDP", "SCTP"];
+
 interface Resolved {
   readonly from: Endpoint;
   readonly to: Endpoint;
@@ -322,15 +324,13 @@ const NonInjectedReachability = observer(({ source, state, showDetails, history 
                 onChange={(event) => setPortText(event.target.value)}
                 data-testid="reachability-port"
               />
-              <select
+              <Select
+                id="reachability-protocol"
                 aria-label="Protocol"
+                options={protocols.map((name) => ({ value: name, label: name }))}
                 value={protocol}
-                onChange={(event) => setProtocol(protocolOf(event.target.value) ?? "TCP")}
-              >
-                <option>TCP</option>
-                <option>UDP</option>
-                <option>SCTP</option>
-              </select>
+                onChange={(option) => setProtocol(protocolOf(option?.value) ?? "TCP")}
+              />
               <Button
                 primary
                 type="submit"
@@ -374,11 +374,7 @@ const NonInjectedReachability = observer(({ source, state, showDetails, history 
           <div className={styles.viewBar}>
             <Select
               id="reachability-namespaces"
-              themeName="lens"
-              className={styles.namespaceAdd}
-              placeholder={
-                namespaces.length >= maxNamespaces ? `At most ${maxNamespaces} namespaces` : "Add a namespace"
-              }
+              placeholder={namespaces.length >= maxNamespaces ? `At most ${maxNamespaces} namespaces` : "Namespace"}
               isDisabled={namespaces.length >= maxNamespaces}
               options={namespaceOptions}
               value={""}

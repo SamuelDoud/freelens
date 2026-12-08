@@ -134,6 +134,23 @@ describe("reachability", () => {
       expect(requested.filter((path) => path.endsWith("/pods") && !path.includes("kube-system"))).toEqual([]);
     });
 
+    it("offers its namespace, protocol and endpoint choices in the app's standard select", async () => {
+      await waitFor(() => result.getByTestId("reachability-from"));
+
+      const selects = result.baseElement.querySelectorAll(".Select");
+
+      expect(selects.length).toBeGreaterThanOrEqual(6);
+
+      for (const select of selects) {
+        expect(select).toHaveClass("theme-dark");
+        expect(select).not.toHaveClass("theme-lens");
+      }
+
+      expect(result.baseElement.querySelector("select")).toBeNull();
+      expect(result.baseElement.querySelector("#reachability-protocol")).toBeInTheDocument();
+      expect(result.baseElement.querySelector("#reachability-namespaces")).toBeInTheDocument();
+    });
+
     it("answers the connection it was opened with, and the rule that allows it", async () => {
       await waitFor(() => expect(result.getByTestId("reachability-answer")).toBeInTheDocument(), { timeout: 3000 });
 

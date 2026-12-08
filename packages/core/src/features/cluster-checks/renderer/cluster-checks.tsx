@@ -17,6 +17,7 @@ import { formatInterval } from "../../../renderer/components/item-object-list/he
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
+import { Select } from "../../../renderer/components/select";
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
 import { CheckModelStrip, CheckModelView } from "../../check-model/renderer/check-model-view";
@@ -566,20 +567,16 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
                   {`${severityLabel[severity]} ${counts[severity]}`}
                 </button>
               ))}
-              <select
-                className={styles.namespaceInput}
-                value={namespace}
-                onChange={(event) => setNamespace(event.target.value)}
+              <Select
+                id="checks-namespace"
                 aria-label="Namespace"
-                data-testid="checks-namespace"
-              >
-                <option value="">All namespaces</option>
-                {namespaces.map((each) => (
-                  <option key={each} value={each}>
-                    {each}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "All namespaces" },
+                  ...namespaces.map((each) => ({ value: each, label: each })),
+                ]}
+                value={namespace}
+                onChange={(option) => setNamespace(option?.value ?? "")}
+              />
               <Button
                 plain
                 label={`Clear ${shownFindings.length} shown`}

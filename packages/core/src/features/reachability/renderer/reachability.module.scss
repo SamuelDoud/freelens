@@ -92,8 +92,7 @@
     font-weight: 500;
   }
 
-  input,
-  select {
+  input {
     padding: 5px 8px;
     border: 1px solid var(--borderFaintColor);
     border-radius: 4px;
@@ -118,14 +117,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--padding);
-}
-
-.pickerType {
-  width: 170px;
-}
-
-.pickerNamespace {
-  width: 220px;
 }
 
 .pickerPod {
@@ -270,10 +261,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--padding);
-}
-
-.namespaceAdd {
-  width: 240px;
 }
 
 .chip {

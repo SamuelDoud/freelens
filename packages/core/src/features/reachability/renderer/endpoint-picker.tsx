@@ -73,8 +73,6 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
     <div className={styles.picker} data-testid={id}>
       <Select
         id={`${id}-type`}
-        themeName="lens"
-        className={styles.pickerType}
         options={types.map((option) => ({ ...option }))}
         value={type}
         onChange={(option) => {
@@ -100,8 +98,6 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
         <>
           <Select
             id={`${id}-namespace`}
-            themeName="lens"
-            className={styles.pickerNamespace}
             placeholder="Namespace"
             options={namespaces}
             value={namespace || null}
@@ -118,7 +114,6 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
           {type === "pod" ? (
             <Select
               id={`${id}-pod`}
-              themeName="lens"
               className={styles.pickerPod}
               placeholder={namespace ? (pods ? (pods.error ?? "Pod") : "Loading pods…") : "Pod"}
               isDisabled={!namespace}
