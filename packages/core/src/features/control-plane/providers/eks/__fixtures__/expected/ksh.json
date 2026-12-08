@@ -1,0 +1,21 @@
+{
+  "values": {
+    "scheduler.attemptLatencyP99": {
+      "": 0.00792
+    },
+    "scheduler.attemptRate": {
+      "": 2.2,
+      "result=error": 0,
+      "result=scheduled": 2,
+      "result=unschedulable": 0.2
+    },
+    "scheduler.pendingPods": {
+      "": 5,
+      "queue=active": 0,
+      "queue=backoff": 1,
+      "queue=gated": 0,
+      "queue=unschedulable": 4
+    }
+  },
+  "missing": {}
+}

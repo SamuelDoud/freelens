@@ -1,0 +1,10 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      { "metric": { "verb": "GET" }, "values": [[1765000800, "0.08"], [1765000860, "0.09"]] },
+      { "metric": { "verb": "LIST" }, "values": [[1765000800, "0.4"], [1765000860, "0.3"]] }
+    ]
+  }
+}

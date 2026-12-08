@@ -73,6 +73,7 @@ catalog:
   '@types/yauzl-promise': 4.0.1
   # Shared libraries
   '@astronautlabs/jsonpath': 1.1.2
+  '@aws-sdk/client-cloudwatch': 3.1174.0
   '@aws-sdk/client-eks': 3.1174.0
   '@aws-sdk/credential-providers': 3.1174.0
   '@dagrejs/dagre': 3.1.3

@@ -69,6 +69,7 @@ const detectControlPlaneProviderInjectable = getInjectable({
         ...(version && version !== "unknown" ? { version } : {}),
         apiGroups: [...new Set(cluster.knownResources.map(({ group }) => group))],
         ...(extras.node ? { node: extras.node } : {}),
+        ...(cluster.preferences.cloud?.provider ? { choice: cluster.preferences.cloud.provider } : {}),
       });
     };
   },

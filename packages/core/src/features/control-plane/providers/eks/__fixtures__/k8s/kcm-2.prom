@@ -1,0 +1,72 @@
+# HELP process_start_time_seconds [ALPHA] Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.76488e+09
+# HELP workqueue_depth [ALPHA] Current depth of workqueue
+# TYPE workqueue_depth gauge
+workqueue_depth{name="deployment"} 1
+workqueue_depth{name="replicaset"} 3
+workqueue_depth{name="endpointslice"} 1
+workqueue_depth{name="node_lifecycle_controller"} 1
+# HELP workqueue_adds_total [ALPHA] Total number of adds handled by workqueue
+# TYPE workqueue_adds_total counter
+workqueue_adds_total{name="deployment"} 12180
+workqueue_adds_total{name="replicaset"} 30920
+workqueue_adds_total{name="endpointslice"} 8895
+workqueue_adds_total{name="node_lifecycle_controller"} 301
+# HELP workqueue_queue_duration_seconds [ALPHA] How long in seconds an item stays in workqueue before being requested.
+# TYPE workqueue_queue_duration_seconds histogram
+workqueue_queue_duration_seconds_bucket{name="deployment",le="1e-08"} 0
+workqueue_queue_duration_seconds_bucket{name="deployment",le="1e-07"} 0
+workqueue_queue_duration_seconds_bucket{name="deployment",le="1e-06"} 243
+workqueue_queue_duration_seconds_bucket{name="deployment",le="9.999999999999999e-06"} 3654
+workqueue_queue_duration_seconds_bucket{name="deployment",le="9.999999999999999e-05"} 8526
+workqueue_queue_duration_seconds_bucket{name="deployment",le="0.001"} 11327
+workqueue_queue_duration_seconds_bucket{name="deployment",le="0.01"} 12058
+workqueue_queue_duration_seconds_bucket{name="deployment",le="0.1"} 12180
+workqueue_queue_duration_seconds_bucket{name="deployment",le="1"} 12180
+workqueue_queue_duration_seconds_bucket{name="deployment",le="10"} 12180
+workqueue_queue_duration_seconds_bucket{name="deployment",le="+Inf"} 12180
+workqueue_queue_duration_seconds_sum{name="deployment"} 4.872
+workqueue_queue_duration_seconds_count{name="deployment"} 12180
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="1e-08"} 0
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="1e-07"} 0
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="1e-06"} 618
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="9.999999999999999e-06"} 9276
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="9.999999999999999e-05"} 21644
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="0.001"} 28755
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="0.01"} 30610
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="0.1"} 30920
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="1"} 30920
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="10"} 30920
+workqueue_queue_duration_seconds_bucket{name="replicaset",le="+Inf"} 30920
+workqueue_queue_duration_seconds_sum{name="replicaset"} 12.368
+workqueue_queue_duration_seconds_count{name="replicaset"} 30920
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="1e-08"} 0
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="1e-07"} 0
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="1e-06"} 177
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="9.999999999999999e-06"} 2668
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="9.999999999999999e-05"} 6226
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="0.001"} 8272
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="0.01"} 8806
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="0.1"} 8895
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="1"} 8895
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="10"} 8895
+workqueue_queue_duration_seconds_bucket{name="endpointslice",le="+Inf"} 8895
+workqueue_queue_duration_seconds_sum{name="endpointslice"} 3.558
+workqueue_queue_duration_seconds_count{name="endpointslice"} 8895
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="1e-08"} 0
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="1e-07"} 0
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="1e-06"} 6
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="9.999999999999999e-06"} 90
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="9.999999999999999e-05"} 210
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="0.001"} 279
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="0.01"} 297
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="0.1"} 301
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="1"} 301
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="10"} 301
+workqueue_queue_duration_seconds_bucket{name="node_lifecycle_controller",le="+Inf"} 301
+workqueue_queue_duration_seconds_sum{name="node_lifecycle_controller"} 0.120
+workqueue_queue_duration_seconds_count{name="node_lifecycle_controller"} 301
+# HELP node_collector_evictions_total [STABLE] Number of Node evictions that happened since current instance of NodeController started.
+# TYPE node_collector_evictions_total counter
+node_collector_evictions_total{zone="us-west-2:\x00:us-west-2a"} 3

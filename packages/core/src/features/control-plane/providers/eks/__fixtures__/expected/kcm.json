@@ -1,0 +1,30 @@
+{
+  "values": {
+    "kcm.nodeEvictionRate": {
+      "": 240,
+      "zone=us-west-2:x00:us-west-2a": 240
+    },
+    "kcm.workqueueAddRate": {
+      "": 46.4,
+      "name=deployment": 12,
+      "name=endpointslice": 6.33333,
+      "name=node_lifecycle_controller": 0.0666667,
+      "name=replicaset": 28
+    },
+    "kcm.workqueueDepth": {
+      "": 6,
+      "name=deployment": 1,
+      "name=endpointslice": 1,
+      "name=node_lifecycle_controller": 1,
+      "name=replicaset": 3
+    },
+    "kcm.workqueueLatencyP99": {
+      "": 0.0304,
+      "name=deployment": 0.019,
+      "name=endpointslice": 0.0145,
+      "name=node_lifecycle_controller": 0.0991,
+      "name=replicaset": 0.0244
+    }
+  },
+  "missing": {}
+}

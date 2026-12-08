@@ -53,6 +53,7 @@
     "test:watch": "TZ=UTC vitest -c ../../vitest.config.mts --project @freelensapp/core"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudwatch": "catalog:",
     "@aws-sdk/client-eks": "catalog:",
     "@aws-sdk/credential-providers": "catalog:",
     "@dagrejs/dagre": "catalog:",

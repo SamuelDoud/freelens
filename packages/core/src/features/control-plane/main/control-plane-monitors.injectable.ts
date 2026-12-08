@@ -103,6 +103,7 @@ const controlPlaneMonitorsInjectable = getInjectable({
             });
 
             const created = new ControlPlaneMonitor({
+              clusterId,
               selection,
               fetch: clusterFetchFor(lensFetch, clusterId),
               reduce,

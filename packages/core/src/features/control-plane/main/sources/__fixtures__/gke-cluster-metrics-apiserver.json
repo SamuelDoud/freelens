@@ -1,0 +1,8 @@
+{
+  "name": "web",
+  "location": "europe-west1-b",
+  "endpoint": "34.1.2.3",
+  "currentMasterVersion": "1.31.4-gke.1183000",
+  "status": "RUNNING",
+  "monitoringConfig": { "componentConfig": { "enableComponents": ["SYSTEM_COMPONENTS", "APISERVER"] } }
+}
