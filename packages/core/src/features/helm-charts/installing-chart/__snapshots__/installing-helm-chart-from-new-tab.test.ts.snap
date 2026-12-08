@@ -3035,6 +3035,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -4167,6 +4168,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -5558,6 +5560,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -6918,6 +6921,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -8273,6 +8277,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -9628,6 +9633,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -11005,6 +11011,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -12396,6 +12403,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -13751,6 +13759,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -15161,6 +15170,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -17534,6 +17544,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -18759,6 +18770,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -20327,6 +20339,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -20379,6 +20392,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Helm Install: some-repository/some-other-name
                       </span>
@@ -21511,6 +21525,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -21563,6 +21578,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Helm Install: some-repository/some-other-name
                       </span>
@@ -22920,6 +22936,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -22972,6 +22989,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Helm Install: some-repository/some-other-name
                       </span>
@@ -24327,6 +24345,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -25682,6 +25701,7 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>

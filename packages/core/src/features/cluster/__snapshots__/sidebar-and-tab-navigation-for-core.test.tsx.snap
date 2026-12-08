@@ -778,6 +778,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -1670,6 +1671,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -2608,6 +2610,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -3422,6 +3425,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -4189,6 +4193,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -5127,6 +5132,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -6019,6 +6025,7 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

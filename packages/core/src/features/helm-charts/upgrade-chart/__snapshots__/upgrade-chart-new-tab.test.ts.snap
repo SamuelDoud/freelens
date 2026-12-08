@@ -4637,6 +4637,7 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-irrelevant-random-id"
                       >
                         Helm Upgrade: some-name
                       </span>
@@ -5917,6 +5918,7 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-irrelevant-random-id"
                       >
                         Helm Upgrade: some-name
                       </span>
@@ -7354,6 +7356,7 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-irrelevant-random-id"
                       >
                         Helm Upgrade: some-name
                       </span>

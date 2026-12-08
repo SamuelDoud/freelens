@@ -740,6 +740,7 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>
@@ -1605,6 +1606,7 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>

@@ -933,6 +933,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -1991,6 +1992,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -3054,6 +3056,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -4216,6 +4219,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -4268,6 +4272,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Namespace: some-other-name
                       </span>
@@ -5326,6 +5331,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -5378,6 +5384,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Namespace: some-other-name
                       </span>
@@ -6538,6 +6545,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -6590,6 +6598,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-second-tab-id"
                       >
                         Namespace: some-other-name
                       </span>
@@ -7752,6 +7761,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -8928,6 +8938,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -10099,6 +10110,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -11261,6 +11273,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -12423,6 +12436,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -14552,6 +14566,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -15723,6 +15738,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>
@@ -16885,6 +16901,7 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-first-tab-id"
                       >
                         Namespace: some-name
                       </span>

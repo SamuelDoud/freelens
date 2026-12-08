@@ -739,6 +739,7 @@ exports[`cluster - custom resources in sidebar > renders 1`] = `
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -1629,6 +1630,7 @@ exports[`cluster - custom resources in sidebar > when custom resource definition
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -2482,6 +2484,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > r
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -3372,6 +3375,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -4308,6 +4312,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -5198,6 +5203,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -6119,6 +6125,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -7086,6 +7093,7 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

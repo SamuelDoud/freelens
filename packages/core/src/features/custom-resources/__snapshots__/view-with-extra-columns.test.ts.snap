@@ -990,6 +990,7 @@ exports[`Viewing Custom Resources with extra columns > renders 1`] = `
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

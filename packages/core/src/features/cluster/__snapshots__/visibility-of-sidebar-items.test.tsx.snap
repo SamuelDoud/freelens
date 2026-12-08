@@ -748,6 +748,7 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -1652,6 +1653,7 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

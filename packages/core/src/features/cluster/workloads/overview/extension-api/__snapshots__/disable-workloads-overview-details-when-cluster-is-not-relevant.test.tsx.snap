@@ -745,6 +745,7 @@ exports[`disable workloads overview details when cluster is not relevant > given
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -1600,6 +1601,7 @@ exports[`disable workloads overview details when cluster is not relevant > given
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -2455,6 +2457,7 @@ exports[`disable workloads overview details when cluster is not relevant > given
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

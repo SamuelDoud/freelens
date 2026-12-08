@@ -10284,6 +10284,7 @@ exports[`opening dock tab for installing helm chart > given application is start
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-tab-id"
                       >
                         Helm Install: some-repository/some-name
                       </span>

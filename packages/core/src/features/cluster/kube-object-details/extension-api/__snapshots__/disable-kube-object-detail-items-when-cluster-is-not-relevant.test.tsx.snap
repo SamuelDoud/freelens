@@ -884,6 +884,7 @@ exports[`disable kube object detail items when cluster is not relevant > given e
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -1878,6 +1879,7 @@ exports[`disable kube object detail items when cluster is not relevant > given e
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -2872,6 +2874,7 @@ exports[`disable kube object detail items when cluster is not relevant > given n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

@@ -646,6 +646,7 @@ exports[`favorites overview > when navigating to favorites overview > renders 1`
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

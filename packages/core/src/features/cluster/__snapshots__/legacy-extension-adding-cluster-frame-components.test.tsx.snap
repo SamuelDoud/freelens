@@ -739,6 +739,7 @@ exports[`legacy extension adding cluster frame components > given custom compone
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

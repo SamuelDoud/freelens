@@ -616,6 +616,7 @@ exports[`disable-cluster-pages-when-cluster-is-not-relevant > given extension sh
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -1471,6 +1472,7 @@ exports[`disable-cluster-pages-when-cluster-is-not-relevant > given extension sh
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -2326,6 +2328,7 @@ exports[`disable-cluster-pages-when-cluster-is-not-relevant > given not yet know
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

@@ -787,6 +787,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -1688,6 +1689,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -2677,6 +2679,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -3583,6 +3586,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -4489,6 +4493,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -5306,6 +5311,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -6295,6 +6301,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -7196,6 +7203,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -8013,6 +8021,7 @@ exports[`cluster - sidebar and tab navigation for extensions > given extension w
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

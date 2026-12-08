@@ -1373,6 +1373,7 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -2666,6 +2667,7 @@ exports[`workloads / pods > when navigating to workloads / pods view > given no 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -3954,6 +3956,7 @@ exports[`workloads / pods > when navigating to workloads / pods view > given pod
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

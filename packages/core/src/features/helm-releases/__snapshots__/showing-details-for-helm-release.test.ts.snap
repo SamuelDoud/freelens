@@ -1013,6 +1013,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -2416,6 +2417,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -3819,6 +3821,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -5284,6 +5287,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -6749,6 +6753,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -8482,6 +8487,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -10215,6 +10221,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -11948,6 +11955,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -13681,6 +13689,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -15416,6 +15425,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -17149,6 +17159,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -17201,6 +17212,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-some-tab-id"
                       >
                         Helm Upgrade: some-name
                       </span>
@@ -18613,6 +18625,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -20080,6 +20093,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -21483,6 +21497,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -22948,6 +22963,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -24413,6 +24429,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -25878,6 +25895,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -27341,6 +27359,7 @@ exports[`showing details for helm release > given application is started > when 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

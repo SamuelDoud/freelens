@@ -814,6 +814,7 @@ exports[`workload overview > when navigating to workload overview > renders 1`] 
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>
@@ -1743,6 +1744,7 @@ exports[`workload overview > when navigating to workload overview > when the ove
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-terminal"
                       >
                         Terminal
                       </span>

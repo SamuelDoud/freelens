@@ -734,6 +734,7 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -1593,6 +1594,7 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>
@@ -2472,6 +2474,7 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
                   >
                     <span
                       class="title"
+                      data-testid="dock-tab-title-terminal"
                     >
                       Terminal
                     </span>

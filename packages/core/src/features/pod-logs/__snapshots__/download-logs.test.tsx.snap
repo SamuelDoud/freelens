@@ -740,6 +740,7 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-log-tab-some-irrelevant-random-id"
                       >
                         Pod dockerExporter
                       </span>
@@ -1964,6 +1965,7 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                     >
                       <span
                         class="title"
+                        data-testid="dock-tab-title-log-tab-some-irrelevant-random-id"
                       >
                         Pod dockerExporter
                       </span>
