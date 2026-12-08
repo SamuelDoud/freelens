@@ -22,6 +22,8 @@ import { registerInjectables as registerFeaturesFeaturesClusterStateSyncRenderer
 import { registerInjectables as registerFeaturesFeaturesClusterStorageRendererInjectables } from "./features/cluster/storage/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterChecksInjectables } from "./features/cluster-checks/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterChecksRendererInjectables } from "./features/cluster-checks/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneInjectables } from "./features/control-plane/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesControlPlaneRendererInjectables } from "./features/control-plane/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesDebugContainersRendererInjectables } from "./features/debug-containers/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsInjectables } from "./features/extension-credentials/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsRendererInjectables } from "./features/extension-credentials/renderer/register-injectables";
@@ -104,6 +106,8 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesClusterStorageRendererInjectables(di);
   registerFeaturesFeaturesClusterChecksRendererInjectables(di);
   registerFeaturesFeaturesClusterChecksInjectables(di);
+  registerFeaturesFeaturesControlPlaneRendererInjectables(di);
+  registerFeaturesFeaturesControlPlaneInjectables(di);
   registerFeaturesFeaturesDebugContainersRendererInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsRendererInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsInjectables(di);

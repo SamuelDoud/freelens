@@ -1,0 +1,18 @@
+{
+  "description": "AWS GovCloud partition",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.sk1.us-gov-west-1.eks.amazonaws.com",
+    "contextName": "arn:aws-us-gov:eks:us-gov-west-1:111122223333:cluster/gov",
+    "clusterName": "arn:aws-us-gov:eks:us-gov-west-1:111122223333:cluster/gov",
+    "userName": "gov",
+    "apiGroups": []
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "us-gov-west-1",
+      "clusterName": "gov",
+      "partition": "aws-us-gov"
+    }
+  }
+}

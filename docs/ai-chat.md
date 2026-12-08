@@ -10,6 +10,11 @@ another host over SSH), or on any OpenAI-compatible server. The agent works
 only through Freelens's tools, which read the cluster with your own credentials
 and permissions and drive the Freelens window. It has no shell and no files.
 
+Besides objects, events and logs, the tools read the check findings
+(`list_check_findings`), what changed around an object (`recent_changes`, see
+[timeline](timeline.md)) and the health of the control plane
+(`control_plane_health`, see [control plane](control-plane.md)).
+
 Changes are off in every chat. The change tools (scale, restart, delete, patch,
 cordon) exist only while **Allow changes** is ticked, and every change goes
 through the lock check, the dry run and your approval, and is recorded. See

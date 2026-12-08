@@ -9,6 +9,7 @@
 import { registerInjectables as registerChangeRecordsInjectables } from "./change-records/register-injectables";
 import { registerInjectables as registerClusterInjectables } from "./cluster/register-injectables";
 import { registerInjectables as registerClusterChecksInjectables } from "./cluster-checks/register-injectables";
+import { registerInjectables as registerControlPlaneInjectables } from "./control-plane/register-injectables";
 import { registerInjectables as registerExtensionCredentialsInjectables } from "./extension-credentials/register-injectables";
 import { registerInjectables as registerExtensionsInjectables } from "./extensions/register-injectables";
 import { registerInjectables as registerFavoritesInjectables } from "./favorites/register-injectables";
@@ -40,6 +41,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerClusterChecksInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerControlPlaneInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

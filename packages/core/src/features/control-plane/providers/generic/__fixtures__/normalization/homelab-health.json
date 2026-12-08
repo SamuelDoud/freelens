@@ -1,0 +1,7 @@
+{
+  "source": "health",
+  "samples": ["k8s/homelab-readyz.txt", "k8s/homelab-livez.txt"],
+  "secondsApart": 15,
+  "runs": 1,
+  "expected": "homelab-health.json"
+}

@@ -7,6 +7,8 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { ClusterMetadataKey } from "../../common/cluster-types";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
+import { genericProviderId } from "../../features/control-plane/common/provider";
+import detectControlPlaneProviderInjectable from "../../features/control-plane/main/detect-provider.injectable";
 import k8SRequestInjectable from "../k8s-request.injectable";
 import requestClusterVersionInjectable from "./request-cluster-version.injectable";
 import { clusterMetadataDetectorInjectionToken } from "./token";
@@ -40,6 +42,7 @@ const clusterDistributionDetectorInjectable = getInjectable({
   instantiate: (di) => {
     const k8sRequest = di.inject(k8SRequestInjectable);
     const requestClusterVersion = di.inject(requestClusterVersionInjectable);
+    const detectControlPlaneProvider = di.inject(detectControlPlaneProviderInjectable);
     const isOpenshift = async (cluster: Cluster) => {
       try {
         const { paths = [] } = (await k8sRequest(cluster, "")) as { paths?: string[] };
@@ -56,6 +59,13 @@ const clusterDistributionDetectorInjectable = getInjectable({
         const version = await requestClusterVersion(cluster);
         const apiUrl = await di.inject(clusterApiUrlInjectable, cluster)();
         const contextName = cluster.contextName.get();
+        // The control-plane providers read the credential plugin, the host and the kubeconfig's
+        // names as well as the version, which makes them surer than the guesses below.
+        const selection = await detectControlPlaneProvider(cluster, { version }).catch(() => undefined);
+
+        if (selection && selection.provider.id !== genericProviderId) {
+          return { value: selection.provider.id, accuracy: Math.max(selection.detection.confidence, 80) };
+        }
 
         if (isRke(version)) {
           return { value: "rke", accuracy: 80 };

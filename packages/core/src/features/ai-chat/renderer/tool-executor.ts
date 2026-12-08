@@ -76,11 +76,20 @@ export interface AiToolExecutorDependencies {
   trafficMap?: AiTrafficMapTools;
   /** The reachability view; `network_reachability` says it is not available without it. */
   reachability?: AiReachabilityTools;
+  /** The Control plane view; `control_plane_health` says it is not available without it. */
+  controlPlane?: AiControlPlaneTools;
 }
 
 /** What `network_reachability` reads, in the reachability feature: the text the model reads. */
 export interface AiReachabilityTools {
   check: (request: { from: string; to: string; port?: number; protocol?: string }) => Promise<string>;
+}
+
+/** What `control_plane_health` reads, in the control-plane feature, and the page's time range. */
+export interface AiControlPlaneTools {
+  health: (window: string, component?: string) => Promise<string>;
+  /** The range the Control plane page shows. */
+  range: () => string;
 }
 
 /** What `gateway_route_for` reads, in the traffic map feature: the text the model reads. */
@@ -197,6 +206,7 @@ const clusterTextTools = new Set([
   "recent_changes",
   "gateway_route_for",
   "network_reachability",
+  "control_plane_health",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -432,12 +442,23 @@ export class AiToolExecutor {
         return timeline.recentChanges({ kind, namespace, name: objectName }, windowMinutes);
       }
 
+      case "control_plane_health": {
+        const controlPlane = this.dependencies.controlPlane;
+
+        if (!controlPlane) {
+          throw new ToolError("The control plane's health is not available in this window.");
+        }
+
+        return controlPlane.health(str(args, "window") ?? "1h", str(args, "component"));
+      }
+
       case "get_current_view": {
         const { pathname, search } = this.dependencies.currentLocation();
         const params = new URLSearchParams(search);
 
         return dump({
           path: pathname,
+          range: pathname === namedViewPaths["control-plane"] ? this.dependencies.controlPlane?.range() : undefined,
           namespaces: this.dependencies.namespaces.allSelected() ? "all" : this.dependencies.namespaces.selected(),
           quickSearch: this.dependencies.quickSearch.get() || undefined,
           detailsOpenFor: params.get("kube-details") || undefined,

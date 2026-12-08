@@ -1,0 +1,16 @@
+{
+  "description": "a static token and renamed entries: only the host names EKS",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.gr7.us-west-2.eks.amazonaws.com",
+    "contextName": "ci",
+    "clusterName": "ci",
+    "userName": "ci",
+    "apiGroups": []
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "us-west-2"
+    }
+  }
+}

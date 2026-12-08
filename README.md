@@ -69,6 +69,10 @@ the cluster.
   cluster by the vulnerabilities that have a fix, from the reports of a scanner
   running in the cluster, read once per image digest however many pods run it.
   See [docs/vulnerabilities.md](docs/vulnerabilities.md).
+- **Policy reports:** the audit-mode violations that Kyverno, or any engine
+  that writes PolicyReports, reports for the objects of the cluster show as
+  findings in the lists, the details and the sidebar count, with the policy,
+  the rule and the message. See [docs/checks.md](docs/checks.md#policy-reports).
 
 See [docs/checks.md](docs/checks.md).
 
@@ -119,6 +123,20 @@ what the cluster keeps, and merges the in-cluster Freelens server's history
 when the cluster uses it. **What changed before this** on a check finding
 opens it at the finding's time, and the AI chat reads it with its
 `recent_changes` tool. See [docs/timeline.md](docs/timeline.md).
+
+### Control plane
+
+**Control plane**, right below Cluster in the sidebar, shows the health of the
+API server, flow control, storage, the scheduler, the controller manager and
+the admission webhooks, from the Kubernetes API alone: no agent, no
+Prometheus. Its badge names the platform it detected (EKS, GKE, AKS or
+Kubernetes) and a dot its health; the top of the cluster overview has the same
+in one line. Every chart that has no data says why and how to fix it, such as
+the RBAC rule to grant. It samples only while the page is shown, parses
+`/metrics` off the main thread and watches nothing; closed, it costs one
+`GET /readyz` every five minutes. The AI chat reads it with its
+`control_plane_health` tool. See [docs/control-plane.md](docs/control-plane.md),
+and [docs/cloud-providers.md](docs/cloud-providers.md) for adding a platform.
 
 ### Freelens server (optional)
 

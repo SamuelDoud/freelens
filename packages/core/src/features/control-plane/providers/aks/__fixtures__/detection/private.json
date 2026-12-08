@@ -1,0 +1,16 @@
+{
+  "description": "a private cluster with a client certificate",
+  "signals": {
+    "server": "https://prod-aks-12345678.privatelink.eastus.azmk8s.io:443",
+    "contextName": "private",
+    "clusterName": "private",
+    "userName": "clusterAdmin_rg_private",
+    "apiGroups": []
+  },
+  "expected": {
+    "provider": "aks",
+    "identity": {
+      "region": "eastus"
+    }
+  }
+}
