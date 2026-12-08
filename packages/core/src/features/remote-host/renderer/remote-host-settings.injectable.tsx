@@ -52,7 +52,7 @@ const remoteHostKubernetesClusterEntitySettingsInjectable = getInjectable({
     title: "Remote host",
     group: "Settings",
     id: "remote-host",
-    orderNumber: 15,
+    orderNumber: 12,
     components: {
       View: RemoteHostKubernetesClusterSettings,
     },

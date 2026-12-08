@@ -306,24 +306,22 @@
   color: var(--colorWarning);
 }
 
-.strip {
-  display: flex;
-  flex-wrap: wrap;
+.overviewLink {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  margin-bottom: var(--padding);
-  padding: 6px var(--padding);
+  padding: 0;
   border: none;
-  border-radius: 4px;
-  background: var(--contentColor);
-  color: var(--textColorPrimary);
+  background: none;
+  color: inherit;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 
-  .dot,
-  .badge {
+  &:hover span {
+    text-decoration: underline;
+  }
+
+  .dot {
     margin-left: 0;
   }
 }

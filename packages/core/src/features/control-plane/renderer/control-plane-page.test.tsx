@@ -280,12 +280,14 @@ describe("<ControlPlaneStrip/>", () => {
     return { result: renderFor(di)(<ControlPlaneStrip />), navigate };
   };
 
-  it("says the provider and the health, and opens the page", () => {
+  it("says the health, names the provider on hover, and opens the page", () => {
     const { result, navigate } = renderStrip(status());
+    const fact = result.getByTestId("cluster-info-control-plane");
     const strip = result.getByTestId("control-plane-strip");
 
-    expect(strip).toHaveTextContent("Control plane · EKSpreview · healthy");
-    expect(strip).not.toHaveTextContent("p99");
+    expect(fact).toHaveTextContent("Control plane");
+    expect(strip).toHaveTextContent(/^healthy$/);
+    expect(fact.querySelector("dd")).toHaveAttribute("title", "healthy (Amazon EKS)");
 
     fireEvent.click(strip);
     expect(navigate).toHaveBeenCalled();

@@ -784,10 +784,6 @@ export class KubeApi<
         continue;
       }
 
-      if (page === null) {
-        return items.length ? items : null;
-      }
-
       items.push(...page.items);
       onPage?.({
         items: page.items,
@@ -819,10 +815,6 @@ export class KubeApi<
       return parsed;
     }
 
-    if (!parsed) {
-      return null;
-    }
-
     throw new Error(`GET multiple request to ${url} returned not an array: ${JSON.stringify(parsed)}`);
   }
 
@@ -836,13 +828,9 @@ export class KubeApi<
     continueToken?: string;
     remainingItemCount?: number;
     resourceVersion?: string;
-  } | null> {
+  }> {
     const res = await this.request.get(url, { query }, reqInit);
     const parsed = this.parseResponse(res, namespace);
-
-    if (!parsed) {
-      return null;
-    }
 
     if (!Array.isArray(parsed)) {
       throw new Error(`GET multiple request to ${url} returned not an array: ${JSON.stringify(parsed)}`);

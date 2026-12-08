@@ -373,11 +373,11 @@ catalogs:
       specifier: 3.43.0
       version: 3.43.0
     dompurify:
-      specifier: 3.4.18
-      version: 3.4.18
+      specifier: 3.5.0
+      version: 3.5.0
     electron:
-      specifier: 44.11.5
-      version: 44.11.5
+      specifier: 44.12.1
+      version: 44.12.1
     electron-builder:
       specifier: 26.18.0
       version: 26.18.0
@@ -421,8 +421,8 @@ catalogs:
       specifier: 18.3.2
       version: 18.3.2
     js-yaml:
-      specifier: 5.5.0
-      version: 5.5.0
+      specifier: 5.5.1
+      version: 5.5.1
     jsdom:
       specifier: 31.0.1
       version: 31.0.1
@@ -448,11 +448,11 @@ catalogs:
       specifier: 1.1.1
       version: 1.1.1
     monaco-editor:
-      specifier: 0.57.0
-      version: 0.57.0
+      specifier: 0.58.0
+      version: 0.58.0
     node-pty:
-      specifier: 1.2.0-beta.18
-      version: 1.2.0-beta.18
+      specifier: 1.2.0-beta.19
+      version: 1.2.0-beta.19
     openpgp:
       specifier: 6.3.2
       version: 6.3.2
@@ -590,8 +590,8 @@ catalogs:
       specifier: ^7.1.7
       version: 7.1.7
     monaco-editor:
-      specifier: ^0.57.0
-      version: 0.57.0
+      specifier: ^0.58.0
+      version: 0.58.0
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -610,7 +610,7 @@ overrides:
   form-data: ^4.0.6
   http-proxy: npm:http-proxy-3@^2.0.2
   mobx-react: 10.0.4
-  monaco-editor>dompurify: 3.4.18
+  monaco-editor>dompurify: 3.5.0
   tmp@^0.2.0: ^0.2.7
   '@hapi/content@^6': ^6.0.3
   '@xmldom/xmldom@^0.8': ^0.8.15
@@ -639,7 +639,7 @@ patchedDependencies:
   '@marcbachmann/cel-js@8.0.0': 62cb6c536f37812593911e3eec30c0806092f9a7cdf3fe21284d259529d8992f
   '@ogre-tools/injectable-react@27.0.0': 9d29281e25e739ff4f1a840306dff9e9b12330016e6decb67c45f6e960989705
   '@xterm/xterm@6.0.0': df931daebd9460ca3e9cf3ca3413eae5d331a96518b212c95c4bded3a564a11a
-  monaco-editor@0.57.0: 13797188fc232bbd1782f84f1b36aad757375890541f582031d3124ae7c783ba
+  monaco-editor@0.58.0: 9a806feeccedd0655bb156c18bedf62d398f4338de2f62b7155d939cdcef50f2
 
 importers:
 
@@ -752,13 +752,13 @@ importers:
         version: 18.3.2
       js-yaml:
         specifier: 'catalog:'
-        version: 5.5.0
+        version: 5.5.1
       mobx:
         specifier: 'catalog:'
         version: 7.1.7
       node-pty:
         specifier: 'catalog:'
-        version: 1.2.0-beta.18
+        version: 1.2.0-beta.19
       proper-lockfile:
         specifier: 'catalog:'
         version: 4.1.2
@@ -873,7 +873,7 @@ importers:
         version: 6.3.0(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.2.2(supports-color@8.1.1))(sass-embedded@1.108.2)(sass@1.108.2)(stylus@0.62.0(supports-color@8.1.1))(terser@5.39.0))
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       electron-builder:
         specifier: 'catalog:'
         version: 26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
@@ -1188,7 +1188,7 @@ importers:
         version: 3.43.0
       dompurify:
         specifier: 'catalog:'
-        version: 3.4.18
+        version: 3.5.0
       electron-devtools-installer:
         specifier: 'catalog:'
         version: 4.0.0
@@ -1218,7 +1218,7 @@ importers:
         version: 18.3.2
       js-yaml:
         specifier: 'catalog:'
-        version: 5.5.0
+        version: 5.5.1
       marked:
         specifier: 'catalog:'
         version: 18.2.1
@@ -1233,10 +1233,10 @@ importers:
         version: 6.1.1(mobx@7.1.7)
       monaco-editor:
         specifier: 'catalog:'
-        version: 0.57.0(patch_hash=13797188fc232bbd1782f84f1b36aad757375890541f582031d3124ae7c783ba)
+        version: 0.58.0(patch_hash=9a806feeccedd0655bb156c18bedf62d398f4338de2f62b7155d939cdcef50f2)
       node-pty:
         specifier: 'catalog:'
-        version: 1.2.0-beta.18
+        version: 1.2.0-beta.19
       proper-lockfile:
         specifier: 'catalog:'
         version: 4.1.2
@@ -1363,7 +1363,7 @@ importers:
         version: 8.20.0
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1(@noble/hashes@2.4.0)
@@ -1472,7 +1472,7 @@ importers:
         version: 10.0.4(mobx@7.1.7)(react@19.3.1)
       monaco-editor:
         specifier: catalog:extensions
-        version: 0.57.0(patch_hash=13797188fc232bbd1782f84f1b36aad757375890541f582031d3124ae7c783ba)
+        version: 0.58.0(patch_hash=9a806feeccedd0655bb156c18bedf62d398f4338de2f62b7155d939cdcef50f2)
       react:
         specifier: catalog:extensions
         version: 19.3.1
@@ -1491,7 +1491,7 @@ importers:
         version: link:../core
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       rolldown:
         specifier: 'catalog:'
         version: 1.2.19
@@ -1825,7 +1825,7 @@ importers:
         version: 27.0.0
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2016,7 +2016,7 @@ importers:
         version: link:../../../infrastructure/typescript
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2050,7 +2050,7 @@ importers:
         version: 27.0.0(@ogre-tools/fp@27.0.0)(@ogre-tools/injectable@27.0.0(@ogre-tools/fp@27.0.0))(mobx@7.1.7)
       electron:
         specifier: 'catalog:'
-        version: 44.11.5(supports-color@8.1.1)
+        version: 44.12.1(supports-color@8.1.1)
       mobx:
         specifier: 'catalog:'
         version: 7.1.7
@@ -2533,6 +2533,9 @@ importers:
       rfc6902:
         specifier: 'catalog:'
         version: 5.5.0
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.2.2(supports-color@8.1.1))(sass-embedded@1.108.2)(sass@1.108.2)(stylus@0.62.0(supports-color@8.1.1))(terser@5.39.0))
 
   packages/utility-features/kube-api:
     dependencies:
@@ -4749,6 +4752,9 @@ packages:
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
 
+  '@vscode/diff@0.0.2-145':
+    resolution: {integrity: sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg==}
+
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
     engines: {node: '>=10.0.0'}
@@ -5337,8 +5343,8 @@ packages:
   dom-helpers@5.2.1:
     resolution: {integrity: sha512-nRCa7CK3VTrM2NmGkIy4cbK7IZlgBE/PYMn55rrXefr5xXDP0LdtfPnblFDoVdcAfslJ7or6iqAUnx0CCGIWQA==}
 
-  dompurify@3.4.18:
-    resolution: {integrity: sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   dot-prop@10.2.0:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
@@ -5412,8 +5418,8 @@ packages:
     resolution: {integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg==}
     engines: {node: '>=8.0.0'}
 
-  electron@44.11.5:
-    resolution: {integrity: sha512-FgtBBAgWRyT/k2LbXDvlnHQRtc35sfp4UaWjYvktsh2HWWYSnfA/DnYGEOxQUZXpcp4EELj37x5zSSrh585nwg==}
+  electron@44.12.1:
+    resolution: {integrity: sha512-27svWq8o0RcqbF/QcAQNmSTB6DCUJJJ7Im889F1DpHQlENaV2lbQMXcn2KTS+YbY5L2pzx5pTkq5HxrqAlLFrQ==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -5930,8 +5936,8 @@ packages:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
     hasBin: true
 
-  js-yaml@5.5.0:
-    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
+  js-yaml@5.5.1:
+    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
     hasBin: true
 
   jsdom@31.0.1:
@@ -6283,8 +6289,8 @@ packages:
     resolution: {integrity: sha512-97fZUUUd+/cUhLv1nNoMpB2vjNS1rNqfuXqxcWXZNiDjEQbwbiZfxnkvg1YpUDJS6LP99Ic5OVVszu+bQDQcDg==}
     engines: {node: '>=6.0.0'}
 
-  monaco-editor@0.57.0:
-    resolution: {integrity: sha512-5BkI9KGoqrNvBGUe15/QlZq3OooZ8WLg1AxTpaqHRCP3HNpzPPZKE2EDz8M7c+VRmCeUw1Brp4cx/PWm3kI/5A==}
+  monaco-editor@0.58.0:
+    resolution: {integrity: sha512-Lj5hlfT4zdM5GSG9VxTHslWnwibGBvO6d9Mq/+9zmb1CkTZnib4+uAZUKl1zg+tMHRgY2OGax6hHKZNBtldR1g==}
 
   moo-color@1.0.3:
     resolution: {integrity: sha512-i/+ZKXMDf6aqYtBhuOcej71YSlbjT3wCO/4H1j8rPvxDJEifdwgg5MaFyu6iYAT8GBZJg2z0dkgK4YMzvURALQ==}
@@ -6334,8 +6340,8 @@ packages:
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
 
-  node-pty@1.2.0-beta.18:
-    resolution: {integrity: sha512-3Rej3788OnasAwoSmTZhlCeUraJ9CQldtL5b571b9+3Nv47+PaxA5VPIGOOs+16OYQePTrC1Lrs8a9/df5WPRg==}
+  node-pty@1.2.0-beta.19:
+    resolution: {integrity: sha512-0+5A9oLX4GYEaPTNAxhVKe8AF4yCnJWdR7V5l4LO9crYafPtJyU73pLDxNxpYvXVuT+4JxxRXZmq4fPTI6630A==}
 
   node-releases@2.0.66:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
@@ -8572,7 +8578,7 @@ snapshots:
       form-data: 4.0.6
       hpagent: 1.2.0
       isomorphic-ws: 5.0.0(ws@8.23.0)
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       jsonpath-plus: 10.3.0
       openid-client: 6.8.4
       rfc4648: 1.5.4
@@ -9539,6 +9545,8 @@ snapshots:
 
   '@vitest/spy@5.1.1': {}
 
+  '@vscode/diff@0.0.2-145': {}
+
   '@xmldom/xmldom@0.8.15': {}
 
   '@xterm/addon-fit@0.11.0': {}
@@ -10105,7 +10113,7 @@ snapshots:
       '@babel/runtime': 7.29.7
       csstype: 3.2.3
 
-  dompurify@3.4.18:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -10216,7 +10224,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@44.11.5(supports-color@8.1.1):
+  electron@44.12.1(supports-color@8.1.1):
     dependencies:
       '@electron-internal/extract-zip': 1.0.3
       '@electron/get': 5.0.0(supports-color@8.1.1)
@@ -10760,7 +10768,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.5.0:
+  js-yaml@5.5.1:
     dependencies:
       argparse: 3.0.3
 
@@ -11118,9 +11126,10 @@ snapshots:
     dependencies:
       mergee: 1.0.1
 
-  monaco-editor@0.57.0(patch_hash=13797188fc232bbd1782f84f1b36aad757375890541f582031d3124ae7c783ba):
+  monaco-editor@0.58.0(patch_hash=9a806feeccedd0655bb156c18bedf62d398f4338de2f62b7155d939cdcef50f2):
     dependencies:
-      dompurify: 3.4.18
+      '@vscode/diff': 0.0.2-145
+      dompurify: 3.5.0
       marked: 14.0.0
 
   moo-color@1.0.3:
@@ -11177,7 +11186,7 @@ snapshots:
 
   node-int64@0.4.0: {}
 
-  node-pty@1.2.0-beta.18:
+  node-pty@1.2.0-beta.19:
     dependencies:
       node-addon-api: 7.1.1
 

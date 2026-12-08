@@ -5,9 +5,10 @@
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import { ClusterInfoFact } from "../../../renderer/components/cluster/cluster-info-strip";
 import { formatMetric } from "../common/format";
 import navigateToControlPlaneInjectable from "../common/navigate-to-control-plane.injectable";
-import { HealthDot, healthTitles, ProviderBadge } from "./control-plane-badge";
+import { HealthDot, healthTitles } from "./control-plane-badge";
 import styles from "./control-plane-page.module.scss";
 import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 
@@ -21,8 +22,9 @@ interface Dependencies {
 }
 
 /**
- * "Control plane · K8s · healthy · p99 84 ms · 0.02% errors" at the top of the cluster overview,
- * from what the background probe already knows; the numbers appear once the page has sampled.
+ * "Control plane: healthy · p99 84 ms · 0.02% errors", the first fact of the cluster overview's
+ * information strip, from what the background probe already knows; the numbers appear once the
+ * page has sampled. The platform is left to the strip's distribution and the sidebar's badge.
  */
 const NonInjectedControlPlaneStrip = observer(({ status, navigateToControlPlane }: Dependencies) => {
   const current = status.get();
@@ -32,24 +34,36 @@ const NonInjectedControlPlaneStrip = observer(({ status, navigateToControlPlane 
   }
 
   const { latest } = current;
+  const text = [
+    healthTitles[current.status],
+    ...(latest?.latencyP99 !== undefined ? [`p99 ${formatMetric("apiserver.latencyP99", latest.latencyP99)}`] : []),
+    ...(latest?.errorRatio !== undefined ? [`${formatMetric("apiserver.errorRatio", latest.errorRatio)} errors`] : []),
+  ].join(" · ");
 
   return (
-    <button type="button" className={styles.strip} onClick={navigateToControlPlane} data-testid="control-plane-strip">
-      <span>Control plane</span>
-      {" · "}
-      <ProviderBadge badge={current.provider.badge} preview={current.provider.preview} title={current.provider.name} />
-      {" · "}
-      <HealthDot status={current.status} />
-      <span>{healthTitles[current.status]}</span>
-      {latest?.latencyP99 !== undefined && ` · p99 ${formatMetric("apiserver.latencyP99", latest.latencyP99)}`}
-      {latest?.errorRatio !== undefined && ` · ${formatMetric("apiserver.errorRatio", latest.errorRatio)} errors`}
-    </button>
+    <ClusterInfoFact
+      label="Control plane"
+      testId="cluster-info-control-plane"
+      title={`${text} (${current.provider.name})`}
+      value={
+        <button
+          type="button"
+          className={styles.overviewLink}
+          onClick={navigateToControlPlane}
+          data-testid="control-plane-strip"
+        >
+          <HealthDot status={current.status} />
+          <span>{text}</span>
+        </button>
+      }
+    />
   );
 });
 
 export const ControlPlaneStrip = withInjectables<Dependencies>(NonInjectedControlPlaneStrip, {
   getProps: (di) => ({
     status: di.inject(controlPlaneStatusInjectable),
-    navigateToControlPlane: di.inject(navigateToControlPlaneInjectable),
+    // Injected on the click: the navigation needs the cluster frame, which the overview's tests do not have.
+    navigateToControlPlane: () => di.inject(navigateToControlPlaneInjectable)(),
   }),
 });
