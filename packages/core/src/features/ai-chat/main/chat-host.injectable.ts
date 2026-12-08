@@ -47,6 +47,11 @@ const aiChatHostInjectable = getInjectable({
           state.aiChat = { ...preferences(), ...changes };
         }),
       resolveCommand: (provider) => di.inject(aiCliDiscoveryInjectable).resolveCommand(provider),
+      cliInstalled: (provider) => {
+        const state = di.inject(aiCliDiscoveryInjectable).get()[provider]?.state;
+
+        return state === "found" ? true : state === "missing" ? false : undefined;
+      },
       cliTurns: di.inject(aiCliTurnsInjectable),
       muse: di.inject(aiMuseSessionsInjectable),
       mcpUrlFor: (chatId) => mcpServer().urlFor(chatId),

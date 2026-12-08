@@ -104,6 +104,23 @@ describe("AiChatHost", () => {
     expect(host.list("other")).toEqual([]);
   });
 
+  it("starts a new chat on a CLI that is installed when the preferred one is missing", () => {
+    preferences = { ...preferences, defaultProvider: "claude" };
+    host = new AiChatHost({
+      ...dependencies,
+      cliInstalled: (provider) => ({ claude: false, codex: true, muse: false })[provider],
+    });
+
+    expect(host.create({ clusterId: "cluster-1", clusterName: "homelab" }).provider).toBe("codex");
+  });
+
+  it("keeps the preferred CLI while discovery has not finished", () => {
+    preferences = { ...preferences, defaultProvider: "muse" };
+    host = new AiChatHost({ ...dependencies, cliInstalled: () => undefined });
+
+    expect(host.create({ clusterId: "cluster-1", clusterName: "homelab" }).provider).toBe("muse");
+  });
+
   it("does not start a chat on the OpenAI-compatible backend when no server is set up", () => {
     preferences = { ...preferences, defaultProvider: "openai" };
 

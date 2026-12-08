@@ -10,7 +10,7 @@ import { cleanChatTitle, defaultChatTitle, newChatTitle, titleFromMessage } from
 import { aiSafetyRules, defaultAiSystemPrompt } from "../common/default-system-prompt";
 import { runOpenAiTurn } from "../common/openai-agent";
 import { defaultAiChatPreferences, isOpenAiConfigured } from "../common/preferences";
-import { aiProviderLabels } from "../common/providers";
+import { aiCliProviderIds, aiProviderLabels } from "../common/providers";
 import {
   aiTools,
   findAiTool,
@@ -69,6 +69,8 @@ export interface AiChatSkills {
 
 export interface AiChatHostDependencies {
   preferences: () => AiChatPreferences;
+  /** Whether a CLI was found where the CLIs run; undefined while that is not known yet. */
+  cliInstalled?: (provider: AiCliProviderId) => boolean | undefined;
   updatePreferences: (changes: Partial<AiChatPreferences>) => void;
   /** The command a CLI runs as on the host the CLIs run on; finding it may connect to that host. */
   resolveCommand: (provider: AiCliProviderId) => Promise<string | undefined>;
@@ -210,6 +212,29 @@ export class AiChatHost {
   constructor(private readonly dependencies: AiChatHostDependencies) {}
 
   /**
+   * The backend of a new chat: the preferred one when it can answer, else the first CLI found where
+   * the CLIs run, else the OpenAI-compatible server when one is set up. The OpenAI-compatible backend
+   * is a choice only while a server is set up, and a CLI only once it was not found missing.
+   */
+  private newChatProvider(preferences: AiChatPreferences): AiProviderId {
+    const usable = (provider: AiProviderId) =>
+      provider === "openai" ? isOpenAiConfigured(preferences) : this.dependencies.cliInstalled?.(provider) !== false;
+    const preferred =
+      preferences.defaultProvider === "openai" && !isOpenAiConfigured(preferences)
+        ? defaultAiChatPreferences.defaultProvider
+        : preferences.defaultProvider;
+
+    if (usable(preferred)) {
+      return preferred;
+    }
+
+    return (
+      aiCliProviderIds.find((provider) => this.dependencies.cliInstalled?.(provider) === true) ??
+      (isOpenAiConfigured(preferences) ? "openai" : preferred)
+    );
+  }
+
+  /**
    * A new chat on a cluster; opened in a pane of a multiview, it gets the multiview's skills too. A
    * chat of a Combined multiview covers its `clusters`, and its tools pick one of them.
    */
@@ -221,10 +246,7 @@ export class AiChatHost {
     const preferences = this.dependencies.preferences();
     // The OpenAI-compatible backend is a choice only while a server is set up; without one a new chat
     // would fail on its first message.
-    const provider =
-      preferences.defaultProvider === "openai" && !isOpenAiConfigured(preferences)
-        ? defaultAiChatPreferences.defaultProvider
-        : preferences.defaultProvider;
+    const provider = this.newChatProvider(preferences);
     const chat: ChatRecord = {
       id: randomUUID(),
       clusterId,

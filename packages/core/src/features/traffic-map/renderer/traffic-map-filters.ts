@@ -4,8 +4,8 @@
  */
 
 import { action, computed, observable } from "mobx";
+import { NameSelection } from "../../../renderer/components/namespaces/name-selection";
 import { namespaceSelectFilterModelFor } from "../../../renderer/components/namespaces/namespace-select-filter-model/namespace-select-filter-model";
-import { NameSelection } from "../../multiview/renderer/combined/name-selection";
 
 import type { IObservableValue } from "mobx";
 
