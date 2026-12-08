@@ -177,6 +177,22 @@ not their results. At most 50,000 findings are kept for a cluster: past that the
 most severe stay and the group says how many there are. Freelens only reads the
 reports; it writes nothing to the cluster.
 
+## Cloud posture
+
+On an EKS or GKE cluster with cloud integration on, the checks also read the
+cluster's cloud configuration: an API endpoint open to the internet,
+control-plane logs off, Secrets without a key of yours, the Kubernetes
+version's support ending or ended, automatic upgrades paused, the platform's
+health issues, add-ons degraded or behind, node groups degraded, behind or on
+an old image, and few free addresses for pods. They are read in the main
+process when the checks start and every six hours while the cluster stays
+connected, from free describe calls with the cloud credentials the kubeconfig
+uses. Their findings are about the cloud cluster, a node group, an add-on or
+a subnet, which have no details to open. **Upgrade preflight** adds the
+platform's own upgrade findings: EKS cluster insights and GKE deprecation
+insights, with the clients that still call the APIs the upgrade removes. See
+[Cloud integration](cloud-integration.md).
+
 ## The AI check model
 
 A model of your choice can read the findings as themes, write a digest of the

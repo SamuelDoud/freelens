@@ -40,9 +40,12 @@ page.
     a minute.
   - **Sampling:** a rate needs a second sample, 15 seconds after the first.
 - **Ranges:** **Live** shows what was sampled since the page opened, at most
-  the last 15 minutes. The longer ranges need a history source (CloudWatch on
-  EKS, Cloud Monitoring on GKE, or a Prometheus that scrapes the API server),
-  and say so while there is none.
+  the last 15 minutes. The longer ranges come from a history source:
+  CloudWatch on EKS, Cloud Monitoring on GKE, read with the cloud credentials
+  the kubeconfig uses (see [Cloud integration](cloud-integration.md)). A
+  metric only the history has says so in Live, and one only Live has says so
+  in a range. On a cluster without a history source the ranges say what would
+  give one.
 - **Ask AI** opens a chat that starts from the `control_plane_health` tool.
 
 Rates computed from the API server's `/metrics` are one API server's view: a
@@ -51,12 +54,13 @@ The charts say "one API server of N" when there are several.
 
 ## What it costs
 
-| When                                      | What                                                                                                                                                                                                                                   |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The cluster connects                      | Detection from the kubeconfig, the version and discovery Freelens already has: no request                                                                                                                                              |
-| A cluster's window is open                | One `GET /readyz` every five minutes, its status code only, for the sidebar's dot and the overview's line                                                                                                                              |
-| The page is open and shown                | Every 15 seconds: `/metrics`, `/readyz?verbose` and `/livez?verbose`, two Leases, one list of unscheduled pods (metadata only, at most 500); every five minutes the webhook configurations and the API servers' leases; once, one node |
-| The AI tool asks while the page is closed | Two samples ten seconds apart                                                                                                                                                                                                          |
+| When                                      | What                                                                                                                                                                                                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The cluster connects                      | Detection from the kubeconfig, the version and discovery Freelens already has: no request                                                                                                                                                                     |
+| A cluster's window is open                | One `GET /readyz` every five minutes, its status code only, for the sidebar's dot and the overview's line                                                                                                                                                     |
+| The page is open and shown                | Every 15 seconds: `/metrics`, `/readyz?verbose` and `/livez?verbose`, two Leases, one list of unscheduled pods (metadata only, at most 500); every five minutes the webhook configurations and the API servers' leases; once, one node                        |
+| The AI tool asks while the page is closed | Two samples ten seconds apart                                                                                                                                                                                                                                 |
+| A range is chosen (EKS, GKE)              | The cloud's history for the range: one CloudWatch `GetMetricData`, or one grouped Cloud Monitoring query per metric; again every five minutes (CloudWatch) or two (Cloud Monitoring) while the page stays on the range. Billed, and counted by the cost guard |
 
 Nothing is watched. `/metrics` is parsed in a worker thread of the main
 process, which keeps only the metric families the page shows, so a large
@@ -94,5 +98,15 @@ the API host, the names `aws eks update-kubeconfig` and `gcloud container
 clusters get-credentials` write, discovery and the version. A cluster none of
 them claims is generic Kubernetes. The same detection fills the Catalog's
 **Distro** column. On EKS, GKE and AKS the page reads the same Kubernetes API
-sources as on any cluster, and the badge says "preview"; their own sources are
-described, for whoever adds them, in [cloud-providers.md](./cloud-providers.md).
+sources as on any cluster, and the badge says "preview":
+
+- **EKS** adds the scheduler's and controller manager's metrics, which EKS
+  serves through the Kubernetes API (`metrics.eks.amazonaws.com`, 1.28 and
+  later) with no cloud credentials, and CloudWatch's history.
+- **GKE** adds Cloud Monitoring's history, the scheduler's included, when the
+  cluster's owner turned the control-plane metrics on; when not, the page
+  shows the command that turns them on and what it costs.
+- **AKS** reads only the Kubernetes API.
+
+The provider can be chosen in Cluster Settings → Cloud. Each platform's
+sources are described in [cloud-providers.md](./cloud-providers.md).
