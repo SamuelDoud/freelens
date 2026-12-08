@@ -15,6 +15,7 @@ import { registerInjectables as registerFeaturesFeaturesChangeRecordsInjectables
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsRendererInjectables } from "./features/change-records/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesCheckModelRendererInjectables } from "./features/check-model/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterActivationRendererInjectables } from "./features/cluster/activation/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesClusterConnectionsRendererInjectables } from "./features/cluster/connections/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterDeleteDialogRendererInjectables } from "./features/cluster/delete-dialog/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterExecuteRendererInjectables } from "./features/cluster/execute/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterInjectables } from "./features/cluster/register-injectables";
@@ -100,6 +101,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesCheckModelRendererInjectables(di);
   registerFeaturesFeaturesClusterInjectables(di);
   registerFeaturesFeaturesClusterActivationRendererInjectables(di);
+  registerFeaturesFeaturesClusterConnectionsRendererInjectables(di);
   registerFeaturesFeaturesClusterDeleteDialogRendererInjectables(di);
   registerFeaturesFeaturesClusterExecuteRendererInjectables(di);
   registerFeaturesFeaturesClusterStateSyncRendererInjectables(di);

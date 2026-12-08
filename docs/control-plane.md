@@ -7,10 +7,10 @@ checks. It works on any cluster from the Kubernetes API alone, with your own
 credentials and permissions, and needs nothing installed in the cluster.
 
 The sidebar item carries the badge of the detected platform (`K8s`, `EKS`,
-`GKE`, `AKS`) and a dot for the control plane's health. The top of the
-cluster overview has the same in one line, with the API server's p99 latency
-and error share once the page has been open in the session; it links to the
-page.
+`GKE`, `AKS`) and a dot for the control plane's health. The information
+strip at the top of the cluster overview starts with the same health, with the
+API server's p99 latency and error share once the page has been open in the
+session; it links to the page.
 
 ## The page
 

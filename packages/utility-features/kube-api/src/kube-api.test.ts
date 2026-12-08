@@ -77,6 +77,24 @@ describe("KubeApi", () => {
       expect(await logs).toBe("log line");
     });
 
+    it("returns a log line that looks like JSON as text, by the text/plain the API server sends logs with", async () => {
+      const api = new PodApi({
+        logDebug: vi.fn(),
+        logError: vi.fn(),
+        logInfo: vi.fn(),
+        logWarn: vi.fn(),
+        maybeKubeApi: kubeJsonApi,
+      });
+      const logs = api.getLogs({ name: "test", namespace: "default" }, { container: "app" });
+      await flushPromises();
+
+      const url = "http://127.0.0.1:9999/api-kube/api/v1/namespaces/default/pods/test/log?container=app";
+      const line = '{"level":"info","msg":"started"}\n';
+
+      await fetchMock.resolve(createMockResponseFromString(url, line, 200, { "content-type": "text/plain" }));
+      expect(await logs).toBe(line);
+    });
+
     it("leaves undefined and null query values out of the URL", async () => {
       const api = new PodApi({
         logDebug: vi.fn(),
@@ -200,6 +218,26 @@ describe("KubeApi", () => {
       expect(pods.map((pod) => pod.getName())).toEqual(["pod-1", "pod-2", "pod-3"]);
       expect(onPage).toHaveBeenCalledTimes(2);
       expect(onPage.mock.lastCall?.[0]).toMatchObject({ loaded: 3 });
+    });
+
+    it("rejects instead of resolving to the pages so far when a later page has an empty body", async () => {
+      const listing = api.list({ pageSize: 2 });
+      const rejection = expect(listing).rejects.toThrow(
+        "GET multiple request to /api/v1/pods returned not an array: null",
+      );
+      await flushPromises();
+
+      await fetchMock.resolve(
+        createMockResponseFromString(
+          "http://127.0.0.1:9999/api-kube/api/v1/pods?limit=2",
+          listPage(["pod-1", "pod-2"], { continue: "next-page" }),
+        ),
+      );
+      await flushPromises();
+      await fetchMock.resolve(
+        createMockResponseFromString("http://127.0.0.1:9999/api-kube/api/v1/pods?limit=2&continue=next-page", ""),
+      );
+      await rejection;
     });
 
     it("says which page is the last", async () => {
@@ -1684,7 +1722,7 @@ describe("KubeApi", () => {
         ]);
       });
 
-      describe("when the request resolves with empty data", () => {
+      describe("when the request resolves with an empty PodList", () => {
         beforeEach(async () => {
           await fetchMock.resolveSpecific(
             ["http://127.0.0.1:9999/api-kube/api/v1/pods"],
@@ -1703,6 +1741,30 @@ describe("KubeApi", () => {
         it("the call should resolve to an empty list", async () => {
           expect(await listRequest).toEqual([]);
         });
+      });
+
+      it("rejects when the request resolves with an items list that is not a Kubernetes list", async () => {
+        const rejection = expect(listRequest).rejects.toThrow(
+          "GET multiple request to /api/v1/pods returned not an array: null",
+        );
+
+        await fetchMock.resolveSpecific(
+          ["http://127.0.0.1:9999/api-kube/api/v1/pods"],
+          createMockResponseFromString("http://127.0.0.1:9999/api-kube/api/v1/pods", JSON.stringify({ items: [] })),
+        );
+        await rejection;
+      });
+
+      it("rejects instead of resolving to an empty list when the request resolves with an empty body", async () => {
+        const rejection = expect(listRequest).rejects.toThrow(
+          "GET multiple request to /api/v1/pods returned not an array: null",
+        );
+
+        await fetchMock.resolveSpecific(
+          ["http://127.0.0.1:9999/api-kube/api/v1/pods"],
+          createMockResponseFromString("http://127.0.0.1:9999/api-kube/api/v1/pods", ""),
+        );
+        await rejection;
       });
     });
 

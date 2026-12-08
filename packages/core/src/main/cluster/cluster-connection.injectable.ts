@@ -28,6 +28,7 @@ import shellEnvironmentReadyInjectable from "../../features/shell-sync/main/shel
 import clusterVersionDetectorInjectable from "../cluster-detectors/cluster-version-detector.injectable";
 import detectClusterMetadataInjectable from "../cluster-detectors/detect-cluster-metadata.injectable";
 import accessibilityCacheInjectable from "./accessibility-cache.injectable";
+import { afterClusterActivationInjectionToken } from "./after-cluster-activation";
 import broadcastConnectionUpdateInjectable from "./broadcast-connection-update.injectable";
 import createAuthorizationApiInjectable from "./create-authorization-api.injectable";
 import createCanIInjectable from "./create-can-i.injectable";
@@ -54,6 +55,7 @@ import type { FreelensServerConnection } from "../../features/freelens-server/ma
 import type { DetectClusterMetadata } from "../cluster-detectors/detect-cluster-metadata.injectable";
 import type { FallibleOnlyClusterMetadataDetector } from "../cluster-detectors/token";
 import type { Accessibility, AccessibilityCache, AccessibilityIdentity } from "./accessibility-cache.injectable";
+import type { AfterClusterActivation } from "./after-cluster-activation";
 import type { BroadcastConnectionUpdate } from "./broadcast-connection-update.injectable";
 import type { CreateAuthorizationApi } from "./create-authorization-api.injectable";
 import type { CreateCanI } from "./create-can-i.injectable";
@@ -97,6 +99,7 @@ interface Dependencies {
   accessibilityCache: AccessibilityCache;
   connectionGuard: ConnectionGuard;
   requestConnectionFingerprint: RequestConnectionFingerprint;
+  afterActivation: () => AfterClusterActivation[];
 }
 
 /**
@@ -495,6 +498,15 @@ class ClusterConnection {
         level: "info",
         message: "Connected, waiting for view to load ...",
       });
+
+      for (const work of this.dependencies.afterActivation()) {
+        work.run(this.cluster).catch((error) => {
+          this.dependencies.logger.warn(
+            `[CLUSTER]: ${work.id} failed after the activation: ${error}`,
+            this.cluster.getMeta(),
+          );
+        });
+      }
     }
 
     return true;
@@ -1122,6 +1134,7 @@ const clusterConnectionInjectable = getInjectable({
         accessibilityCache: di.inject(accessibilityCacheInjectable, cluster),
         connectionGuard: di.inject(connectionGuardInjectable),
         requestConnectionFingerprint: di.inject(requestConnectionFingerprintInjectable),
+        afterActivation: () => di.injectMany(afterClusterActivationInjectionToken),
         removeProxyKubeconfig: di.inject(removeProxyKubeconfigInjectable, cluster),
         requestApiResources: di.inject(requestApiResourcesInjectable),
         createAuthorizationApi: di.inject(createAuthorizationApiInjectable),

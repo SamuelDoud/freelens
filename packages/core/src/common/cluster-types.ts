@@ -133,6 +133,14 @@ export interface ClusterPreferences extends ClusterPrometheusPreferences {
   useFreelensServer?: boolean;
   /** The user has been told once that the cluster has a Freelens server. */
   freelensServerNoticeShown?: boolean;
+  /**
+   * The kubectl to run for this cluster. Wins over the "Path to kubectl
+   * binary" preference and the kubectl matched to the cluster's version, and
+   * nothing is downloaded for the cluster while it is set.
+   */
+  kubectlPath?: string;
+  /** The helm to run for this cluster. Wins over the "Path to helm binary" preference. */
+  helmPath?: string;
 }
 
 /**
