@@ -184,6 +184,15 @@
   }
 }
 
+.lockedRow {
+  box-shadow: inset -3px 0 0 var(--colorWarning);
+}
+
+.lockMarker {
+  margin-left: 4px;
+  color: var(--colorWarning);
+}
+
 .objectChanges {
   display: flex;
   flex-direction: column;
