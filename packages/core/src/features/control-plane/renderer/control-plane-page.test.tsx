@@ -348,6 +348,24 @@ describe("<ControlPlanePage/>", () => {
     expect(navigateToSettings).toHaveBeenCalledWith("c1", "cloud");
   });
 
+  it("does not repeat the cloud line when the history of a range lacks the same credentials", async () => {
+    cloudStatus = noCredentials;
+    answer({
+      ...view,
+      range: "1h",
+      metrics: [
+        { id: "apiserver.requestRate", unavailable: noCredentials.unavailable! },
+        { id: "scheduler.unscheduledPods", unavailable: noCredentials.unavailable! },
+      ],
+    });
+
+    const result = render(<ControlPlanePage page="overview" />);
+
+    await waitFor(() => expect(result.getByTestId("control-plane-cloud")).toBeInTheDocument());
+    expect(result.getAllByText(/No AWS credentials are tied to this cluster/)).toHaveLength(1);
+    expect(result.queryByTestId("control-plane-shared-no-credentials")).not.toBeInTheDocument();
+  });
+
   it("names the tied credentials on the overview", async () => {
     cloudStatus = {
       clusterId: "c1",

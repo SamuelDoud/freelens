@@ -10,7 +10,7 @@ import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { reaction, runInAction } from "mobx";
 import { observer } from "mobx-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import navigateToEntitySettingsInjectable from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import { BarChart } from "../../../renderer/components/chart";
@@ -814,6 +814,8 @@ const Webhooks = ({ view }: { view: ControlPlaneView }) => {
 
 interface SectionProps {
   readonly component: ControlPlaneComponent;
+  /** A part's own page has its name as the page's title already. */
+  readonly untitled?: boolean;
   readonly view: ControlPlaneView;
   readonly bounds: { minTime: number; maxTime: number };
   readonly shared: ReadonlySet<string>;
@@ -821,7 +823,7 @@ interface SectionProps {
 }
 
 /** A component's charts, and why the rest has no data; nothing when the platform publishes none of it. */
-const Section = ({ component, view, bounds, shared, onOpenSettings }: SectionProps) => {
+const Section = ({ component, untitled, view, bounds, shared, onOpenSettings }: SectionProps) => {
   const notPublished = new Set(view.provider.notPublished);
   const metrics = catalogOfComponent(component)
     .filter(({ id }) => !notPublished.has(id))
@@ -839,7 +841,7 @@ const Section = ({ component, view, bounds, shared, onOpenSettings }: SectionPro
       id={`control-plane-${component}`}
       data-testid={`control-plane-section-${component}`}
     >
-      <h3>{componentTitles[component]}</h3>
+      {!untitled && <h3>{componentTitles[component]}</h3>}
       <div className={styles.charts}>
         {supplied.map((metric) => {
           if (catalogEntry(metric.id).kind === "status") {
@@ -966,26 +968,32 @@ const CloudLine = ({ status, onOpenSettings }: { status: ClusterCloudStatus; onO
   );
 };
 
-/** What Cluster Settings → Cloud says of the cluster, read when the overview opens and when the range changes. */
+/** A status this old is read again at the view's next poll, which runs only while the page is shown. */
+const cloudStatusMaxAgeMs = 30_000;
+
+/**
+ * What Cluster Settings → Cloud says of the cluster: read when the overview opens and when the
+ * range changes, and again with the view's polls once it is half a minute old, so that a profile
+ * picked in the settings shows when the user comes back. It makes no cloud call.
+ */
 const useCloudStatus = (
   { requestCloudStatus, clusterId }: Pick<Dependencies, "requestCloudStatus" | "clusterId">,
   range: ControlPlaneRange,
+  view: ControlPlaneView,
 ) => {
   const [status, setStatus] = useState<ClusterCloudStatus | undefined>();
+  const asked = useRef<{ at: number; range?: ControlPlaneRange }>({ at: 0 });
 
   useEffect(() => {
-    let live = true;
+    const stale = Date.now() - asked.current.at >= cloudStatusMaxAgeMs || asked.current.range !== range;
 
-    if (clusterId) {
-      requestCloudStatus(clusterId)
-        .then((next) => live && setStatus(next))
-        .catch(() => {});
-    }
+    if (!clusterId || !stale) return;
 
-    return () => {
-      live = false;
-    };
-  }, [clusterId, range]);
+    asked.current = { at: Date.now(), range };
+    requestCloudStatus(clusterId)
+      .then(setStatus)
+      .catch(() => {});
+  }, [clusterId, range, view]);
 
   return status;
 };
@@ -1003,9 +1011,12 @@ const Overview = ({
   range: ControlPlaneRange;
   onOpenSettings: () => void;
 }) => {
-  const cloudStatus = useCloudStatus(dependencies, range);
+  const cloudStatus = useCloudStatus(dependencies, range, view);
   const shared = sharedReasons(view);
   const sharedKeys = new Set(shared.map(reasonKey));
+  // The cloud line says it already when the history lacks the same credentials.
+  const cloudProblem = cloudStatus?.unavailable?.message;
+  const sharedShown = shared.filter(({ message }) => message !== cloudProblem);
   const openMetric = (id: CatalogId) => {
     const page = pageOfComponent(catalogEntry(id).component);
 
@@ -1016,7 +1027,7 @@ const Overview = ({
   return (
     <>
       {cloudStatus && <CloudLine status={cloudStatus} onOpenSettings={onOpenSettings} />}
-      <SharedReasons reasons={shared} onOpenSettings={onOpenSettings} />
+      <SharedReasons reasons={sharedShown} onOpenSettings={onOpenSettings} />
       <HealthSummary view={view} onOpen={openMetric} />
       <PageLines view={view} onOpen={dependencies.navigateToControlPlane} />
       {controlPlanePageOf("overview").components.map((component) => (
@@ -1073,6 +1084,7 @@ const NonInjectedControlPlanePage = observer((props: Dependencies & PageProps) =
                   view={view}
                   bounds={timeBounds(view, range)}
                   shared={noSharedReasons}
+                  untitled
                   onOpenSettings={onOpenSettings}
                 />
               ))
