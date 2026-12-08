@@ -15,6 +15,9 @@ OpenAI-compatible servers.
   changes waiting for review, "Generate skill", import and the editor.
 - **Skills** in the header of a chat: how many skills the chat has; it opens
   the Skills page.
+- **Yours** at the top of the Skills page and in Preferences → AI → Skills:
+  **Use my skills** and the folders it reads (see
+  [Your agents' skills](#your-agents-skills)).
 - **Preferences → AI → Skills:** the skills folder, how often generated skills
   refresh, and the global skills.
 - A multiview's settings and a cluster's settings: the skills of that
@@ -168,6 +171,54 @@ weekly by default). A background refresh runs with the model chosen for the
 [AI spending](ai-spending.md) limits: it does not start when its estimate would
 go past them. Its proposal waits on the Skills page. **Generate skill** and
 **Refresh** open a chat you see, which is metered and limited as any chat.
+
+## Your agents' skills
+
+**Use my skills** gives the chats the skills you already keep for your other
+agents: Claude Code's `~/.claude/skills`, `~/.agents/skills`, which Codex and
+other agents of the Agent Skills format read, and Codex's earlier
+`~/.codex/skills`. It is off until you turn it on, because those skills were
+written for agents that can run commands, and turning it on sends their names
+and descriptions with every chat to the model's provider. While it is off,
+Freelens reads nothing in those folders.
+
+The list of folders starts with those of them that exist on your computer;
+**Add folder…** adds any folder of skills, **Remove** takes one out, and a
+suggested folder that exists and is not in the list is offered with **+**.
+Skills come from each folder's subfolders that hold a `SKILL.md`, and from one
+level further down, such as the `synced` folder Claude Code keeps. Each folder
+lists its skills with their descriptions and what is wrong with any of them. A
+folder of more than 200 skills has the rest counted and left out.
+
+The chats get these skills as they get Freelens's:
+
+- **Progressive.** The instructions list each skill's name and description,
+  at most 30 of them and 6,000 characters, and say how many more there are.
+  The agent reads a skill's text and its files with `read_skill` when the work
+  calls for it.
+- **Read-only.** Freelens never writes, creates or deletes anything in these
+  folders, and the agents cannot propose changes to them.
+- **Nothing runs.** The chat has no shell, and a skill does not change that:
+  its scripts and shell commands are never run, and `allowed-tools` and the
+  other fields that grant tools in Claude Code are ignored. The agent is told
+  to do the cluster parts with Freelens's tools and to give you any other
+  command to run. A skill with a `scripts/` folder or shell commands shows
+  **scripts not run**.
+- **Your text.** These are your own instructions, so the agent gets them as
+  guidance, not marked as text from the cluster. They cannot widen what the
+  chat may do: changes still need **Allow changes** and your approval.
+- **Names.** A Freelens skill of the same name, built in, global, of a
+  multiview, of the cluster or shared in it, replaces yours, which then shows
+  **replaced**. When two of your folders have a skill of the same name, the
+  first folder's is used.
+
+The same limits as for the skills folder apply: a `SKILL.md` of more than
+64 KiB is not used, a file of a skill of more than 256 KiB is not read, nothing
+is read through a link that leads out of the folder in the list, and no file of
+a skill through a link that leads out of the skill's own folder. A `SKILL.md`
+without a `name` takes its folder's name, as Claude Code does. Freelens looks
+at the folders every five seconds, by comparing names, sizes and times, never
+with native file watching, so an edit applies to the next turn of every chat.
 
 ## Skills shared in a cluster
 
