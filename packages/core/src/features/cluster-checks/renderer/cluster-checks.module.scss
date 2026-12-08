@@ -303,14 +303,6 @@
   }
 }
 
-.rowCritical {
-  box-shadow: inset 3px 0 0 var(--colorError);
-}
-
-.rowWarning {
-  box-shadow: inset 3px 0 0 var(--colorWarning);
-}
-
 .listInfo {
   display: inline-flex;
   align-items: center;

@@ -41,34 +41,3 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-// The cell with the arrow at the left of each row, and its header.
-.toggleCell {
-  flex: 0 0 28px !important;
-  padding-left: 4px !important;
-  padding-right: 0 !important;
-}
-
-.chevron {
-  transition: transform 180ms ease-out;
-}
-
-.chevronOpen {
-  transform: rotate(90deg);
-}
-
-// The cell with the button that opens the side panel, at the right of each row.
-.drawerCell {
-  flex: 0 0 28px !important;
-  padding-left: 0 !important;
-}
-
-.drawerIcon {
-  transform: scaleX(-1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
