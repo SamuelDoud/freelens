@@ -11,14 +11,19 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { reaction, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React, { useEffect, useState } from "react";
+import navigateToEntitySettingsInjectable from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import { BarChart } from "../../../renderer/components/chart";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import { cloudLabels } from "../../cloud/common/clouds";
+import { getClusterCloudStatusChannel } from "../../cloud/common/state";
 import frameActivityInjectable from "../../frame-activity/renderer/frame-activity.injectable";
-import { catalogEntry, catalogOfComponent, componentTitles, controlPlaneComponents } from "../common/catalog";
+import { catalogEntry, catalogOfComponent, componentTitles } from "../common/catalog";
 import { controlPlanePauseChannel, controlPlaneViewChannel } from "../common/channels";
 import { formatMetric, formatValue, reasonTitles } from "../common/format";
+import navigateToControlPlaneInjectable from "../common/navigate-to-control-plane.injectable";
+import { controlPlanePageOf, controlPlanePages, isPagePublished, pageOfComponent } from "../common/pages";
 import { HealthDot, healthTitles, ProviderBadge } from "./control-plane-badge";
 import styles from "./control-plane-page.module.scss";
 import controlPlaneRangeInjectable from "./control-plane-range.injectable";
@@ -30,8 +35,11 @@ import type { ChartOptions } from "chart.js";
 import type { IObservableValue } from "mobx";
 
 import type { OpenAiChat } from "../../ai-chat/renderer/open-ai-chat.injectable";
+import type { ClusterCloudStatus } from "../../cloud/common/state";
 import type { FrameActivity } from "../../frame-activity/renderer/frame-activity.injectable";
 import type { CatalogId, ControlPlaneComponent, Dimension } from "../common/catalog";
+import type { NavigateToControlPlane } from "../common/navigate-to-control-plane.injectable";
+import type { ControlPlanePageId, ControlPlanePage as Page } from "../common/pages";
 import type { Unavailable } from "../common/provider";
 import type {
   ControlPlaneRange,
@@ -59,10 +67,50 @@ interface Dependencies {
   readonly openAiChat: OpenAiChat;
   readonly frameActivity: FrameActivity;
   readonly status: IObservableValue<ControlPlaneStatus | undefined>;
+  readonly navigateToControlPlane: NavigateToControlPlane;
+  /** What Cluster Settings → Cloud says about the cluster; it makes no cloud call. */
+  readonly requestCloudStatus: (clusterId: string) => Promise<ClusterCloudStatus>;
+  readonly openCloudSettings: () => void;
+}
+
+interface PageProps {
+  readonly page: ControlPlanePageId;
 }
 
 export const askAiMessage =
   "Check the health of this cluster's control plane with control_plane_health and tell me what needs attention.";
+
+/** The chat of a subpage starts from its own component. */
+export const askAiMessageOf = (page: Page) =>
+  page.id === "overview"
+    ? askAiMessage
+    : `Check the health of this cluster's ${page.title.toLowerCase()} with control_plane_health (component "${page.components[0]}") and tell me what needs attention.`;
+
+/** Where a message sends the user to fix it; the page makes it a link. */
+const cloudSettingsText = "Cluster Settings → Cloud";
+
+/** A message, with its `commands` as code and its mention of Cluster Settings → Cloud as a link there. */
+const MessageText = ({ text, onOpenSettings }: { text: string; onOpenSettings: () => void }) => (
+  <>
+    {text.split(cloudSettingsText).map((part, index) => (
+      <React.Fragment key={index}>
+        {index > 0 && (
+          <button
+            type="button"
+            className={styles.inlineLink}
+            onClick={onOpenSettings}
+            data-testid="control-plane-cloud-settings-link"
+          >
+            {cloudSettingsText}
+          </button>
+        )}
+        {part
+          .split("`")
+          .map((piece, codeIndex) => (codeIndex % 2 === 1 ? <code key={codeIndex}>{piece}</code> : piece))}
+      </React.Fragment>
+    ))}
+  </>
+);
 
 const rangeTitles: Record<ControlPlaneRange, string> = {
   live: "Live",
@@ -252,7 +300,7 @@ const sourceChipText = (source: SourceState) => {
   }
 };
 
-const SourceDetail = ({ source }: { source: SourceState }) => (
+const SourceDetail = ({ source, onOpenSettings }: { source: SourceState; onOpenSettings: () => void }) => (
   <div className={styles.sourceDetail} data-testid={`control-plane-source-detail-${source.id}`}>
     {source.state === "available" && (
       <p>
@@ -267,7 +315,8 @@ const SourceDetail = ({ source }: { source: SourceState }) => (
     {source.unavailable && (
       <>
         <p>
-          <strong>{reasonTitles[source.unavailable.reason]}.</strong> {source.unavailable.message}{" "}
+          <strong>{reasonTitles[source.unavailable.reason]}.</strong>{" "}
+          <MessageText text={source.unavailable.message} onOpenSettings={onOpenSettings} />{" "}
           {retryText(source.unavailable.retryAt)}
         </p>
         {source.unavailable.fix && <Fix fix={source.unavailable.fix} />}
@@ -290,15 +339,19 @@ const detectionText = (provider: ProviderInfo) => {
 };
 
 const Header = ({
+  title,
   view,
   range,
   onRange,
   onAskAi,
+  onOpenSettings,
 }: {
+  title: string;
   view: ControlPlaneView;
   range: ControlPlaneRange;
   onRange: (range: ControlPlaneRange) => void;
   onAskAi: () => void;
+  onOpenSettings: () => void;
 }) => {
   const [openSource, setOpenSource] = useState<string | undefined>();
   const { provider } = view;
@@ -307,7 +360,7 @@ const Header = ({
   return (
     <div className={styles.header}>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className={styles.title}>Control plane</h2>
+        <h2 className={styles.title}>{title}</h2>
         <ProviderBadge badge={provider.badge} preview={provider.preview} title={provider.account} />
         <span title={detectionText(provider)} data-testid="control-plane-provider">
           {[provider.name, provider.region, provider.clusterName].filter(Boolean).join(" · ")}
@@ -356,10 +409,10 @@ const Header = ({
           </button>
         ))}
       </div>
-      {selected && <SourceDetail source={selected} />}
+      {selected && <SourceDetail source={selected} onOpenSettings={onOpenSettings} />}
       {!view.history.available && view.history.message && (
         <p className={styles.muted} data-testid="control-plane-history-note">
-          {view.history.message}
+          <MessageText text={view.history.message} onOpenSettings={onOpenSettings} />
         </p>
       )}
     </div>
@@ -377,23 +430,28 @@ const maxLatest = (metric: MetricView | undefined) => {
 };
 
 interface TileProps {
+  readonly id: CatalogId;
   readonly title: string;
-  readonly metric: MetricView | undefined;
+  readonly view: ControlPlaneView;
   readonly value: string | undefined;
   readonly note?: string;
+  readonly onOpen: (id: CatalogId) => void;
 }
 
-const Tile = ({ title, metric, value, note }: TileProps) => {
-  const id = metric?.id;
+/** A golden signal, which opens the page of its chart; nothing when the platform does not publish it. */
+const Tile = ({ id, title, view, value, note, onOpen }: TileProps) => {
+  if (view.provider.notPublished.includes(id)) return null;
+
+  const metric = metricOf(view, id);
   const unavailable = metric?.unavailable;
 
   return (
     <button
       type="button"
       className={cssNames(styles.tile, metric?.severity && styles[metric.severity])}
-      onClick={() => id && scrollTo(metricAnchor(id))}
-      title={id ? catalogEntry(id).help : undefined}
-      data-testid={id ? `control-plane-tile-${id}` : undefined}
+      onClick={() => onOpen(id)}
+      title={catalogEntry(id).help}
+      data-testid={`control-plane-tile-${id}`}
     >
       <span className={styles.tileTitle}>{title}</span>
       <span className={styles.tileValue}>{value ?? (unavailable ? reasonTitles[unavailable.reason] : "…")}</span>
@@ -405,50 +463,57 @@ const Tile = ({ title, metric, value, note }: TileProps) => {
 const latestText = (metric: MetricView | undefined) =>
   metric?.latest !== undefined ? formatMetric(metric.id, metric.latest) : undefined;
 
-const HealthSummary = ({ view }: { view: ControlPlaneView }) => {
+const HealthSummary = ({ view, onOpen }: { view: ControlPlaneView; onOpen: (id: CatalogId) => void }) => {
   const readyz = metricOf(view, "health.readyz");
   const passing = readyz?.checks?.filter(({ ok }) => ok).length;
   const slowest = metricOf(view, "webhooks.latencyP99");
   const slowestValue = maxLatest(slowest);
-  const unscheduled = metricOf(view, "scheduler.unscheduledPods");
+  const tile = { view, onOpen };
 
   return (
     <div className={styles.tiles} data-testid="control-plane-tiles">
       <Tile
+        {...tile}
+        id="health.readyz"
         title="Ready"
-        metric={readyz}
         value={readyz?.checks ? (readyz.latest === 1 ? "Ready" : "Not ready") : undefined}
         note={readyz?.checks ? `${passing} of ${readyz.checks.length} checks` : undefined}
       />
       <Tile
+        {...tile}
+        id="apiserver.errorRatio"
         title="Errors"
-        metric={metricOf(view, "apiserver.errorRatio")}
         value={latestText(metricOf(view, "apiserver.errorRatio"))}
       />
       <Tile
+        {...tile}
+        id="apiserver.latencyP99"
         title="p99"
-        metric={metricOf(view, "apiserver.latencyP99")}
         value={latestText(metricOf(view, "apiserver.latencyP99"))}
       />
       <Tile
+        {...tile}
+        id="apf.rejectedRate"
         title="APF rejections"
-        metric={metricOf(view, "apf.rejectedRate")}
         value={latestText(metricOf(view, "apf.rejectedRate"))}
       />
       <Tile
+        {...tile}
+        id="storage.dbSizeBytes"
         title="Storage"
-        metric={metricOf(view, "storage.dbSizeBytes")}
         value={latestText(metricOf(view, "storage.dbSizeBytes"))}
       />
       <Tile
+        {...tile}
+        id="scheduler.unscheduledPods"
         title="Unscheduled pods"
-        metric={unscheduled}
-        value={latestText(unscheduled)}
+        value={latestText(metricOf(view, "scheduler.unscheduledPods"))}
         note={catalogEntry("scheduler.unscheduledPods").standIn ? "stand-in" : undefined}
       />
       <Tile
+        {...tile}
+        id="webhooks.latencyP99"
         title="Slowest webhook"
-        metric={slowest}
         value={
           slowestValue !== undefined
             ? formatMetric("webhooks.latencyP99", slowestValue)
@@ -616,7 +681,13 @@ export const sharedReasons = (view: ControlPlaneView): Unavailable[] => {
   return [...sections.values()].filter(({ components }) => components.size > 1).map(({ unavailable }) => unavailable);
 };
 
-const SharedReasons = ({ reasons }: { reasons: readonly Unavailable[] }) => (
+const SharedReasons = ({
+  reasons,
+  onOpenSettings,
+}: {
+  reasons: readonly Unavailable[];
+  onOpenSettings: () => void;
+}) => (
   <>
     {reasons.map((unavailable) => (
       <div
@@ -625,7 +696,8 @@ const SharedReasons = ({ reasons }: { reasons: readonly Unavailable[] }) => (
         data-testid={`control-plane-shared-${unavailable.reason}`}
       >
         <p>
-          <strong>{reasonTitles[unavailable.reason]}:</strong> {unavailable.message} {retryText(unavailable.retryAt)}
+          <strong>{reasonTitles[unavailable.reason]}:</strong>{" "}
+          <MessageText text={unavailable.message} onOpenSettings={onOpenSettings} /> {retryText(unavailable.retryAt)}
         </p>
         {unavailable.fix && <Fix fix={unavailable.fix} />}
       </div>
@@ -638,10 +710,12 @@ const UnavailableGroups = ({
   metrics,
   provider,
   shared,
+  onOpenSettings,
 }: {
   metrics: readonly MetricView[];
   provider: ProviderInfo;
   shared: ReadonlySet<string>;
+  onOpenSettings: () => void;
 }) => {
   const groups = new Map<string, { unavailable: Unavailable; ids: CatalogId[] }>();
 
@@ -672,11 +746,13 @@ const UnavailableGroups = ({
           ))}
           <p>
             <strong>{reasonTitles[unavailable.reason]}:</strong> {ids.map((id) => catalogEntry(id).title).join(", ")} —{" "}
-            {shared.has(reasonKey(unavailable))
-              ? "see above."
-              : unavailable.reason === "sampling"
-                ? "Waiting for a second sample."
-                : unavailable.message}{" "}
+            {shared.has(reasonKey(unavailable)) ? (
+              "see above."
+            ) : unavailable.reason === "sampling" ? (
+              "Waiting for a second sample."
+            ) : (
+              <MessageText text={unavailable.message} onOpenSettings={onOpenSettings} />
+            )}{" "}
             {!shared.has(reasonKey(unavailable)) && retryText(unavailable.retryAt)}
           </p>
           {unavailable.fix && !shared.has(reasonKey(unavailable)) && <Fix fix={unavailable.fix} />}
@@ -736,20 +812,26 @@ const Webhooks = ({ view }: { view: ControlPlaneView }) => {
   );
 };
 
-const Section = ({
-  component,
-  view,
-  bounds,
-  shared,
-}: {
-  component: ControlPlaneComponent;
-  view: ControlPlaneView;
-  bounds: { minTime: number; maxTime: number };
-  shared: ReadonlySet<string>;
-}) => {
-  const metrics = catalogOfComponent(component).map(({ id }) => metricOf(view, id) ?? { id });
+interface SectionProps {
+  readonly component: ControlPlaneComponent;
+  readonly view: ControlPlaneView;
+  readonly bounds: { minTime: number; maxTime: number };
+  readonly shared: ReadonlySet<string>;
+  readonly onOpenSettings: () => void;
+}
+
+/** A component's charts, and why the rest has no data; nothing when the platform publishes none of it. */
+const Section = ({ component, view, bounds, shared, onOpenSettings }: SectionProps) => {
+  const notPublished = new Set(view.provider.notPublished);
+  const metrics = catalogOfComponent(component)
+    .filter(({ id }) => !notPublished.has(id))
+    .map(({ id }) => metricOf(view, id) ?? { id });
   const supplied = metrics.filter((metric) => metric.source && !metric.unavailable);
   const pending = metrics.filter((metric) => !metric.source && !metric.unavailable);
+
+  if (metrics.length === 0 && component !== "webhooks") {
+    return null;
+  }
 
   return (
     <section
@@ -785,7 +867,7 @@ const Section = ({
         })}
       </div>
       {component === "webhooks" && <Webhooks view={view} />}
-      <UnavailableGroups metrics={metrics} provider={view.provider} shared={shared} />
+      <UnavailableGroups metrics={metrics} provider={view.provider} shared={shared} onOpenSettings={onOpenSettings} />
       {pending.length > 0 && (
         <p className={styles.muted}>
           {`Waiting for the first sample: ${pending.map(({ id }) => catalogEntry(id).title.toLowerCase()).join(", ")}`}
@@ -795,12 +877,170 @@ const Section = ({
   );
 };
 
-const NonInjectedControlPlanePage = observer((dependencies: Dependencies) => {
-  const range = dependencies.range.get();
-  const view = useControlPlaneView(dependencies, range);
-  const setRange = (next: ControlPlaneRange) => dependencies.range.set(next);
-  const shared = view ? sharedReasons(view) : [];
+/** The values an overview line names for each subpage, the first of them its headline. */
+const pageHeadlines: Record<Exclude<ControlPlanePageId, "overview">, readonly CatalogId[]> = {
+  apiserver: ["apiserver.latencyP99", "apiserver.errorRatio", "apiserver.requestRate"],
+  flowcontrol: ["apf.rejectedRate", "apf.inQueue"],
+  storage: ["storage.dbSizeBytes", "storage.requestLatencyP99"],
+  scheduler: ["scheduler.pendingPods", "scheduler.unscheduledPods"],
+  "controller-manager": ["kcm.workqueueDepth", "kcm.workqueueLatencyP99"],
+  webhooks: ["webhooks.latencyP99", "webhooks.rejectionRate"],
+};
+
+const headlineText = (view: ControlPlaneView, id: CatalogId) => {
+  const metric = metricOf(view, id);
+  // A webhook's latency is that of the slowest webhook, as the health colours judge it.
+  const value = id === "webhooks.latencyP99" ? maxLatest(metric) : metric?.latest;
+
+  return value === undefined ? undefined : `${catalogEntry(id).title} ${formatMetric(id, value)}`;
+};
+
+const pageHealth = (metrics: readonly MetricView[]) => {
+  if (metrics.some(({ severity }) => severity === "critical")) return "critical";
+  if (metrics.some(({ severity }) => severity === "warning")) return "warning";
+
+  return metrics.some(({ latest }) => latest !== undefined) ? "healthy" : "unknown";
+};
+
+/** One line per subpage the platform has something for: its health, its main values, and how much has no data. */
+const PageLines = ({ view, onOpen }: { view: ControlPlaneView; onOpen: (page: ControlPlanePageId) => void }) => (
+  <ul className={styles.pageLines} data-testid="control-plane-page-lines">
+    {controlPlanePages
+      .filter((page) => page.id !== "overview" && isPagePublished(page, view.provider.notPublished))
+      .map((page) => {
+        const metrics = view.metrics.filter(({ id }) => page.components.includes(catalogEntry(id).component));
+        const values = pageHeadlines[page.id as keyof typeof pageHeadlines]
+          .map((id) => headlineText(view, id))
+          .filter(Boolean);
+        const withoutData = metrics.filter(
+          ({ unavailable }) => unavailable && unavailable.reason !== "sampling",
+        ).length;
+
+        return (
+          <li key={page.id} data-testid={`control-plane-page-line-${page.id}`}>
+            <HealthDot status={pageHealth(metrics)} />
+            <button type="button" className={styles.inlineLink} onClick={() => onOpen(page.id)}>
+              {page.title}
+            </button>
+            <span>{values.join(" · ")}</span>
+            {withoutData > 0 && <span className={styles.muted}>{`${withoutData} without data`}</span>}
+          </li>
+        );
+      })}
+  </ul>
+);
+
+/**
+ * Which cloud credentials the history and the posture read with, from what Cluster Settings → Cloud
+ * knows; with none tied, what to pick there, and a link there.
+ */
+const CloudLine = ({ status, onOpenSettings }: { status: ClusterCloudStatus; onOpenSettings: () => void }) => {
+  if (status.state === "none" || !status.cloud) return null;
+
+  const cloud = cloudLabels[status.cloud];
+  const settingsLink = (
+    <button type="button" className={styles.inlineLink} onClick={onOpenSettings}>
+      {cloudSettingsText}
+    </button>
+  );
+
+  if (status.state === "unavailable" || status.state === "off") {
+    return (
+      <div className={styles.unavailable} data-testid="control-plane-cloud">
+        <p>
+          <strong>{status.unavailable ? reasonTitles[status.unavailable.reason] : `${cloud} off`}:</strong>{" "}
+          <MessageText text={status.message} onOpenSettings={onOpenSettings} />
+          {!status.message.includes(cloudSettingsText) && <> {settingsLink}</>}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <p className={styles.muted} data-testid="control-plane-cloud">
+      {`${cloud} credentials: ${status.tiedBy ?? "tied"}`}
+      {status.state === "verified" ? " · identity verified" : ""}
+      {" · "}
+      {settingsLink}
+    </p>
+  );
+};
+
+/** What Cluster Settings → Cloud says of the cluster, read when the overview opens and when the range changes. */
+const useCloudStatus = (
+  { requestCloudStatus, clusterId }: Pick<Dependencies, "requestCloudStatus" | "clusterId">,
+  range: ControlPlaneRange,
+) => {
+  const [status, setStatus] = useState<ClusterCloudStatus | undefined>();
+
+  useEffect(() => {
+    let live = true;
+
+    if (clusterId) {
+      requestCloudStatus(clusterId)
+        .then((next) => live && setStatus(next))
+        .catch(() => {});
+    }
+
+    return () => {
+      live = false;
+    };
+  }, [clusterId, range]);
+
+  return status;
+};
+
+const Overview = ({
+  view,
+  bounds,
+  dependencies,
+  range,
+  onOpenSettings,
+}: {
+  view: ControlPlaneView;
+  bounds: { minTime: number; maxTime: number };
+  dependencies: Dependencies;
+  range: ControlPlaneRange;
+  onOpenSettings: () => void;
+}) => {
+  const cloudStatus = useCloudStatus(dependencies, range);
+  const shared = sharedReasons(view);
   const sharedKeys = new Set(shared.map(reasonKey));
+  const openMetric = (id: CatalogId) => {
+    const page = pageOfComponent(catalogEntry(id).component);
+
+    if (page.id === "overview") scrollTo(metricAnchor(id));
+    else dependencies.navigateToControlPlane(page.id);
+  };
+
+  return (
+    <>
+      {cloudStatus && <CloudLine status={cloudStatus} onOpenSettings={onOpenSettings} />}
+      <SharedReasons reasons={shared} onOpenSettings={onOpenSettings} />
+      <HealthSummary view={view} onOpen={openMetric} />
+      <PageLines view={view} onOpen={dependencies.navigateToControlPlane} />
+      {controlPlanePageOf("overview").components.map((component) => (
+        <Section
+          key={component}
+          component={component}
+          view={view}
+          bounds={bounds}
+          shared={sharedKeys}
+          onOpenSettings={onOpenSettings}
+        />
+      ))}
+    </>
+  );
+};
+
+const noSharedReasons: ReadonlySet<string> = new Set();
+
+const NonInjectedControlPlanePage = observer((props: Dependencies & PageProps) => {
+  const page = controlPlanePageOf(props.page);
+  const range = props.range.get();
+  const view = useControlPlaneView(props, range);
+  const setRange = (next: ControlPlaneRange) => props.range.set(next);
+  const onOpenSettings = props.openCloudSettings;
 
   return (
     <TabLayout scrollable>
@@ -810,22 +1050,37 @@ const NonInjectedControlPlanePage = observer((dependencies: Dependencies) => {
         {view && (
           <>
             <Header
+              title={page.id === "overview" ? "Control plane" : page.title}
               view={view}
               range={range}
               onRange={setRange}
-              onAskAi={() => void dependencies.openAiChat(undefined, askAiMessage)}
+              onAskAi={() => void props.openAiChat(undefined, askAiMessageOf(page))}
+              onOpenSettings={onOpenSettings}
             />
-            <SharedReasons reasons={shared} />
-            <HealthSummary view={view} />
-            {controlPlaneComponents.map((component) => (
-              <Section
-                key={component}
-                component={component}
+            {page.id === "overview" ? (
+              <Overview
                 view={view}
                 bounds={timeBounds(view, range)}
-                shared={sharedKeys}
+                dependencies={props}
+                range={range}
+                onOpenSettings={onOpenSettings}
               />
-            ))}
+            ) : isPagePublished(page, view.provider.notPublished) ? (
+              page.components.map((component) => (
+                <Section
+                  key={component}
+                  component={component}
+                  view={view}
+                  bounds={timeBounds(view, range)}
+                  shared={noSharedReasons}
+                  onOpenSettings={onOpenSettings}
+                />
+              ))
+            ) : (
+              <p className={styles.muted} data-testid="control-plane-not-published">
+                {`${view.provider.name} does not publish the metrics of its ${page.title.toLowerCase()}.`}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -833,14 +1088,36 @@ const NonInjectedControlPlanePage = observer((dependencies: Dependencies) => {
   );
 });
 
-export const ControlPlanePage = withInjectables<Dependencies>(NonInjectedControlPlanePage, {
-  getProps: (di) => ({
-    requestFromChannel: di.inject(requestFromChannelInjectionToken) as RequestFromChannel,
-    sendMessageToChannel: di.inject(sendMessageToChannelInjectionToken) as SendMessageToChannel,
-    clusterId: di.inject(hostedClusterIdInjectable),
-    range: di.inject(controlPlaneRangeInjectable),
-    openAiChat: di.inject(openAiChatInjectable),
-    frameActivity: di.inject(frameActivityInjectable),
-    status: di.inject(controlPlaneStatusInjectable),
-  }),
+export const ControlPlanePage = withInjectables<Dependencies, PageProps>(NonInjectedControlPlanePage, {
+  getProps: (di, props) => {
+    const requestFromChannel = di.inject(requestFromChannelInjectionToken) as RequestFromChannel;
+    const clusterId = di.inject(hostedClusterIdInjectable);
+
+    return {
+      ...props,
+      requestFromChannel,
+      sendMessageToChannel: di.inject(sendMessageToChannelInjectionToken) as SendMessageToChannel,
+      clusterId,
+      range: di.inject(controlPlaneRangeInjectable),
+      openAiChat: di.inject(openAiChatInjectable),
+      frameActivity: di.inject(frameActivityInjectable),
+      status: di.inject(controlPlaneStatusInjectable),
+      navigateToControlPlane: (page) => di.inject(navigateToControlPlaneInjectable)(page),
+      requestCloudStatus: (id) => requestFromChannel(getClusterCloudStatusChannel, id),
+      openCloudSettings: () => clusterId && di.inject(navigateToEntitySettingsInjectable)(clusterId, "cloud"),
+    };
+  },
 });
+
+const pageComponent = (page: ControlPlanePageId) => () => <ControlPlanePage page={page} />;
+
+/** The component of each page's route. */
+export const controlPlanePageComponents: Record<ControlPlanePageId, React.ComponentType> = {
+  overview: pageComponent("overview"),
+  apiserver: pageComponent("apiserver"),
+  flowcontrol: pageComponent("flowcontrol"),
+  storage: pageComponent("storage"),
+  scheduler: pageComponent("scheduler"),
+  "controller-manager": pageComponent("controller-manager"),
+  webhooks: pageComponent("webhooks"),
+};

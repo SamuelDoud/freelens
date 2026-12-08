@@ -120,6 +120,17 @@ exports[`workload overview > when navigating to workload overview > renders 1`] 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -1038,6 +1049,17 @@ exports[`workload overview > when navigating to workload overview > when the ove
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>

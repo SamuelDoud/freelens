@@ -9,16 +9,20 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, fireEvent, waitFor } from "@testing-library/react";
 import { observable } from "mobx";
+import navigateToEntitySettingsInjectable from "../../../common/front-end-routing/routes/entity-settings/navigate-to-entity-settings.injectable";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import { renderFor } from "../../../renderer/components/test-utils/renderFor";
 import { getDiForUnitTesting } from "../../../renderer/getDiForUnitTesting";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
+import { getClusterCloudStatusChannel } from "../../cloud/common/state";
 import { controlPlanePauseChannel, controlPlaneViewChannel } from "../common/channels";
 import navigateToControlPlaneInjectable from "../common/navigate-to-control-plane.injectable";
-import { askAiMessage, ControlPlanePage } from "./control-plane-page";
+import { controlPlanePageOf } from "../common/pages";
+import { askAiMessage, askAiMessageOf, ControlPlanePage } from "./control-plane-page";
 import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 import { ControlPlaneStrip } from "./control-plane-strip";
 
+import type { ClusterCloudStatus } from "../../cloud/common/state";
 import type { ControlPlaneStatus, ControlPlaneView } from "../common/summary";
 
 const barChart = vi.fn();
@@ -32,7 +36,7 @@ vi.mock("../../../renderer/components/chart", () => ({
 }));
 
 const now = Date.now();
-const notExposed = "The scheduler serves its metrics on port 10259 of its own host.";
+const notInMetrics = "Not among the metrics of /metrics.";
 
 const view: ControlPlaneView = {
   clusterId: "c1",
@@ -44,6 +48,23 @@ const view: ControlPlaneView = {
     signals: [],
     docs: [
       { title: "Kubernetes metrics reference", url: "https://kubernetes.io/docs/reference/instrumentation/metrics/" },
+    ],
+    notPublished: [
+      "scheduler.pendingPods",
+      "scheduler.attemptRate",
+      "scheduler.attemptLatencyP99",
+      "kcm.workqueueDepth",
+      "kcm.workqueueLatencyP99",
+      "kcm.workqueueAddRate",
+      "kcm.nodeEvictionRate",
+      "storage.dbInUseBytes",
+      "storage.dbUsagePercent",
+      "etcd.hasLeader",
+      "etcd.leaderChanges",
+      "resources.apiserverCpuPercent",
+      "resources.apiserverMemoryPercent",
+      "resources.etcdCpuPercent",
+      "resources.etcdMemoryPercent",
     ],
   },
   range: "live",
@@ -102,9 +123,9 @@ const view: ControlPlaneView = {
         fix: { kind: "rbac-yaml", text: "kind: ClusterRole\nname: freelens-control-plane-viewer" },
       },
     },
-    { id: "scheduler.pendingPods", unavailable: { reason: "not-exposed", message: notExposed } },
-    { id: "scheduler.attemptRate", unavailable: { reason: "not-exposed", message: notExposed } },
-    { id: "scheduler.attemptLatencyP99", unavailable: { reason: "not-exposed", message: notExposed } },
+    { id: "storage.dbSizeBytes", source: "apiserver", latest: 2e8, total: [[now, 2e8]] },
+    { id: "storage.objects", unavailable: { reason: "not-exposed", message: notInMetrics } },
+    { id: "storage.requestLatencyP99", unavailable: { reason: "not-exposed", message: notInMetrics } },
   ],
   history: { available: false, message: "Ranges beyond Live need a history source." },
   replicas: { seen: 1, leases: 3 },
@@ -127,22 +148,54 @@ const setVisibility = (state: DocumentVisibilityState) => {
   document.dispatchEvent(new Event("visibilitychange"));
 };
 
+const noCredentials: ClusterCloudStatus = {
+  clusterId: "c1",
+  state: "unavailable",
+  cloud: "aws",
+  provider: "eks",
+  message:
+    "No AWS credentials are tied to this cluster: its kubeconfig signs in without `aws eks get-token`. Pick an AWS profile in Cluster Settings → Cloud.",
+  unavailable: {
+    reason: "no-credentials",
+    message:
+      "No AWS credentials are tied to this cluster: its kubeconfig signs in without `aws eks get-token`. Pick an AWS profile in Cluster Settings → Cloud.",
+  },
+};
+
 describe("<ControlPlanePage/>", () => {
   let request: ReturnType<typeof vi.fn>;
   let send: ReturnType<typeof vi.fn>;
   let openAiChat: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn>;
+  let navigateToSettings: ReturnType<typeof vi.fn>;
+  let cloudStatus: ClusterCloudStatus;
   let render: ReturnType<typeof renderFor>;
+
+  const answer = (shown: ControlPlaneView) =>
+    request.mockImplementation(async (channel: { id: string }) =>
+      channel.id === controlPlaneViewChannel.id
+        ? shown
+        : channel.id === getClusterCloudStatusChannel.id
+          ? cloudStatus
+          : undefined,
+    );
 
   beforeEach(() => {
     const di = getDiForUnitTesting();
 
-    request = vi.fn(async (channel: { id: string }) => (channel.id === controlPlaneViewChannel.id ? view : undefined));
+    request = vi.fn();
+    cloudStatus = { clusterId: "c1", state: "none", message: "No cloud provider detected." };
+    answer(view);
     send = vi.fn();
     openAiChat = vi.fn(async () => {});
+    navigate = vi.fn();
+    navigateToSettings = vi.fn();
     di.override(requestFromChannelInjectionToken, () => request as never);
     di.override(sendMessageToChannelInjectionToken, () => send as never);
     di.override(hostedClusterIdInjectable, () => "c1");
     di.override(openAiChatInjectable, () => openAiChat as never);
+    di.override(navigateToControlPlaneInjectable, () => navigate as never);
+    di.override(navigateToEntitySettingsInjectable, () => navigateToSettings as never);
     render = renderFor(di);
     barChart.mockReset();
     setVisibility("visible");
@@ -152,43 +205,101 @@ describe("<ControlPlanePage/>", () => {
     setVisibility("visible");
   });
 
-  it("shows the provider, the tiles and one chart per dimension", async () => {
-    const result = render(<ControlPlanePage />);
+  it("shows the provider, the tiles, the health checks and one line per part on the overview", async () => {
+    const result = render(<ControlPlanePage page="overview" />);
 
     await waitFor(() => expect(result.getByTestId("control-plane-tiles")).toBeInTheDocument());
 
     expect(request).toHaveBeenCalledWith(controlPlaneViewChannel, { clusterId: "c1", range: "live" });
     expect(result.getByTestId("control-plane-badge")).toHaveTextContent("K8s");
     expect(result.getByTestId("control-plane-tile-apiserver.latencyP99")).toHaveTextContent("84 ms");
+    expect(result.getByTestId("control-plane-checks-health.readyz")).toHaveTextContent("all 2 passing");
+    expect(result.getByTestId("control-plane-page-line-apiserver")).toHaveTextContent(
+      "API serverLatency p99 84 ms · Requests 52 req/s",
+    );
+    expect(result.getByTestId("control-plane-page-line-storage")).toHaveTextContent("2 without data");
+    expect(result.queryByTestId("control-plane-chart-apiserver.requestRate-verb")).not.toBeInTheDocument();
+
+    fireEvent.click(result.getByTestId("control-plane-tile-apiserver.latencyP99"));
+    expect(navigate).toHaveBeenCalledWith("apiserver");
+
+    fireEvent.click(result.getByText("Storage", { selector: "button" }));
+    expect(navigate).toHaveBeenCalledWith("storage");
+  });
+
+  it("leaves out what the platform does not publish: its lines, its tiles and a part with nothing left", async () => {
+    const result = render(<ControlPlanePage page="overview" />);
+
+    await waitFor(() => expect(result.getByTestId("control-plane-page-lines")).toBeInTheDocument());
+
+    expect(result.queryByTestId("control-plane-page-line-controller-manager")).not.toBeInTheDocument();
+    expect(result.getByTestId("control-plane-page-line-scheduler")).toBeInTheDocument();
+    expect(result.queryByText(/etcd/)).not.toBeInTheDocument();
+    expect(result.queryByTestId("control-plane-section-resources")).not.toBeInTheDocument();
+    result.unmount();
+
+    answer({
+      ...view,
+      provider: { ...view.provider, notPublished: [...view.provider.notPublished, "apf.rejectedRate"] },
+    });
+
+    const again = render(<ControlPlanePage page="overview" />);
+
+    await waitFor(() => expect(again.getByTestId("control-plane-tile-apiserver.latencyP99")).toBeInTheDocument());
+    expect(again.queryByTestId("control-plane-tile-apf.rejectedRate")).not.toBeInTheDocument();
+  });
+
+  it("shows a part's charts on its own page, one per dimension", async () => {
+    const result = render(<ControlPlanePage page="apiserver" />);
+
+    await waitFor(() => expect(result.getByTestId("control-plane-section-apiserver")).toBeInTheDocument());
+
+    expect(result.getByRole("heading", { level: 2 })).toHaveTextContent("API server");
     expect(result.getByTestId("control-plane-chart-apiserver.requestRate-verb")).toHaveTextContent(
       "one API server of 3",
     );
     expect(result.getByTestId("bar-chart-Requests by verb")).toBeInTheDocument();
-    expect(result.getByTestId("control-plane-checks-health.readyz")).toHaveTextContent("all 2 passing");
-    expect(result.getByTestId("control-plane-webhooks")).toHaveTextContent("validate.kyverno.svc");
+    expect(result.queryByTestId("control-plane-tiles")).not.toBeInTheDocument();
+    expect(result.queryByTestId("control-plane-section-scheduler")).not.toBeInTheDocument();
+  });
+
+  it("lists the webhook configurations on the webhooks page", async () => {
+    const result = render(<ControlPlanePage page="webhooks" />);
+
+    expect(await waitFor(() => result.getByTestId("control-plane-webhooks"))).toHaveTextContent("validate.kyverno.svc");
     expect(result.getByText("2 more")).toBeInTheDocument();
   });
 
-  it("collapses the unavailable metrics of a section into one line per reason, with the fix", async () => {
-    const result = render(<ControlPlanePage />);
-    const section = await waitFor(() => result.getByTestId("control-plane-section-scheduler"));
-
+  it("collapses the unavailable metrics of a part into one line per reason, with the fix", async () => {
+    const result = render(<ControlPlanePage page="storage" />);
+    const section = await waitFor(() => result.getByTestId("control-plane-section-storage"));
     const notExposedLines = section.querySelectorAll('[data-testid="control-plane-unavailable-not-exposed"]');
 
     expect(notExposedLines).toHaveLength(1);
-    expect(notExposedLines[0]).toHaveTextContent(
-      `Not exposed: Pending pods, Scheduling attempts, Attempt latency p99 — ${notExposed}`,
-    );
+    expect(notExposedLines[0]).toHaveTextContent(`Not exposed: Stored objects, Storage latency p99 — ${notInMetrics}`);
     expect(notExposedLines[0]).toHaveTextContent("Kubernetes metrics reference");
+    expect(section).not.toHaveTextContent("etcd");
+    expect(section).not.toHaveTextContent("Database usage");
+    result.unmount();
 
-    const forbidden = section.querySelector('[data-testid="control-plane-unavailable-forbidden"]');
+    const scheduler = render(<ControlPlanePage page="scheduler" />);
+    const forbidden = await waitFor(() => scheduler.getByTestId("control-plane-unavailable-forbidden"));
 
     expect(forbidden).toHaveTextContent("Not allowed: Unscheduled pods");
-    expect(forbidden?.querySelector("pre")).toHaveTextContent("freelens-control-plane-viewer");
+    expect(forbidden.querySelector("pre")).toHaveTextContent("freelens-control-plane-viewer");
+    expect(scheduler.getByTestId("control-plane-section-scheduler")).not.toHaveTextContent("Pending pods");
   });
 
-  it("says a reason that several sections share once, at the top with its fix, and the sections point to it", async () => {
-    const noCredentials = {
+  it("says so on a part the platform publishes nothing of", async () => {
+    const result = render(<ControlPlanePage page="controller-manager" />);
+
+    expect(await waitFor(() => result.getByTestId("control-plane-not-published"))).toHaveTextContent(
+      "Kubernetes does not publish the metrics of its controller manager.",
+    );
+  });
+
+  it("says a reason that several parts share once on the overview, and in full on a part's page", async () => {
+    const expired = {
       reason: "credentials-expired" as const,
       message: "The SSO session of the AWS profile work has expired.",
       fix: { kind: "command" as const, text: "aws sso login --profile work" },
@@ -198,29 +309,64 @@ describe("<ControlPlanePage/>", () => {
       range: "1h",
       status: "unknown",
       metrics: [
-        { id: "apiserver.requestRate", unavailable: noCredentials },
-        { id: "apf.executingSeats", unavailable: noCredentials },
-        { id: "scheduler.pendingPods", unavailable: noCredentials },
+        { id: "health.readyz", unavailable: expired },
+        { id: "apiserver.requestRate", unavailable: expired },
+        { id: "apf.executingSeats", unavailable: expired },
+        { id: "scheduler.unscheduledPods", unavailable: expired },
       ],
     };
 
-    request.mockImplementation(async (channel: { id: string }) =>
-      channel.id === controlPlaneViewChannel.id ? ranged : undefined,
-    );
+    answer(ranged);
 
-    const result = render(<ControlPlanePage />);
+    const result = render(<ControlPlanePage page="overview" />);
     const shared = await waitFor(() => result.getByTestId("control-plane-shared-credentials-expired"));
 
-    expect(shared).toHaveTextContent(noCredentials.message);
+    expect(shared).toHaveTextContent(expired.message);
     expect(shared.querySelector("pre")).toHaveTextContent("aws sso login --profile work");
-    expect(result.getAllByText(noCredentials.message, { exact: false })).toHaveLength(1);
-    expect(result.getByTestId("control-plane-section-scheduler")).toHaveTextContent("Pending pods — see above.");
-    expect(result.getByTestId("control-plane-dot")).toHaveAttribute("data-status", "unknown");
-    expect(result.getByText("no data")).toBeInTheDocument();
+    expect(result.getAllByText(expired.message, { exact: false })).toHaveLength(1);
+    expect(result.getByTestId("control-plane-section-health")).toHaveTextContent("Readiness checks — see above.");
+    expect(result.getAllByTestId("control-plane-dot")[0]).toHaveAttribute("data-status", "unknown");
+    result.unmount();
+
+    const scheduler = render(<ControlPlanePage page="scheduler" />);
+
+    expect(
+      await waitFor(() => scheduler.getByTestId("control-plane-unavailable-credentials-expired")),
+    ).toHaveTextContent(`Unscheduled pods — ${expired.message}`);
+  });
+
+  it("says on the overview that no cloud credentials are tied, and links to Cluster Settings → Cloud", async () => {
+    cloudStatus = noCredentials;
+
+    const result = render(<ControlPlanePage page="overview" />);
+    const line = await waitFor(() => result.getByTestId("control-plane-cloud"));
+
+    expect(line).toHaveTextContent("No cloud credentials: No AWS credentials are tied to this cluster");
+    expect(line).toHaveTextContent("Pick an AWS profile in Cluster Settings → Cloud.");
+
+    fireEvent.click(result.getByTestId("control-plane-cloud-settings-link"));
+    expect(navigateToSettings).toHaveBeenCalledWith("c1", "cloud");
+  });
+
+  it("names the tied credentials on the overview", async () => {
+    cloudStatus = {
+      clusterId: "c1",
+      state: "verified",
+      cloud: "aws",
+      provider: "eks",
+      tiedBy: "aws-vault exec work -- aws eks get-token, profile work",
+      message: "The cloud's cluster has the kubeconfig's endpoint.",
+    };
+
+    const result = render(<ControlPlanePage page="overview" />);
+
+    expect(await waitFor(() => result.getByTestId("control-plane-cloud"))).toHaveTextContent(
+      "AWS credentials: aws-vault exec work -- aws eks get-token, profile work · identity verified",
+    );
   });
 
   it("enables only Live without a history source, and says why", async () => {
-    const result = render(<ControlPlanePage />);
+    const result = render(<ControlPlanePage page="overview" />);
 
     await waitFor(() => expect(result.getByTestId("control-plane-range-live")).toBeInTheDocument());
 
@@ -231,7 +377,7 @@ describe("<ControlPlanePage/>", () => {
   });
 
   it("shows a source's reason and fix when its chip is clicked", async () => {
-    const result = render(<ControlPlanePage />);
+    const result = render(<ControlPlanePage page="scheduler" />);
 
     fireEvent.click(await waitFor(() => result.getByTestId("control-plane-source-objects")));
 
@@ -240,7 +386,7 @@ describe("<ControlPlanePage/>", () => {
   });
 
   it("pauses sampling when the page is hidden, and asks again when it is visible", async () => {
-    const result = render(<ControlPlanePage />);
+    const result = render(<ControlPlanePage page="overview" />);
 
     await waitFor(() => expect(result.getByTestId("control-plane-tiles")).toBeInTheDocument());
 
@@ -253,18 +399,24 @@ describe("<ControlPlanePage/>", () => {
     await waitFor(() => expect(request.mock.calls.length).toBeGreaterThan(asked));
   });
 
-  it("opens a chat that starts from the health tool", async () => {
-    const result = render(<ControlPlanePage />);
+  it("opens a chat that starts from the health tool, for the part the page shows", async () => {
+    const result = render(<ControlPlanePage page="overview" />);
 
     fireEvent.click(await waitFor(() => result.getByTestId("control-plane-ask-ai")));
-
     expect(openAiChat).toHaveBeenCalledWith(undefined, askAiMessage);
+    result.unmount();
+
+    const scheduler = render(<ControlPlanePage page="scheduler" />);
+
+    fireEvent.click(await waitFor(() => scheduler.getByTestId("control-plane-ask-ai")));
+    expect(openAiChat).toHaveBeenLastCalledWith(undefined, askAiMessageOf(controlPlanePageOf("scheduler")));
+    expect(askAiMessageOf(controlPlanePageOf("scheduler"))).toContain('component "scheduler"');
   });
 });
 
 describe("<ControlPlaneStrip/>", () => {
   const status = (latest?: ControlPlaneStatus["latest"]): ControlPlaneStatus => ({
-    provider: { id: "eks", name: "Amazon EKS", badge: "EKS", preview: true },
+    provider: { id: "eks", name: "Amazon EKS", badge: "EKS", preview: true, notPublished: [] },
     status: "healthy",
     readyz: { ok: true, statusCode: 200, checkedAt: Date.now() },
     ...(latest ? { latest } : {}),
@@ -280,7 +432,7 @@ describe("<ControlPlaneStrip/>", () => {
     return { result: renderFor(di)(<ControlPlaneStrip />), navigate };
   };
 
-  it("says the health, names the provider on hover, and opens the page", () => {
+  it("says the health, names the provider on hover, and opens the page's overview", () => {
     const { result, navigate } = renderStrip(status());
     const fact = result.getByTestId("cluster-info-control-plane");
     const strip = result.getByTestId("control-plane-strip");
@@ -289,14 +441,17 @@ describe("<ControlPlaneStrip/>", () => {
     expect(strip).toHaveTextContent(/^healthy$/);
     expect(fact.querySelector("dd")).toHaveAttribute("title", "healthy (Amazon EKS)");
 
-    fireEvent.click(strip);
-    expect(navigate).toHaveBeenCalled();
+    fireEvent.click(result.getByText("healthy"));
+    expect(navigate).toHaveBeenCalledWith(undefined);
   });
 
-  it("adds the numbers the page sampled", () => {
-    const { result } = renderStrip(status({ at: Date.now(), latencyP99: 0.12, errorRatio: 0.0002 }));
+  it("adds the numbers the page sampled, which open the API server's page", () => {
+    const { result, navigate } = renderStrip(status({ at: Date.now(), latencyP99: 0.12, errorRatio: 0.0002 }));
 
-    expect(result.getByTestId("control-plane-strip")).toHaveTextContent("p99 120 ms · 0.02% errors");
+    expect(result.getByTestId("control-plane-strip")).toHaveTextContent("healthy · p99 120 ms · 0.02% errors");
+
+    fireEvent.click(result.getByTestId("control-plane-strip-apiserver"));
+    expect(navigate).toHaveBeenCalledWith("apiserver");
   });
 
   it("shows nothing before the probe answered", () => {

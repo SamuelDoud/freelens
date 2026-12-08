@@ -8,8 +8,25 @@
 
 import aiControlPlaneToolsInjectable from "./ai-control-plane-tools.injectable";
 import controlPlaneRangeInjectable from "./control-plane-range.injectable";
-import controlPlaneRouteComponentInjectable from "./control-plane-route-component.injectable";
-import controlPlaneSidebarItemInjectable from "./control-plane-sidebar-item.injectable";
+import {
+  controlPlaneApiServerRouteComponentInjectable,
+  controlPlaneControllerManagerRouteComponentInjectable,
+  controlPlaneFlowControlRouteComponentInjectable,
+  controlPlaneRouteComponentInjectable,
+  controlPlaneSchedulerRouteComponentInjectable,
+  controlPlaneStorageRouteComponentInjectable,
+  controlPlaneWebhooksRouteComponentInjectable,
+} from "./control-plane-route-component.injectable";
+import {
+  controlPlaneApiServerSidebarItemInjectable,
+  controlPlaneControllerManagerSidebarItemInjectable,
+  controlPlaneFlowControlSidebarItemInjectable,
+  controlPlaneOverviewSidebarItemInjectable,
+  controlPlaneSchedulerSidebarItemInjectable,
+  controlPlaneSidebarItemInjectable,
+  controlPlaneStorageSidebarItemInjectable,
+  controlPlaneWebhooksSidebarItemInjectable,
+} from "./control-plane-sidebar-item.injectable";
 import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -17,6 +34,41 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(aiControlPlaneToolsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneApiServerRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneApiServerSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneControllerManagerRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneControllerManagerSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneFlowControlRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneFlowControlSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneOverviewSidebarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -31,12 +83,42 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(controlPlaneSchedulerRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneSchedulerSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(controlPlaneSidebarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
     di.register(controlPlaneStatusInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneStorageRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneStorageSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneWebhooksRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneWebhooksSidebarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

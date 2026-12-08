@@ -14,17 +14,19 @@ import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 
 import type { IObservableValue } from "mobx";
 
+import type { NavigateToControlPlane } from "../common/navigate-to-control-plane.injectable";
 import type { ControlPlaneStatus } from "../common/summary";
 
 interface Dependencies {
   readonly status: IObservableValue<ControlPlaneStatus | undefined>;
-  readonly navigateToControlPlane: () => void;
+  readonly navigateToControlPlane: NavigateToControlPlane;
 }
 
 /**
  * "Control plane: healthy · p99 84 ms · 0.02% errors", the first fact of the cluster overview's
  * information strip, from what the background probe already knows; the numbers appear once the
- * page has sampled. The platform is left to the strip's distribution and the sidebar's badge.
+ * page has sampled. The health opens the page's overview, the numbers its API server. The platform
+ * is left to the strip's distribution and the sidebar's badge.
  */
 const NonInjectedControlPlaneStrip = observer(({ status, navigateToControlPlane }: Dependencies) => {
   const current = status.get();
@@ -34,11 +36,11 @@ const NonInjectedControlPlaneStrip = observer(({ status, navigateToControlPlane 
   }
 
   const { latest } = current;
-  const text = [
-    healthTitles[current.status],
+  const numbers = [
     ...(latest?.latencyP99 !== undefined ? [`p99 ${formatMetric("apiserver.latencyP99", latest.latencyP99)}`] : []),
     ...(latest?.errorRatio !== undefined ? [`${formatMetric("apiserver.errorRatio", latest.errorRatio)} errors`] : []),
   ].join(" · ");
+  const text = [healthTitles[current.status], numbers].filter(Boolean).join(" · ");
 
   return (
     <ClusterInfoFact
@@ -46,15 +48,25 @@ const NonInjectedControlPlaneStrip = observer(({ status, navigateToControlPlane 
       testId="cluster-info-control-plane"
       title={`${text} (${current.provider.name})`}
       value={
-        <button
-          type="button"
-          className={styles.overviewLink}
-          onClick={navigateToControlPlane}
-          data-testid="control-plane-strip"
-        >
-          <HealthDot status={current.status} />
-          <span>{text}</span>
-        </button>
+        <span data-testid="control-plane-strip">
+          <button type="button" className={styles.overviewLink} onClick={() => navigateToControlPlane()}>
+            <HealthDot status={current.status} />
+            <span>{healthTitles[current.status]}</span>
+          </button>
+          {numbers && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className={styles.overviewLink}
+                onClick={() => navigateToControlPlane("apiserver")}
+                data-testid="control-plane-strip-apiserver"
+              >
+                <span>{numbers}</span>
+              </button>
+            </>
+          )}
+        </span>
       }
     />
   );
@@ -64,6 +76,6 @@ export const ControlPlaneStrip = withInjectables<Dependencies>(NonInjectedContro
   getProps: (di) => ({
     status: di.inject(controlPlaneStatusInjectable),
     // Injected on the click: the navigation needs the cluster frame, which the overview's tests do not have.
-    navigateToControlPlane: () => di.inject(navigateToControlPlaneInjectable)(),
+    navigateToControlPlane: (page) => di.inject(navigateToControlPlaneInjectable)(page),
   }),
 });

@@ -120,6 +120,17 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -872,6 +883,17 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -1619,6 +1641,17 @@ exports[`disable kube object menu items when cluster is not relevant > given not
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>

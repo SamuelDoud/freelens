@@ -458,7 +458,10 @@ export class AiToolExecutor {
 
         return dump({
           path: pathname,
-          range: pathname === namedViewPaths["control-plane"] ? this.dependencies.controlPlane?.range() : undefined,
+          range:
+            pathname === namedViewPaths["control-plane"] || pathname.startsWith(`${namedViewPaths["control-plane"]}/`)
+              ? this.dependencies.controlPlane?.range()
+              : undefined,
           namespaces: this.dependencies.namespaces.allSelected() ? "all" : this.dependencies.namespaces.selected(),
           quickSearch: this.dependencies.quickSearch.get() || undefined,
           detailsOpenFor: params.get("kube-details") || undefined,

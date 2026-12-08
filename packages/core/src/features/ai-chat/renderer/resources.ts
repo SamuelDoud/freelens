@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { controlPlanePages, controlPlaneViewName } from "../../control-plane/common/pages";
+
 import type { KubeApiResource } from "../../../common/rbac";
 
 // Higher for a version the API server prefers: v2 > v1 > v1beta2 > v1beta1 > v1alpha1.
@@ -143,7 +145,7 @@ export const kindViewPaths: Record<string, string> = {
 
 export const namedViewPaths: Record<string, string> = {
   "cluster-overview": "/overview",
-  "control-plane": "/control-plane",
+  ...Object.fromEntries(controlPlanePages.map((page) => [controlPlaneViewName(page), page.path])),
   "workloads-overview": "/workloads",
   "helm-releases": "/helm/releases",
   "helm-charts": "/helm/charts",

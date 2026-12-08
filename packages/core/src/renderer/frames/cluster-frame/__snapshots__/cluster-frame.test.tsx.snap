@@ -159,6 +159,17 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -996,6 +1007,17 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -1804,6 +1826,17 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>

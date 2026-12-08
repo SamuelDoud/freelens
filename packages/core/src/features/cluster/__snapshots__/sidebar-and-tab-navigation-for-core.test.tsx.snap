@@ -119,6 +119,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -1000,6 +1011,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -1881,6 +1903,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -2808,6 +2841,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -3611,6 +3655,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -4367,6 +4422,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
@@ -5294,6 +5360,17 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                 <span>
                   Control plane
                 </span>
+                <i
+                  class="Icon expandIcon material focusable"
+                  data-testid="expand-icon-for-sidebar-item-control-plane"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="keyboard_arrow_down"
+                  >
+                    keyboard_arrow_down
+                  </span>
+                </i>
               </a>
             </div>
           </div>
