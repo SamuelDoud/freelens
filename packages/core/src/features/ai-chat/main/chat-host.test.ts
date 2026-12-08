@@ -135,6 +135,23 @@ describe("AiChatHost", () => {
     expect(offered()).toContain("gateway_route_for");
   });
 
+  it("offers network_reachability only while reachability is on, apart from the traffic map", () => {
+    let features = new Set<"trafficMap" | "reachability">(["trafficMap"]);
+
+    host = new AiChatHost({ ...dependencies, toolFeatures: () => features });
+
+    const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
+    const offered = () => host.toolsFor(id)?.map(({ name }) => name);
+
+    expect(offered()).toContain("gateway_route_for");
+    expect(offered()).not.toContain("network_reachability");
+
+    features = new Set(["reachability"]);
+
+    expect(offered()).toContain("network_reachability");
+    expect(offered()).not.toContain("gateway_route_for");
+  });
+
   it("refuses a change tool while the chat does not allow changes, without reaching the cluster", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
 

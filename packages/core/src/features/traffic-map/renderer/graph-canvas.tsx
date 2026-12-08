@@ -7,20 +7,20 @@ import { cssNames } from "@freelensapp/utilities";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./traffic-map.module.scss";
 
-import type { GraphEdge, GraphNode, GraphNodeKind } from "../common/graph-model";
+import type { GraphStatus } from "../common/conditions";
 import type { LayoutResult, Point } from "./layout";
 
 export const nodeWidth = 220;
 export const nodeHeight = 54;
 
-const laneTitles: Record<string, string> = { gateway: "Gateway API", ingress: "Ingress" };
+const trafficMapLaneTitles: Record<string, string> = { gateway: "Gateway API", ingress: "Ingress" };
 const laneGap = 56;
 const laneTitleHeight = 28;
 const minZoom = 0.1;
 const maxZoom = 2.5;
 const readableZoom = 0.7;
 
-const kindLabels: Partial<Record<GraphNodeKind, string>> = {
+const kindLabels: Partial<Record<string, string>> = {
   GatewayClass: "GatewayClass",
   IngressClass: "IngressClass",
   IngressRule: "Rule",
@@ -29,16 +29,37 @@ const kindLabels: Partial<Record<GraphNodeKind, string>> = {
 
 export type Selection = { readonly type: "node" | "edge"; readonly id: string } | undefined;
 
-interface GraphCanvasProps {
-  readonly nodes: readonly GraphNode[];
-  readonly edges: readonly GraphEdge[];
+/** What the canvas draws of a node; the traffic map's nodes and other graphs' have it. */
+export interface CanvasNode {
+  readonly id: string;
+  readonly kind: string;
+  readonly name: string;
+  readonly namespace?: string;
+  readonly detail?: string;
+  readonly status: GraphStatus;
+}
+
+export interface CanvasEdge {
+  readonly id: string;
+  readonly status: GraphStatus;
+  readonly refused?: boolean;
+  readonly label?: string;
+}
+
+interface GraphCanvasProps<Node extends CanvasNode> {
+  readonly nodes: readonly Node[];
+  readonly edges: readonly CanvasEdge[];
   readonly layout: LayoutResult;
   /** Changes when the user shows another part of the map, which places the view again. */
   readonly viewKey: string;
   readonly highlighted: ReadonlySet<string>;
   readonly selection: Selection;
   readonly onSelect: (selection: Selection) => void;
-  readonly onOpen: (node: GraphNode) => void;
+  readonly onOpen: (node: Node) => void;
+  /** The title of each lane, by its name. */
+  readonly laneTitles?: Readonly<Record<string, string>>;
+  /** Prefixes the test ids and the ids of the arrow markers. */
+  readonly idPrefix?: string;
 }
 
 const cut = (text: string, length: number) => (text.length > length ? `${text.slice(0, length - 1)}…` : text);
@@ -64,8 +85,8 @@ const pathOf = (points: readonly Point[]) => {
   return d;
 };
 
-/** The traffic map's graph: lanes laid out left to right, panned by dragging, zoomed with the wheel. */
-export const GraphCanvas = ({
+/** A layered graph, as the traffic map draws it: lanes laid out left to right, panned by dragging, zoomed with the wheel. */
+export const GraphCanvas = <Node extends CanvasNode>({
   nodes,
   edges,
   layout,
@@ -74,7 +95,9 @@ export const GraphCanvas = ({
   selection,
   onSelect,
   onOpen,
-}: GraphCanvasProps) => {
+  laneTitles = trafficMapLaneTitles,
+  idPrefix = "traffic-map",
+}: GraphCanvasProps<Node>) => {
   const svg = useRef<SVGSVGElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const drag = useRef<{ x: number; y: number; viewX: number; viewY: number; moved: boolean }>(undefined);
@@ -192,7 +215,7 @@ export const GraphCanvas = ({
       <svg
         ref={svg}
         className={styles.svg}
-        data-testid="traffic-map-graph"
+        data-testid={`${idPrefix}-graph`}
         onPointerDown={(event) => {
           drag.current = { x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y, moved: false };
           dragged.current = false;
@@ -221,7 +244,7 @@ export const GraphCanvas = ({
           {(["ok", "warning", "error", "unknown", "highlight"] as const).map((status) => (
             <marker
               key={status}
-              id={`traffic-map-arrow-${status}`}
+              id={`${idPrefix}-arrow-${status}`}
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
@@ -262,7 +285,7 @@ export const GraphCanvas = ({
                 }}
               >
                 <path d={pathOf(points)} className={styles.edgeHit} />
-                <path d={pathOf(points)} className={styles.edgeLine} markerEnd={`url(#traffic-map-arrow-${marker})`} />
+                <path d={pathOf(points)} className={styles.edgeLine} markerEnd={`url(#${idPrefix}-arrow-${marker})`} />
                 {edge.label && (showLabels || lit) && middle && (
                   <text x={middle.x} y={middle.y - 4} className={styles.edgeLabel} textAnchor="middle">
                     {cut(edge.label, 32)}
@@ -286,7 +309,7 @@ export const GraphCanvas = ({
                   [styles.lit]: highlighted.has(id),
                   [styles.selected]: id === selectedNode,
                 })}
-                data-testid={`traffic-map-node-${id}`}
+                data-testid={`${idPrefix}-node-${id}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (!dragged.current) onSelect({ type: "node", id });
@@ -334,7 +357,7 @@ export const GraphCanvas = ({
         >
           −
         </button>
-        <button type="button" title="Fit to the window" onClick={() => place(true)} data-testid="traffic-map-fit">
+        <button type="button" title="Fit to the window" onClick={() => place(true)} data-testid={`${idPrefix}-fit`}>
           Fit
         </button>
       </div>

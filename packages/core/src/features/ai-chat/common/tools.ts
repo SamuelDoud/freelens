@@ -10,7 +10,7 @@
 export type AiToolAccess = "read" | "navigate" | "change";
 
 /** An optional view a tool reads: the tool is offered only while the user has the view turned on. */
-export type AiToolFeature = "trafficMap";
+export type AiToolFeature = "trafficMap" | "reachability";
 
 export interface AiToolSpec {
   readonly name: string;
@@ -230,6 +230,32 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "network_reachability",
+    access: "read",
+    feature: "reachability",
+    description:
+      "Whether a connection is allowed by the cluster's network policies (NetworkPolicy, and AdminNetworkPolicy, Cilium and Calico policies where the cluster serves them): the verdict, the policies that select the source for egress and the destination for ingress, the rule that decides or why no rule allows it, and what is not evaluated. It says what the policies allow, and whether the cluster's network plugin enforces them. Call it when a connection between pods times out or is refused, or to see what a policy change would affect.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: {
+          type: "string",
+          description:
+            'The source: a pod "namespace/name", a pod given by labels "namespace:app=web,tier=api", a pod of a namespace with no labels "namespace", or an address or range "203.0.113.7", "10.0.0.0/8". Give the name or labels of a pod of a workload to check that workload.',
+        },
+        to: { type: "string", description: "The destination, in the same forms as from." },
+        port: {
+          type: "integer",
+          description:
+            "The port on the destination pod (a Service's targetPort). Default: each port the destination's containers declare.",
+        },
+        protocol: { type: "string", enum: ["TCP", "UDP", "SCTP"], description: "Default TCP." },
+      },
+      required: ["from", "to"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "get_check_guide",
     access: "read",
     description:
@@ -335,7 +361,7 @@ export const aiTools: readonly AiToolSpec[] = [
     name: "open_view",
     access: "navigate",
     description:
-      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses).',
+      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses), "reachability" (what the network policies let through).',
     inputSchema: {
       type: "object",
       properties: {
