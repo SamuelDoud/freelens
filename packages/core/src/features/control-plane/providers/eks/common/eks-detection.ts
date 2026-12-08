@@ -3,7 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { commandName, detectionOf, optionValue, serverHost } from "../../../common/detection";
+import { detectionOf, serverHost } from "../../../common/detection";
+import { eksTokenCommand } from "./eks-token-command";
 
 import type { Detection, DetectionSignal, DetectionSignals } from "../../../common/provider";
 
@@ -21,34 +22,17 @@ const eksHosts = [
 const eksArn = new RegExp(`^arn:(aws|aws-cn|aws-us-gov):eks:(${region}):(\\d{12}):cluster/(.+)$`);
 
 const pluginSignal = (signals: DetectionSignals) => {
-  const exec = signals.exec;
-  const command = commandName(exec);
+  const token = eksTokenCommand(signals.exec);
 
-  if (!exec) {
-    return undefined;
-  }
-
-  if (command === "aws" && exec.args.includes("eks") && exec.args.includes("get-token")) {
-    return {
-      signal: { kind: "credential-plugin", detail: "aws eks get-token" } satisfies DetectionSignal,
-      clusterName: optionValue(exec.args, "--cluster-name", "--cluster-id"),
-      region: optionValue(exec.args, "--region") ?? exec.env.AWS_REGION ?? exec.env.AWS_DEFAULT_REGION,
-      profile: optionValue(exec.args, "--profile") ?? exec.env.AWS_PROFILE,
-      roleArn: optionValue(exec.args, "--role-arn"),
-    };
-  }
-
-  if (command === "aws-iam-authenticator") {
-    return {
-      signal: { kind: "credential-plugin", detail: "aws-iam-authenticator" } satisfies DetectionSignal,
-      clusterName: optionValue(exec.args, "-i", "--cluster-id"),
-      region: optionValue(exec.args, "--region") ?? exec.env.AWS_REGION ?? exec.env.AWS_DEFAULT_REGION,
-      profile: exec.env.AWS_PROFILE,
-      roleArn: optionValue(exec.args, "-r", "--role"),
-    };
-  }
-
-  return undefined;
+  return token
+    ? {
+        signal: { kind: "credential-plugin", detail: token.description } satisfies DetectionSignal,
+        clusterName: token.clusterName,
+        region: token.region,
+        profile: token.profile,
+        roleArn: token.roleArn,
+      }
+    : undefined;
 };
 
 /** Recognises an EKS cluster from its kubeconfig entry, version and discovery. */

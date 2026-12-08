@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { eksTokenCommand } from "../../control-plane/providers/eks/common/eks-token-command";
+
 import type { DetectedIdentity, Detection } from "../../control-plane/common/provider";
 import type { CloudId } from "./clouds";
 import type { ClusterCloudPreferences } from "./preferences";
@@ -38,6 +40,11 @@ export interface AwsTarget {
   readonly profile?: string;
   /** The role the plugin assumes with the profile's credentials. */
   readonly roleArn?: string;
+  /**
+   * The tool that keeps the profile's credentials when the plugin runs inside it, whose keychain
+   * the AWS SDK cannot read: a failure then says how to give the profile a `credential_process`.
+   */
+  readonly credentialWrapper?: "aws-vault" | "granted";
   /** Other files than ~/.aws/config and ~/.aws/credentials, when the plugin's environment names them. */
   readonly configFile?: string;
   readonly credentialsFile?: string;
@@ -166,22 +173,21 @@ const awsTarget = (
   settings: ClusterCloudPreferences,
 ): TargetResolution => {
   const exec = signals.exec;
-  const command = commandName(exec?.command);
-  const tied = detected.tiedByPlugin && (command === "aws" || command === "aws-iam-authenticator");
+  const token = detected.tiedByPlugin ? eksTokenCommand(exec) : undefined;
   const identity = detected.identity ?? {};
   const named = settings.aws ?? {};
-  const profile = named.profile || (tied ? identity.profile : undefined);
+  const profile = named.profile || (token ? identity.profile : undefined);
   const clusterName = named.clusterName || identity.clusterName;
   const region = named.region || identity.region;
   const fromSettings = Boolean(named.profile || named.clusterName || named.region);
 
-  if (!tied && !named.profile) {
+  if (!token && !named.profile) {
     return noCredentials(
       "aws",
       "eks",
       exec
-        ? `No AWS credentials are tied to this cluster: its kubeconfig runs ${command || "a command"}, not \`aws eks get-token\`. Name a profile in Cluster Settings → Cloud.`
-        : "No AWS credentials are tied to this cluster: its kubeconfig signs in without `aws eks get-token`. Name a profile in Cluster Settings → Cloud.",
+        ? `No AWS credentials are tied to this cluster: its kubeconfig signs in with \`${commandName(exec.command) || "a command"}\`, which Freelens does not recognise as \`aws eks get-token\`. Pick an AWS profile in Cluster Settings → Cloud.`
+        : "No AWS credentials are tied to this cluster: its kubeconfig signs in without `aws eks get-token`. Pick an AWS profile in Cluster Settings → Cloud.",
     );
   }
 
@@ -201,7 +207,12 @@ const awsTarget = (
     );
   }
 
-  const files = tied ? pick(exec?.env ?? {}, ["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]) : {};
+  const files = token ? pick(token.env, ["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]) : {};
+  const credentialWrapper = token?.wrappers.includes("aws-vault")
+    ? "aws-vault"
+    : token?.wrappers.some((wrapper) => wrapper === "assume" || wrapper === "assumego")
+      ? "granted"
+      : undefined;
 
   return {
     kind: "target",
@@ -213,13 +224,15 @@ const awsTarget = (
       ...(identity.partition ? { partition: identity.partition } : {}),
       ...(identity.account ? { account: identity.account } : {}),
       ...(profile ? { profile } : {}),
-      ...(tied && identity.roleArn ? { roleArn: identity.roleArn } : {}),
+      ...(token && identity.roleArn ? { roleArn: identity.roleArn } : {}),
+      ...(credentialWrapper && !named.profile ? { credentialWrapper } : {}),
       ...(files.AWS_CONFIG_FILE ? { configFile: files.AWS_CONFIG_FILE } : {}),
       ...(files.AWS_SHARED_CREDENTIALS_FILE ? { credentialsFile: files.AWS_SHARED_CREDENTIALS_FILE } : {}),
       source: fromSettings ? "settings" : "kubeconfig",
-      tiedBy: fromSettings
-        ? `Cluster Settings${profile ? `, profile ${profile}` : ""}`
-        : `${command === "aws" ? "aws eks get-token" : "aws-iam-authenticator"}${profile ? `, profile ${profile}` : ", default profile"}`,
+      tiedBy:
+        token && !fromSettings
+          ? `${token.description}${profile ? `, profile ${profile}` : ", default profile"}`
+          : `Cluster Settings${profile ? `, profile ${profile}` : ""}`,
     },
   };
 };

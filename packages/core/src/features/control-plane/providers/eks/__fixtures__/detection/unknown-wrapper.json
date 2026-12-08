@@ -1,0 +1,21 @@
+{
+  "description": "a corporate wrapper Freelens does not read: EKS from the host, but no profile",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.sk1.us-east-2.eks.amazonaws.com",
+    "contextName": "prod",
+    "clusterName": "prod",
+    "userName": "prod",
+    "apiGroups": [],
+    "exec": {
+      "command": "corp-login",
+      "args": ["--profile", "example-profile", "--", "aws", "eks", "get-token", "--cluster-name", "prod"],
+      "env": {}
+    }
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "us-east-2"
+    }
+  }
+}

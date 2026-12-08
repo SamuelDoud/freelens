@@ -1,0 +1,34 @@
+{
+  "description": "aws-vault runs aws eks get-token, with the profile of aws-vault and a context renamed from the ARN",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.yl4.eu-west-1.eks.amazonaws.com",
+    "contextName": "prod",
+    "clusterName": "prod",
+    "userName": "prod",
+    "apiGroups": [],
+    "exec": {
+      "command": "aws-vault",
+      "args": [
+        "exec",
+        "example-profile",
+        "--",
+        "aws",
+        "eks",
+        "get-token",
+        "--cluster-name",
+        "prod-west",
+        "--region",
+        "eu-west-1"
+      ],
+      "env": {}
+    }
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "eu-west-1",
+      "clusterName": "prod-west",
+      "profile": "example-profile"
+    }
+  }
+}
