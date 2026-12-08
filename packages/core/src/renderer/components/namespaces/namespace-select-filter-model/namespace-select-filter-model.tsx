@@ -4,10 +4,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { Icon } from "@freelensapp/icon";
 import { observableCrate } from "@freelensapp/utilities";
 import { action, compareStructural, computed, observable } from "mobx";
 import React from "react";
+import { NamespaceOptionLabel } from "../namespace-option-label";
 
 import type { IComputedValue } from "mobx";
 import type { ActionMeta, MultiValue } from "react-select";
@@ -29,6 +29,8 @@ export interface SelectFilterPresentation {
   readonly icon: string;
   readonly labelOf: (name: string) => string;
   readonly testIdPrefix: string;
+  /** Whether the menu offers choosing all of them; on unless it is false. */
+  readonly offersAll?: boolean;
 }
 
 const namespacePresentation: SelectFilterPresentation = {
@@ -126,7 +128,7 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
       ? sortedNamespaces.get().filter(({ lowered }) => lowered.includes(needle))
       : sortedNamespaces.get();
     const all: NamespaceSelectFilterOption[] =
-      !needle || presentation.allLabel.toLowerCase().includes(needle)
+      presentation.offersAll !== false && (!needle || presentation.allLabel.toLowerCase().includes(needle))
         ? [{ value: selectAllNamespaces, label: presentation.allLabel, id: "all-namespaces" }]
         : [];
     const listed: NamespaceSelectFilterOption[] = matches.slice(0, maxListedOptions).map(({ name }) => ({
@@ -229,18 +231,12 @@ export function namespaceSelectFilterModelFor(dependencies: Dependencies): Names
       }
 
       return (
-        <div className="flex gap-2 items-center">
-          <Icon small material={presentation.icon} />
-          <span>{presentation.labelOf(option.value as string)}</span>
-          {isOptionSelected(option) && (
-            <Icon
-              small
-              material="check"
-              className="ml-auto"
-              data-testid={`${presentation.testIdPrefix}-${option.value}-selected`}
-            />
-          )}
-        </div>
+        <NamespaceOptionLabel
+          name={presentation.labelOf(option.value as string)}
+          icon={presentation.icon}
+          selected={isOptionSelected(option)}
+          selectedTestId={`${presentation.testIdPrefix}-${option.value}-selected`}
+        />
       );
     },
   };

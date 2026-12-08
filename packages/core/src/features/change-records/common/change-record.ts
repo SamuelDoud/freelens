@@ -220,7 +220,8 @@ export const recordIsAbout = (
 export interface ChangeRecordFilter {
   readonly via?: "user" | "agent";
   readonly kind?: string;
-  readonly namespace?: string;
+  /** None means every namespace. */
+  readonly namespaces?: readonly string[];
   readonly outcome?: ChangeOutcomeKind;
   /** Matches the summary, the actor and the target's name. */
   readonly text?: string;
@@ -232,7 +233,7 @@ export const matchesChangeRecordFilter = (record: ChangeRecord, filter: ChangeRe
   return (
     (!filter.via || record.via.kind === filter.via) &&
     (!filter.kind || record.target.kind === filter.kind) &&
-    (!filter.namespace || record.target.namespace === filter.namespace) &&
+    (!filter.namespaces?.length || filter.namespaces.includes(record.target.namespace ?? "")) &&
     (!filter.outcome || record.outcome.result === filter.outcome) &&
     (!text ||
       [record.summary, record.actor.username, record.target.name, record.via.provider ?? "", record.via.model ?? ""]

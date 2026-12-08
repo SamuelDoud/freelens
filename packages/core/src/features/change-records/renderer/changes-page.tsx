@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import { Input } from "../../../renderer/components/input";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
+import { NamespacesFilter } from "../../../renderer/components/namespaces/namespaces-filter";
 import { Select } from "../../../renderer/components/select";
 import { Switch } from "../../../renderer/components/switch";
 import { byNewestFirst, describeTarget, describeVia, matchesChangeRecordFilter } from "../common/change-record";
@@ -448,11 +449,12 @@ const NonInjectedChangesPage = observer((dependencies: Dependencies) => {
                 value={filter.kind ?? anyValue}
                 onChange={(option) => setFilter({ ...filter, kind: option?.value || undefined })}
               />
-              <Select
+              <NamespacesFilter
                 id="changes-namespace"
-                options={options(namespaces, "All namespaces")}
-                value={filter.namespace ?? anyValue}
-                onChange={(option) => setFilter({ ...filter, namespace: option?.value || undefined })}
+                testId="changes-namespace"
+                names={namespaces}
+                selected={filter.namespaces ?? []}
+                onChange={(selected) => setFilter({ ...filter, namespaces: selected.length ? selected : undefined })}
               />
               <Select
                 id="changes-outcome"

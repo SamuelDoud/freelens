@@ -14,6 +14,7 @@ import { observer } from "mobx-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import showDetailsInjectable from "../../../renderer/components/kube-detail-params/show-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
+import { NamespacesFilter } from "../../../renderer/components/namespaces/namespaces-filter";
 import { Select } from "../../../renderer/components/select";
 import { startLayouts } from "../../traffic-map/renderer/layout-client";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
@@ -250,10 +251,6 @@ const NonInjectedReachability = observer(({ source, state, showDetails, history 
         `${count} ${count === 1 ? policyKindLabels[kind] : policyKindLabels[kind].replace(/y$/, "ies")}`,
     );
   const notes = answerNotes(status);
-  const namespaceOptions = source
-    .namespaces()
-    .filter((name) => !namespaces.includes(name))
-    .map((name) => ({ value: name, label: name }));
 
   return (
     <TabLayout scrollable>
@@ -372,26 +369,16 @@ const NonInjectedReachability = observer(({ source, state, showDetails, history 
         <section className={styles.section}>
           <h3>Namespaces</h3>
           <div className={styles.viewBar}>
-            <Select
+            <NamespacesFilter
               id="reachability-namespaces"
-              placeholder={namespaces.length >= maxNamespaces ? `At most ${maxNamespaces} namespaces` : "Namespace"}
-              isDisabled={namespaces.length >= maxNamespaces}
-              options={namespaceOptions}
-              value={""}
-              onChange={(option) => option?.value && setNamespaces([...namespaces, option.value])}
+              testId="reachability-namespaces"
+              names={source.namespaces()}
+              selected={namespaces}
+              onChange={setNamespaces}
+              emptyMeansAll={false}
+              additive
+              max={maxNamespaces}
             />
-            {namespaces.map((namespace) => (
-              <span key={namespace} className={styles.chip}>
-                {namespace}
-                <button
-                  type="button"
-                  aria-label={`Remove ${namespace}`}
-                  onClick={() => setNamespaces(namespaces.filter((name) => name !== namespace))}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
             <span className={styles.spacer} />
             <div className={styles.tabs}>
               <button

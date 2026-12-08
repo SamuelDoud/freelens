@@ -148,7 +148,8 @@ describe("reachability", () => {
 
       expect(result.baseElement.querySelector("select")).toBeNull();
       expect(result.baseElement.querySelector("#reachability-protocol")).toBeInTheDocument();
-      expect(result.baseElement.querySelector("#reachability-namespaces")).toBeInTheDocument();
+      expect(result.getByTestId("reachability-namespaces")).toHaveClass("NamespaceSelectFilterParent");
+      expect(result.getByTestId("reachability-namespaces")).toHaveTextContent("Namespace");
     });
 
     it("answers the connection it was opened with, and the rule that allows it", async () => {

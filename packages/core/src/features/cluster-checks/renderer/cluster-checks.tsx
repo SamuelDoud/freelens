@@ -17,7 +17,7 @@ import { formatInterval } from "../../../renderer/components/item-object-list/he
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import { TabLayout } from "../../../renderer/components/layout/tab-layout";
-import { Select } from "../../../renderer/components/select";
+import { NamespacesFilter } from "../../../renderer/components/namespaces/namespaces-filter";
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
 import { CheckModelStrip, CheckModelView } from "../../check-model/renderer/check-model-view";
@@ -464,7 +464,7 @@ const tabTitles: Record<ChecksTab, string> = {
 const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
   const { checks, results, customChecks, draft, preferences, openAiChat } = dependencies;
   const [hidden, setHidden] = useState<ReadonlySet<CheckSeverity>>(new Set());
-  const [namespace, setNamespace] = useState("");
+  const [selectedNamespaces, setSelectedNamespaces] = useState<string[]>([]);
   const [showCleared, setShowCleared] = useState(false);
   const [askingAi, setAskingAi] = useState(false);
   const [tab, setTab] = useState<ChecksTab>("findings");
@@ -479,7 +479,8 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
   ) as Record<CheckSeverity, number>;
   const namespaces = [...new Set(findings.flatMap((finding) => (finding.namespace ? [finding.namespace] : [])))].sort();
   const isShown = (finding: Finding) =>
-    !hidden.has(finding.severity) && (!namespace || finding.namespace === namespace);
+    !hidden.has(finding.severity) &&
+    (selectedNamespaces.length === 0 || (!!finding.namespace && selectedNamespaces.includes(finding.namespace)));
   const groupByCheck = (list: readonly Finding[]) => {
     const byCheck = new Map<string, Finding[]>();
 
@@ -567,15 +568,12 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
                   {`${severityLabel[severity]} ${counts[severity]}`}
                 </button>
               ))}
-              <Select
+              <NamespacesFilter
                 id="checks-namespace"
-                aria-label="Namespace"
-                options={[
-                  { value: "", label: "All namespaces" },
-                  ...namespaces.map((each) => ({ value: each, label: each })),
-                ]}
-                value={namespace}
-                onChange={(option) => setNamespace(option?.value ?? "")}
+                testId="checks-namespace"
+                names={namespaces}
+                selected={selectedNamespaces}
+                onChange={setSelectedNamespaces}
               />
               <Button
                 plain

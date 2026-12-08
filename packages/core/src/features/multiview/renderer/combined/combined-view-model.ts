@@ -4,10 +4,10 @@
  */
 
 import { action, computed, observable } from "mobx";
+import { NameSelection } from "../../../../renderer/components/namespaces/name-selection";
 import { namespaceSelectFilterModelFor } from "../../../../renderer/components/namespaces/namespace-select-filter-model/namespace-select-filter-model";
 import { combinedKindOf } from "./combined-kinds";
 import { CombinedSession } from "./combined-session";
-import { NameSelection } from "./name-selection";
 
 import type { IsSelectionModifierKey } from "../../../../renderer/components/namespaces/namespace-select-filter-model/is-selection-modifier-key.injectable";
 import type { CombinedKindId } from "../../common/combined-protocol";
