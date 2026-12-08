@@ -100,6 +100,9 @@ export const cloudNoticeChannel = getMessageChannel<{ readonly text: string; rea
 
 export const getClusterCloudStatusChannel = getRequestChannel<string, ClusterCloudStatus>("cloud-get-cluster-status");
 
+/** The names of the user's AWS profiles, for the picker of Cluster Settings → Cloud; never their values. */
+export const listAwsProfilesChannel = getRequestChannel<void, string[]>("cloud-list-aws-profiles");
+
 /** Forgets a cluster's failures and identity, so that the next need tries again at once. */
 export const retryClusterCloudChannel = getRequestChannel<string, ClusterCloudStatus>("cloud-retry-cluster");
 

@@ -88,3 +88,31 @@
     color: var(--textColorSecondary);
   }
 }
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--textColorSecondary);
+  font-size: var(--font-size-small);
+
+  button {
+    padding: 2px 8px;
+    border: 1px solid var(--borderFaintColor);
+    border-radius: 10px;
+    background: none;
+    color: var(--textColorPrimary);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &.picked {
+      border-color: var(--colorInfo);
+    }
+
+    &.picked {
+      color: var(--colorInfo);
+    }
+  }
+}

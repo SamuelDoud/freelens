@@ -15,6 +15,7 @@ import getClusterCloudStatusListenerInjectable from "./get-cluster-status-listen
 import getCloudPostureListenerInjectable from "./get-posture-listener.injectable";
 import getCloudUpgradeInsightsListenerInjectable from "./get-upgrade-insights-listener.injectable";
 import getCloudUsageStateListenerInjectable from "./get-usage-state-listener.injectable";
+import listAwsProfilesListenerInjectable from "./list-aws-profiles-listener.injectable";
 import publishCloudUsageOnChangeInjectable from "./publish-usage-on-change.injectable";
 import retryClusterCloudListenerInjectable from "./retry-cluster-listener.injectable";
 import saveCloudUsageOnQuitInjectable from "./save-usage-on-quit.injectable";
@@ -64,6 +65,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(getClusterCloudStatusListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(listAwsProfilesListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
