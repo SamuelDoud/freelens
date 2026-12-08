@@ -1,0 +1,90 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  code,
+  pre {
+    font-family: var(--font-monospace);
+  }
+}
+
+.status {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.5;
+
+  > span:first-child {
+    flex: none;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: var(--borderFaintColor);
+    font-size: var(--font-size-small);
+  }
+}
+
+.verified {
+  color: var(--colorSuccess);
+}
+
+.unavailable {
+  color: var(--colorWarning);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 4px 12px;
+  margin: 0;
+
+  dt {
+    color: var(--textColorSecondary);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-left: 3px solid var(--colorWarning);
+  background: var(--layoutTabsBackground);
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: var(--font-size-small);
+    max-height: 160px;
+    overflow: auto;
+  }
+}
+
+.retry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--textColorSecondary);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 140px minmax(200px, 320px);
+  align-items: center;
+  gap: 8px;
+
+  label {
+    color: var(--textColorSecondary);
+  }
+}

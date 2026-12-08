@@ -1,0 +1,21 @@
+{
+  "addon": {
+    "addonName": "vpc-cni",
+    "clusterName": "prod",
+    "status": "DEGRADED",
+    "addonVersion": "v1.16.0-eksbuild.1",
+    "health": {
+      "issues": [
+        {
+          "code": "InsufficientNumberOfReplicas",
+          "message": "The add-on is unhealthy because it doesn't have the desired number of replicas.",
+          "resourceIds": ["aws-node-abcde", "aws-node-fghij"]
+        }
+      ]
+    },
+    "addonArn": "arn:aws:eks:us-west-2:012345678910:addon/prod/vpc-cni/1ec8f7a4-0000-0000-0000-000000000000",
+    "createdAt": 1700000000,
+    "modifiedAt": 1700000000,
+    "tags": {}
+  }
+}

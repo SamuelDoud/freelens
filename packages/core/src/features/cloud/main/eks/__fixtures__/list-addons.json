@@ -1,0 +1,1 @@
+{ "addons": ["vpc-cni", "coredns"] }

@@ -1,0 +1,26 @@
+{
+  "nodegroup": {
+    "nodegroupName": "spot",
+    "nodegroupArn": "arn:aws:eks:us-west-2:012345678910:nodegroup/prod/spot/18bd000a-0000-0000-0000-000000000000",
+    "clusterName": "prod",
+    "version": "1.29",
+    "releaseVersion": "1.29.10-20241201",
+    "status": "DEGRADED",
+    "capacityType": "SPOT",
+    "amiType": "AL2023_x86_64_STANDARD",
+    "health": {
+      "issues": [
+        {
+          "code": "AsgInstanceLaunchFailures",
+          "message": "Could not launch Spot Instances. InsufficientInstanceCapacity.",
+          "resourceIds": ["eks-spot-08bd000a-asg"]
+        },
+        {
+          "code": "NodeCreationFailure",
+          "message": "Instances failed to join the kubernetes cluster",
+          "resourceIds": ["i-0123456789abcdef0", "i-0123456789abcdef1", "i-0123456789abcdef2"]
+        }
+      ]
+    }
+  }
+}

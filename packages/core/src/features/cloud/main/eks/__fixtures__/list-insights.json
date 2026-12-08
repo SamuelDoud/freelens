@@ -1,0 +1,27 @@
+{
+  "insights": [
+    {
+      "id": "a1b2c3d4-0000-0000-0000-000000000001",
+      "name": "Deprecated APIs removed in Kubernetes v1.30",
+      "category": "UPGRADE_READINESS",
+      "kubernetesVersion": "1.30",
+      "lastRefreshTime": 1733270400,
+      "lastTransitionTime": 1733184000,
+      "description": "Checks for usage of deprecated APIs that are scheduled for removal in Kubernetes v1.30.",
+      "insightStatus": {
+        "status": "WARNING",
+        "reason": "Deprecated API usage detected within last 30 days and your cluster is on Kubernetes v1.29."
+      }
+    },
+    {
+      "id": "a1b2c3d4-0000-0000-0000-000000000002",
+      "name": "Kubelet version skew",
+      "category": "UPGRADE_READINESS",
+      "kubernetesVersion": "1.30",
+      "lastRefreshTime": 1733270400,
+      "lastTransitionTime": 1733184000,
+      "description": "Checks for kubelet versions of worker nodes in the cluster to see if upgrade would cause noncompliance with supported Kubernetes kubelet version skew policy.",
+      "insightStatus": { "status": "PASSING", "reason": "No issue detected." }
+    }
+  ]
+}
