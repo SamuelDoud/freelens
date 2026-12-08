@@ -5,6 +5,7 @@
 
 import { catalog, catalogEntry, clusterTextDimensions } from "../../common/catalog";
 import { cloudHintOf } from "../../common/detection";
+import { notPublishedOf } from "../../common/provider";
 import { downsampleMinMax, pointsOf } from "./series-store";
 
 import type { CatalogEntry, CatalogId, Dimension } from "../../common/catalog";
@@ -253,6 +254,7 @@ export const providerInfoOf = (monitor: ControlPlaneMonitor): ProviderInfo => {
     clusterName: detection.identity?.clusterName,
     account: detection.identity?.account ?? detection.identity?.project,
     docs: provider.docs,
+    notPublished: notPublishedOf(provider),
   };
 };
 
@@ -408,6 +410,13 @@ export const rangeStatus = (metrics: readonly MetricView[]): HealthState => {
   return "healthy";
 };
 
+/** The catalog without what the cluster's provider does not publish anywhere. */
+export const publishedCatalog = (monitor: ControlPlaneMonitor): CatalogEntry[] => {
+  const notPublished = new Set(notPublishedOf(monitor.selection.provider));
+
+  return catalog.filter(({ id }) => !notPublished.has(id));
+};
+
 export const historyMessage =
   "Ranges beyond Live need a history source: CloudWatch on EKS, or Cloud Monitoring on GKE. This cluster has none.";
 
@@ -421,8 +430,9 @@ export const buildView = (
   range: ControlPlaneRange,
   histories?: readonly SourceRuntime[],
 ): ControlPlaneView => {
-  const live = catalog.map(({ id }) => metricViewOf(monitor, id));
-  const metrics = range !== "live" && histories ? catalog.map(({ id }) => historyMetricViewOf(histories, id)) : live;
+  const published = publishedCatalog(monitor);
+  const live = published.map(({ id }) => metricViewOf(monitor, id));
+  const metrics = range !== "live" && histories ? published.map(({ id }) => historyMetricViewOf(histories, id)) : live;
   const hasHistory = monitor.sources.some(
     ({ definition, runner }) => runner && definition.role !== "live" && definition.kind !== "k8s-prometheus",
   );

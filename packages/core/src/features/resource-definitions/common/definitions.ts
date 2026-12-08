@@ -30,6 +30,27 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-control-plane": {
     text: "The health of the cluster's control plane: the API server, flow control, storage, the scheduler and the controller manager.",
   },
+  "sidebar-item-control-plane-overview": {
+    text: "The control plane at a glance: its golden signals, readiness checks, leader leases and one line per part.",
+  },
+  "sidebar-item-control-plane-apiserver": {
+    text: "The API server's requests: their rate, errors, latency, the requests in flight and the watch events.",
+  },
+  "sidebar-item-control-plane-flowcontrol": {
+    text: "API Priority and Fairness: how the API server queues, rejects and shares its capacity among priority levels.",
+  },
+  "sidebar-item-control-plane-storage": {
+    text: "Where the cluster keeps its objects, etcd or what the platform uses instead: its size, objects and latency.",
+  },
+  "sidebar-item-control-plane-scheduler": {
+    text: "The scheduler: the Pods waiting for a node, its scheduling attempts and how long they take.",
+  },
+  "sidebar-item-control-plane-controller-manager": {
+    text: "The controller manager: the work queues of the controllers that drive objects to their desired state.",
+  },
+  "sidebar-item-control-plane-webhooks": {
+    text: "The admission webhooks the API server calls on writes: their latency, rejections and failure policies.",
+  },
   "sidebar-item-intelligence": {
     text: "What Freelens finds and knows about the cluster: checks for problems in its objects, and skills for the AI agents.",
   },

@@ -5,18 +5,25 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { routeSpecificComponentInjectionToken } from "../../../renderer/routes/route-specific-component-injection-token";
-import controlPlaneRouteInjectable from "../common/control-plane-route.injectable";
-import { ControlPlanePage } from "./control-plane-page";
+import { controlPlanePageRoutes } from "../common/control-plane-page-routes.injectable";
+import { controlPlanePageComponents } from "./control-plane-page";
 
-const controlPlaneRouteComponentInjectable = getInjectable({
-  id: "control-plane-route-component",
+import type { ControlPlanePageId } from "../common/pages";
 
-  instantiate: (di) => ({
-    route: di.inject(controlPlaneRouteInjectable),
-    Component: ControlPlanePage,
-  }),
+const routeComponent = (page: ControlPlanePageId) =>
+  getInjectable({
+    id: page === "overview" ? "control-plane-route-component" : `control-plane-${page}-route-component`,
+    instantiate: (di) => ({
+      route: di.inject(controlPlanePageRoutes[page]),
+      Component: controlPlanePageComponents[page],
+    }),
+    injectionToken: routeSpecificComponentInjectionToken,
+  });
 
-  injectionToken: routeSpecificComponentInjectionToken,
-});
-
-export default controlPlaneRouteComponentInjectable;
+export const controlPlaneRouteComponentInjectable = routeComponent("overview");
+export const controlPlaneApiServerRouteComponentInjectable = routeComponent("apiserver");
+export const controlPlaneFlowControlRouteComponentInjectable = routeComponent("flowcontrol");
+export const controlPlaneStorageRouteComponentInjectable = routeComponent("storage");
+export const controlPlaneSchedulerRouteComponentInjectable = routeComponent("scheduler");
+export const controlPlaneControllerManagerRouteComponentInjectable = routeComponent("controller-manager");
+export const controlPlaneWebhooksRouteComponentInjectable = routeComponent("webhooks");

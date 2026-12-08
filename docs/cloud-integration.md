@@ -45,16 +45,45 @@ cleared and turned off like any other.
 
 ## Credentials
 
-- **Only the credentials the kubeconfig already uses.** On EKS, the profile,
-  region and role of the kubeconfig's `aws eks get-token`; on GKE, the gcloud
-  account of `gke-gcloud-auth-plugin`, or Application Default Credentials when
-  the plugin uses them. Without a profile in the kubeconfig, the environment's
-  keys and then the default profile are used, as the plugin would. Freelens
-  never tries another profile, account or project.
+Freelens ties a cluster to the cloud credentials its kubeconfig signs in with.
+It recognises these credential commands on its own:
+
+- **EKS:** `aws eks get-token` and `aws-iam-authenticator token`, also run
+  through `aws-vault exec <profile> --`, granted's
+  `assume <profile> --exec "…"`, `env NAME=value …` or `sh -c "…"` (and
+  bash, zsh, dash). The profile is the command's `--profile`, else
+  `AWS_PROFILE`, else the one aws-vault or granted is given; without any,
+  the environment's keys and then the default profile. The region and the
+  cluster's name come from the command or from the cluster's ARN.
+- **GKE:** `gke-gcloud-auth-plugin`, with its gcloud account, or Application
+  Default Credentials when the plugin uses them.
+- **AKS:** `kubelogin --login azurecli`.
+
+Anything else ties nothing: a token, a certificate, a wrapper Freelens does not
+read, or a shell line that does more than run the command. Cluster Settings →
+Cloud and the Control plane's overview then say so, naming the command. For
+such an EKS cluster, pick the AWS profile in **Cluster Settings → Cloud**: the
+field lists the profiles of your AWS config and credentials files
+(`~/.aws/config`, `~/.aws/credentials`, or where `AWS_CONFIG_FILE` and
+`AWS_SHARED_CREDENTIALS_FILE` point), by name only, and takes any other name.
+The region and the cluster's name show what detection found; name them only
+when it found none. A cluster whose proxy runs on another computer gets no
+credentials of this one unless you name them there.
+
+aws-vault and granted may keep a profile's keys in a keychain the AWS SDK
+cannot read. The error then names the `credential_process` that hands them
+over (`aws-vault export --format=json <profile>`,
+`granted credential-process --profile <profile>`), to add to the profile.
+
+How they are used:
+
+- **Never a guess.** Freelens uses only the credentials above, and never tries
+  another profile, account or project.
 - **Your corporate sign-in works as it is.** The AWS SDK resolves the profile:
-  `credential_process`, SSO, a role. Freelens does not read your AWS or gcloud
-  files itself. The commands run with your login shell's environment, never
-  get a terminal to ask anything on, and are stopped after 30 seconds.
+  `credential_process`, SSO, a role. Of your AWS files Freelens itself reads
+  only the profile names the picker lists, and of gcloud's nothing. The
+  commands run with your login shell's environment, never get a terminal to
+  ask anything on, and are stopped after 30 seconds.
 - **Nothing is stored.** Credentials stay in the memory of Freelens's main
   process until they expire, and are let go when the cluster disconnects. They
   are never written to disk or to a log, never reach a window, and never reach
@@ -69,17 +98,13 @@ cleared and turned off like any other.
   credential command failed, the last lines of what it printed, with anything
   that looks like a key or a token removed.
 
-A cluster that signs in with a token or a certificate has no cloud credentials
-tied to it, and gets no cloud call. In **Cluster Settings → Cloud** you can name
-a profile, region and cluster name (EKS) or a project, location and cluster
-(GKE) for it. A cluster whose proxy runs on another computer gets none either,
-unless you name credentials there.
-
 ## Cluster Settings → Cloud
 
 For each cluster:
 
 - what was detected and which credentials are tied, or why none are;
+- the AWS profile, region and EKS cluster name, or the Google Cloud project,
+  location and GKE cluster, for a cluster whose kubeconfig ties none;
 - the identity check's result, the last error with what fixes it, and when
   Freelens tries again: after a minute, then five, then only when you press
   **Try again**;
@@ -164,7 +189,7 @@ changed in the cloud or the cluster.
 1. Open the cluster. **Cluster Settings → Cloud** says EKS, the profile and
    region, and "Credentials are tied".
 2. Open **Control plane**. The badge says EKS. The scheduler and controller
-   manager sections fill within 30 seconds (from the EKS paths, no cloud call).
+   manager pages fill within 30 seconds (from the EKS paths, no cloud call).
    Cluster Settings → Cloud now says the identity was verified, with the
    endpoint.
 3. Choose **1 h**, then **24 h**. The charts fill from CloudWatch. Compare a

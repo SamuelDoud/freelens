@@ -361,7 +361,7 @@ export const aiTools: readonly AiToolSpec[] = [
     name: "open_view",
     access: "navigate",
     description:
-      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane", "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses), "reachability" (what the network policies let through).',
+      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane" (its overview; its parts are "control-plane-api-server", "control-plane-flow-control", "control-plane-storage", "control-plane-scheduler", "control-plane-controller-manager", "control-plane-webhooks"), "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses), "reachability" (what the network policies let through).',
     inputSchema: {
       type: "object",
       properties: {

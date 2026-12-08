@@ -6,6 +6,14 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import {
+  controlPlaneApiServerRouteInjectable,
+  controlPlaneControllerManagerRouteInjectable,
+  controlPlaneFlowControlRouteInjectable,
+  controlPlaneSchedulerRouteInjectable,
+  controlPlaneStorageRouteInjectable,
+  controlPlaneWebhooksRouteInjectable,
+} from "./control-plane-page-routes.injectable";
 import controlPlaneRouteInjectable from "./control-plane-route.injectable";
 import navigateToControlPlaneInjectable from "./navigate-to-control-plane.injectable";
 
@@ -13,7 +21,37 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
+    di.register(controlPlaneApiServerRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneControllerManagerRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneFlowControlRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(controlPlaneRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneSchedulerRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneStorageRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(controlPlaneWebhooksRouteInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

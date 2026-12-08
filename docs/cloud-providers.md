@@ -56,9 +56,12 @@ normalized metrics. The page, the overview strip and the AI chat's
 metric names, so a new provider needs no change to any of them.
 
 A provider never has to supply every metric. For each catalog metric it
-either maps it from one of its sources or declares why it cannot: the page
-shows that reason in place of the chart. A metric that is silently missing is
-a bug, and the contract suite fails on it.
+either maps it from one of its sources or declares, in `notExposed`, that the
+platform does not publish it and why. What the platform does not publish is
+left out of the page, the overview strip and the sidebar, and a part of the
+page with nothing left is not listed; the AI tool names those metrics in one
+line. A metric that is silently missing is a bug, and the contract suite fails
+on it, as it does on a metric that is both mapped and in `notExposed`.
 
 Where things run:
 
@@ -253,7 +256,7 @@ export interface ControlPlaneProvider {
   /** In order of preference: the first available source that maps a metric supplies it. */
   readonly sources: readonly SourceDefinition[];
 
-  /** Catalog metrics this platform does not expose anywhere, and why. */
+  /** Catalog metrics this platform does not expose anywhere, and why: the page leaves them out. */
   readonly notExposed: Partial<Record<CatalogId, string>>;
 
   /** Every Kubernetes RBAC rule and cloud permission any source needs, for the docs and the settings. */
@@ -352,7 +355,7 @@ with what it costs):
 
 | Reason                | Means                                                                                                         | The page offers                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `not-exposed`         | The platform does not publish it anywhere                                                                     | Nothing to do; links the provider's docs           |
+| `not-exposed`         | The cluster does not serve it, or only the history (or only Live) has it                                      | Nothing to do; links the provider's docs           |
 | `forbidden`           | The Kubernetes API refused it (403)                                                                           | The exact RBAC rule to grant, as YAML to copy      |
 | `not-enabled`         | The platform can publish it but the cluster does not                                                          | The command that turns it on, and what it costs    |
 | `version`             | The cluster is older than the source needs                                                                    | The version needed                                 |
@@ -583,16 +586,22 @@ file: AWS `credential_process`, `gcloud`, `az`, `kubelogin`, or a corporate
 wrapper around them. These commands handle expiry themselves, and Freelens
 lets them:
 
-- **The cloud's own chain resolves the credentials.** Freelens never parses
-  `~/.aws/config`, `~/.aws/credentials`, gcloud's or az's files, and never
-  copies credentials anywhere. The AWS SDK's `fromIni` provider, given the
+- **The cloud's own chain resolves the credentials.** Freelens reads nothing
+  of `~/.aws/config` and `~/.aws/credentials` but their section headers, for
+  the profile picker of Cluster Settings → Cloud, nothing of gcloud's or az's
+  files, and never copies credentials anywhere. The AWS SDK's `fromIni` provider, given the
   profile, runs `credential_process`, SSO or whatever the profile says. Without
   a profile, the environment's keys and then the default profile are used;
   the instance metadata service never is.
 - **The profile is the kubeconfig's.** The provider takes the profile and
   region from the credential plugin's arguments (`--profile`, `--region`) or
   its `env` (`AWS_PROFILE`, `AWS_REGION`, `AWS_DEFAULT_REGION`), and falls
-  back to the default profile only when the kubeconfig names none. The same
+  back to the default profile only when the kubeconfig names none. The plugin
+  may run `aws eks get-token` through a wrapper: `aws-vault exec <profile>`,
+  granted's `assume <profile> --exec`, `env NAME=value` or `sh -c`
+  (`providers/eks/common/eks-token-command.ts` reads them; the wrapper's
+  profile comes last). A shell line that does more than run one command, or a
+  wrapper it does not read, ties no credentials. The same
   goes for `CLOUDSDK_CONFIG` and `CLOUDSDK_CORE_ACCOUNT` (gcloud) and
   `AZURE_CONFIG_DIR` (az).
 - **Expiry belongs to the source.** Credentials are kept in memory only until
@@ -691,9 +700,11 @@ Steps:
    "conflict"?, "cloud"? } }`; `identity` is matched as a subset.
 3. List the sources, starting from the generic Kubernetes sources, which the
    provider reuses as they are unless the platform changes them.
-4. Map every catalog metric, or put it in `notExposed` with the reason. A
-   metric the platform exposes only after the user turns something on is a
-   mapping whose source reports `not-enabled`, not an entry of `notExposed`.
+4. Map every catalog metric, or put it in `notExposed` with the reason. An
+   entry of `notExposed` is hidden from the user, so it is only for what no
+   setting, permission or credential can change. A metric the platform
+   exposes only after the user turns something on is a mapping whose source
+   reports `not-enabled`, not an entry of `notExposed`.
 5. List every permission in `<id>-permissions.ts`, and add the section of the
    provider to this guide with the same list.
 6. If the provider is for a new cloud, add the credential resolver and the
@@ -741,10 +752,12 @@ a fixture proves it:
 - **A metric is renamed or added by the platform.** Change the mapping, add a
   fixture with the new name, and keep the old name as a second mapping when
   older clusters still publish it (the source takes the first that exists).
+- **A metric is missing from the page but the platform has it.** The
+  provider's `notExposed` is out of date.
 - **A metric shows as unavailable but the platform has it.** Look at the
-  reason the page gives. `not-exposed` means the provider's `notExposed` is
-  out of date; `forbidden` or `cloud-denied` means the permission list is
-  wrong or incomplete.
+  reason the page gives. `forbidden` or `cloud-denied` means the permission
+  list is wrong or incomplete; `not-exposed` means the source lacks the
+  metric family the mapping names.
 - **Numbers disagree with the platform's own console.** Compare the same
   window. Common causes: a CloudWatch statistic that is a sum per period read
   as a rate (divide by the period), a percentile averaged across replicas, a
@@ -808,8 +821,9 @@ carry the scheduler's or controller manager's metrics.
 **The scheduler and controller manager** serve their metrics on ports 10259
 and 10257 of their own hosts, and kubeadm binds both to `127.0.0.1`, so the
 API server's proxy cannot reach them. Without a Prometheus that scrapes them,
-the provider shows `scheduler.unscheduledPods` and `health.leases` and marks
-the rest `not-exposed` with that explanation. etcd's own metrics
+the provider shows `scheduler.unscheduledPods` and `health.leases`, and the
+rest is in its `notExposed` with that explanation, which leaves the
+controller manager's page out of the sidebar. etcd's own metrics
 (`listen-metrics-urls`, `127.0.0.1:2381` on kubeadm) are the same.
 
 **Metric names that changed upstream:**
@@ -868,17 +882,15 @@ rules:
 
 ## Amazon EKS
 
-The provider detects EKS and reads the generic Kubernetes API sources. The
-`ksh` and `kcm` paths, CloudWatch, AMP and the identity check below are the
-specification of the rest of the provider; the metrics only they give are in
-its `notExposed`, saying that Freelens does not read them yet, and the badge
-says "preview".
+The provider detects EKS and reads the generic Kubernetes API sources, the
+`ksh` and `kcm` paths, and CloudWatch after the identity check below. AMP is
+the specification of a source not read yet. The badge says "preview".
 
 **Detection:**
 
 | Signal            | EKS shape                                                                                                                                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Credential plugin | `command: aws`, args `--region <r> eks get-token --cluster-name <name> [--role-arn <arn>]`; or `aws-iam-authenticator`                                                                                                                                              |
+| Credential plugin | `command: aws`, args `--region <r> eks get-token --cluster-name <name> [--role-arn <arn>]`; or `aws-iam-authenticator token`; either inside `aws-vault exec`, `assume --exec`, `env` or `sh -c`                                                                     |
 | API host          | `*.<region>.eks.amazonaws.com`; IPv6 `*.<region>.api.aws` and `*.<region>.eks.global.api.aws`; China `*.<region>.amazonwebservices.com.cn` and `*.<region>.api.amazonwebservices.com.cn`. The label before the region varies (`yl4`, `gr7`, `sk1`): never match it. |
 | Names             | `aws eks update-kubeconfig` names the context, cluster and user `arn:<partition>:eks:<region>:<account>:cluster/<name>` unless `--alias` is given                                                                                                                   |
 | Discovery         | the APIService `v1.metrics.eks.amazonaws.com` (1.28 and later)                                                                                                                                                                                                      |

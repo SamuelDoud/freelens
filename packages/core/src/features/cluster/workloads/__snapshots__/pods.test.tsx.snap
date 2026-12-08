@@ -120,6 +120,17 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -1597,6 +1608,17 @@ exports[`workloads / pods > when navigating to workloads / pods view > given no 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -2879,6 +2901,17 @@ exports[`workloads / pods > when navigating to workloads / pods view > given pod
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>

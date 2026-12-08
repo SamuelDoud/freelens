@@ -169,6 +169,12 @@ describe.each(providers.map((provider) => [provider.id, provider] as const))(
       expect(unexplained).toEqual([]);
     });
 
+    it("never calls a metric it maps not exposed", () => {
+      const mapped = new Set(provider.sources.flatMap((source) => Object.keys(source.mappings)));
+
+      expect(Object.keys(provider.notExposed).filter((id) => mapped.has(id))).toEqual([]);
+    });
+
     it("maps and explains only catalog metrics", () => {
       const named = [
         ...provider.sources.flatMap((source) => Object.keys(source.mappings)),

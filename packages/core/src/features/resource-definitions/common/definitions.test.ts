@@ -10,15 +10,16 @@ import { resourceDefinitions } from "./definitions";
 import type { Injectable } from "@ogre-tools/injectable";
 
 // Every sidebar item of the cluster frame that Freelens itself registers.
-const sidebarItemModules = import.meta.glob<{ default: Injectable<unknown, unknown, unknown> }>(
+const sidebarItemModules = import.meta.glob<Record<string, Injectable<unknown, unknown, unknown> | undefined>>(
   ["../../../renderer/components/**/*.injectable.{ts,tsx}", "../../../features/**/renderer/**/*.injectable.{ts,tsx}"],
   { eager: true },
 );
 
+// A file may export several injectables, as the Control plane's items do.
 const sidebarItemIds = Object.values(sidebarItemModules)
-  .map((module) => module.default)
+  .flatMap((module) => Object.values(module))
   .filter((injectable) => injectable?.injectionToken === sidebarItemInjectionToken)
-  .map((injectable) => injectable.id);
+  .map((injectable) => injectable!.id);
 
 describe("resource definitions", () => {
   it("finds the sidebar items", () => {

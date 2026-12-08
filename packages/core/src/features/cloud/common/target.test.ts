@@ -123,7 +123,7 @@ describe("the credentials tied to a cluster", () => {
     });
   });
 
-  it("are none behind a wrapper such as aws-vault, which Freelens cannot tie", () => {
+  it("are aws-vault's profile when the plugin runs aws eks get-token inside aws-vault exec", () => {
     const wrapped: KubeconfigSignals = {
       ...eks(),
       exec: {
@@ -134,8 +134,47 @@ describe("the credentials tied to a cluster", () => {
     };
 
     expect(resolveCloudTarget(wrapped)).toMatchObject({
+      kind: "target",
+      target: {
+        profile: "work",
+        clusterName: "prod",
+        region: "us-west-2",
+        credentialWrapper: "aws-vault",
+        tiedBy: "aws eks get-token via aws-vault, profile work",
+      },
+    });
+  });
+
+  it("are the profile of env and sh -c wrappers, and of granted's assume", () => {
+    const withExec = (command: string, args: string[]): KubeconfigSignals => ({
+      ...eks(),
+      exec: { command, args, env: {} },
+    });
+
+    expect(
+      resolveCloudTarget(withExec("env", ["AWS_PROFILE=ops", "aws", "eks", "get-token", "--cluster-name", "prod"])),
+    ).toMatchObject({ target: { profile: "ops", tiedBy: "aws eks get-token via env, profile ops" } });
+    expect(
+      resolveCloudTarget(withExec("bash", ["-c", "aws --profile ops eks get-token --cluster-name prod"])),
+    ).toMatchObject({ target: { profile: "ops" } });
+    expect(
+      resolveCloudTarget(withExec("assume", ["ops", "--exec", "aws eks get-token --cluster-name prod"])),
+    ).toMatchObject({ target: { profile: "ops", credentialWrapper: "granted" } });
+  });
+
+  it("are none behind a wrapper Freelens does not recognise, and the message names it", () => {
+    const wrapped: KubeconfigSignals = {
+      ...eks(),
+      exec: { command: "/opt/corp/bin/corp-login", args: ["prod", "--", "aws", "eks", "get-token"], env: {} },
+    };
+
+    expect(resolveCloudTarget(wrapped)).toMatchObject({
       kind: "unavailable",
-      unavailable: { reason: "no-credentials" },
+      unavailable: {
+        reason: "no-credentials",
+        message:
+          "No AWS credentials are tied to this cluster: its kubeconfig signs in with `corp-login`, which Freelens does not recognise as `aws eks get-token`. Pick an AWS profile in Cluster Settings → Cloud.",
+      },
     });
   });
 

@@ -8,7 +8,7 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { entitySettingInjectionToken } from "../../../renderer/components/entity-settings/token";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
-import { getClusterCloudStatusChannel, retryClusterCloudChannel } from "../common/state";
+import { getClusterCloudStatusChannel, listAwsProfilesChannel, retryClusterCloudChannel } from "../common/state";
 import { ClusterCloudSetting } from "./cluster-cloud-setting";
 
 import type { EntitySettingViewProps } from "../../../renderer/components/entity-settings/extension-registrator.injectable";
@@ -19,6 +19,7 @@ interface Dependencies {
   getClusterById: GetClusterById;
   requestStatus: ClusterCloudSettingProps["requestStatus"];
   retry: ClusterCloudSettingProps["retry"];
+  listAwsProfiles: ClusterCloudSettingProps["listAwsProfiles"];
 }
 
 function NonInjectedClusterCloudSettings({
@@ -26,6 +27,7 @@ function NonInjectedClusterCloudSettings({
   getClusterById,
   requestStatus,
   retry,
+  listAwsProfiles,
 }: EntitySettingViewProps & Dependencies) {
   const cluster = getClusterById(entity.getId());
 
@@ -35,7 +37,12 @@ function NonInjectedClusterCloudSettings({
 
   return (
     <section>
-      <ClusterCloudSetting cluster={cluster} requestStatus={requestStatus} retry={retry} />
+      <ClusterCloudSetting
+        cluster={cluster}
+        requestStatus={requestStatus}
+        retry={retry}
+        listAwsProfiles={listAwsProfiles}
+      />
     </section>
   );
 }
@@ -49,6 +56,7 @@ const ClusterCloudSettings = withInjectables<Dependencies, EntitySettingViewProp
       getClusterById: di.inject(getClusterByIdInjectable),
       requestStatus: (clusterId) => requestFromChannel(getClusterCloudStatusChannel, clusterId),
       retry: (clusterId) => requestFromChannel(retryClusterCloudChannel, clusterId),
+      listAwsProfiles: () => requestFromChannel(listAwsProfilesChannel),
     };
   },
 });

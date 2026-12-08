@@ -215,6 +215,23 @@ describe("ControlPlaneMonitor", () => {
     monitor.dispose();
   });
 
+  it("leaves out of the view what the provider does not publish, and names it once", async () => {
+    const monitor = monitorOf();
+
+    monitor.touch();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const view = buildView(monitor, "c", "live");
+    const ids = view.metrics.map(({ id }) => id);
+
+    expect(view.provider.notPublished).toEqual(expect.arrayContaining(["etcd.hasLeader", "kcm.workqueueDepth"]));
+    expect(ids).not.toContain("etcd.hasLeader");
+    expect(ids).not.toContain("storage.dbUsagePercent");
+    expect(ids).toContain("storage.dbSizeBytes");
+    expect(ids).toContain("scheduler.unscheduledPods");
+    monitor.dispose();
+  });
+
   it("takes two samples ten seconds apart for the AI tool when the page is closed, and keeps names out of its text", async () => {
     const monitor = monitorOf();
 
@@ -227,7 +244,11 @@ describe("ControlPlaneMonitor", () => {
     expect(requestRate.stats?.current).toBeCloseTo(1010 / 10);
     expect(report.historyNote).toContain("Only live samples");
     expect(text).toContain("Readiness checks [CRITICAL]: 1 of 2 failing: etcd (reason withheld)");
-    expect(text).toContain("- Pending pods, Scheduling attempts, Attempt latency p99: Not exposed.");
+    expect(text).toContain(
+      "Kubernetes does not publish: Database in use, Database usage, etcd has a leader, etcd leader changes, Pending pods,",
+    );
+    expect(text.match(/Pending pods/g)).toHaveLength(1);
+    expect(report.metrics.map(({ id }) => id)).not.toContain("scheduler.pendingPods");
     expect(text.length).toBeLessThan(8 * 1024);
     expect(monitor.isSampling()).toBe(false);
     monitor.dispose();

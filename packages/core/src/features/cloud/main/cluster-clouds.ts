@@ -12,6 +12,7 @@ import { findGkeCluster, readGkeInsights, readGkePosture } from "./gke/gke-cloud
 
 import type { Cluster as EksCluster } from "@aws-sdk/client-eks";
 
+import type { DetectedIdentity } from "../../control-plane/common/provider";
 import type { CloudPurpose } from "../common/clouds";
 import type { CloudIdentity } from "../common/identity";
 import type { CloudInsightsResult, CloudPostureState } from "../common/posture";
@@ -112,6 +113,8 @@ interface ClusterState {
   readonly server: string;
   readonly cluster: ClusterRef;
   readonly resolution: TargetResolution;
+  /** What detection read of the cluster's cloud, for the settings to show before credentials are tied. */
+  readonly identity?: DetectedIdentity;
   readonly access?: AwsClusterAccess | GcpClusterAccess | AzureClusterAccess;
   verification?: Verification;
   verifying?: Promise<Verification | CloudUnavailable>;
@@ -164,6 +167,7 @@ export class ClusterClouds {
       server: signals.server,
       cluster,
       resolution,
+      ...(detected.identity ? { identity: detected.identity } : {}),
       ...(resolution.kind === "target" ? { access: this.accessFor(cluster, resolution.target) } : {}),
       stopWatching: this.dependencies.onDisconnect(clusterId, () => this.drop(clusterId)),
     };
@@ -523,12 +527,16 @@ export class ClusterClouds {
     }
 
     if (resolution.kind === "unavailable") {
+      const { region, location, clusterName } = state.identity ?? {};
+
       return {
         clusterId,
         state: "unavailable",
         message: resolution.unavailable.message,
         ...(resolution.cloud ? { cloud: resolution.cloud } : {}),
         ...(resolution.provider ? { provider: resolution.provider } : {}),
+        ...((region ?? location) ? { region: region ?? location } : {}),
+        ...(clusterName ? { cloudClusterName: clusterName } : {}),
         unavailable: resolution.unavailable,
       };
     }

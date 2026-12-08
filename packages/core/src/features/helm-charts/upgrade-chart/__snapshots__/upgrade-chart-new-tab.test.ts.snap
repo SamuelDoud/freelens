@@ -120,6 +120,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -1156,6 +1167,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -2335,6 +2357,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -3568,6 +3601,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -4837,6 +4881,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -6263,6 +6318,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -7691,6 +7757,17 @@ exports[`New Upgrade Helm Chart Dock Tab > given a namespace is selected > when 
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>

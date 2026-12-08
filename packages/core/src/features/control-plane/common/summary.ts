@@ -28,6 +28,8 @@ export interface ProviderInfo {
   readonly clusterName?: string;
   readonly account?: string;
   readonly docs: readonly { readonly title: string; readonly url: string }[];
+  /** The catalog metrics the platform does not publish anywhere: left out of every view. */
+  readonly notPublished: readonly CatalogId[];
 }
 
 export interface SourceState {
@@ -90,6 +92,7 @@ export interface WebhookView {
   readonly sideEffects?: string;
 }
 
+/** Every metric the provider publishes; those it does not are named only in `provider.notPublished`. */
 export interface ControlPlaneView {
   readonly clusterId: string;
   readonly provider: ProviderInfo;
@@ -110,7 +113,7 @@ export interface ControlPlaneView {
 
 /** What the cheap background probe knows: the sidebar's dot and the overview's strip. */
 export interface ControlPlaneStatus {
-  readonly provider: Pick<ProviderInfo, "id" | "name" | "badge" | "preview">;
+  readonly provider: Pick<ProviderInfo, "id" | "name" | "badge" | "preview" | "notPublished">;
   readonly status: HealthState;
   readonly readyz?: {
     readonly ok: boolean;
@@ -174,5 +177,7 @@ export interface HealthReport {
     readonly message?: string;
   }[];
   readonly metrics: readonly MetricReport[];
+  /** What the platform does not publish anywhere, named rather than reported. */
+  readonly notPublished?: readonly CatalogId[];
   readonly webhooks?: readonly WebhookView[];
 }

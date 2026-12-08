@@ -254,3 +254,22 @@ describe("an SSO session that ended", () => {
     });
   });
 });
+
+describe("a profile whose keys aws-vault or granted keeps", () => {
+  it("says how to hand them to the SDK through a credential_process", () => {
+    const error = Object.assign(
+      new Error("Could not resolve credentials using profile: [work] in configuration/credentials file(s)."),
+      {
+        name: "CredentialsProviderError",
+      },
+    );
+
+    expect(classifyAwsError(error, { ...target, credentialWrapper: "aws-vault" }).message).toContain(
+      "give the profile `credential_process = aws-vault export --format=json work`",
+    );
+    expect(classifyAwsError(error, { ...target, credentialWrapper: "granted" }).message).toContain(
+      "`credential_process = granted credential-process --profile work`",
+    );
+    expect(classifyAwsError(error, target).message).not.toContain("credential_process =");
+  });
+});

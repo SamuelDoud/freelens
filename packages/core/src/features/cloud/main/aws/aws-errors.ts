@@ -25,6 +25,20 @@ const expiredCodes =
   /^(ExpiredToken|ExpiredTokenException|RequestExpired|InvalidClientTokenId|UnrecognizedClientException|InvalidToken)$/;
 const networkCodes = /^(ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT|UND_ERR_SOCKET)$/;
 
+const credentialProcessOf: Record<NonNullable<AwsTarget["credentialWrapper"]>, (profile: string) => string> = {
+  "aws-vault": (profile) => `aws-vault export --format=json ${profile}`,
+  granted: (profile) => `granted credential-process --profile ${profile}`,
+};
+
+/**
+ * The kubeconfig's plugin runs inside aws-vault or granted, which may keep the profile's keys in a
+ * keychain the SDK cannot read; the profile can hand them over through a `credential_process`.
+ */
+const wrapperHint = (target: AwsTarget) =>
+  target.credentialWrapper
+    ? ` The kubeconfig runs aws through ${target.credentialWrapper}, whose keychain the AWS SDK cannot read: give the profile \`credential_process = ${credentialProcessOf[target.credentialWrapper](profileName(target))}\`, or pick another profile in Cluster Settings → Cloud.`
+    : "";
+
 /** What `exec` puts in its error after the command line: the command's stderr. */
 const stderrOfProcessError = (message: string) => {
   const newline = message.indexOf("\n");
@@ -75,7 +89,7 @@ export const classifyAwsError = (error: unknown, target: AwsTarget, permission?:
   if (name === "CredentialsProviderError" || name === "TokenProviderError") {
     return {
       reason: "no-credentials",
-      message: `No credentials for the AWS profile ${profile}: ${trimStderr(message, { maxLines: 2, maxChars: 300 })}`,
+      message: `No credentials for the AWS profile ${profile}: ${trimStderr(message, { maxLines: 2, maxChars: 300 })}${wrapperHint(target)}`,
     };
   }
 

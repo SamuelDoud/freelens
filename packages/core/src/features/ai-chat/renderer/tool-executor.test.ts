@@ -93,7 +93,18 @@ describe("AiToolExecutor", () => {
 
     await executor.execute("open_view", { view: "control-plane" }, readOnly);
     expect(navigate).toHaveBeenCalledWith("/control-plane");
+    await executor.execute("open_view", { view: "control-plane-scheduler" }, readOnly);
+    expect(navigate).toHaveBeenCalledWith("/control-plane/scheduler");
+    await executor.execute("open_view", { view: "control-plane-api-server" }, readOnly);
+    expect(navigate).toHaveBeenCalledWith("/control-plane/api-server");
     expect((await executor.execute("get_current_view", {}, readOnly)).text).toContain("range: live");
+
+    executor = new AiToolExecutor({
+      ...dependencies,
+      currentLocation: () => ({ pathname: "/control-plane/storage", search: "" }),
+      controlPlane: { health, range: () => "6h" },
+    });
+    expect((await executor.execute("get_current_view", {}, readOnly)).text).toContain("range: 6h");
 
     executor = new AiToolExecutor(dependencies);
     expect(await executor.execute("control_plane_health", {}, readOnly)).toMatchObject({ ok: false });

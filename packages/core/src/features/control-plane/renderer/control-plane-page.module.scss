@@ -325,3 +325,40 @@
     margin-left: 0;
   }
 }
+
+.inlineLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--colorInfo);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.pageLines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: var(--padding);
+  border-radius: 4px;
+  background: var(--contentColor);
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .inlineLink {
+    min-width: 140px;
+    text-align: left;
+    font-weight: 600;
+  }
+}

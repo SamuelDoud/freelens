@@ -264,6 +264,17 @@ exports[`disable kube object detail items when cluster is not relevant > given e
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -1247,6 +1258,17 @@ exports[`disable kube object detail items when cluster is not relevant > given e
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
@@ -2230,6 +2252,17 @@ exports[`disable kube object detail items when cluster is not relevant > given n
                   <span>
                     Control plane
                   </span>
+                  <i
+                    class="Icon expandIcon material focusable"
+                    data-testid="expand-icon-for-sidebar-item-control-plane"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="keyboard_arrow_down"
+                    >
+                      keyboard_arrow_down
+                    </span>
+                  </i>
                 </a>
               </div>
             </div>
