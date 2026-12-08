@@ -24,6 +24,16 @@ const countsZero = (mapping: PromMapping, sample: ReducedSample) =>
   (typeof mapping.zeroWhenAbsent === "string" &&
     Object.values(sample.families).some(({ family }) => family === mapping.zeroWhenAbsent));
 
+/**
+ * The Prometheus text format first, but anything else the server offers rather than a 406: the
+ * aggregated API that serves EKS's scheduler and controller-manager metrics negotiates like any
+ * Kubernetes API and refuses a request that accepts only `text/plain;version=0.0.4`.
+ */
+export const prometheusAccept = "text/plain;version=0.0.4;q=1, text/plain;q=0.9, */*;q=0.1";
+
+/** For a server that still answers 406: whatever it serves, parsed by its content. */
+export const anyAccept = "*/*";
+
 /** A sample older than this is no base for a rate: the replica was probably gone in between. */
 const maxSampleGapMs = 5 * 60_000;
 
@@ -56,7 +66,12 @@ export class PrometheusSourceRunner implements SourceRunner {
     let time: number;
 
     try {
-      const response = await fetch(path, { accept: "text/plain;version=0.0.4", signal, timeoutMs: requestTimeoutMs });
+      let response = await fetch(path, { accept: prometheusAccept, signal, timeoutMs: requestTimeoutMs });
+
+      if (response.status === 406) {
+        await response.body?.cancel().catch(() => {});
+        response = await fetch(path, { accept: anyAccept, signal, timeoutMs: requestTimeoutMs });
+      }
 
       time = now();
 
