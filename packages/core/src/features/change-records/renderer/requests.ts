@@ -102,45 +102,6 @@ export const patchChange = (
   };
 };
 
-export const putChange = (
-  object: ObjectLike,
-  body: RawObject,
-  options: ObjectChangeOptions & { readonly subresource?: string },
-): ChangeRequest => {
-  const path = pathOf(object);
-
-  return {
-    action: options.action,
-    target: targetOf(object),
-    objectPath: path,
-    summary: options.summary,
-    seenResourceVersion:
-      options.seenResourceVersion ?? body.metadata?.resourceVersion ?? object.metadata.resourceVersion,
-    writes: [{ method: "PUT", path: options.subresource ? `${path}/${options.subresource}` : path, body }],
-  };
-};
-
-/** Creates an object in a collection: `/api/v1/namespaces/a/secrets`. */
-export const createChange = (
-  collectionPath: string,
-  body: RawObject,
-  options: Partial<ObjectChangeOptions> = {},
-): ChangeRequest => {
-  const target: ChangeTarget = {
-    apiVersion: String(body.apiVersion ?? ""),
-    kind: String(body.kind ?? ""),
-    ...(body.metadata?.namespace ? { namespace: body.metadata.namespace } : {}),
-    name: String(body.metadata?.name ?? body.metadata?.generateName ?? ""),
-  };
-
-  return {
-    action: options.action ?? "create",
-    target,
-    summary: options.summary ?? `Create ${describeTarget(target)}`,
-    writes: [{ method: "POST", path: collectionPath, body }],
-  };
-};
-
 /** "Scale Deployment a/b from 2 to 3 replicas". */
 export const scaleChange = (object: ObjectLike, replicas: number, from?: number): ChangeRequest =>
   patchChange(object, { spec: { replicas } }, "merge", {

@@ -395,5 +395,3 @@ export const preflightChecks: readonly PreflightCheck[] = [
     return check ? [check] : [];
   }),
 ];
-
-export const preflightCheckIds: ReadonlySet<string> = new Set(preflightChecks.map((check) => check.id));
