@@ -172,7 +172,8 @@ describe("Showing correct entity settings", () => {
       expect(rendered.getByTestId("remote-host-tab").nextSibling).toHaveAttribute("data-testid", "terminal-tab");
       expect(rendered.getByTestId("terminal-tab").nextSibling).toHaveAttribute("data-testid", "namespace-tab");
       expect(rendered.getByTestId("namespace-tab").nextSibling).toHaveAttribute("data-testid", "metrics-tab");
-      expect(rendered.getByTestId("metrics-tab").nextSibling).toHaveAttribute("data-testid", "node-shell-tab");
+      expect(rendered.getByTestId("metrics-tab").nextSibling).toHaveAttribute("data-testid", "cloud-tab");
+      expect(rendered.getByTestId("cloud-tab").nextSibling).toHaveAttribute("data-testid", "node-shell-tab");
     });
   });
 
@@ -224,7 +225,8 @@ describe("Showing correct entity settings", () => {
       expect(rendered.getByTestId("remote-host-tab").nextSibling).toHaveAttribute("data-testid", "terminal-tab");
       expect(rendered.getByTestId("terminal-tab").nextSibling).toHaveAttribute("data-testid", "namespace-tab");
       expect(rendered.getByTestId("namespace-tab").nextSibling).toHaveAttribute("data-testid", "metrics-tab");
-      expect(rendered.getByTestId("metrics-tab").nextSibling).toHaveAttribute("data-testid", "node-shell-tab");
+      expect(rendered.getByTestId("metrics-tab").nextSibling).toHaveAttribute("data-testid", "cloud-tab");
+      expect(rendered.getByTestId("cloud-tab").nextSibling).toHaveAttribute("data-testid", "node-shell-tab");
     });
   });
 

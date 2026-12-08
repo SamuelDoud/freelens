@@ -1,0 +1,49 @@
+{
+  "Metrics": [
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_total",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_total_4XX",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_total_5XX",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_total_429",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_duration_seconds_GET_P99",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_request_duration_seconds_LIST_P99",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "apiserver_storage_size_bytes",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "scheduler_pending_pods",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    },
+    {
+      "Namespace": "AWS/EKS",
+      "MetricName": "scheduler_pending_pods_ACTIVEQ",
+      "Dimensions": [{ "Name": "ClusterName", "Value": "prod" }]
+    }
+  ]
+}

@@ -6,19 +6,25 @@
 import { genericSources } from "../../generic/common/generic-mappings";
 import { genericPermissions } from "../../generic/common/generic-permissions";
 import { detectEks } from "./eks-detection";
+import {
+  cloudwatchSource,
+  describeClusterPermission,
+  getMetricDataPermission,
+  kcmPermission,
+  kcmSource,
+  kshPermission,
+  kshSource,
+  listMetricsPermission,
+} from "./eks-sources";
 
 import type { ControlPlaneProvider } from "../../../common/provider";
 
-const fromKshPath =
-  "EKS serves the scheduler's metrics at /apis/metrics.eks.amazonaws.com/v1/ksh/container/metrics (1.28 and later), which this version of Freelens does not read yet.";
-const fromKcmPath =
-  "EKS serves the controller manager's metrics at /apis/metrics.eks.amazonaws.com/v1/kcm/container/metrics (1.28 and later), which this version of Freelens does not read yet.";
 const noEtcd = "EKS runs etcd for the cluster and does not let anyone reach it.";
 const noLoad = "EKS does not report the load of the control plane itself.";
 
 /**
- * Amazon EKS. The Kubernetes API sources are the generic ones; the metrics paths of
- * metrics.eks.amazonaws.com, CloudWatch and the identity check come with cloud integration.
+ * Amazon EKS: the generic Kubernetes API sources, the scheduler's and controller manager's metrics
+ * that EKS serves through the API (no cloud credentials), and CloudWatch for history.
  */
 export const eksProvider: ControlPlaneProvider = {
   id: "eks",
@@ -27,26 +33,24 @@ export const eksProvider: ControlPlaneProvider = {
   preview: true,
   cloud: "aws",
   detect: detectEks,
-  sources: genericSources,
+  sources: [...genericSources, kshSource, kcmSource, cloudwatchSource],
   notExposed: {
-    "storage.dbInUseBytes":
-      "EKS publishes it to CloudWatch (etcd_mvcc_db_total_size_in_use_in_bytes), which this version of Freelens does not read yet.",
     "storage.dbUsagePercent": "EKS does not publish the database's quota.",
     "etcd.hasLeader": noEtcd,
     "etcd.leaderChanges": noEtcd,
-    "scheduler.pendingPods": fromKshPath,
-    "scheduler.attemptRate": fromKshPath,
-    "scheduler.attemptLatencyP99": fromKshPath,
-    "kcm.workqueueDepth": fromKcmPath,
-    "kcm.workqueueLatencyP99": fromKcmPath,
-    "kcm.workqueueAddRate": fromKcmPath,
-    "kcm.nodeEvictionRate": fromKcmPath,
     "resources.apiserverCpuPercent": noLoad,
     "resources.apiserverMemoryPercent": noLoad,
     "resources.etcdCpuPercent": noLoad,
     "resources.etcdMemoryPercent": noLoad,
   },
-  permissions: genericPermissions,
+  permissions: [
+    ...genericPermissions,
+    kshPermission,
+    kcmPermission,
+    describeClusterPermission,
+    getMetricDataPermission,
+    listMetricsPermission,
+  ],
   docs: [
     {
       title: "Fetch control plane raw metrics in Prometheus format",

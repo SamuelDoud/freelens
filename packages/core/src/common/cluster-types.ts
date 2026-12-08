@@ -6,6 +6,7 @@
 
 import Joi from "joi";
 
+import type { ClusterCloudPreferences } from "../features/cloud/common/preferences";
 import type { FreelensServerStatus } from "../features/freelens-server/common/marker";
 import type { KubeApiResource } from "./rbac";
 
@@ -133,6 +134,8 @@ export interface ClusterPreferences extends ClusterPrometheusPreferences {
   useFreelensServer?: boolean;
   /** The user has been told once that the cluster has a Freelens server. */
   freelensServerNoticeShown?: boolean;
+  /** Cluster Settings → Cloud: the provider, credentials named by the user, and a switch for this cluster. */
+  cloud?: ClusterCloudPreferences;
 }
 
 /**

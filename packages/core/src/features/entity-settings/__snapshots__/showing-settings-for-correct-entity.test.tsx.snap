@@ -765,6 +765,18 @@ exports[`Showing correct entity settings > when navigating to local cluster enti
                 </div>
                 <div
                   class="Tab flex gap-2 items-center"
+                  data-testid="cloud-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
                   data-testid="node-shell-tab"
                   role="tab"
                   tabindex="0"
@@ -1266,6 +1278,18 @@ exports[`Showing correct entity settings > when navigating to non-local cluster 
                     class="label"
                   >
                     Metrics
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-testid="cloud-tab"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
                 <div

@@ -1,0 +1,56 @@
+{
+  "insights": [
+    {
+      "name": "projects/123456789012/locations/europe-west1-b/insightTypes/google.container.DiagnosisInsight/insights/0f1e2d3c-0000-0000-0000-000000000001",
+      "description": "Your cluster uses Kubernetes APIs that are removed in 1.30. Migrate the clients before upgrading.",
+      "content": {
+        "targetClusters": [
+          {
+            "clusterId": "0123456789abcdef",
+            "clusterUri": "//container.googleapis.com/projects/my-project-1/locations/europe-west1-b/clusters/web"
+          }
+        ],
+        "apiDeprecationInsight": [
+          {
+            "api": "/apis/flowcontrol.apiserver.k8s.io/v1beta2/flowschemas",
+            "stopServingVersion": "1.29",
+            "replacementApi": "flowcontrol.apiserver.k8s.io/v1beta3",
+            "deprecatedClientStats": [
+              {
+                "userAgent": "cluster-autoscaler/v1.27.3",
+                "numberOfRequestsLast30Days": "432",
+                "lastRequestTime": "2025-01-05T10:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "lastRefreshTime": "2025-01-06T00:00:00Z",
+      "observationPeriod": "2592000s",
+      "stateInfo": { "state": "ACTIVE" },
+      "category": "RELIABILITY",
+      "targetResources": ["//container.googleapis.com/projects/my-project-1/locations/europe-west1-b/clusters/web"],
+      "insightSubtype": "DEPRECATION_K8S_1_30_API",
+      "severity": "HIGH"
+    },
+    {
+      "name": "projects/123456789012/locations/europe-west1-b/insightTypes/google.container.DiagnosisInsight/insights/0f1e2d3c-0000-0000-0000-000000000002",
+      "description": "Another cluster's insight.",
+      "content": {},
+      "stateInfo": { "state": "ACTIVE" },
+      "category": "RELIABILITY",
+      "targetResources": ["//container.googleapis.com/projects/my-project-1/locations/europe-west1-b/clusters/other"],
+      "insightSubtype": "DEPRECATION_K8S_1_30_API",
+      "severity": "HIGH"
+    },
+    {
+      "name": "projects/123456789012/locations/europe-west1-b/insightTypes/google.container.DiagnosisInsight/insights/0f1e2d3c-0000-0000-0000-000000000003",
+      "description": "Dismissed.",
+      "content": {},
+      "stateInfo": { "state": "DISMISSED" },
+      "targetResources": ["//container.googleapis.com/projects/my-project-1/locations/europe-west1-b/clusters/web"],
+      "insightSubtype": "DEPRECATION_K8S_1_30_API",
+      "severity": "LOW"
+    }
+  ]
+}

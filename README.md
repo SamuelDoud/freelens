@@ -138,6 +138,18 @@ the RBAC rule to grant. It samples only while the page is shown, parses
 `control_plane_health` tool. See [docs/control-plane.md](docs/control-plane.md),
 and [docs/cloud-providers.md](docs/cloud-providers.md) for adding a platform.
 
+### Cloud integration
+
+On EKS and GKE, Freelens reads the cloud with the credentials the kubeconfig
+already uses (your `credential_process`, SSO, gcloud): the Control plane
+page's history from CloudWatch or Cloud Monitoring, posture checks of the
+cluster's cloud configuration on the Checks page, and the platform's upgrade
+insights in Upgrade preflight. It proves the cloud's cluster is the
+kubeconfig's before reading anything, only reads, stores no credential, and
+meters every billed read against a monthly limit that scales with your
+clusters. Preferences → Cloud lists every call it may make, with a live log,
+and turns it off. See [docs/cloud-integration.md](docs/cloud-integration.md).
+
 ### Freelens server (optional)
 
 A cluster admin can install the Freelens server in the cluster with its Helm

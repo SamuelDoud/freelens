@@ -172,17 +172,36 @@ export interface PromMapping {
 export interface PromqlMapping {
   readonly kind: "promql";
   readonly query: string;
+  /** Which label of the answer gives which dimension. */
   readonly dimensions?: Partial<Record<Dimension, string>>;
+  /** How the series make the metric's total, when the query is grouped: summed (the default), or the largest. */
+  readonly total?: "sum" | "max";
 }
 
-/** A CloudWatch metric; EKS publishes one metric per dimension value, which `stands for` names. */
+/** One CloudWatch metric of a mapping, and the dimension value it stands for; the total when it stands for none. */
+export interface CloudWatchMetric {
+  readonly name: string;
+  readonly standsFor?: Partial<Record<Dimension, string>>;
+}
+
+/**
+ * Catalog metrics from CloudWatch, where EKS publishes one metric per dimension value
+ * (`apiserver_request_duration_seconds_GET_P99`). The cluster's dimension is the runner's.
+ */
 export interface CloudWatchMapping {
   readonly kind: "cloudwatch";
   readonly namespace: string;
-  readonly metricName: string;
   readonly statistic: "Sum" | "Average" | "Maximum" | "Minimum" | "SampleCount";
-  readonly dimensions?: Readonly<Record<string, string>>;
-  readonly standsFor?: Partial<Record<Dimension, string>>;
+  /**
+   * `rate`: a counter's Sum over the period, divided by the period; `gauge`: the statistic as it is;
+   * `ratio`: the first metric over the second.
+   */
+  readonly derive: "rate" | "gauge" | "ratio";
+  readonly metrics: readonly CloudWatchMetric[];
+  /** The metrics are names of the same thing: the first the cluster publishes is read. */
+  readonly alternatives?: boolean;
+  /** How the metrics that stand for a value make the total when no metric is the total. */
+  readonly total?: "sum" | "max";
 }
 
 export interface AzureMapping {

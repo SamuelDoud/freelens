@@ -233,6 +233,18 @@ exports[`preferences - navigation to editor preferences > given in preferences, 
                     AI spending
                   </div>
                 </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
+                  </div>
+                </div>
               </div>
               <div
                 class="TabSeparator"
@@ -1367,6 +1379,18 @@ exports[`preferences - navigation to editor preferences > given in preferences, 
                     class="label"
                   >
                     AI spending
+                  </div>
+                </div>
+                <div
+                  class="Tab flex gap-2 items-center"
+                  data-preference-tab-link-test="cloud"
+                  role="tab"
+                  tabindex="0"
+                >
+                  <div
+                    class="label"
+                  >
+                    Cloud
                   </div>
                 </div>
               </div>

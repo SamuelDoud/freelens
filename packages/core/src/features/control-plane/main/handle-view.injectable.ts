@@ -21,7 +21,10 @@ const handleControlPlaneViewInjectable = getRequestChannelListenerInjectable({
 
       monitor.touch();
 
-      return buildView(monitor, clusterId, range);
+      // A history source is read on a new range and when its refresh is due, never on every poll.
+      const histories = range === "live" ? undefined : await monitor.history(range);
+
+      return buildView(monitor, clusterId, range, histories);
     };
   },
 });

@@ -3,14 +3,20 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { retryDelayMs } from "../sources/source-runner";
+import { historyRangeOf, retryDelayMs } from "../sources/source-runner";
 import { SeriesStore } from "./series-store";
 
 import type { CatalogId } from "../../common/catalog";
 import type { ProviderSelection } from "../../common/detection";
 import type { NodeSignal, SourceDefinition } from "../../common/provider";
-import type { WebhookView } from "../../common/summary";
-import type { ClusterFetch, SourceResult, SourceRunner, SourceRunnerFactory } from "../sources/source-runner";
+import type { ControlPlaneRange, WebhookView } from "../../common/summary";
+import type {
+  ClusterFetch,
+  HistoryResult,
+  SourceResult,
+  SourceRunner,
+  SourceRunnerFactory,
+} from "../sources/source-runner";
 import type { ReduceStream } from "./reduce-stream";
 import type { SeriesStoreLimits } from "./series-store";
 
@@ -21,6 +27,7 @@ export const viewGraceMs = 60_000;
 export const reportSampleGapMs = 10_000;
 
 export interface MonitorDependencies {
+  readonly clusterId?: string;
   readonly selection: ProviderSelection;
   readonly fetch: ClusterFetch;
   readonly reduce: ReduceStream;
@@ -42,7 +49,14 @@ export interface SourceRuntime {
   intervalMs: number;
   /** A fallback that no metric needed at its last turn. */
   idle: boolean;
+  /** A history source's last answer: for one range at a time, kept until its refresh is due. */
+  history?: { range: ControlPlaneRange; result?: HistoryResult; inFlight?: Promise<HistoryResult> };
 }
+
+/** A history source is read again no sooner than this, unless it says otherwise. */
+export const defaultHistoryRefreshSeconds = 300;
+
+const isHistory = (source: SourceDefinition) => source.role !== "live";
 
 const isLive = (source: SourceDefinition) => source.role !== "history";
 
@@ -214,9 +228,62 @@ export class ControlPlaneMonitor {
     return runtime.inFlight;
   }
 
+  /** The history sources, each with its answer for the range: read when the range is new, or its answer is due for a refresh. */
+  async history(range: Exclude<ControlPlaneRange, "live">): Promise<SourceRuntime[]> {
+    const { fetch, reduce, now, clusterId } = this.dependencies;
+    const sources = this.sources.filter(({ runner, definition }) => runner?.history && isHistory(definition));
+
+    this.lastUsedAt = now();
+
+    await Promise.all(
+      sources.map((runtime) => {
+        const known = runtime.history?.range === range ? runtime.history : undefined;
+
+        if (known?.inFlight) {
+          return known.inFlight;
+        }
+
+        const refreshMs = (runtime.definition.cadence.historyRefreshSeconds ?? defaultHistoryRefreshSeconds) * 1000;
+        const result = known?.result;
+        // A source that gave nothing is asked again soon: a fix in the settings shows without waiting
+        // for a refresh, and the cloud's own back-off keeps a failing cloud from being called often.
+        const due =
+          !result ||
+          (result.unavailable
+            ? now() >= (result.unavailable.retryAt ?? result.time + retryDelayMs)
+            : now() - result.time >= refreshMs);
+
+        if (!due) {
+          return result;
+        }
+
+        const entry: NonNullable<SourceRuntime["history"]> = { range, ...(result ? { result } : {}) };
+
+        entry.inFlight = runtime.runner!.history!(
+          { clusterId, fetch, reduce, now, signal: this.abort.signal },
+          historyRangeOf(range, now()),
+        )
+          .then((answer) => {
+            entry.result = answer;
+
+            return answer;
+          })
+          .finally(() => {
+            entry.inFlight = undefined;
+          });
+        // One range at a time: the answer for another range is let go.
+        runtime.history = entry;
+
+        return entry.inFlight;
+      }),
+    );
+
+    return sources;
+  }
+
   private async run(runtime: SourceRuntime): Promise<SourceResult> {
-    const { fetch, reduce, now } = this.dependencies;
-    const result = await runtime.runner!.run({ fetch, reduce, now, signal: this.abort.signal });
+    const { fetch, reduce, now, clusterId } = this.dependencies;
+    const result = await runtime.runner!.run({ clusterId, fetch, reduce, now, signal: this.abort.signal });
 
     if (this.disposed) {
       return result;

@@ -1,0 +1,6 @@
+{
+  "source": "ksh",
+  "samples": ["k8s/ksh-1.prom", "k8s/ksh-2.prom"],
+  "secondsApart": 15,
+  "expected": "ksh.json"
+}

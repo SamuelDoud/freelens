@@ -53,6 +53,9 @@
     "test:watch": "TZ=UTC vitest -c ../../vitest.config.mts --project @freelensapp/core"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudwatch": "catalog:",
+    "@aws-sdk/client-eks": "catalog:",
+    "@aws-sdk/credential-providers": "catalog:",
     "@dagrejs/dagre": "catalog:",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
@@ -97,6 +100,8 @@
     "@ogre-tools/injectable": "catalog:",
     "@ogre-tools/injectable-extension-for-mobx": "catalog:",
     "@ogre-tools/injectable-react": "catalog:",
+    "@smithy/hash-node": "catalog:",
+    "@smithy/signature-v4": "catalog:",
     "@xterm/addon-fit": "catalog:",
     "@xterm/addon-web-links": "catalog:",
     "@xterm/addon-webgl": "catalog:",
@@ -113,6 +118,7 @@
     "electron-devtools-installer": "catalog:",
     "electron-window-state": "catalog:",
     "es-toolkit": "catalog:",
+    "fast-xml-parser": "catalog:",
     "fs-extra": "catalog:",
     "handlebars": "catalog:",
     "http-proxy-3": "catalog:",

@@ -9,13 +9,15 @@ import { isLoaded } from "../finding";
 import { matchesSelector } from "../label-selector";
 import { addonKinds, splitImage } from "./addons";
 import { lastAppliedApiVersion } from "./api-usage";
+import { cloudInsightsCheck } from "./cloud-insights";
 import { formatMinorVersion, isAtLeast, minorsBetween, parseMinorVersion } from "./kubernetes-version";
 import { removedBy } from "./removed-apis";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
-import type { CheckDefinition, CheckInputs } from "../finding";
+import type { CheckDefinition } from "../finding";
 import type { DeprecatedApiRequest, ManifestObject } from "./api-usage";
+import type { CloudInsightInputs } from "./cloud-insights";
 import type { MinorVersion } from "./kubernetes-version";
 
 /** An object that a Helm release's manifest declares, and the Secret or ConfigMap that holds the release. */
@@ -27,7 +29,7 @@ export interface HelmUse {
 }
 
 /** What the preflight reads beyond the lists of the other checks. */
-export interface PreflightInputs extends CheckInputs {
+export interface PreflightInputs extends CloudInsightInputs {
   readonly target: MinorVersion;
   /** The version the cluster runs, when it said so. */
   readonly clusterVersion?: MinorVersion;
@@ -389,6 +391,7 @@ export const preflightOwnChecks: readonly PreflightCheck[] = [
 /** Every check the preflight runs: its own, and the always-on checks about what blocks an upgrade. */
 export const preflightChecks: readonly PreflightCheck[] = [
   ...preflightOwnChecks,
+  cloudInsightsCheck,
   ...["pdb-blocks-evictions", "webhook-missing-service"].flatMap((id) => {
     const check = builtinCheckById.get(id);
 

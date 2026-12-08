@@ -4,10 +4,13 @@
  */
 
 import { apiKubeInjectionToken } from "@freelensapp/kube-api";
+import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { observable, runInAction } from "mobx";
 import { maxUnpackedReleaseBytes, TooLargeWhenUnpackedError } from "../../../common/utils/inflate-gzip-capped";
+import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import persistentVolumeStoreInjectable from "../../../renderer/components/storage-volumes/store.injectable";
+import { getCloudUpgradeInsightsChannel } from "../../cloud/common/state";
 import { runChecksSliced } from "../common/all-checks";
 import { isLoaded } from "../common/finding";
 import { parseDeprecatedApiMetric } from "../common/preflight/api-usage";
@@ -20,6 +23,7 @@ import clusterCheckFindingsInjectable from "./findings.injectable";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { CloudUpgradeInsight } from "../../cloud/common/posture";
 import type { CheckRunStats } from "../common/all-checks";
 import type { Finding } from "../common/finding";
 import type { DeprecatedApiRequest } from "../common/preflight/api-usage";
@@ -69,6 +73,8 @@ const preflightInjectable = getInjectable({
     const apiKube = di.inject(apiKubeInjectionToken);
     const checks = di.inject(clusterCheckFindingsInjectable);
     const volumes = di.inject(persistentVolumeStoreInjectable);
+    const clusterId = di.inject(hostedClusterIdInjectable);
+    const requestFromChannel = di.inject(requestFromChannelInjectionToken);
     const result = observable.box<PreflightResult>(idle, { deep: false });
     let controller: AbortController | undefined;
 
@@ -163,6 +169,38 @@ const preflightInjectable = getInjectable({
       return uses;
     };
 
+    /** The platform's own upgrade findings, when the cluster is a cloud one and cloud calls are on. */
+    const cloudInsightsOf = async (target: MinorVersion, notes: string[]): Promise<CloudUpgradeInsight[]> => {
+      if (!clusterId) {
+        return [];
+      }
+
+      set({ step: "Reading the cloud platform's upgrade insights" });
+
+      try {
+        const answer = await requestFromChannel(getCloudUpgradeInsightsChannel, {
+          clusterId,
+          targetVersion: formatMinorVersion(target),
+        });
+
+        if (answer.state === "unavailable") {
+          notes.push(`The cloud platform's upgrade insights were not read: ${answer.unavailable.message}`);
+
+          return [];
+        }
+
+        if (answer.state === "ready") {
+          notes.push(...answer.notes);
+
+          return [...answer.insights];
+        }
+      } catch (error) {
+        notes.push(`The cloud platform's upgrade insights were not read: ${String(error)}`);
+      }
+
+      return [];
+    };
+
     return {
       result: { get: () => result.get() },
       detectClusterVersion,
@@ -244,6 +282,7 @@ const preflightInjectable = getInjectable({
           };
 
           const helmUses = await helmUsesOf(inputs, signal, notes);
+          const cloudInsights = await cloudInsightsOf(target, notes);
 
           if (signal.aborted) {
             return;
@@ -251,7 +290,7 @@ const preflightInjectable = getInjectable({
 
           set({ step: "Running the checks" });
 
-          const { findings, stats } = await runChecksSliced({ ...inputs, helmUses }, preflightChecks);
+          const { findings, stats } = await runChecksSliced({ ...inputs, helmUses, cloudInsights }, preflightChecks);
 
           if (!signal.aborted) {
             set({ status: "done", step: "", findings, stats, notes });

@@ -1,0 +1,21 @@
+{
+  "nodePools": [
+    {
+      "name": "default-pool",
+      "version": "1.28.15-gke.1159000",
+      "status": "RUNNING",
+      "management": { "autoUpgrade": true, "autoRepair": true },
+      "conditions": []
+    },
+    {
+      "name": "gpu-pool",
+      "version": "1.29.10-gke.1227000",
+      "status": "RUNNING_WITH_ERROR",
+      "statusMessage": "Insufficient regional quota to satisfy request: resource \"NVIDIA_T4_GPUS\"",
+      "management": { "autoUpgrade": false, "autoRepair": true },
+      "conditions": [
+        { "code": "GCE_QUOTA_EXCEEDED", "message": "Insufficient quota", "canonicalCode": "RESOURCE_EXHAUSTED" }
+      ]
+    }
+  ]
+}

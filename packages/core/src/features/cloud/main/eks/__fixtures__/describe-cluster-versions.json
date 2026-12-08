@@ -1,0 +1,16 @@
+{
+  "clusterVersions": [
+    {
+      "clusterVersion": "1.29",
+      "clusterType": "eks",
+      "defaultPlatformVersion": "eks.13",
+      "defaultVersion": false,
+      "releaseDate": 1706140800,
+      "endOfStandardSupportDate": 1742688000,
+      "endOfExtendedSupportDate": 1774224000,
+      "status": "STANDARD_SUPPORT",
+      "versionStatus": "STANDARD_SUPPORT",
+      "kubernetesPatchVersion": "1.29.15"
+    }
+  ]
+}

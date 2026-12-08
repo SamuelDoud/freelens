@@ -15,6 +15,7 @@ import { readSavedSearches } from "../../advanced-search/common/saved-searches";
 import { readAiChatPreferences } from "../../ai-chat/common/preferences";
 import { readAppearance, storeAppearance } from "../../appearance/common/appearance";
 import { readChangeRecordsPreferences } from "../../change-records/common/preferences";
+import { readCloudPreferences, storeCloudPreferences } from "../../cloud/common/preferences";
 import { readClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import { readMultiViews } from "../../multiview/common/multiview";
 import { readVisualizationPreferences, storeVisualizationPreferences } from "../../visualizations/common/preferences";
@@ -38,6 +39,7 @@ import type { SavedSearch } from "../../advanced-search/common/conditions";
 import type { AiChatPreferences } from "../../ai-chat/common/preferences";
 import type { AppearancePreferences } from "../../appearance/common/appearance";
 import type { ChangeRecordsPreferences } from "../../change-records/common/preferences";
+import type { CloudPreferences } from "../../cloud/common/preferences";
 import type { ClusterChecksPreferences } from "../../cluster-checks/common/preferences";
 import type { MultiView } from "../../multiview/common/multiview";
 import type { VisualizationPreferences } from "../../visualizations/common/preferences";
@@ -93,6 +95,7 @@ export type PreferenceDescriptors = {
   readonly clusterChecks: PreferenceDescription<unknown, ClusterChecksPreferences>;
   readonly changeRecords: PreferenceDescription<unknown, ChangeRecordsPreferences>;
   readonly visualizations: PreferenceDescription<unknown, VisualizationPreferences>;
+  readonly cloud: PreferenceDescription<unknown, CloudPreferences>;
   readonly logViewerPreferences: PreferenceDescription<Partial<LogViewerPreferences>, LogViewerPreferences>;
   readonly terminalCopyOnSelect: PreferenceDescription<boolean>;
   readonly rowsService: PreferenceDescription<boolean | undefined, boolean>;
@@ -236,6 +239,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       visualizations: getPreferenceDescriptor<unknown, VisualizationPreferences>({
         fromStore: readVisualizationPreferences,
         toStore: storeVisualizationPreferences,
+      }),
+      cloud: getPreferenceDescriptor<unknown, CloudPreferences>({
+        fromStore: readCloudPreferences,
+        toStore: storeCloudPreferences,
       }),
       changeRecords: getPreferenceDescriptor<unknown, ChangeRecordsPreferences>({
         fromStore: (val) => readChangeRecordsPreferences(val),

@@ -1,0 +1,44 @@
+{
+  "insight": {
+    "id": "a1b2c3d4-0000-0000-0000-000000000001",
+    "name": "Deprecated APIs removed in Kubernetes v1.30",
+    "category": "UPGRADE_READINESS",
+    "kubernetesVersion": "1.30",
+    "lastRefreshTime": 1733270400,
+    "lastTransitionTime": 1733184000,
+    "description": "Checks for usage of deprecated APIs that are scheduled for removal in Kubernetes v1.30.",
+    "insightStatus": {
+      "status": "WARNING",
+      "reason": "Deprecated API usage detected within last 30 days and your cluster is on Kubernetes v1.29."
+    },
+    "recommendation": "Update manifests and API clients to use newer Kubernetes APIs if applicable before upgrading to Kubernetes v1.30.",
+    "additionalInfo": {
+      "EKS update cluster documentation": "https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html"
+    },
+    "resources": [
+      {
+        "insightStatus": { "status": "WARNING" },
+        "kubernetesResourceUri": "/apis/flowcontrol.apiserver.k8s.io/v1beta2/flowschemas"
+      }
+    ],
+    "categorySpecificSummary": {
+      "deprecationDetails": [
+        {
+          "usage": "/apis/flowcontrol.apiserver.k8s.io/v1beta2/flowschemas",
+          "replacedWith": "/apis/flowcontrol.apiserver.k8s.io/v1beta3/flowschemas",
+          "stopServingVersion": "1.29",
+          "startServingReplacementVersion": "1.26",
+          "clientStats": [
+            {
+              "userAgent": "kube-controller-manager/v1.27.8 (linux/amd64) kubernetes/f0c0cb4",
+              "numberOfRequestsLast30Days": 7,
+              "lastRequestTime": 1733097600
+            },
+            { "userAgent": "helm/v3.9.0", "numberOfRequestsLast30Days": 120, "lastRequestTime": 1733184000 }
+          ]
+        }
+      ],
+      "addonCompatibilityDetails": []
+    }
+  }
+}
