@@ -66,11 +66,6 @@ export interface TimelineHistorySource {
   readonly fetch: (query: TimelineHistoryQuery, signal?: AbortSignal) => Promise<TimelineHistory>;
 }
 
-export const noTimelineHistory: TimelineHistorySource = {
-  isAvailable: () => false,
-  fetch: async () => ({ entries: [] }),
-};
-
 export interface TimelineTarget {
   readonly kind: string;
   readonly namespace?: string;
