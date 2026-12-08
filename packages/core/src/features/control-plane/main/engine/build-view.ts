@@ -391,12 +391,29 @@ export const overallStatus = (metrics: readonly MetricView[]): HealthState => {
   return readyz?.latest === 1 ? "healthy" : "unknown";
 };
 
+/**
+ * The status of a time range, from what it shows: no data at all is unknown, a threshold crossed is
+ * a warning or critical, and data within the thresholds is healthy.
+ */
+export const rangeStatus = (metrics: readonly MetricView[]): HealthState => {
+  if (
+    !metrics.some(({ total, byDimension, checks }) => (total?.length ?? 0) > 0 || byDimension?.length || checks?.length)
+  ) {
+    return "unknown";
+  }
+
+  if (metrics.some(({ severity }) => severity === "critical")) return "critical";
+  if (metrics.some(({ severity }) => severity === "warning")) return "warning";
+
+  return "healthy";
+};
+
 export const historyMessage =
   "Ranges beyond Live need a history source: CloudWatch on EKS, or Cloud Monitoring on GKE. This cluster has none.";
 
 /**
  * What the page shows: the live buffers, or over a time range the history sources' answers, which
- * the caller reads first. The overall status always comes from the live values.
+ * the caller reads first. The status is that of what is shown.
  */
 export const buildView = (
   monitor: ControlPlaneMonitor,
@@ -414,7 +431,7 @@ export const buildView = (
     clusterId,
     provider: providerInfoOf(monitor),
     range,
-    status: overallStatus(live),
+    status: metrics === live ? overallStatus(live) : rangeStatus(metrics),
     sources: monitor.sources.map(sourceStateOf),
     metrics,
     history: hasHistory ? { available: true } : { available: false, message: historyMessage },

@@ -12,7 +12,7 @@ import { Select } from "../../../renderer/components/select";
 import { Switch } from "../../../renderer/components/switch";
 import navigateToPreferenceTabInjectable from "../../preferences/renderer/preference-navigation/navigate-to-preference-tab/navigate-to-preference-tab.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { cloudFeatures, cloudIds, cloudLabels, cloudPurposeLabels } from "../common/clouds";
+import { cloudFeatures, cloudLabels, cloudPurposeLabels, readCloudIds } from "../common/clouds";
 import { formatUsd } from "../common/cost-limit";
 import { cloudOperations } from "../common/operations";
 import { readCloudPreferences } from "../common/preferences";
@@ -108,7 +108,7 @@ const NonInjectedCloudPreferences = observer(({ state, usage, openAiSpending }: 
       <section>
         <SubTitle title="Clouds" />
         <div className={styles.switches}>
-          {cloudIds.map((cloud: CloudId) => (
+          {readCloudIds.map((cloud: CloudId) => (
             <Switch
               key={cloud}
               checked={settings.clouds[cloud]}
@@ -124,21 +124,23 @@ const NonInjectedCloudPreferences = observer(({ state, usage, openAiSpending }: 
 
       <section>
         <SubTitle title="Features" />
-        {cloudFeatures.map((feature) => (
-          <div key={feature.id} className={styles.feature}>
-            <Switch
-              checked={settings.features[feature.id]}
-              disabled={off}
-              onChange={(on) => update({ features: { ...settings.features, [feature.id]: on } })}
-              data-testid={`cloud-feature-${feature.id}`}
-            >
-              {feature.label}
-            </Switch>
-            <small className="hint">
-              {feature.description} Default: {feature.defaultOn ? "on" : "off"}.
-            </small>
-          </div>
-        ))}
+        {cloudFeatures
+          .filter(({ planned }) => !planned)
+          .map((feature) => (
+            <div key={feature.id} className={styles.feature}>
+              <Switch
+                checked={settings.features[feature.id]}
+                disabled={off}
+                onChange={(on) => update({ features: { ...settings.features, [feature.id]: on } })}
+                data-testid={`cloud-feature-${feature.id}`}
+              >
+                {feature.label}
+              </Switch>
+              <small className="hint">
+                {feature.description} Default: {feature.defaultOn ? "on" : "off"}.
+              </small>
+            </div>
+          ))}
       </section>
 
       <section>
@@ -170,9 +172,9 @@ const NonInjectedCloudPreferences = observer(({ state, usage, openAiSpending }: 
           </div>
         )}
         <small className="hint">
-          A month&apos;s limit for this computer, over every billed read: CloudWatch, Cloud Monitoring, managed
-          Prometheus and Logs Insights, at list price. At 80% you are told once; at 100% billed reads stop and free
-          calls go on. The AI models have their own limit, in{" "}
+          A month&apos;s limit for this computer, over every billed read: CloudWatch and Cloud Monitoring, at list
+          price. At 80% you are told once; at 100% billed reads stop and free calls go on. The AI models have their own
+          limit, in{" "}
           <a
             href="#"
             onClick={(event) => {
@@ -198,16 +200,18 @@ const NonInjectedCloudPreferences = observer(({ state, usage, openAiSpending }: 
             </tr>
           </thead>
           <tbody>
-            {cloudOperations.map((operation) => (
-              <tr key={operation.id}>
-                <td>
-                  <code>{operation.id}</code>
-                </td>
-                <td>{operation.for}</td>
-                <td>{operation.when}</td>
-                <td>{operation.billing ? operation.billing.price : "free"}</td>
-              </tr>
-            ))}
+            {cloudOperations
+              .filter(({ planned }) => !planned)
+              .map((operation) => (
+                <tr key={operation.id}>
+                  <td>
+                    <code>{operation.id}</code>
+                  </td>
+                  <td>{operation.for}</td>
+                  <td>{operation.when}</td>
+                  <td>{operation.billing ? operation.billing.price : "free"}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
         <small className="hint">

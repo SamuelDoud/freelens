@@ -9,6 +9,9 @@ export type { CloudFeature, CloudId };
 
 export const cloudIds: readonly CloudId[] = ["aws", "gcp", "azure"];
 
+/** The clouds Freelens reads; AKS is detected, and nothing of Azure is read yet. */
+export const readCloudIds: readonly CloudId[] = ["aws", "gcp"];
+
 export const cloudLabels: Record<CloudId, string> = {
   aws: "AWS",
   gcp: "Google Cloud",
@@ -23,6 +26,8 @@ export interface CloudFeatureInfo {
   readonly label: string;
   readonly defaultOn: boolean;
   readonly description: string;
+  /** Planned: the switch exists, but no source reads for it yet, so the settings do not show it. */
+  readonly planned?: true;
 }
 
 export const cloudFeatures: readonly CloudFeatureInfo[] = [
@@ -37,6 +42,7 @@ export const cloudFeatures: readonly CloudFeatureInfo[] = [
     label: "Managed Prometheus",
     defaultOn: true,
     description: "Control-plane history from a managed Prometheus that scrapes the cluster.",
+    planned: true,
   },
   {
     id: "posture",
@@ -56,6 +62,7 @@ export const cloudFeatures: readonly CloudFeatureInfo[] = [
     label: "Audit log in the timeline",
     defaultOn: false,
     description: "Who changed an object, from the platform's audit log. Billed by the data scanned.",
+    planned: true,
   },
 ];
 
