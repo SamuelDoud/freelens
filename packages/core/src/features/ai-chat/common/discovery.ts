@@ -25,6 +25,8 @@ export interface AiCliStatus {
   readonly version?: string;
   /** Undefined when the CLI cannot tell. */
   readonly signedIn?: boolean;
+  /** How it signs in, when it does: "Claude account", "API key", "Bedrock", "gateway", "custom provider"… */
+  readonly signIn?: string;
   /** How the account it is signed in with is paid for, when the CLI tells. */
   readonly billing?: AiBillingHint;
   /** The models in the CLI's order; the first is its default. */
@@ -36,6 +38,13 @@ export interface AiCliStatus {
 }
 
 export type AiDiscovery = Readonly<Record<AiCliProviderId, AiCliStatus>>;
+
+/** Whether a CLI is there on the host it was looked for on, or not known yet not to be. */
+export const isAiCliAvailable = (status: AiCliStatus) => status.state !== "missing";
+
+/** A CLI's sign-in in a list: how it signs in, "not signed in", or nothing when it does not say. */
+export const aiCliSignInLabel = (status: AiCliStatus) =>
+  status.signedIn === false ? "not signed in" : status.signedIn ? status.signIn : undefined;
 
 export const initialAiDiscovery: AiDiscovery = Object.fromEntries(
   aiCliProviderIds.map((provider) => [provider, { provider, state: "checking", models: [] }]),

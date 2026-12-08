@@ -5,6 +5,7 @@
 
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
+import aiCliDiscoveryInjectable from "./cli-discovery.injectable";
 import aiCliHostInjectable from "./cli-host.injectable";
 import { AiCliTurns } from "./cli-turns";
 
@@ -17,6 +18,8 @@ const aiCliTurnsInjectable = getInjectable({
     return new AiCliTurns({
       host: di.inject(aiCliHostInjectable),
       logInfo: (message) => logger.info(message),
+      logDebug: (message) => logger.debug(message),
+      signIn: (provider, command) => di.inject(aiCliDiscoveryInjectable).signIn(provider, command),
     });
   },
 });

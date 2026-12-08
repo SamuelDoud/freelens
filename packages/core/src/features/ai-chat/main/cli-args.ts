@@ -22,12 +22,17 @@ export interface CliTurnArgs {
   readonly ephemeral?: boolean;
   /** For Claude Code: what the turn may spend, in US dollars. */
   readonly maxBudgetUsd?: number;
+  /** For Claude Code: the file of the sign-in settings carried over from the user's own. */
+  readonly settingsPath?: string;
+  /** For Codex: the `-c` overrides that carry over the user's own sign-in. */
+  readonly codexSignInArgs?: readonly string[];
 }
 
 /**
  * `claude -p` with Freelens's MCP server as its only tools: `--tools ""` removes every built-in
  * tool (shell, files, web), `--strict-mcp-config` ignores the user's own MCP servers, and
- * `--setting-sources ""` leaves out the user's and projects' settings, hooks included.
+ * `--setting-sources ""` leaves out the user's and projects' settings, hooks included. `--settings`
+ * brings back only their sign-in part; managed settings apply in any case.
  */
 export function buildClaudeArgs(args: CliTurnArgs): string[] {
   return [
@@ -44,6 +49,7 @@ export function buildClaudeArgs(args: CliTurnArgs): string[] {
     "mcp__freelens",
     "--setting-sources",
     "",
+    ...(args.settingsPath ? ["--settings", args.settingsPath] : []),
     "--system-prompt",
     args.systemPrompt,
     ...(args.model ? ["--model", args.model] : []),
@@ -88,8 +94,10 @@ export function buildCodexArgs(args: CliTurnArgs): string[] {
     ...(args.resumeSessionId ? ["resume", args.resumeSessionId] : []),
     "--json",
     "--skip-git-repo-check",
-    // The user's config.toml would add their own MCP servers and could loosen the sandbox.
+    // The user's config.toml would add their own MCP servers and could loosen the sandbox; only
+    // its sign-in comes back, ahead of Freelens's own settings so that none of them is overridden.
     "--ignore-user-config",
+    ...(args.codexSignInArgs ?? []),
     ...codexDisabledFeatures.flatMap((feature) => ["--disable", feature]),
     // `exec resume` has no --sandbox flag; the setting applies to both.
     "-c",
