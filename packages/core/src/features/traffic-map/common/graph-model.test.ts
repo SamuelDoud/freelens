@@ -382,4 +382,60 @@ describe("the traffic map", () => {
     expect(node(graph, "ep:gateway:infra/web/10.0.0.0")).toMatchObject({ status: "error", name: "web-0" });
     expect(texts(node(graph, "svc:gateway:infra/web").notes)).toContain("22 of 23 endpoints are ready.");
   });
+
+  describe("endpoints of every Service", () => {
+    const build = (
+      endpoints: Map<string, never> | undefined,
+      endpointsRead: { namespaces: Set<string>; onlyNotReady: boolean },
+    ) =>
+      buildTrafficGraph(
+        inputs({
+          gateways: [gateway("infra", "g", [listener("http", "HTTP", 80)])],
+          routes: [httpRoute("infra", "r", { name: "g" }, toWeb())],
+          services: [service("infra", "web")],
+          ...(endpoints ? { endpoints } : {}),
+          endpointsRead,
+        }),
+      );
+    const both = [
+      { name: "10.0.0.1", pod: "web-1", ready: true, terminating: false },
+      { name: "10.0.0.2", pod: "web-2", ready: false, terminating: false },
+    ];
+
+    it("shows the endpoints of a Service of a namespace that was read", () => {
+      const graph = build(new Map([["infra/web", { endpoints: both }]]) as never, {
+        namespaces: new Set(["infra"]),
+        onlyNotReady: false,
+      });
+
+      expect(graph.nodes.filter(({ kind }) => kind === "Endpoint")).toHaveLength(2);
+    });
+
+    it("shows only the not-ready ones, and counts all of them in the note", () => {
+      const graph = build(new Map([["infra/web", { endpoints: both, onlyNotReady: true }]]) as never, {
+        namespaces: new Set(["infra"]),
+        onlyNotReady: true,
+      });
+
+      expect(graph.nodes.filter(({ kind }) => kind === "Endpoint").map(({ name }) => name)).toEqual(["web-2"]);
+      expect(texts(node(graph, "svc:gateway:infra/web").notes)).toContain("1 of 2 endpoints are ready.");
+    });
+
+    it("shows a Service without EndpointSlices as having no endpoints", () => {
+      const graph = build(undefined, { namespaces: new Set(["infra"]), onlyNotReady: false });
+
+      expect(texts(node(graph, "svc:gateway:infra/web").notes)).toContain(
+        "It has no endpoints: no Pod serves its traffic.",
+      );
+    });
+
+    it("leaves a namespace that was not read alone", () => {
+      const graph = build(undefined, { namespaces: new Set(["other"]), onlyNotReady: false });
+
+      expect(graph.nodes.some(({ kind }) => kind === "Endpoint")).toBe(false);
+      expect(texts(node(graph, "svc:gateway:infra/web").notes)).not.toContain(
+        "It has no endpoints: no Pod serves its traffic.",
+      );
+    });
+  });
 });

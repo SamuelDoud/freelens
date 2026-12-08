@@ -211,7 +211,12 @@ const describeLookup = (lookup: ServiceLookup | undefined, key: string): Note =>
 };
 
 const addEndpoints = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, key: string, parentId: string) => {
-  const endpoints = inputs.endpoints?.get(key);
+  const { endpointsRead } = inputs;
+  const endpoints =
+    inputs.endpoints?.get(key) ??
+    (endpointsRead?.namespaces.has(key.split("/")[0])
+      ? { endpoints: [], onlyNotReady: endpointsRead.onlyNotReady }
+      : undefined);
 
   if (!endpoints) return;
 
@@ -234,7 +239,11 @@ const addEndpoints = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, ke
         },
   );
 
-  for (const endpoint of endpoints.endpoints.slice(0, maxEndpointsPerService)) {
+  const shown = endpoints.onlyNotReady
+    ? endpoints.endpoints.filter((endpoint) => !endpoint.ready)
+    : endpoints.endpoints;
+
+  for (const endpoint of shown.slice(0, maxEndpointsPerService)) {
     const id = `ep:${lane}:${key}/${endpoint.name}`;
     const status: GraphStatus = endpoint.ready ? "ok" : endpoint.terminating ? "warning" : "error";
 
@@ -261,7 +270,7 @@ const addEndpoints = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, ke
     graph.edge(parentId, id, status);
   }
 
-  const rest = endpoints.endpoints.length - maxEndpointsPerService;
+  const rest = shown.length - maxEndpointsPerService;
 
   if (rest > 0) {
     const id = `more:${lane}:${key}`;

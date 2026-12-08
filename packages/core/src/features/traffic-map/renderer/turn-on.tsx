@@ -17,7 +17,7 @@ import type { UserPreferencesState } from "../../user-preferences/common/state.i
 
 /** What turning the traffic map on costs, in the words every "Turn on" uses. */
 export const trafficMapLoads =
-  "While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads a Service's endpoints only when you expand it, and never watches Pods. Nothing runs while the page is closed.";
+  "While its page is open, it lists and watches the Gateway API objects and the Ingresses and reads the Services they send to; it reads the endpoints of a Service when you expand it, or those of every Service in view, a namespace at a time, when you choose to show them, and never watches Pods. Nothing runs while the page is closed.";
 
 interface Dependencies {
   state: UserPreferencesState;
