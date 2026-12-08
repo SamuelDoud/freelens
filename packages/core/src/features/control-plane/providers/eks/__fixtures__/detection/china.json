@@ -1,0 +1,18 @@
+{
+  "description": "AWS China partition",
+  "signals": {
+    "server": "https://0123456789ABCDEF0123456789ABCDEF.yl4.cn-north-1.eks.amazonaws.com.cn",
+    "contextName": "cn",
+    "clusterName": "arn:aws-cn:eks:cn-north-1:111122223333:cluster/cn",
+    "userName": "cn",
+    "apiGroups": []
+  },
+  "expected": {
+    "provider": "eks",
+    "identity": {
+      "region": "cn-north-1",
+      "clusterName": "cn",
+      "partition": "aws-cn"
+    }
+  }
+}

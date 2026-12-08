@@ -213,6 +213,20 @@ async function findProcessSpecificRegistrations(dir, processType, basePath = "")
       // No process-specific registration found
     }
 
+    // A directory with its own process-specific registration can still have subdirectories with
+    // theirs, such as one folder per provider, each with its own main/ and common/.
+    if (hasProcessSpecific) {
+      const nested = await findProcessSpecificRegistrations(fullPath, processType, relativePath);
+
+      results.push(
+        ...nested.filter(
+          (reg) =>
+            reg.path.endsWith(`/${processType}/register-injectables`) &&
+            !reg.path.startsWith(`${relativePath}/${processType}/`),
+        ),
+      );
+    }
+
     // Check for shared registration (independent of whether process-specific exists)
     const sharedRegisterPath = join(fullPath, "register-injectables.ts");
     try {

@@ -1,0 +1,21 @@
+{
+  "description": "a self-managed cluster on EC2: aws:// nodes name the cloud but not a managed control plane",
+  "signals": {
+    "server": "https://203.0.113.10:6443",
+    "contextName": "ec2",
+    "clusterName": "ec2",
+    "userName": "admin",
+    "apiGroups": [],
+    "version": "v1.33.2",
+    "node": {
+      "providerID": "aws:///us-west-2a/i-0123456789abcdef0",
+      "labels": {
+        "topology.kubernetes.io/zone": "us-west-2a"
+      }
+    }
+  },
+  "expected": {
+    "provider": "generic",
+    "cloud": "aws"
+  }
+}

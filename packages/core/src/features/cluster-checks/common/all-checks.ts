@@ -14,6 +14,7 @@ import { referenceChecks } from "./checks/references";
 import { workloadChecks } from "./checks/workloads";
 import { CheckGovernor } from "./custom/check-governor";
 import { checkSeverities } from "./finding";
+import { policyReportChecks } from "./policy-reports/policy-report-check";
 import { vulnerabilityChecks } from "./vulnerabilities/image-rows";
 import { workloadOf } from "./workload-of";
 
@@ -33,6 +34,7 @@ export const builtinChecks: readonly CheckDefinition[] = [
   ...certificateChecks,
   ...hygieneChecks,
   ...vulnerabilityChecks,
+  ...policyReportChecks,
   ...cloudPostureChecks,
 ];
 

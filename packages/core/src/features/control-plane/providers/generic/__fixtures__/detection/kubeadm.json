@@ -1,0 +1,14 @@
+{
+  "description": "kubeadm with an admin certificate",
+  "signals": {
+    "server": "https://203.0.113.10:6443",
+    "contextName": "kubernetes-admin@kubernetes",
+    "clusterName": "kubernetes",
+    "userName": "kubernetes-admin",
+    "apiGroups": ["", "apps", "coordination.k8s.io"],
+    "version": "v1.37.2"
+  },
+  "expected": {
+    "provider": "generic"
+  }
+}

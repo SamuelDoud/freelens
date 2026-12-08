@@ -1,0 +1,9 @@
+PriorityLevelName, ActiveQueues, IsIdle, IsQuiescing, WaitingRequests, ExecutingRequests, DispatchedRequests, RejectedRequests, TimedoutRequests, CancelledRequests
+catch-all,         0,            true,   false,       0,               0,                 232,                0,                0,                0
+exempt,            0,            true,   false,       0,               0,                 3335398,            0,                0,                0
+global-default,    0,            false,  false,       0,               1,                 222818,             16,               0,                16
+leader-election,   0,            true,   false,       0,               0,                 1850548,            0,                0,                0
+node-high,         0,            true,   false,       0,               0,                 996925,             0,                0,                0
+system,            0,            true,   false,       0,               0,                 2242185,            0,                0,                0
+workload-high,     0,            true,   false,       0,               0,                 1082137,            0,                0,                0
+workload-low,      0,            false,  false,       0,               1,                 15578365,           0,                0,                0

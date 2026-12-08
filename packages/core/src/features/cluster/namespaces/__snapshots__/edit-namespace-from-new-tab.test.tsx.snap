@@ -100,6 +100,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -1100,6 +1135,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-63"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-63"
               aria-disabled="false"
@@ -2117,6 +2187,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-37"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-37"
               aria-disabled="false"
@@ -3245,6 +3350,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-48"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -4297,6 +4437,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-53"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-53"
               aria-disabled="false"
@@ -5463,6 +5638,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-56"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-56"
               aria-disabled="false"
@@ -6643,6 +6853,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-42"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -7761,6 +8006,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-7"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-7"
               aria-disabled="false"
@@ -8898,6 +9178,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-19"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -10002,6 +10317,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-12"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-12"
               aria-disabled="false"
@@ -11130,6 +11480,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-4"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -12246,6 +12631,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-35"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -13155,6 +13575,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-26"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-26"
               aria-disabled="false"
@@ -14292,6 +14747,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-30"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -15408,6 +15898,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               <div
                 class="SidebarItem"
                 data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-32"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
                 data-testid="sidebar-item-intelligence"
               >
                 <a
@@ -16512,6 +17037,41 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-28"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              class="OrderableItem"
+              role="button"
+              style="pointer-events: auto; opacity: 1;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-control-plane"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-control-plane"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="monitor_heart"
+                    >
+                      monitor_heart
+                    </span>
+                  </i>
+                  <span>
+                    Control plane
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-28"
               aria-disabled="false"

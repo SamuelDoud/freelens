@@ -1,0 +1,6 @@
+{
+  "source": "apf-dump",
+  "samples": ["k8s/homelab-apf.csv", "k8s/homelab-apf.csv"],
+  "secondsApart": 15,
+  "expected": "homelab-apf-dump.json"
+}

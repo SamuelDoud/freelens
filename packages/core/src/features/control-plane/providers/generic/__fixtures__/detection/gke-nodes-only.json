@@ -1,0 +1,20 @@
+{
+  "description": "GKE node labels without any control-plane signal",
+  "signals": {
+    "server": "https://203.0.113.10",
+    "contextName": "lab",
+    "clusterName": "lab",
+    "userName": "lab",
+    "apiGroups": [],
+    "node": {
+      "providerID": "gce://example-project/us-central1-a/node-1",
+      "labels": {
+        "cloud.google.com/gke-nodepool": "default-pool"
+      }
+    }
+  },
+  "expected": {
+    "provider": "generic",
+    "cloud": "gcp"
+  }
+}
