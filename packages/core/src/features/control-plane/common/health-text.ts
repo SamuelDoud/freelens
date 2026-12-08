@@ -97,6 +97,12 @@ export const formatHealthReport = (report: HealthReport): string => {
       .join(", ")}.`,
   );
 
+  if (report.notPublished && report.notPublished.length > 0) {
+    lines.push(
+      `${provider.name} does not publish: ${report.notPublished.map((id) => catalogEntry(id).title).join(", ")}.`,
+    );
+  }
+
   for (const component of controlPlaneComponents) {
     const reports = report.metrics.filter(({ id }) => catalogEntry(id).component === component);
 

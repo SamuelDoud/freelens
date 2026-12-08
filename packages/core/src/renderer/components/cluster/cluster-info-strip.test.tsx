@@ -305,7 +305,7 @@ describe("ClusterInfoStrip", () => {
     it("starts with the health of the control plane once the probe has answered", () => {
       di.override(controlPlaneStatusInjectable, () =>
         observable.box({
-          provider: { id: "generic", name: "Kubernetes", badge: "K8s" },
+          provider: { id: "generic", name: "Kubernetes", badge: "K8s", notPublished: [] },
           status: "healthy",
           readyz: { ok: true, statusCode: 200, checkedAt: Date.now() },
         }),

@@ -5,7 +5,16 @@
 
 import { catalog, catalogEntry, clusterTextDimensions } from "../../common/catalog";
 import { formatMetric, utcTime } from "../../common/format";
-import { historyMessage, metricViewOf, overallStatus, resolveMetric, sourceStateOf, totalPoints } from "./build-view";
+import { notPublishedOf } from "../../common/provider";
+import {
+  historyMessage,
+  metricViewOf,
+  overallStatus,
+  publishedCatalog,
+  resolveMetric,
+  sourceStateOf,
+  totalPoints,
+} from "./build-view";
 
 import type { ControlPlaneComponent } from "../../common/catalog";
 import type { HealthReport, HealthWindow, MetricReport, MetricStats, SeriesPoint } from "../../common/summary";
@@ -98,7 +107,9 @@ export const buildHealthReport = (
     ...catalog.map(({ id }) => monitor.store.get(id)?.times.filter((time) => time >= since).length ?? 0),
   );
 
-  for (const entry of catalog) {
+  const notPublished = notPublishedOf(provider).filter((id) => !component || catalogEntry(id).component === component);
+
+  for (const entry of publishedCatalog(monitor)) {
     if (component && entry.component !== component) continue;
 
     const { supplier, unavailable } = resolveMetric(monitor, entry.id);
@@ -174,6 +185,7 @@ export const buildHealthReport = (
       };
     }),
     metrics,
+    ...(notPublished.length > 0 ? { notPublished } : {}),
     ...(monitor.webhooks && (!component || component === "webhooks") ? { webhooks: monitor.webhooks.list } : {}),
   };
 };

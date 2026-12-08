@@ -371,7 +371,11 @@ export interface ControlPlaneProvider {
   /** In order of preference: the first available source that maps a metric supplies it. */
   readonly sources: readonly SourceDefinition[];
 
-  /** Catalog metrics this platform does not expose anywhere, and why. */
+  /**
+   * Catalog metrics this platform does not expose anywhere, and why: what no setting, permission or
+   * credential can change. The page, the overview strip and the sidebar leave them out; only the AI
+   * tool names them, in one line. A metric a source maps is never one of them.
+   */
   readonly notExposed: Partial<Record<CatalogId, string>>;
 
   /** Every Kubernetes RBAC rule and cloud permission any source needs, for the docs and the settings. */
@@ -383,6 +387,10 @@ export interface ControlPlaneProvider {
   /** The pages the provider was written from; also linked from the page. */
   readonly docs: readonly { readonly title: string; readonly url: string }[];
 }
+
+/** The catalog metrics a provider does not publish anywhere, which nothing shows. */
+export const notPublishedOf = (provider: Pick<ControlPlaneProvider, "notExposed">): CatalogId[] =>
+  Object.keys(provider.notExposed) as CatalogId[];
 
 export const controlPlaneProviderInjectionToken = getInjectionToken<ControlPlaneProvider>({
   id: "control-plane-provider-injection-token",

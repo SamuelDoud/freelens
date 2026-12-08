@@ -6,6 +6,7 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import lensFetchInjectable from "../../../main/fetch/lens-fetch.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
+import { notPublishedOf } from "../common/provider";
 import controlPlaneMonitorsInjectable, { clusterFetchFor } from "./control-plane-monitors.injectable";
 import detectControlPlaneProviderInjectable from "./detect-provider.injectable";
 import { latestOf, statusFrom } from "./status";
@@ -100,6 +101,7 @@ const controlPlaneStatusProbeInjectable = getInjectable({
           name: provider.name,
           badge: provider.badge,
           ...(provider.preview ? { preview: true } : {}),
+          notPublished: notPublishedOf(provider),
         },
         status: statusFrom(entry.readyz, monitor),
         ...(entry.readyz ? { readyz: entry.readyz } : {}),
