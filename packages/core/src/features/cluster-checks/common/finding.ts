@@ -5,6 +5,7 @@
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { CloudPostureReport } from "../../cloud/common/posture";
 import type { CheckSource, CustomCheckSpec, ResourceRef } from "./custom/custom-check";
 
 export type CheckSeverity = "critical" | "warning" | "info";
@@ -68,11 +69,13 @@ export interface CheckInputs {
   readonly loaded?: ReadonlySet<ListName>;
   /** The objects of any kind, for the checks of the user; nothing of a kind that is not loaded. */
   readonly objectsOf?: (ref: ResourceRef) => readonly KubeObject[];
+  /** The cluster's cloud configuration, for the posture checks; undefined for a cluster without a cloud. */
+  readonly cloudPosture?: CloudPostureReport;
   /** The current time, so that a check of how long something lasted is a pure function. */
   readonly now: number;
 }
 
-export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded">;
+export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded" | "cloudPosture">;
 
 /** Whether a list loaded, so that an object missing from it is missing from the cluster. */
 export const isLoaded = (inputs: CheckInputs, list: ListName): boolean => inputs.loaded?.has(list) ?? true;

@@ -4,6 +4,7 @@
  */
 
 import { certificateChecks } from "./checks/certificates";
+import { cloudPostureChecks } from "./checks/cloud-posture";
 import { configChecks, storageChecks } from "./checks/config";
 import { hygieneChecks } from "./checks/hygiene";
 import { networkChecks } from "./checks/network";
@@ -32,6 +33,7 @@ export const builtinChecks: readonly CheckDefinition[] = [
   ...certificateChecks,
   ...hygieneChecks,
   ...vulnerabilityChecks,
+  ...cloudPostureChecks,
 ];
 
 export const builtinCheckById = new Map(builtinChecks.map((check) => [check.id, check]));
