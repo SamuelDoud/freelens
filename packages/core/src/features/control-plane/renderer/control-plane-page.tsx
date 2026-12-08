@@ -245,7 +245,8 @@ const sourceChipText = (source: SourceState) => {
     case "unavailable":
       return source.unavailable ? reasonTitles[source.unavailable.reason].toLowerCase() : "unavailable";
     case "idle":
-      return "not needed";
+      // A history source is read when a range is chosen; a fallback when the others lack a metric.
+      return source.role === "history" ? "for ranges" : "not needed";
     default:
       return "…";
   }

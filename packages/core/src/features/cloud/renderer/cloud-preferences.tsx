@@ -188,7 +188,7 @@ const NonInjectedCloudPreferences = observer(({ state, usage, openAiSpending }: 
 
       <section>
         <SubTitle title="Every call Freelens may make" />
-        <table className={styles.table} data-testid="cloud-operations">
+        <table className={`${styles.table} ${styles.operations}`} data-testid="cloud-operations">
           <thead>
             <tr>
               <th>Operation</th>

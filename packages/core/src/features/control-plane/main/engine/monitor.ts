@@ -245,10 +245,12 @@ export class ControlPlaneMonitor {
 
         const refreshMs = (runtime.definition.cadence.historyRefreshSeconds ?? defaultHistoryRefreshSeconds) * 1000;
         const result = known?.result;
+        // A source that gave nothing is asked again soon: a fix in the settings shows without waiting
+        // for a refresh, and the cloud's own back-off keeps a failing cloud from being called often.
         const due =
           !result ||
-          (result.unavailable?.retryAt !== undefined
-            ? now() >= result.unavailable.retryAt
+          (result.unavailable
+            ? now() >= (result.unavailable.retryAt ?? result.time + retryDelayMs)
             : now() - result.time >= refreshMs);
 
         if (!due) {

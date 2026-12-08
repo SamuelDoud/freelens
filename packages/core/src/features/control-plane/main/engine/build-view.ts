@@ -392,7 +392,7 @@ export const overallStatus = (metrics: readonly MetricView[]): HealthState => {
 };
 
 export const historyMessage =
-  "Ranges beyond Live need a history source: CloudWatch on EKS, Cloud Monitoring on GKE, or a Prometheus that scrapes the API server. Freelens reads none for this cluster yet.";
+  "Ranges beyond Live need a history source: CloudWatch on EKS, or Cloud Monitoring on GKE. This cluster has none.";
 
 /**
  * What the page shows: the live buffers, or over a time range the history sources' answers, which

@@ -97,6 +97,26 @@
   }
 }
 
+.operations {
+  table-layout: fixed;
+
+  th:nth-child(1) {
+    width: 28%;
+  }
+
+  th:nth-child(2) {
+    width: 34%;
+  }
+
+  th:nth-child(4) {
+    width: 14%;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
 .failed td {
   color: var(--textColorTertiary);
 }

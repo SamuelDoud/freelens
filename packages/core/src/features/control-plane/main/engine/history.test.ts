@@ -75,6 +75,50 @@ describe("the history of the Control plane page", () => {
     monitor.dispose();
   });
 
+  it("asks a source that gave nothing again after a minute, not at its refresh", async () => {
+    const reads: HistoryRange[] = [];
+    const clock = { now: start };
+    const monitor = new ControlPlaneMonitor({
+      clusterId: "c1",
+      selection: { provider: eksProvider, detection: { confidence: 90, signals: [] } },
+      fetch: async () => new Response("forbidden", { status: 403 }) as never,
+      reduce: reduceStreamInProcess,
+      runnerFactories: [
+        {
+          kind: "cloudwatch",
+          create: () => ({
+            run: async () => {
+              throw new Error("never live");
+            },
+            history: async (context, range) => {
+              reads.push(range);
+
+              return {
+                time: context.now(),
+                durationMs: 1,
+                range,
+                metrics: new Map(),
+                missing: new Map(),
+                unavailable: { reason: "no-credentials", message: "none tied" },
+              };
+            },
+          }),
+        },
+      ],
+      now: () => clock.now,
+    });
+
+    await monitor.history("1h");
+    clock.now += 30_000;
+    await monitor.history("1h");
+    expect(reads).toHaveLength(1);
+
+    clock.now += 30_000;
+    await monitor.history("1h");
+    expect(reads).toHaveLength(2);
+    monitor.dispose();
+  });
+
   it("shows a range from the history sources, and says which metrics only Live has", async () => {
     const reads: HistoryRange[] = [];
     const monitor = monitorOf(reads, { now: start });

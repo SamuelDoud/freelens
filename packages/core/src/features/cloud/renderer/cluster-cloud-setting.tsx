@@ -42,6 +42,14 @@ const stateLabels: Record<ClusterCloudStatus["state"], string> = {
 
 const formatTime = (time: number) => new Date(time).toLocaleString();
 
+/** A message with its `commands` shown as code. */
+export const WithCode = ({ text }: { text: string }) => (
+  <>{text.split("`").map((part, index) => (index % 2 === 1 ? <code key={index}>{part}</code> : part))}</>
+);
+
+/** Reasons that the user fixes elsewhere, which trying again does not change. */
+const settledReasons = new Set(["switched-off", "no-credentials"]);
+
 /** A text setting saved as it is typed, empty for none. */
 const Field = ({
   label,
@@ -110,7 +118,7 @@ export const ClusterCloudSetting = observer(({ cluster, requestStatus, retry }: 
 
       <div className={styles.status} data-testid="cluster-cloud-status">
         <span className={styles[status?.state ?? "none"]}>{status ? stateLabels[status.state] : "…"}</span>
-        <span>{status?.message}</span>
+        <span>{status?.message && <WithCode text={status.message} />}</span>
       </div>
 
       {status?.cloud && (
@@ -154,7 +162,7 @@ export const ClusterCloudSetting = observer(({ cluster, requestStatus, retry }: 
         </dl>
       )}
 
-      {problem && (
+      {problem && (problem.stderr || problem.fix || problem.retryAt || !settledReasons.has(problem.reason)) && (
         <div className={styles.problem} data-testid="cluster-cloud-problem">
           {problem.stderr && <pre>{problem.stderr}</pre>}
           {problem.fix && (
@@ -166,11 +174,11 @@ export const ClusterCloudSetting = observer(({ cluster, requestStatus, retry }: 
             <span>
               {problem.retryAt
                 ? `Tried again on its own at ${formatTime(problem.retryAt)}.`
-                : problem.reason === "switched-off" || problem.reason === "no-credentials"
+                : settledReasons.has(problem.reason)
                   ? ""
                   : "Not tried again until you ask."}
             </span>
-            {problem.reason !== "switched-off" && (
+            {(problem.retryAt || !settledReasons.has(problem.reason)) && (
               <Button plain label="Try again" onClick={() => void retry(cluster.id).then(setStatus)} />
             )}
           </div>
