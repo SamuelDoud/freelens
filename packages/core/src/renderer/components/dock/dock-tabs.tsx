@@ -6,6 +6,7 @@
 
 import { cssVar } from "@freelensapp/utilities";
 import React, { Fragment, useEffect, useRef, useState } from "react";
+import { AiChatDockTab } from "../../../features/ai-chat/renderer/ai-chat-dock-tab-view";
 import { useResizeObserver } from "../../hooks";
 import { Tabs } from "../tabs/tabs";
 import { TabKind } from "./dock/store";
@@ -48,7 +49,7 @@ export const DockTabs = ({ tabs, autoFocus, selectedTab, onChangeTab }: DockTabs
       case TabKind.TERMINAL:
         return <TerminalTab value={tab} />;
       case TabKind.AI_CHAT:
-        return <DockTab value={tab} icon="smart_toy" />;
+        return <AiChatDockTab value={tab} />;
     }
   };
 

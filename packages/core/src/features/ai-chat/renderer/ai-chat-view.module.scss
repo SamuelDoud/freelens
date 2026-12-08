@@ -20,8 +20,39 @@
   border-bottom: 1px solid var(--borderFaintColor);
 }
 
-.cluster {
+.title {
+  min-width: 0;
+  max-width: 50%;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+
+  &:hover {
+    color: var(--textColorAccent);
+  }
+}
+
+.titleInput {
+  min-width: 0;
+  flex: 0 1 220px;
+  padding: 0 4px;
+  border: 1px solid var(--primary);
+  border-radius: 2px;
+  background: var(--inputControlBackground);
+  color: var(--textColorPrimary);
+  font: inherit;
+  font-weight: bold;
+}
+
+.cluster {
+  color: var(--textColorSecondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

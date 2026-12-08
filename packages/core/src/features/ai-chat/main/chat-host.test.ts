@@ -790,4 +790,114 @@ describe("AiChatHost", () => {
       });
     });
   });
+  describe("chat titles", () => {
+    const create = (clusterId = "cluster-1") => host.create({ clusterId, clusterName: "homelab" });
+    const rename = (chatId: string, title: string) => host.command({ type: "rename", chatId, title });
+
+    it("names the chats open on a cluster AI chat, AI chat 2 and so on, and reuses a freed name", async () => {
+      const first = create();
+      const second = create();
+      const third = create();
+
+      expect([first, second, third].map(({ title }) => title)).toEqual(["AI chat", "AI chat 2", "AI chat 3"]);
+      expect(create("other").title).toBe("AI chat");
+
+      await host.command({ type: "close", chatId: second.id });
+
+      expect(create().title).toBe("AI chat 2");
+    });
+
+    it("mirrors a rename to the views", async () => {
+      const { id } = create();
+
+      await rename(id, "  Failing pods ");
+
+      expect(last().title).toBe("Failing pods");
+      expect(host.get(id)?.title).toBe("Failing pods");
+    });
+
+    it("gives a chat whose name was emptied a free default name again", async () => {
+      const first = create();
+      const second = create();
+
+      await rename(second.id, "mine");
+      await rename(second.id, "  ");
+
+      expect(host.get(second.id)?.title).toBe("AI chat 2");
+
+      await rename(first.id, "");
+
+      expect(host.get(first.id)?.title).toBe("AI chat");
+    });
+
+    it("takes a short title from the first message, without a model call", async () => {
+      const { id } = create();
+
+      await host.command({
+        type: "send",
+        chatId: id,
+        text: "Which pods in the payments namespace are restarting and why does it happen?",
+      });
+
+      expect(host.get(id)?.title).toBe("Which pods in the payments…");
+      expect(dependencies.postOpenAi).not.toHaveBeenCalled();
+    });
+
+    /** Chats whose turns end at once, with a reply, so that a second message and a clear are accepted. */
+    const answering = () => {
+      preferences = {
+        ...preferences,
+        defaultProvider: "openai",
+        openAiEndpoint: { kind: "url", url: "http://llm.invalid" },
+      };
+      vi.mocked(dependencies.postOpenAi).mockResolvedValue({ choices: [{ message: { content: "ok" } }] });
+    };
+
+    it("keeps the title of a later message out of it", async () => {
+      answering();
+
+      const { id } = create();
+
+      await host.command({ type: "send", chatId: id, text: "first question" });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await host.command({ type: "send", chatId: id, text: "second question" });
+
+      expect(host.get(id)?.items.filter(({ kind }) => kind === "user")).toHaveLength(2);
+
+      expect(host.get(id)?.title).toBe("first question");
+    });
+
+    it("does not overwrite a name the user gave, before or after the first message", async () => {
+      const early = create();
+      const late = create();
+
+      await rename(early.id, "Mine");
+      await host.command({ type: "send", chatId: early.id, text: "hello there" });
+      await host.command({ type: "send", chatId: late.id, text: "hello there" });
+      await rename(late.id, "Renamed");
+
+      expect(host.get(early.id)?.title).toBe("Mine");
+      expect(host.get(late.id)?.title).toBe("Renamed");
+    });
+
+    it("takes the default name again when an automatically named chat is cleared", async () => {
+      answering();
+
+      const { id } = create();
+
+      await host.command({ type: "send", chatId: id, text: "hello there" });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await host.command({ type: "clear", chatId: id });
+
+      expect(host.get(id)?.title).toBe("AI chat");
+    });
+
+    it("titles the window with the chat's title and cluster", () => {
+      preferences = { ...preferences, placement: "window" };
+
+      const { id } = create();
+
+      expect(dependencies.openWindow).toHaveBeenCalledWith(id, "AI chat — homelab");
+    });
+  });
 });

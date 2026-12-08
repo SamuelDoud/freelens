@@ -57,6 +57,8 @@ export type AiChatCommand =
   | { readonly type: "approval"; readonly chatId: string; readonly itemId: string; readonly approved: boolean }
   | { readonly type: "move"; readonly chatId: string; readonly placement: AiChatPlacement }
   | { readonly type: "clear"; readonly chatId: string }
+  /** Names the chat; an empty title gives it a default name again. */
+  | { readonly type: "rename"; readonly chatId: string; readonly title: string }
   /** Lets the chat go on past its spending limit, and sends the message the limit stopped. */
   | { readonly type: "allow-spending"; readonly chatId: string; readonly itemId: string }
   | { readonly type: "close"; readonly chatId: string };

@@ -25,11 +25,12 @@ const NonInjectedAiChatWindowFrame = observer(({ mirror }: Dependencies) => {
     void mirror.load();
   }, [mirror]);
 
-  const clusterName = mirror.get(chatId)?.clusterName;
+  const chat = mirror.get(chatId);
+  const title = chat ? `${chat.title} — ${chat.clusterName}` : "AI chat";
 
   useEffect(() => {
-    document.title = clusterName ? `AI chat — ${clusterName}` : "AI chat";
-  }, [clusterName]);
+    document.title = title;
+  }, [title]);
 
   return (
     <div className={styles.window} data-testid="ai-chat-window">

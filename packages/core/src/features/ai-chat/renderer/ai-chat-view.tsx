@@ -10,6 +10,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../../renderer/components/checkbox";
+import { InlineRenameInput } from "../../../renderer/components/inline-rename/inline-rename-input";
 import { MarkdownViewer } from "../../../renderer/components/markdown-viewer";
 import { Select } from "../../../renderer/components/select";
 import currentlyInClusterFrameInjectable from "../../../renderer/routes/currently-in-cluster-frame.injectable";
@@ -166,6 +167,7 @@ const NonInjectedAiChatView = observer(
     const preferences = preferencesState.aiChat ?? defaultAiChatPreferences;
     const discovered = discovery.get();
     const [draft, setDraft] = useState("");
+    const [renaming, setRenaming] = useState(false);
     const messagesEnd = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -218,6 +220,28 @@ const NonInjectedAiChatView = observer(
       <div className={styles.aiChat} data-testid="ai-chat" data-chat-id={chatId}>
         <div className={styles.header}>
           <Icon material="smart_toy" small />
+          {renaming ? (
+            <InlineRenameInput
+              value={chat.title}
+              className={styles.titleInput}
+              data-testid="ai-chat-title-input"
+              onSave={(title) => {
+                setRenaming(false);
+                command({ type: "rename", chatId, title });
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.title}
+              title={`${chat.title} (click to rename)`}
+              data-testid="ai-chat-title"
+              onClick={() => setRenaming(true)}
+            >
+              {chat.title}
+            </button>
+          )}
           <span className={styles.cluster} title="The cluster this chat reads and drives">
             {chat.clusterName}
           </span>

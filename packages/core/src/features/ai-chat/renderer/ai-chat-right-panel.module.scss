@@ -27,6 +27,10 @@
   background: transparent;
   color: var(--textColorSecondary);
   font: inherit;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 
   &.active {
