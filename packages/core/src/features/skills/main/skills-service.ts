@@ -20,13 +20,16 @@ import {
   skillMetadataKeys,
   withSkillMetadata,
 } from "../common/skill-document";
+import { defaultUserSkillsSettings, maxUserSkillFolders } from "../common/user-skills";
 import { SkillChangedError } from "./skills-library";
 
 import type { SharedSkillOverview, SkillRefreshInterval, SkillsOverview, SkillVersionView } from "../common/channels";
 import type { ClusterFingerprint } from "../common/drift";
 import type { SkillEditRequest, SkillProposal } from "../common/proposals";
 import type { SkillContext, SkillScope, SkillSummary } from "../common/scopes";
+import type { UserSkillSummary, UserSkillsOverview, UserSkillsSettings } from "../common/user-skills";
 import type { LocalSkill, SkillsLibrary } from "./skills-library";
+import type { UserSkillsLibrary } from "./user-skills-library";
 
 /** A skill in a ConfigMap of a cluster. */
 export interface SharedSkill {
@@ -48,6 +51,8 @@ export interface SkillsState {
   /** By skill key: when a scheduled refresh last started, in epoch milliseconds. */
   readonly refreshed: Readonly<Record<string, number>>;
   readonly proposals: readonly SkillProposal[];
+  /** "Use my skills": the skills of the user's own skill folders. */
+  readonly userSkills?: UserSkillsSettings;
 }
 
 export const defaultSkillsState: SkillsState = {
@@ -61,6 +66,8 @@ export const defaultSkillsState: SkillsState = {
 
 export interface SkillsServiceDependencies {
   readonly library: SkillsLibrary;
+  /** The reader of the user's own skill folders; without it, "Use my skills" offers nothing. */
+  readonly userLibrary?: UserSkillsLibrary;
   readonly loadState: () => SkillsState;
   readonly saveState: (state: SkillsState) => void;
   /** The skills shared in a cluster's ConfigMaps; empty when the cluster cannot be read. */
@@ -68,6 +75,8 @@ export interface SkillsServiceDependencies {
   readonly notifyChanged: () => void;
   readonly now: () => Date;
   readonly newId: () => string;
+  /** The home folder, for showing the user's folders as ~/… */
+  readonly home?: () => string;
 }
 
 /** Who proposes a change, and whether a user is there to approve it in the chat. */
@@ -149,10 +158,78 @@ export class SkillsService {
 
   /** The skills of a chat in this context, of each name the most specific one. */
   async catalog(context: SkillContext): Promise<SkillSummary[]> {
-    const local = await Promise.all(scopesOf(context).map((scope) => this.summaries(scope)));
-    const shared = await this.shared(context.cluster.id);
+    const [user, local, shared] = await Promise.all([
+      this.userSkills(),
+      Promise.all(scopesOf(context).map((scope) => this.summaries(scope))),
+      this.shared(context.cluster.id),
+    ]);
 
-    return layerSkills([...builtInSkills.map((skill) => skill.summary), ...local.flat(), ...shared]);
+    return layerSkills([...user, ...builtInSkills.map((skill) => skill.summary), ...local.flat(), ...shared]);
+  }
+
+  /** "Use my skills" as set; off by default. */
+  get userSkillsSettings(): UserSkillsSettings {
+    return this.state.userSkills ?? defaultUserSkillsSettings;
+  }
+
+  /** The folders "Use my skills" reads: as listed, or until the user changes the list, the suggested ones that exist. */
+  async userSkillFolders(): Promise<string[]> {
+    const listed = this.userSkillsSettings.folders;
+
+    return listed ? [...listed] : ((await this.dependencies.userLibrary?.suggested()) ?? []);
+  }
+
+  /** The skills of the user's own skill folders, while "Use my skills" is on; nothing is read while it is off. */
+  private async userSkills(): Promise<UserSkillSummary[]> {
+    const library = this.dependencies.userLibrary;
+
+    if (!library || !this.userSkillsSettings.enabled) {
+      return [];
+    }
+
+    return (await library.list(await this.userSkillFolders())).flatMap((folder) => folder.skills);
+  }
+
+  async userSkillsOverview(): Promise<UserSkillsOverview> {
+    const library = this.dependencies.userLibrary;
+    const { enabled } = this.userSkillsSettings;
+    const paths = await this.userSkillFolders();
+    const folders =
+      library && enabled
+        ? await library.list(paths)
+        : await Promise.all(
+            paths.map(async (path) => ({ path, exists: (await library?.exists(path)) ?? false, skills: [], more: 0 })),
+          );
+    const suggestions = ((await library?.suggested()) ?? []).filter((path) => !paths.includes(path));
+
+    return { enabled, folders, suggestions, home: this.dependencies.home?.() ?? "" };
+  }
+
+  /** Turns "Use my skills" on or off, or sets its folders. Turned on, the folders it reads are kept as they are then. */
+  async setUserSkills(changes: { readonly enabled?: boolean; readonly folders?: readonly string[] }) {
+    const current = this.userSkillsSettings;
+    const folders = changes.folders ?? current.folders ?? (changes.enabled ? await this.userSkillFolders() : undefined);
+
+    this.update({
+      userSkills: {
+        enabled: changes.enabled ?? current.enabled,
+        ...(folders ? { folders: [...new Set(folders)].slice(0, maxUserSkillFolders) } : {}),
+      },
+    });
+    this.notifyUserSkillsChanged();
+  }
+
+  /** What the user's own skill folders hold now, for telling a change; nothing while "Use my skills" is off. */
+  async userSkillsSignature(): Promise<string> {
+    const library = this.dependencies.userLibrary;
+
+    return library && this.userSkillsSettings.enabled ? library.signature(await this.userSkillFolders()) : "";
+  }
+
+  /** The user's own skill folders changed: the views and the next turns read them again. */
+  notifyUserSkillsChanged() {
+    this.dependencies.userLibrary?.invalidate();
+    this.dependencies.notifyChanged();
   }
 
   /** What a chat's instructions say about its skills. */
@@ -172,6 +249,23 @@ export class SkillsService {
       if (file) throw new Error(`The skill ${name} has no other files.`);
 
       return builtInSkills.find((candidate) => candidate.summary.name === name)?.text ?? "";
+    }
+
+    if (skill.origin === "user") {
+      const userSkill = skill as UserSkillSummary;
+
+      if (file) {
+        return this.dependencies.userLibrary?.readFile(userSkill, file) ?? "";
+      }
+
+      const read = await this.dependencies.userLibrary?.read(userSkill);
+
+      return [
+        read?.text ?? "",
+        ...(read && read.files.length > 0
+          ? [`\n[Files of this skill, read with read_skill(name, file): ${read.files.join(", ")}]`]
+          : []),
+      ].join("");
     }
 
     if (skill.origin === "shared") {
@@ -370,6 +464,8 @@ export class SkillsService {
       builtIn: builtInSkills.map((skill) => skill.summary),
       shared: context ? await this.shared(context.cluster.id) : [],
       proposals: this.pending(scopes),
+      // Where the global skills are shown: the Skills page of a cluster and Preferences → AI.
+      ...(scopes.some((scope) => scope.kind === "global") ? { user: await this.userSkillsOverview() } : {}),
     };
   }
 

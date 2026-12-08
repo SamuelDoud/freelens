@@ -14,8 +14,11 @@ export type SkillScope =
 
 export type SkillScopeKind = SkillScope["kind"];
 
-/** Where a skill a chat can read comes from: a scope's folder, Freelens itself, or a ConfigMap of the cluster. */
-export type SkillOrigin = SkillScopeKind | "builtin" | "shared";
+/**
+ * Where a skill a chat can read comes from: a scope's folder, Freelens itself, a ConfigMap of the
+ * cluster, or one of the user's own skill folders ("Use my skills").
+ */
+export type SkillOrigin = SkillScopeKind | "builtin" | "shared" | "user";
 
 /** The context of a chat: its cluster, and the multiview it was opened in, if any. */
 export interface SkillContext {
@@ -47,7 +50,7 @@ export interface SkillSummary {
   readonly name: string;
   readonly description: string;
   readonly origin: SkillOrigin;
-  /** The scope's label, or "Built in", or the ConfigMap it is shared in. */
+  /** The scope's label, or "Built in", "Yours", or the ConfigMap it is shared in. */
   readonly label: string;
   /** Where an imported or shared skill came from. */
   readonly source?: string;
@@ -63,8 +66,11 @@ export interface SkillSummary {
   readonly drift?: string;
 }
 
-/** The order in which skills of the same name replace each other: a later origin wins. */
-const layerOrder: readonly SkillOrigin[] = ["builtin", "global", "multiview", "shared", "cluster"];
+/**
+ * The order in which skills of the same name replace each other: a later origin wins. Every skill
+ * of Freelens wins over one of the user's own skill folders, which were written for other agents.
+ */
+const layerOrder: readonly SkillOrigin[] = ["user", "builtin", "global", "multiview", "shared", "cluster"];
 
 /**
  * The skills a chat gets: valid ones, shared ones only when trusted, and of each name only the one

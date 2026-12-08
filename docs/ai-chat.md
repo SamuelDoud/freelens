@@ -16,6 +16,9 @@ A chat runs on Claude Code, Codex or Muse as installed on your computer (or on
 another host over SSH), or on any OpenAI-compatible server. The agent works
 only through Freelens's tools, which read the cluster with your own credentials
 and permissions and drive the Freelens window. It has no shell and no files.
+It reads [skills](skills.md), your own guides, through a tool, and with
+**Use my skills** also the skills you keep for Claude Code or Codex, whose
+scripts it never runs.
 
 Besides objects, events and logs, the tools read the check findings
 (`list_check_findings`), what changed around an object (`recent_changes`, see

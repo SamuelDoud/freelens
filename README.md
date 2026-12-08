@@ -232,6 +232,8 @@ See [docs/server.md](docs/server.md).
   runbooks) as plain folders in the Agent Skills format, for every cluster, a
   multiview or one cluster. Agents read one when it helps and propose edits you
   review as a diff; "Generate skill" writes one from a survey of the cluster.
+  **Use my skills** also gives the chats the skills you keep for Claude Code
+  or Codex, read-only and without running their scripts.
   See [Skills](docs/skills.md).
 - **Details under the row.** A row opens its details in place, several at a
   time, while the list holds its order. The side drawer is one click away, or

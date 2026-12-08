@@ -63,6 +63,13 @@ const skillsActionListenerInjectable = getRequestChannelListenerInjectable({
         case "refresh-interval":
           service.setRefreshInterval(action.interval);
           break;
+        case "user-skills":
+          if (action.folders?.some((folder) => !isAbsolute(folder))) {
+            throw new Error("A skill folder must be an absolute path.");
+          }
+
+          await service.setUserSkills(action);
+          break;
         case "open-folder": {
           const scopeDirectory = action.scope ? await library.scopeDirectory(action.scope, true) : library.directory;
           const path =

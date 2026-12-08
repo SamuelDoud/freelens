@@ -40,6 +40,17 @@ describe("skill documents", () => {
     expect(parseSkill("---\nname: [\n---\n").problems[0]).toMatch(/not valid YAML/);
   });
 
+  it("takes a missing name from the folder only when asked, as for skills written for Claude Code", () => {
+    const text = "---\ndescription: Claude Code names it after its folder.\n---\n";
+
+    expect(parseSkill(text, "deploy").problems[0]).toMatch(/name is missing/);
+    expect(parseSkill(text, "deploy", { nameFromFolder: true })).toMatchObject({
+      frontMatter: { name: "deploy" },
+      problems: [],
+    });
+    expect(parseSkill(text, "Not_Valid", { nameFromFolder: true }).problems[0]).toMatch(/not valid/);
+  });
+
   describe("hostile front matter", () => {
     const bomb = (levels: number) => {
       const lines = ["lol0: &a0 [x, x, x, x, x, x, x, x, x]"];

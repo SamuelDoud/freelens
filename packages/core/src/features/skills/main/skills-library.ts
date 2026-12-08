@@ -94,8 +94,11 @@ const pathSegmentOf = (id: string) =>
 
 const tooLargeToKeep = "(the text was too large to keep in the history)";
 
-/** The first bytes of a file, and whether there was more; undefined when it does not exist. */
-async function readHead(path: string, bytes: number): Promise<{ text: string; truncated: boolean } | undefined> {
+/** The first bytes of a file, and whether there was more; undefined when it does not exist or is not a plain file. */
+export async function readHead(path: string, bytes: number): Promise<{ text: string; truncated: boolean } | undefined> {
+  // A pipe or a device would block or never end.
+  if (!(await stat(path).catch(() => undefined))?.isFile()) return undefined;
+
   const handle = await open(path, "r").catch(() => undefined);
 
   if (!handle) return undefined;
@@ -123,7 +126,7 @@ async function readSkillText(path: string, name: string): Promise<string | undef
   return readText(path);
 }
 
-const isHidden = (name: string) => name.startsWith(".");
+export const isHidden = (name: string) => name.startsWith(".");
 
 const readText = (path: string) => readFile(path, "utf8").catch(() => undefined);
 
@@ -140,6 +143,70 @@ const checkedName = (name: string) => {
 
   return name;
 };
+
+/** The files of a skill folder other than its SKILL.md, relative to it; hidden ones and links left out. */
+export async function listSkillFiles(path: string): Promise<string[]> {
+  const found: string[] = [];
+
+  const walk = async (directory: string, prefix: string, depth: number) => {
+    for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+      if (found.length >= maxListedFiles || isHidden(entry.name)) continue;
+
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+
+      if (entry.isDirectory() && depth < 3) {
+        await walk(join(directory, entry.name), relative, depth + 1);
+      } else if (entry.isFile() && relative !== skillFileName) {
+        found.push(relative);
+      }
+    }
+  };
+
+  await walk(path, "", 0);
+
+  return found.sort();
+}
+
+/**
+ * A file of the skill in the folder `path`, by its path relative to that folder: never SKILL.md, a
+ * hidden file or one above the folder, and never through a link that leads out of `realRoot`
+ * (`where` names it in the error).
+ */
+export async function readFileOfSkill(
+  path: string,
+  realRoot: string,
+  name: string,
+  file: string,
+  where: string,
+): Promise<string> {
+  const relative = normalize(file).replace(/^[/\\]+/, "");
+
+  if (
+    isAbsolute(file) ||
+    relative.split(/[/\\]/).some((part) => part === ".." || isHidden(part) || part.includes(":")) ||
+    relative === skillFileName
+  ) {
+    throw new Error(`There is no file ${file} in the skill ${name}.`);
+  }
+
+  const real = await realpath(join(path, relative)).catch(() => undefined);
+
+  if (real !== undefined && !insideRoot(realRoot, real)) {
+    throw new Error(`The file ${file} of the skill ${name} links outside ${where}; it is not read.`);
+  }
+
+  const info = real === undefined ? undefined : await stat(real).catch(() => undefined);
+
+  if (!info?.isFile()) {
+    throw new Error(`There is no file ${file} in the skill ${name}.`);
+  }
+
+  if (info.size > maxReferenceBytes) {
+    throw new Error(`The file ${file} is larger than ${maxReferenceBytes / 1024} KiB.`);
+  }
+
+  return readFile(real as string, "utf8");
+}
 
 /**
  * The user's skills as plain folders: `global/`, `multiview/<name>/` and `cluster/<name>/` under the
@@ -267,58 +334,19 @@ export class SkillsLibrary {
   /** The other files of a skill (its references, scripts, assets), relative to its folder. */
   async files(scope: SkillScope, name: string): Promise<string[]> {
     const path = await this.skillDirectory(scope, name);
-    const found: string[] = [];
 
-    const walk = async (directory: string, prefix: string, depth: number) => {
-      for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
-        if (found.length >= maxListedFiles || isHidden(entry.name)) continue;
-
-        const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-
-        if (entry.isDirectory() && depth < 3) {
-          await walk(join(directory, entry.name), relative, depth + 1);
-        } else if (entry.isFile() && relative !== skillFileName) {
-          found.push(relative);
-        }
-      }
-    };
-
-    if (path) await walk(path, "", 0);
-
-    return found.sort();
+    return path ? listSkillFiles(path) : [];
   }
 
   /** A file of a skill other than SKILL.md, by its path relative to the skill's folder. */
   async readSkillFile(scope: SkillScope, name: string, file: string): Promise<string> {
     const path = await this.skillDirectory(scope, name);
-    const relative = normalize(file).replace(/^[/\\]+/, "");
 
-    if (
-      !path ||
-      isAbsolute(file) ||
-      relative.split(/[/\\]/).some((part) => part === ".." || isHidden(part) || part.includes(":")) ||
-      relative === skillFileName
-    ) {
+    if (!path) {
       throw new Error(`There is no file ${file} in the skill ${name}.`);
     }
 
-    const real = await realpath(join(path, relative)).catch(() => undefined);
-
-    if (real !== undefined && !insideRoot(await realRootOf(this.root()), real)) {
-      throw new Error(`The file ${file} of the skill ${name} links outside the skills folder; it is not read.`);
-    }
-
-    const info = real === undefined ? undefined : await stat(real).catch(() => undefined);
-
-    if (!info?.isFile()) {
-      throw new Error(`There is no file ${file} in the skill ${name}.`);
-    }
-
-    if (info.size > maxReferenceBytes) {
-      throw new Error(`The file ${file} is larger than ${maxReferenceBytes / 1024} KiB.`);
-    }
-
-    return readFile(real as string, "utf8");
+    return readFileOfSkill(path, await realRootOf(this.root()), name, file, "the skills folder");
   }
 
   /**

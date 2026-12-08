@@ -71,6 +71,17 @@
   border-top: 1px solid var(--borderFaintColor);
 }
 
+.userFolder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+
+  .skill {
+    padding-left: 22px;
+  }
+}
+
 .skillHeader {
   display: flex;
   align-items: center;
