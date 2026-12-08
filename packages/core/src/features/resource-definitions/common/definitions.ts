@@ -27,6 +27,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   "sidebar-item-cluster-overview": {
     text: "The cluster at a glance: how much CPU, memory and pods its nodes have and use, and what needs attention.",
   },
+  "sidebar-item-control-plane": {
+    text: "The health of the cluster's control plane: the API server, flow control, storage, the scheduler and the controller manager.",
+  },
   "sidebar-item-intelligence": {
     text: "What Freelens finds and knows about the cluster: checks for problems in its objects, and skills for the AI agents.",
   },
@@ -48,6 +51,12 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   },
   "sidebar-item-network": {
     text: "How traffic reaches Pods: Services, Ingresses, their endpoints and the rules that allow or deny it.",
+  },
+  "sidebar-item-traffic-map": {
+    text: "How requests reach your Services: the Gateways, routes and Ingresses in front of them, as a graph.",
+  },
+  "sidebar-item-reachability": {
+    text: "Which Pods may connect to which, and why: the network policies that allow or deny a connection.",
   },
   "sidebar-item-storage": { text: "The volumes Pods keep data on, how they are provisioned and attached." },
   "sidebar-item-devices": {

@@ -235,6 +235,18 @@ exports[`remove helm repository from list of active repositories in preferences 
                       AI spending
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -1282,6 +1294,18 @@ exports[`remove helm repository from list of active repositories in preferences 
                       class="label"
                     >
                       AI spending
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
                     </div>
                   </div>
                 </div>
@@ -2343,6 +2367,18 @@ exports[`remove helm repository from list of active repositories in preferences 
                       AI spending
                     </div>
                   </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
+                    </div>
+                  </div>
                 </div>
                 <div
                   class="TabSeparator"
@@ -3400,6 +3436,18 @@ exports[`remove helm repository from list of active repositories in preferences 
                       class="label"
                     >
                       AI spending
+                    </div>
+                  </div>
+                  <div
+                    class="Tab flex gap-2 items-center"
+                    data-preference-tab-link-test="cloud"
+                    role="tab"
+                    tabindex="0"
+                  >
+                    <div
+                      class="label"
+                    >
+                      Cloud
                     </div>
                   </div>
                 </div>
