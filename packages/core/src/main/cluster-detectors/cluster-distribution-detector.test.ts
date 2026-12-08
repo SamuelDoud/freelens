@@ -34,7 +34,7 @@ ${user}
 current-context: ${contextName}
 `;
 
-const detect = async (config: string, contextName: string, version: string) => {
+const detect = async (config: string, contextName: string, version: string, preferences: object = {}) => {
   const di = getDiForUnitTesting();
   const { config: loaded } = loadConfigFromString(config);
   const cluster = {
@@ -42,6 +42,7 @@ const detect = async (config: string, contextName: string, version: string) => {
     contextName: observable.box(contextName),
     knownResources: observable.array([]),
     version: observable.box(version),
+    preferences: observable.object(preferences),
   } as unknown as Cluster;
 
   di.override(requestClusterVersionInjectable, () => async () => version);
@@ -68,6 +69,12 @@ describe("cluster distribution detector", () => {
     const config = kubeconfig("https://x-dns-1.hcp.westeurope.azmk8s.io:443", "aks", "      token: t");
 
     expect(await detect(config, "aks", "v1.31.2")).toEqual({ value: "aks", accuracy: 85 });
+  });
+
+  it("takes the provider chosen in the cluster's settings over what the kubeconfig suggests", async () => {
+    const config = kubeconfig("https://203.0.113.10", "prod", awsPlugin);
+
+    expect((await detect(config, "prod", "v1.31.4", { cloud: { provider: "gke" } })).value).toBe("gke");
   });
 
   it("keeps its own guess for the distributions that are not providers", async () => {
