@@ -232,6 +232,14 @@ export interface ServiceEndpoints {
     readonly node?: string;
   }[];
   readonly error?: string;
+  /** Shown to the user as all or only the not-ready ones; the counts in the notes stay those of all. */
+  readonly onlyNotReady?: boolean;
+}
+
+/** The namespaces whose EndpointSlices were all read for every Service in them, and what is shown of them. */
+export interface EndpointsRead {
+  readonly namespaces: ReadonlySet<string>;
+  readonly onlyNotReady: boolean;
 }
 
 /** Everything the traffic map is built from. */
@@ -248,6 +256,8 @@ export interface TrafficInputs {
   readonly service: (namespace: string, name: string) => ServiceLookup | undefined;
   /** The endpoints of the Services the user expanded, by "namespace/name". */
   readonly endpoints?: ReadonlyMap<string, ServiceEndpoints>;
+  /** A Service of these namespaces without an entry in `endpoints` has no endpoints. */
+  readonly endpointsRead?: EndpointsRead;
 }
 
 export const namespacedName = (namespace: string | undefined, name: string) =>

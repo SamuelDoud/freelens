@@ -56,8 +56,21 @@ double-click) opens the object's usual details panel.
 
 A Service shows its endpoints when you select it and choose **Show
 endpoints**: ready, not ready or terminating, with their Pods. Freelens reads
-them from the Service's EndpointSlices at that moment, one Service at a time;
-**Refresh** reads them and the Services again.
+them from the Service's EndpointSlices at that moment, one Service at a time.
+
+The third filter in the toolbar shows the endpoints of every Service in view
+without selecting each one: **All endpoints**, or **Not-ready endpoints** to
+see only the ones that get no traffic. Each Service keeps its ready count in its
+notes, and **Show endpoints** on a Service still shows all of its endpoints
+over the not-ready view. The namespaces and this choice are remembered for the
+cluster. The EndpointSlices are read once per namespace in view, a page at a
+time and one namespace after another (ten or more namespaces are read with one
+list of the cluster, falling back to the namespaces when the cluster may not be
+listed), and are not watched: **Refresh** reads them and the Services again.
+Reading stops after 5,000 endpoints with "Showing the first N endpoints"; a
+namespace chosen in the namespace filter is then read in full. Each Service
+shows at most twenty endpoints and counts the rest, and the cap on the map's
+nodes applies. **No endpoints** reads nothing.
 
 ## Which route serves this?
 
@@ -104,6 +117,8 @@ While the page is open, and only then:
 - it reads the Services the routes and Ingresses send to: those of the
   Services list when it is loaded, otherwise by name, or with one list of the
   namespace when it has many of them;
+- it reads EndpointSlices only when you expand a Service or choose All or
+  Not-ready endpoints, as above;
 - it reads the namespaces' labels only when the Namespaces list is already
   loaded, for listeners that select namespaces by label.
 

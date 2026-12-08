@@ -119,6 +119,7 @@ export const inputs = (
     ingressClasses: parts.ingressClasses ?? [],
     ...(parts.namespaces ? { namespaces: parts.namespaces } : {}),
     ...(parts.endpoints ? { endpoints: parts.endpoints } : {}),
+    ...(parts.endpointsRead ? { endpointsRead: parts.endpointsRead } : {}),
     service: (namespace, name): ServiceLookup | undefined => {
       const key = `${namespace}/${name}`;
 

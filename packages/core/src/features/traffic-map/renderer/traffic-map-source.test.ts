@@ -185,4 +185,144 @@ describe("the traffic map's source", () => {
     ]);
     close();
   });
+
+  describe("endpoints of every Service", () => {
+    const slice = (namespace: string, service: string, endpoints: object[]) => ({
+      metadata: { namespace, labels: { "kubernetes.io/service-name": service } },
+      endpoints,
+    });
+    const ready = (address: string) => ({ addresses: [address], conditions: { ready: true } });
+    const notReady = (address: string) => ({ addresses: [address], conditions: { ready: false } });
+    const byPath = (pages: Record<string, unknown[]>) =>
+      vi.fn(async (path: string, query?: Record<string, string | number>) => {
+        const list = pages[path] ?? [];
+        const index = Number(query?.continue ?? 0);
+
+        return { items: list[index] ?? [], metadata: index + 1 < list.length ? { continue: String(index + 1) } : {} };
+      });
+
+    it("reads each namespace once, in turn, and groups the slices by Service", async () => {
+      const get = byPath({
+        "/apis/discovery.k8s.io/v1/namespaces/a/endpointslices": [
+          [slice("a", "web", [ready("10.0.0.1")]), slice("a", "web", [notReady("10.0.0.2")]), slice("a", "db", [])],
+        ],
+        "/apis/discovery.k8s.io/v1/namespaces/b/endpointslices": [[slice("b", "web", [ready("10.0.1.1")])]],
+      });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", ["a", "b"]);
+      await vi.waitFor(() => expect(source.inputs().endpointsRead?.namespaces.size).toBe(2));
+      source.showEndpoints("all", ["a", "b"]);
+      source.showEndpoints("not-ready", ["a"]);
+      await flush();
+
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(get).toHaveBeenCalledWith("/apis/discovery.k8s.io/v1/namespaces/a/endpointslices", {
+        labelSelector: "kubernetes.io/service-name",
+        limit: 100,
+      });
+      const inputs = source.inputs();
+
+      expect(inputs.endpoints?.get("a/web")?.endpoints.map(({ name }) => name)).toEqual(["10.0.0.1", "10.0.0.2"]);
+      expect(inputs.endpoints?.get("a/web")?.onlyNotReady).toBe(true);
+      expect(inputs.endpoints?.get("a/db")).toEqual({ endpoints: [], onlyNotReady: true });
+      expect(inputs.endpointsRead).toEqual({ namespaces: new Set(["a", "b"]), onlyNotReady: true });
+      close();
+    });
+
+    it("reads the whole cluster in one list from ten namespaces on", async () => {
+      const names = Array.from({ length: 10 }, (_, index) => `ns${index}`);
+      const get = byPath({
+        "/apis/discovery.k8s.io/v1/endpointslices": [names.map((name) => slice(name, "web", [ready("10.0.0.1")]))],
+      });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", names);
+      await vi.waitFor(() => expect(source.inputs().endpointsRead?.namespaces.size).toBe(10));
+
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(source.inputs().endpoints?.size).toBe(10);
+      close();
+    });
+
+    it("falls back to the namespaces when the cluster-wide list is refused", async () => {
+      const names = Array.from({ length: 10 }, (_, index) => `ns${index}`);
+      const get = vi.fn(async (path: string) => {
+        if (path.endsWith("/v1/endpointslices")) throw Object.assign(new Error("forbidden"), { code: 403 });
+
+        return { items: [] };
+      });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", names);
+      await vi.waitFor(() => expect(source.inputs().endpointsRead?.namespaces.size).toBe(10));
+
+      expect(get).toHaveBeenCalledTimes(11);
+      close();
+    });
+
+    it("stops reading at the cap and says there are more", async () => {
+      const many = Array.from({ length: 100 }, (_, index) => ready(`10.0.0.${index}`));
+      const pages = Array.from({ length: 80 }, (_, page) => [slice("a", `s${page}`, many)]);
+      const get = byPath({ "/apis/discovery.k8s.io/v1/namespaces/a/endpointslices": pages });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", ["a"]);
+      await vi.waitFor(() => expect(source.endpointsStatus.get().reading).toBe(false));
+      await vi.waitFor(() => expect(source.endpointsStatus.get().truncated).toBe(true));
+
+      expect(get.mock.calls.length).toBeLessThan(80);
+      expect(source.endpointsStatus.get().count).toBeGreaterThanOrEqual(5000);
+      expect(source.inputs().endpointsRead?.namespaces.has("a")).toBe(false);
+      close();
+    });
+
+    it("notes a namespace the user may not read", async () => {
+      const get = vi.fn(async () => {
+        throw Object.assign(new Error("forbidden"), { code: 403 });
+      });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", ["a"]);
+      await vi.waitFor(() => expect(source.endpointsStatus.get().failures).toHaveLength(1));
+      close();
+    });
+
+    it("reads again on refresh, and nothing when off or closed", async () => {
+      const get = byPath({ "/apis/discovery.k8s.io/v1/namespaces/a/endpointslices": [[slice("a", "web", [])]] });
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("all", ["a"]);
+      await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+      source.refresh();
+      await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+      source.showEndpoints("off", ["a"]);
+      expect(source.inputs().endpointsRead).toBeUndefined();
+      source.refresh();
+      close();
+      await flush();
+      expect(get).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows an expanded Service whole while the rest show only the not-ready ones", async () => {
+      const get = vi.fn(async (_path: string, query?: Record<string, string | number>) => ({
+        items: [slice("a", "web", [ready("10.0.0.1"), notReady("10.0.0.2")])].filter(() => query),
+      }));
+      const { source } = setup(get as never);
+      const close = source.open();
+
+      source.showEndpoints("not-ready", ["a"]);
+      source.expand("a/web");
+      await vi.waitFor(() => expect(source.inputs().endpoints?.get("a/web")?.endpoints).toHaveLength(2));
+      await flush();
+      expect(source.inputs().endpoints?.get("a/web")?.onlyNotReady).toBeUndefined();
+      close();
+    });
+  });
 });

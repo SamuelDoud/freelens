@@ -49,6 +49,22 @@ type AnyStore = KubeObjectStore<KubeObject, any, any>;
 const listNamespaceFrom = 5;
 const servicesPerList = 1000;
 const concurrentReads = 6;
+/** The most endpoints the "all endpoints" view reads; the namespaces in view may have more. */
+export const maxEndpointsRead = 5000;
+/** From this many namespaces to read, one list of the whole cluster replaces the list of each. */
+const clusterWideFrom = 10;
+const slicesPerPage = 100;
+
+export type EndpointsMode = "off" | "all" | "not-ready";
+
+export interface EndpointsReadStatus {
+  readonly reading: boolean;
+  /** The endpoints read so far. */
+  readonly count: number;
+  /** The namespaces in view have more endpoints than were read. */
+  readonly truncated: boolean;
+  readonly failures: readonly string[];
+}
 
 export interface TrafficMapStatus {
   /** The Gateway API kinds the cluster serves, in the versions read. */
@@ -74,6 +90,12 @@ export interface TrafficMapSource {
   /** Resolves when these Services, by "namespace/name", have been read, or after the timeout. */
   whenServicesRead(keys: readonly string[], timeoutMs: number): Promise<void>;
   selfLinkOf(ref: GraphObjectRef): string | undefined;
+  /**
+   * Shows the endpoints of every Service of these namespaces, or only the not-ready ones, or none. Each
+   * namespace is read once, in turn, until Refresh; a namespace already read is not read again.
+   */
+  showEndpoints(mode: EndpointsMode, namespaces: readonly string[]): void;
+  readonly endpointsStatus: IComputedValue<EndpointsReadStatus>;
   expand(serviceKey: string): void;
   collapse(serviceKey: string): void;
   isExpanded(serviceKey: string): boolean;
@@ -95,6 +117,32 @@ interface Dependencies {
   get: (path: string, query?: Record<string, string | number>) => Promise<unknown>;
 }
 
+/** The endpoints of EndpointSlices, once per address, ready ones first. */
+const endpointsOfSlices = (slices: Record<string, any>[]): ServiceEndpoints["endpoints"] => {
+  const seen = new Map<string, ServiceEndpoints["endpoints"][number]>();
+
+  for (const slice of slices) {
+    for (const endpoint of (slice.endpoints ?? []) as Record<string, any>[]) {
+      const address = String(endpoint.addresses?.[0] ?? "");
+
+      if (!address || seen.has(address)) continue;
+
+      seen.set(address, {
+        name: address,
+        // An endpoint whose readiness is not known counts as ready, as the specification asks.
+        ready: endpoint.conditions?.ready !== false,
+        terminating: endpoint.conditions?.terminating === true,
+        ...(endpoint.targetRef?.kind === "Pod" ? { pod: String(endpoint.targetRef.name) } : {}),
+        ...(endpoint.nodeName ? { node: String(endpoint.nodeName) } : {}),
+      });
+    }
+  }
+
+  return [...seen.values()].sort(
+    (left, right) => Number(right.ready) - Number(left.ready) || left.name.localeCompare(right.name),
+  );
+};
+
 const asList = (value: unknown) => ((value as { items?: unknown[] } | undefined)?.items ?? []) as Record<string, any>[];
 
 export class TrafficMapSourceImpl implements TrafficMapSource {
@@ -104,6 +152,17 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
   private readonly serviceLookups = observable.map<string, ServiceLookup>({}, { deep: false });
   private readonly endpointsOf = observable.map<string, ServiceEndpoints>({}, { deep: false });
   private readonly expanded = observable.set<string>();
+  private readonly bulkMode = observable.box<EndpointsMode>("off");
+  private readonly bulkEndpoints = observable.map<string, ServiceEndpoints>({}, { deep: false });
+  private readonly bulkNamespaces = observable.set<string>();
+  private readonly bulkStatus = observable.box<{ reading: boolean; count: number; truncated: boolean }>(
+    { reading: false, count: 0, truncated: false },
+    { deep: false },
+  );
+  private readonly bulkFailures = observable.array<string>([], { deep: false });
+  private wanted: readonly string[] = [];
+  private attempted = new Set<string>();
+  private bulkGeneration = 0;
   private readonly lookupVersion = observable.box(0);
   private readonly pending = new Set<string>();
   private reading = false;
@@ -156,6 +215,10 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
   );
 
   readonly lookups = computed(() => this.lookupVersion.get());
+
+  readonly endpointsStatus = computed(
+    (): EndpointsReadStatus => ({ ...this.bulkStatus.get(), failures: [...this.bulkFailures] }),
+  );
 
   open() {
     let closed = false;
@@ -210,11 +273,24 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
   private forget() {
     this.generation += 1;
     this.pending.clear();
+    this.clearBulk();
     runInAction(() => {
       this.serviceLookups.clear();
       this.endpointsOf.clear();
       this.expanded.clear();
+      this.bulkMode.set("off");
       this.lookupVersion.set(this.lookupVersion.get() + 1);
+    });
+  }
+
+  private clearBulk() {
+    this.bulkGeneration += 1;
+    this.attempted.clear();
+    runInAction(() => {
+      this.bulkEndpoints.clear();
+      this.bulkNamespaces.clear();
+      this.bulkFailures.clear();
+      this.bulkStatus.set({ reading: false, count: 0, truncated: false });
     });
   }
 
@@ -260,8 +336,30 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
       ingressClasses: this.dependencies.ingressClasses.items.slice() as unknown as IngressClassObject[],
       ...(namespaces ? { namespaces } : {}),
       service: (namespace, name) => this.service(namespace, name),
-      endpoints: new Map(this.endpointsOf),
+      endpoints: this.mergedEndpoints(),
+      ...(this.bulkMode.get() !== "off"
+        ? {
+            endpointsRead: {
+              namespaces: new Set(this.bulkNamespaces),
+              onlyNotReady: this.bulkMode.get() === "not-ready",
+            },
+          }
+        : {}),
     };
+  }
+
+  /** What the user expanded one by one is shown whole, over what the selector shows of every Service. */
+  private mergedEndpoints() {
+    const onlyNotReady = this.bulkMode.get() === "not-ready";
+    const merged = new Map<string, ServiceEndpoints>();
+
+    if (this.bulkMode.get() !== "off") {
+      for (const [key, endpoints] of this.bulkEndpoints) merged.set(key, { ...endpoints, onlyNotReady });
+    }
+
+    for (const [key, endpoints] of this.endpointsOf) merged.set(key, endpoints);
+
+    return merged;
   }
 
   private service(namespace: string, name: string): ServiceLookup | undefined {
@@ -417,30 +515,7 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
             },
           ),
         );
-        const seen = new Map<string, ServiceEndpoints["endpoints"][number]>();
-
-        for (const slice of slices) {
-          for (const endpoint of (slice.endpoints ?? []) as Record<string, any>[]) {
-            const address = String(endpoint.addresses?.[0] ?? "");
-
-            if (!address || seen.has(address)) continue;
-
-            seen.set(address, {
-              name: address,
-              // An endpoint whose readiness is not known counts as ready, as the specification asks.
-              ready: endpoint.conditions?.ready !== false,
-              terminating: endpoint.conditions?.terminating === true,
-              ...(endpoint.targetRef?.kind === "Pod" ? { pod: String(endpoint.targetRef.name) } : {}),
-              ...(endpoint.nodeName ? { node: String(endpoint.nodeName) } : {}),
-            });
-          }
-        }
-
-        endpoints = {
-          endpoints: [...seen.values()].sort(
-            (left, right) => Number(right.ready) - Number(left.ready) || left.name.localeCompare(right.name),
-          ),
-        };
+        endpoints = { endpoints: endpointsOfSlices(slices) };
       } catch (error) {
         endpoints = { endpoints: [], error: toKubeRequestError(error).message };
       }
@@ -463,6 +538,164 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
     });
 
     for (const key of this.expanded) this.readEndpoints(key);
+
+    this.clearBulk();
+    this.readBulk();
+  }
+
+  showEndpoints(mode: EndpointsMode, namespaces: readonly string[]) {
+    this.wanted = namespaces;
+
+    if (mode === "off") {
+      if (this.bulkMode.get() !== "off") this.clearBulk();
+    }
+
+    runInAction(() => {
+      this.bulkMode.set(mode);
+      this.lookupVersion.set(this.lookupVersion.get() + 1);
+    });
+
+    if (mode !== "off") this.readBulk();
+  }
+
+  // One namespace at a time through the queue the per-Service reads use: Refresh and a change of the view
+  // never start lists beside each other.
+  private readBulk() {
+    const generation = this.generation;
+    const bulkGeneration = this.bulkGeneration;
+    const current = () => generation === this.generation && bulkGeneration === this.bulkGeneration;
+
+    this.endpointQueue = this.endpointQueue.then(async () => {
+      const todo = this.wanted.filter((namespace) => !this.attempted.has(namespace));
+
+      if (!current() || this.bulkMode.get() === "off" || todo.length === 0) return;
+
+      for (const namespace of todo) this.attempted.add(namespace);
+
+      runInAction(() => this.bulkStatus.set({ ...this.bulkStatus.get(), reading: true }));
+
+      const budget = { left: maxEndpointsRead - this.bulkStatus.get().count, truncated: false };
+      const grouped = new Map<string, Record<string, any>[]>();
+      const complete = new Set<string>();
+      const failures: string[] = [];
+
+      try {
+        if (todo.length >= clusterWideFrom) {
+          try {
+            const slices = await this.readSlices("/apis/discovery.k8s.io/v1/endpointslices", budget, current);
+
+            this.group(slices, grouped);
+
+            // A cluster-wide read cut short is complete for no namespace.
+            if (!budget.truncated) for (const namespace of todo) complete.add(namespace);
+          } catch {
+            // The user may not list the whole cluster: read the namespaces one by one instead.
+            grouped.clear();
+          }
+        }
+
+        if (complete.size === 0) {
+          for (const namespace of todo) {
+            if (!current() || budget.left <= 0) {
+              budget.truncated = true;
+              this.attempted.delete(namespace);
+              continue;
+            }
+
+            try {
+              const before = budget.truncated;
+              const slices = await this.readSlices(
+                `/apis/discovery.k8s.io/v1/namespaces/${encodeURIComponent(namespace)}/endpointslices`,
+                budget,
+                current,
+              );
+
+              this.group(slices, grouped);
+
+              if (budget.truncated === before) complete.add(namespace);
+            } catch (error) {
+              const failure = toKubeRequestError(error);
+
+              failures.push(
+                failure.code === 403
+                  ? `You may not read the EndpointSlices of ${namespace}.`
+                  : `The EndpointSlices of ${namespace} could not be read: ${failure.message}`,
+              );
+            }
+          }
+        }
+      } finally {
+        if (current()) {
+          runInAction(() => {
+            let added = 0;
+
+            for (const [key, slices] of grouped) {
+              const endpoints = endpointsOfSlices(slices);
+
+              added += endpoints.length;
+              this.bulkEndpoints.set(key, { endpoints });
+            }
+
+            for (const namespace of complete) this.bulkNamespaces.add(namespace);
+
+            for (const failure of failures) if (!this.bulkFailures.includes(failure)) this.bulkFailures.push(failure);
+
+            const status = this.bulkStatus.get();
+
+            this.bulkStatus.set({
+              reading: false,
+              count: status.count + added,
+              truncated: status.truncated || budget.truncated,
+            });
+            this.lookupVersion.set(this.lookupVersion.get() + 1);
+          });
+        }
+      }
+    });
+  }
+
+  private group(slices: Record<string, any>[], into: Map<string, Record<string, any>[]>) {
+    for (const slice of slices) {
+      const service = slice.metadata?.labels?.["kubernetes.io/service-name"];
+
+      if (!service) continue;
+
+      const key = `${slice.metadata.namespace}/${service}`;
+
+      into.set(key, [...(into.get(key) ?? []), slice]);
+    }
+  }
+
+  /** The EndpointSlices that belong to a Service, a page at a time, until the budget of endpoints is spent. */
+  private async readSlices(
+    path: string,
+    budget: { left: number; truncated: boolean },
+    current: () => boolean,
+  ): Promise<Record<string, any>[]> {
+    const slices: Record<string, any>[] = [];
+    let next: string | undefined;
+
+    do {
+      const page = (await this.dependencies.get(path, {
+        labelSelector: "kubernetes.io/service-name",
+        limit: slicesPerPage,
+        ...(next ? { continue: next } : {}),
+      })) as { items?: Record<string, any>[]; metadata?: { continue?: string } };
+
+      for (const slice of page.items ?? []) {
+        slices.push(slice);
+        budget.left -= ((slice.endpoints as unknown[] | undefined) ?? []).length;
+      }
+
+      next = page.metadata?.continue || undefined;
+
+      if (next && budget.left <= 0) {
+        budget.truncated = true;
+        break;
+      }
+    } while (next && current());
+
+    return slices;
   }
 }
 
