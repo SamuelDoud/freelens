@@ -260,7 +260,6 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
         </Switch>
         <Select
           id="check-model-provider"
-          themeName="lens"
           options={providers.map((id) => ({
             value: id,
             label: id === "openai" ? aiChat.openAiLabel : aiProviderLabels[id],
@@ -274,7 +273,6 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
         />
         <Select
           id="check-model-model"
-          themeName="lens"
           isCreatable
           options={[
             { value: "", label: "default" },
@@ -329,18 +327,16 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
         <div className={styles.titleRow}>
           <h3>Digest</h3>
           {state.digests.length > 1 && (
-            <select
-              value={historyIndex}
-              onChange={(event) => setHistoryIndex(Number(event.target.value))}
+            <Select
+              id="check-model-history"
               aria-label="Earlier digests"
-              data-testid="check-model-history"
-            >
-              {state.digests.map((each, index) => (
-                <option key={each.at} value={index}>
-                  {new Date(each.at).toLocaleString()}
-                </option>
-              ))}
-            </select>
+              options={state.digests.map((each, index) => ({
+                value: index,
+                label: new Date(each.at).toLocaleString(),
+              }))}
+              value={historyIndex}
+              onChange={(option) => setHistoryIndex(option?.value ?? 0)}
+            />
           )}
         </div>
         {digest ? <DigestView digest={digest} /> : <p className={styles.status}>No digest yet.</p>}

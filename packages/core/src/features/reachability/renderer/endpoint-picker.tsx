@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { NamespaceNameSelect } from "../../../renderer/components/namespaces/namespace-name-select";
 import { Select } from "../../../renderer/components/select";
 import { formatEndpointSpec, parseEndpointText } from "../common/endpoint-text";
 import { describeLabels, parseLabels } from "../common/selectors";
@@ -66,15 +67,13 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
     };
   }, [type, namespace]);
 
-  const namespaces = source.namespaces().map((name) => ({ value: name, label: name }));
+  const namespaces = source.namespaces();
   const selectedPod = value?.type === "pod" ? value.name : "";
 
   return (
     <div className={styles.picker} data-testid={id}>
       <Select
         id={`${id}-type`}
-        themeName="lens"
-        className={styles.pickerType}
         options={types.map((option) => ({ ...option }))}
         value={type}
         onChange={(option) => {
@@ -98,15 +97,12 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
         />
       ) : (
         <>
-          <Select
+          <NamespaceNameSelect
             id={`${id}-namespace`}
-            themeName="lens"
-            className={styles.pickerNamespace}
-            placeholder="Namespace"
-            options={namespaces}
-            value={namespace || null}
-            onChange={(option) => {
-              const next = option?.value ?? "";
+            names={namespaces}
+            value={namespace}
+            onChange={(name) => {
+              const next = name ?? "";
 
               setNamespace(next);
 
@@ -118,7 +114,6 @@ export const EndpointPicker = ({ id, source, value, onChange }: EndpointPickerPr
           {type === "pod" ? (
             <Select
               id={`${id}-pod`}
-              themeName="lens"
               className={styles.pickerPod}
               placeholder={namespace ? (pods ? (pods.error ?? "Pod") : "Loading pods…") : "Pod"}
               isDisabled={!namespace}

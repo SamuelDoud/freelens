@@ -7,8 +7,8 @@ import { getInjectable } from "@ogre-tools/injectable";
 import createStorageInjectable from "../../../../renderer/utils/create-storage/create-storage.injectable";
 import { isCombinedKindId } from "../../common/combined-protocol";
 
+import type { NameSelectionStorage } from "../../../../renderer/components/namespaces/name-selection";
 import type { CombinedKindId } from "../../common/combined-protocol";
-import type { NameSelectionStorage } from "./name-selection";
 
 interface StoredFilters {
   kind?: string;

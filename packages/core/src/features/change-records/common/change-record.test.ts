@@ -54,7 +54,9 @@ describe("change records", () => {
   it("filters by agent, kind, namespace, outcome and text", () => {
     const agent = testRecord({ via: { kind: "agent", provider: "codex" } });
 
-    expect(matchesChangeRecordFilter(agent, { via: "agent", kind: "Deployment", namespace: "shop" })).toBe(true);
+    expect(matchesChangeRecordFilter(agent, { via: "agent", kind: "Deployment", namespaces: ["shop", "other"] })).toBe(
+      true,
+    );
     expect(matchesChangeRecordFilter(agent, { via: "user" })).toBe(false);
     expect(matchesChangeRecordFilter(agent, { outcome: "failed" })).toBe(false);
     expect(matchesChangeRecordFilter(agent, { text: "CODEX" })).toBe(true);

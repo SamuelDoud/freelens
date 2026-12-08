@@ -5,7 +5,16 @@
 
 import { action, computed } from "mobx";
 
-import type { NamespaceSelection } from "../../../../renderer/components/namespaces/namespace-select-filter-model/namespace-select-filter-model";
+import type { NamespaceSelection } from "./namespace-select-filter-model/namespace-select-filter-model";
+
+export interface NameSelectionOptions {
+  /** Whether nothing selected means every name. Without it, nothing selected is nothing. */
+  readonly emptyMeansAll?: boolean;
+  /** Picking a name adds it to the selection, or takes it away, instead of replacing the selection. */
+  readonly additive?: boolean;
+  /** The most names that can be selected. */
+  readonly max?: number;
+}
 
 export interface NameSelectionStorage {
   get: () => readonly string[];
@@ -24,6 +33,7 @@ export class NameSelection implements NamespaceSelection {
   constructor(
     private readonly storage: NameSelectionStorage,
     private readonly all: () => readonly string[],
+    private readonly options: NameSelectionOptions = {},
   ) {
     const selection = this;
 
@@ -50,7 +60,7 @@ export class NameSelection implements NamespaceSelection {
   }
 
   @computed get areAllSelectedImplicitly(): boolean {
-    return this.selected.length === 0;
+    return this.options.emptyMeansAll !== false && this.selected.length === 0;
   }
 
   /** The names the views show: the selected ones, or all of them. */
@@ -63,7 +73,11 @@ export class NameSelection implements NamespaceSelection {
   }
 
   @action selectSingle(name: string) {
-    this.storage.set([name]);
+    if (this.options.additive) {
+      this.toggleSingle(name);
+    } else {
+      this.storage.set([name]);
+    }
   }
 
   @action toggleSingle(name: string) {
@@ -71,6 +85,8 @@ export class NameSelection implements NamespaceSelection {
 
     if (next.has(name)) {
       next.delete(name);
+    } else if (this.options.max !== undefined && next.size >= this.options.max) {
+      return;
     } else {
       next.add(name);
     }
