@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import type { DetectedIdentity, Detection } from "../../control-plane/common/provider";
 import type { CloudId } from "./clouds";
 import type { ClusterCloudPreferences } from "./preferences";
 import type { CloudUnavailable } from "./unavailable";
@@ -91,20 +92,30 @@ export type TargetResolution =
       readonly unavailable: CloudUnavailable;
     };
 
-/** The application id of the AKS API server, which kubelogin asks a token for. */
-const aksServerApplicationId = "6dae42f8-4368-4678-94ff-3960e28e3630";
+/** What the control-plane detection found, as far as the credentials need it. */
+export interface DetectedCloud {
+  /** The provider detection chose: "eks", "gke", "aks", "generic", or another. */
+  readonly providerId: string;
+  /** The cloud whose credentials the provider's sources use. */
+  readonly cloud?: CloudId;
+  /** The kubeconfig's own credential plugin named the provider, so it ties credentials. */
+  readonly tiedByPlugin: boolean;
+  /** The provider was chosen in Cluster Settings rather than detected. */
+  readonly chosen?: boolean;
+  readonly identity?: DetectedIdentity;
+}
 
-const region = "[a-z]{2}(?:-gov|-iso[a-z]?)?-[a-z]+-\\d";
-const eksHosts = [
-  new RegExp(`\\.(${region})\\.eks\\.amazonaws\\.com$`),
-  new RegExp(`\\.(${region})\\.eks\\.global\\.api\\.aws$`),
-  new RegExp(`\\.(${region})\\.api\\.aws$`),
-  new RegExp(`\\.(${region})\\.eks\\.amazonaws\\.com\\.cn$`),
-  new RegExp(`\\.(${region})\\.(?:api\\.)?amazonwebservices\\.com\\.cn$`),
-];
-const eksArn = new RegExp(`^arn:(aws|aws-cn|aws-us-gov):eks:(${region}):(\\d{12}):cluster/(.+)$`);
-// gcloud names the context gke_<project>_<location>_<cluster>; project ids hold no underscore.
-const gkeName = /^gke_([a-z][a-z0-9-]{4,28}[a-z0-9])_([a-z]+-[a-z]+\d(?:-[a-z])?)_(.+)$/;
+/** The detection of a cluster, as the credentials need it. */
+export const detectedCloudOf = (selection: {
+  readonly provider: { readonly id: string; readonly cloud?: CloudId };
+  readonly detection: Detection;
+}): DetectedCloud => ({
+  providerId: selection.provider.id,
+  ...(selection.provider.cloud ? { cloud: selection.provider.cloud } : {}),
+  tiedByPlugin: selection.detection.signals.some(({ kind }) => kind === "credential-plugin"),
+  chosen: selection.detection.signals.some(({ kind }) => kind === "choice"),
+  ...(selection.detection.identity ? { identity: selection.detection.identity } : {}),
+});
 
 /** The value of a command-line option, as `--name value` or `--name=value`. */
 export const optionValue = (args: readonly string[], ...names: readonly string[]): string | undefined => {
@@ -138,37 +149,9 @@ const commandDirectory = (command: string) => {
   return index > 0 ? command.slice(0, index) : undefined;
 };
 
-const hostOf = (server: string) => {
-  try {
-    return new URL(server).hostname.toLowerCase();
-  } catch {
-    return "";
-  }
-};
-
 /** The variables of the plugin's environment that say where a cloud CLI keeps its configuration. */
 const pick = (env: Readonly<Record<string, string>>, keys: readonly string[]): Record<string, string> =>
   Object.fromEntries(keys.filter((key) => env[key]).map((key) => [key, env[key]]));
-
-/** What a kubeconfig without a credential plugin says about the cloud it runs in, if anything. */
-const cloudHint = (signals: KubeconfigSignals): { cloud: CloudId; provider: string } | undefined => {
-  const host = hostOf(signals.server);
-  const names = [signals.contextName, signals.clusterName, signals.userName];
-
-  if (eksHosts.some((pattern) => pattern.test(host)) || names.some((name) => eksArn.test(name))) {
-    return { cloud: "aws", provider: "eks" };
-  }
-
-  if (host.endsWith(".gke.goog") || names.some((name) => gkeName.test(name))) {
-    return { cloud: "gcp", provider: "gke" };
-  }
-
-  if (host.endsWith(".azmk8s.io")) {
-    return { cloud: "azure", provider: "aks" };
-  }
-
-  return undefined;
-};
 
 const noCredentials = (cloud: CloudId, provider: string, message: string): TargetResolution => ({
   kind: "unavailable",
@@ -177,54 +160,28 @@ const noCredentials = (cloud: CloudId, provider: string, message: string): Targe
   unavailable: { reason: "no-credentials", message },
 });
 
-const awsTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences): TargetResolution | undefined => {
+const awsTarget = (
+  detected: DetectedCloud,
+  signals: KubeconfigSignals,
+  settings: ClusterCloudPreferences,
+): TargetResolution => {
   const exec = signals.exec;
   const command = commandName(exec?.command);
-  const args = exec?.args ?? [];
-  const env = exec?.env ?? {};
-  const isGetToken = command === "aws" && args.includes("eks") && args.includes("get-token");
-  const isAuthenticator = command === "aws-iam-authenticator";
-  const arn = [signals.contextName, signals.clusterName, signals.userName]
-    .map((name) => eksArn.exec(name))
-    .find(Boolean);
-  const hostRegion = eksHosts.map((pattern) => pattern.exec(hostOf(signals.server))?.[1]).find(Boolean);
-  const chosen = settings.provider === "eks" || Boolean(settings.aws?.profile || settings.aws?.clusterName);
+  const tied = detected.tiedByPlugin && (command === "aws" || command === "aws-iam-authenticator");
+  const identity = detected.identity ?? {};
+  const named = settings.aws ?? {};
+  const profile = named.profile || (tied ? identity.profile : undefined);
+  const clusterName = named.clusterName || identity.clusterName;
+  const region = named.region || identity.region;
+  const fromSettings = Boolean(named.profile || named.clusterName || named.region);
 
-  if (!isGetToken && !isAuthenticator && !chosen) {
-    return undefined;
-  }
-
-  const fromPlugin = isGetToken
-    ? {
-        clusterName: optionValue(args, "--cluster-name", "--cluster-id"),
-        region: optionValue(args, "--region"),
-        profile: optionValue(args, "--profile"),
-        roleArn: optionValue(args, "--role-arn"),
-      }
-    : isAuthenticator
-      ? {
-          clusterName: optionValue(args, "-i", "--cluster-id"),
-          region: optionValue(args, "--region"),
-          profile: undefined,
-          roleArn: optionValue(args, "-r", "--role"),
-        }
-      : {};
-  const tied = isGetToken || isAuthenticator;
-  const profile = settings.aws?.profile || (tied ? (fromPlugin.profile ?? env.AWS_PROFILE) : undefined);
-  const clusterName = settings.aws?.clusterName || fromPlugin.clusterName || arn?.[4];
-  const targetRegion =
-    settings.aws?.region ||
-    fromPlugin.region ||
-    (tied ? (env.AWS_REGION ?? env.AWS_DEFAULT_REGION) : undefined) ||
-    arn?.[2] ||
-    hostRegion;
-  const fromSettings = Boolean(settings.aws?.profile || settings.aws?.clusterName || settings.aws?.region);
-
-  if (!tied && !settings.aws?.profile) {
+  if (!tied && !named.profile) {
     return noCredentials(
       "aws",
       "eks",
-      "No AWS credentials are tied to this cluster: its kubeconfig does not run `aws eks get-token`. Name a profile in Cluster Settings → Cloud.",
+      exec
+        ? `No AWS credentials are tied to this cluster: its kubeconfig runs ${command || "a command"}, not \`aws eks get-token\`. Name a profile in Cluster Settings → Cloud.`
+        : "No AWS credentials are tied to this cluster: its kubeconfig signs in without `aws eks get-token`. Name a profile in Cluster Settings → Cloud.",
     );
   }
 
@@ -236,7 +193,7 @@ const awsTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences
     );
   }
 
-  if (!targetRegion) {
+  if (!region) {
     return noCredentials(
       "aws",
       "eks",
@@ -244,7 +201,7 @@ const awsTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences
     );
   }
 
-  const files = tied ? pick(env, ["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]) : {};
+  const files = tied ? pick(exec?.env ?? {}, ["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]) : {};
 
   return {
     kind: "target",
@@ -252,30 +209,30 @@ const awsTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences
       cloud: "aws",
       provider: "eks",
       clusterName,
-      region: targetRegion,
-      ...(arn ? { partition: arn[1], account: arn[3] } : {}),
+      region,
+      ...(identity.partition ? { partition: identity.partition } : {}),
+      ...(identity.account ? { account: identity.account } : {}),
       ...(profile ? { profile } : {}),
-      ...(fromPlugin.roleArn ? { roleArn: fromPlugin.roleArn } : {}),
+      ...(tied && identity.roleArn ? { roleArn: identity.roleArn } : {}),
       ...(files.AWS_CONFIG_FILE ? { configFile: files.AWS_CONFIG_FILE } : {}),
       ...(files.AWS_SHARED_CREDENTIALS_FILE ? { credentialsFile: files.AWS_SHARED_CREDENTIALS_FILE } : {}),
       source: fromSettings ? "settings" : "kubeconfig",
       tiedBy: fromSettings
         ? `Cluster Settings${profile ? `, profile ${profile}` : ""}`
-        : `${isGetToken ? "aws eks get-token" : "aws-iam-authenticator"}${profile ? `, profile ${profile}` : ", default profile"}`,
+        : `${command === "aws" ? "aws eks get-token" : "aws-iam-authenticator"}${profile ? `, profile ${profile}` : ", default profile"}`,
     },
   };
 };
 
-const gcpTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences): TargetResolution | undefined => {
+const gcpTarget = (
+  detected: DetectedCloud,
+  signals: KubeconfigSignals,
+  settings: ClusterCloudPreferences,
+): TargetResolution => {
   const exec = signals.exec;
-  const plugin = commandName(exec?.command) === "gke-gcloud-auth-plugin";
-  const chosen = settings.provider === "gke" || Boolean(settings.gcp?.project);
+  const tied = detected.tiedByPlugin && commandName(exec?.command) === "gke-gcloud-auth-plugin";
 
-  if (!plugin && !chosen) {
-    return undefined;
-  }
-
-  if (!plugin) {
+  if (!tied) {
     return noCredentials(
       "gcp",
       "gke",
@@ -284,8 +241,11 @@ const gcpTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences
   }
 
   const env = exec?.env ?? {};
-  const name = [signals.contextName, signals.clusterName].map((candidate) => gkeName.exec(candidate)).find(Boolean);
-  const project = settings.gcp?.project || name?.[1] || env.CLOUDSDK_CORE_PROJECT;
+  const identity = detected.identity ?? {};
+  const named = settings.gcp ?? {};
+  const project = named.project || identity.project || env.CLOUDSDK_CORE_PROJECT;
+  const location = named.location || identity.location;
+  const clusterName = named.clusterName || identity.clusterName;
 
   if (!project) {
     return noCredentials(
@@ -301,31 +261,22 @@ const gcpTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences
       cloud: "gcp",
       provider: "gke",
       project,
-      ...(settings.gcp?.location || name?.[2] ? { location: settings.gcp?.location || name?.[2] } : {}),
-      ...(settings.gcp?.clusterName || name?.[3] ? { clusterName: settings.gcp?.clusterName || name?.[3] } : {}),
+      ...(location ? { location } : {}),
+      ...(clusterName ? { clusterName } : {}),
       applicationDefault: (exec?.args ?? []).includes("--use_application_default_credentials"),
       env: pick(env, ["CLOUDSDK_CONFIG", "CLOUDSDK_CORE_ACCOUNT", "CLOUDSDK_ACTIVE_CONFIG_NAME"]),
       ...(exec && commandDirectory(exec.command) ? { pluginDirectory: commandDirectory(exec.command) } : {}),
-      source: settings.gcp?.project ? "settings" : "kubeconfig",
+      source: named.project ? "settings" : "kubeconfig",
       tiedBy: `gke-gcloud-auth-plugin${env.CLOUDSDK_CORE_ACCOUNT ? `, account ${env.CLOUDSDK_CORE_ACCOUNT}` : ""}`,
     },
   };
 };
 
-const azureTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferences): TargetResolution | undefined => {
+const azureTarget = (detected: DetectedCloud, signals: KubeconfigSignals): TargetResolution => {
   const exec = signals.exec;
-  const args = exec?.args ?? [];
-  const plugin =
-    commandName(exec?.command) === "kubelogin" &&
-    optionValue(args, "--server-id", "--serverid") === aksServerApplicationId;
+  const login = optionValue(exec?.args ?? [], "--login", "-l") ?? exec?.env.AAD_LOGIN_METHOD;
 
-  if (!plugin && settings.provider !== "aks") {
-    return undefined;
-  }
-
-  const login = optionValue(args, "--login", "-l") ?? exec?.env.AAD_LOGIN_METHOD;
-
-  if (!plugin || login !== "azurecli") {
+  if (!detected.tiedByPlugin || commandName(exec?.command) !== "kubelogin" || login !== "azurecli") {
     return noCredentials(
       "azure",
       "aks",
@@ -346,43 +297,40 @@ const azureTarget = (signals: KubeconfigSignals, settings: ClusterCloudPreferenc
 };
 
 /**
- * The cloud and the credentials tied to a cluster, from its kubeconfig entry and its Cluster
- * Settings → Cloud. Reads nothing but its arguments: no file, no request. Only the kubeconfig's own
- * credential plugin ties credentials; the user may name others in the settings. Freelens never
- * tries another profile, account or project on its own.
+ * The credentials tied to a cluster, from what the control-plane detection found, the kubeconfig
+ * entry and Cluster Settings → Cloud. Reads nothing but its arguments: no file, no request. Only
+ * the kubeconfig's own credential plugin ties credentials; the user may name others in the
+ * settings. Freelens never tries another profile, account or project on its own.
  */
 export const resolveCloudTarget = (
+  detected: DetectedCloud,
   signals: KubeconfigSignals,
   settings: ClusterCloudPreferences = {},
   options: { readonly remoteHost?: string } = {},
 ): TargetResolution => {
-  if (settings.provider === "generic") {
-    return { kind: "none", message: "The generic provider is chosen in Cluster Settings → Cloud: no cloud calls." };
+  if (!detected.cloud) {
+    return {
+      kind: "none",
+      message: detected.chosen
+        ? "The generic provider is chosen in Cluster Settings → Cloud: no cloud calls."
+        : "No cloud provider detected: Freelens makes no cloud call for this cluster.",
+    };
   }
 
-  const resolved = awsTarget(signals, settings) ?? gcpTarget(signals, settings) ?? azureTarget(signals, settings);
+  const resolved =
+    detected.cloud === "aws"
+      ? awsTarget(detected, signals, settings)
+      : detected.cloud === "gcp"
+        ? gcpTarget(detected, signals, settings)
+        : azureTarget(detected, signals);
 
-  if (resolved) {
-    if (resolved.kind === "target" && resolved.target.source === "kubeconfig" && options.remoteHost) {
-      return noCredentials(
-        resolved.target.cloud,
-        resolved.target.provider,
-        `The kubeconfig's credential plugin runs on ${options.remoteHost}, whose cloud credentials Freelens does not have. Name credentials in Cluster Settings → Cloud to use this computer's.`,
-      );
-    }
-
-    return resolved;
-  }
-
-  const hint = cloudHint(signals);
-
-  if (hint) {
+  if (resolved.kind === "target" && resolved.target.source === "kubeconfig" && options.remoteHost) {
     return noCredentials(
-      hint.cloud,
-      hint.provider,
-      `This cluster runs on ${hint.provider.toUpperCase()}, but its kubeconfig authenticates without the cloud's credential plugin, so no cloud credentials are tied to it. Name them in Cluster Settings → Cloud.`,
+      resolved.target.cloud,
+      resolved.target.provider,
+      `The kubeconfig's credential plugin runs on ${options.remoteHost}, whose cloud credentials Freelens does not have. Name credentials in Cluster Settings → Cloud to use this computer's.`,
     );
   }
 
-  return { kind: "none", message: "No cloud provider detected: Freelens makes no cloud call for this cluster." };
+  return resolved;
 };

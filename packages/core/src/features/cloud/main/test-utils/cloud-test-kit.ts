@@ -11,7 +11,7 @@ import { CloudUsage } from "../cloud-usage";
 
 import type { CloudPreferences } from "../../common/preferences";
 import type { CloudUsageState } from "../../common/state";
-import type { CloudFetch, CloudRequestInit } from "../cloud-fetch";
+import type { CloudFetch, CloudRequestInit, CloudResponse } from "../cloud-fetch";
 import type { CloudMonthUsage } from "../cloud-usage";
 
 export interface RecordedRequest {
@@ -24,6 +24,8 @@ export interface RecordedRequest {
 export interface FakeRoute {
   readonly method: string;
   readonly url: RegExp;
+  /** For an AWS JSON API: the operation of the X-Amz-Target header. */
+  readonly target?: string;
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
   /** A fixture's text, or what to answer from the request. */
@@ -33,7 +35,7 @@ export interface FakeRoute {
 /** A cloud fetch that answers from recorded responses, and remembers every request it was given. */
 export const fakeCloudFetch = (routes: readonly FakeRoute[]) => {
   const requests: RecordedRequest[] = [];
-  const fetch: CloudFetch = async (url: string, init: CloudRequestInit) => {
+  const fetch: CloudFetch = async (url: string, init: CloudRequestInit): Promise<CloudResponse> => {
     const body =
       init.body === undefined
         ? undefined
@@ -51,7 +53,12 @@ export const fakeCloudFetch = (routes: readonly FakeRoute[]) => {
 
     requests.push(request);
 
-    const route = routes.find((each) => each.method === request.method && each.url.test(url));
+    const route = routes.find(
+      (each) =>
+        each.method === request.method &&
+        each.url.test(url) &&
+        (each.target === undefined || request.headers["x-amz-target"]?.endsWith(`.${each.target}`)),
+    );
 
     if (!route) {
       return {

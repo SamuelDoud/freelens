@@ -3,7 +3,9 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-export type CloudId = "aws" | "gcp" | "azure";
+import type { CloudFeature, CloudId } from "../../control-plane/common/provider";
+
+export type { CloudFeature, CloudId };
 
 export const cloudIds: readonly CloudId[] = ["aws", "gcp", "azure"];
 
@@ -12,9 +14,6 @@ export const cloudLabels: Record<CloudId, string> = {
   gcp: "Google Cloud",
   azure: "Azure",
 };
-
-/** A switch of Preferences → Cloud that cloud calls sit behind. */
-export type CloudFeature = "history" | "managed-prometheus" | "posture" | "upgrade-insights" | "audit-log";
 
 /** What a call is made for: a feature, or the credentials and the identity check every feature needs first. */
 export type CloudPurpose = CloudFeature | "credentials" | "identity";

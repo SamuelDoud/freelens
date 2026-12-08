@@ -21,6 +21,7 @@ import type {
   AwsTarget,
   AzureTarget,
   CloudTarget,
+  DetectedCloud,
   GcpTarget,
   KubeconfigSignals,
   TargetResolution,
@@ -49,8 +50,13 @@ type ClusterRef = { readonly id: string; readonly name: string };
 
 export interface ClusterCloudsDependencies {
   readonly clusterInfo: (clusterId: string) => CloudClusterInfo | undefined;
-  /** The kubeconfig entry of the cluster's context: a local file read, no request. */
-  readonly signalsOf: (clusterId: string) => Promise<KubeconfigSignals | undefined>;
+  /**
+   * What the control-plane detection found and the kubeconfig entry of the cluster's context: a
+   * local file read, no request.
+   */
+  readonly detect: (
+    clusterId: string,
+  ) => Promise<{ readonly detected: DetectedCloud; readonly signals: KubeconfigSignals } | undefined>;
   readonly gate: CloudGate;
   readonly aws: (cluster: ClusterRef, target: AwsTarget) => AwsClusterAccess;
   readonly gcp: (cluster: ClusterRef, target: GcpTarget) => GcpClusterAccess;
@@ -69,12 +75,16 @@ export type VerifiedCloudCluster =
       readonly target: AwsTarget;
       readonly identity: CloudIdentity;
       readonly aws: AwsClusterAccess;
+      /** The cluster as DescribeCluster gave it at the identity check. */
+      readonly described: EksCluster;
     }
   | {
       readonly cloud: "gcp";
       readonly target: GcpTarget;
       readonly identity: CloudIdentity;
       readonly gcp: GcpClusterAccess;
+      /** The Cluster resource as the identity check read it: which control-plane metrics are on. */
+      readonly described: GkeCluster;
     }
   | {
       readonly cloud: "azure";
@@ -98,6 +108,8 @@ interface Verification {
 
 interface ClusterState {
   readonly key: string;
+  /** The kubeconfig's server, which the cloud's cluster must have as its endpoint. */
+  readonly server: string;
   readonly cluster: ClusterRef;
   readonly resolution: TargetResolution;
   readonly access?: AwsClusterAccess | GcpClusterAccess | AzureClusterAccess;
@@ -127,15 +139,16 @@ export class ClusterClouds {
 
   private async state(clusterId: string): Promise<ClusterState | undefined> {
     const info = this.dependencies.clusterInfo(clusterId);
-    const signals = info && (await this.dependencies.signalsOf(clusterId));
+    const found = info && (await this.dependencies.detect(clusterId));
 
-    if (!info || !signals) {
+    if (!info || !found) {
       this.drop(clusterId);
 
       return undefined;
     }
 
-    const key = JSON.stringify([signals, info.preferences, info.remoteHost ?? ""]);
+    const { detected, signals } = found;
+    const key = JSON.stringify([detected, signals, info.preferences, info.remoteHost ?? ""]);
     const known = this.states.get(clusterId);
 
     if (known?.key === key) {
@@ -144,10 +157,11 @@ export class ClusterClouds {
 
     this.drop(clusterId);
 
-    const resolution = resolveCloudTarget(signals, info.preferences, { remoteHost: info.remoteHost });
+    const resolution = resolveCloudTarget(detected, signals, info.preferences, { remoteHost: info.remoteHost });
     const cluster = { id: info.id, name: info.name };
     const state: ClusterState = {
       key,
+      server: signals.server,
       cluster,
       resolution,
       ...(resolution.kind === "target" ? { access: this.accessFor(cluster, resolution.target) } : {}),
@@ -288,8 +302,7 @@ export class ClusterClouds {
     }
 
     state.verifying ??= (async () => {
-      const signals = await this.dependencies.signalsOf(clusterId);
-      const result = await this.verify(state, signals?.server ?? "");
+      const result = await this.verify(state, state.server);
 
       if (isCloudUnavailable(result)) {
         return this.fail(state, result);
@@ -327,9 +340,21 @@ export class ClusterClouds {
 
     switch (target.cloud) {
       case "aws":
-        return { cloud: "aws", target, identity: verification.identity, aws: state.access as AwsClusterAccess };
+        return {
+          cloud: "aws",
+          target,
+          identity: verification.identity,
+          aws: state.access as AwsClusterAccess,
+          described: verification.described as EksCluster,
+        };
       case "gcp":
-        return { cloud: "gcp", target, identity: verification.identity, gcp: state.access as GcpClusterAccess };
+        return {
+          cloud: "gcp",
+          target,
+          identity: verification.identity,
+          gcp: state.access as GcpClusterAccess,
+          described: verification.described as GkeCluster,
+        };
       case "azure":
         return { cloud: "azure", target, identity: verification.identity, azure: state.access as AzureClusterAccess };
     }

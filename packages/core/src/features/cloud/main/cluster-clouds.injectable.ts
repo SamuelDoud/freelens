@@ -10,15 +10,18 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { reaction, toJS } from "mobx";
 import loadKubeconfigInjectable from "../../../common/cluster/load-kubeconfig.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
+import detectControlPlaneProviderInjectable, {
+  kubeconfigSignals,
+} from "../../control-plane/main/detect-provider.injectable";
 import shellEnvironmentReadyInjectable from "../../shell-sync/main/shell-environment-ready.injectable";
 import { cloudPostureChannel } from "../common/state";
+import { detectedCloudOf } from "../common/target";
 import { AwsClusterAccess } from "./aws/aws-access";
 import { AzureClusterAccess } from "./azure/azure-access";
 import cloudFetchInjectable from "./cloud-fetch.injectable";
 import cloudGateInjectable from "./cloud-gate.injectable";
 import { ClusterClouds } from "./cluster-clouds";
 import { GcpClusterAccess } from "./gcp/gcp-access";
-import { kubeconfigSignalsOf } from "./kubeconfig-signals";
 import { runCommand } from "./run-command";
 
 const clusterCloudsInjectable = getInjectable({
@@ -47,7 +50,7 @@ const clusterCloudsInjectable = getInjectable({
             }
           : undefined;
       },
-      signalsOf: async (clusterId) => {
+      detect: async (clusterId) => {
         const cluster = getClusterById(clusterId);
 
         if (!cluster) {
@@ -56,8 +59,12 @@ const clusterCloudsInjectable = getInjectable({
 
         try {
           const config = await di.inject(loadKubeconfigInjectable, cluster)();
+          const selection = await di.inject(detectControlPlaneProviderInjectable)(cluster);
 
-          return kubeconfigSignalsOf(config, cluster.contextName.get());
+          return {
+            detected: detectedCloudOf(selection),
+            signals: kubeconfigSignals(config, cluster.contextName.get()),
+          };
         } catch {
           return undefined;
         }

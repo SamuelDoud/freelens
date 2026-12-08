@@ -4,9 +4,36 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { resolveCloudTarget } from "./target";
+import { selectProvider } from "../../control-plane/common/detection";
+import { aksProvider } from "../../control-plane/providers/aks/common/aks-provider";
+import { eksProvider } from "../../control-plane/providers/eks/common/eks-provider";
+import { genericProvider } from "../../control-plane/providers/generic/common/generic-provider";
+import { gkeProvider } from "../../control-plane/providers/gke/common/gke-provider";
+import { detectedCloudOf, resolveCloudTarget as resolveFromDetection } from "./target";
 
+import type { ClusterCloudPreferences } from "./preferences";
 import type { KubeconfigSignals } from "./target";
+
+const providers = [genericProvider, eksProvider, gkeProvider, aksProvider];
+
+/** As Freelens resolves it: the control-plane detection first, with the provider chosen in the settings. */
+const resolveCloudTarget = (
+  signals: KubeconfigSignals,
+  settings: ClusterCloudPreferences = {},
+  options: { remoteHost?: string } = {},
+) =>
+  resolveFromDetection(
+    detectedCloudOf(
+      selectProvider(providers, {
+        ...signals,
+        apiGroups: [],
+        ...(settings.provider ? { choice: settings.provider } : {}),
+      }),
+    ),
+    signals,
+    settings,
+    options,
+  );
 
 const arn = "arn:aws:eks:us-west-2:123456789012:cluster/prod";
 const eksServer = "https://ABCDEF0123456789.gr7.us-west-2.eks.amazonaws.com";
