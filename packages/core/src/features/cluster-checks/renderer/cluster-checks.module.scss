@@ -336,9 +336,18 @@
 }
 
 .sidebarCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 20px;
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 8px;
+  line-height: 1.5;
+  white-space: nowrap;
+  word-break: normal;
   background: var(--colorWarning);
   color: var(--textColorOnPrimary, white);
   font-size: smaller;

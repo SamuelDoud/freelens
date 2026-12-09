@@ -118,7 +118,16 @@ exports[`workload overview > when navigating to workload overview > renders 1`] 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -164,7 +173,16 @@ exports[`workload overview > when navigating to workload overview > renders 1`] 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1048,7 +1066,16 @@ exports[`workload overview > when navigating to workload overview > when the ove
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1094,7 +1121,16 @@ exports[`workload overview > when navigating to workload overview > when the ove
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"

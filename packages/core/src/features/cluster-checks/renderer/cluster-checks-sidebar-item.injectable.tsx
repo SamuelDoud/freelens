@@ -4,7 +4,6 @@
  */
 
 import { sidebarItemInjectionToken } from "@freelensapp/cluster-sidebar";
-import { Icon } from "@freelensapp/icon";
 import { getInjectable } from "@ogre-tools/injectable";
 import { SidebarMenuItem, sidebarMenuItemIds } from "../../../common/sidebar-menu-items-starting-order";
 import routeIsActiveInjectable from "../../../renderer/routes/route-is-active.injectable";
@@ -25,7 +24,6 @@ const clusterChecksSidebarItemInjectable = getInjectable({
     return {
       parentId: SidebarMenuItem.Intelligence,
       title: <ChecksSidebarTitle />,
-      getIcon: () => <Icon material="fact_check" />,
       onClick: di.inject(navigateToChecksInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,

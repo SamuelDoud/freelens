@@ -33,10 +33,16 @@
       word-break: break-word;
     }
 
+    // Lets a title with a badge shrink and truncate its label instead of overflowing
+    > span {
+      min-width: 0;
+    }
+
     .pinIcon {
       opacity: 0;
       pointer-events: none;
       margin-left: auto;
+      flex-shrink: 0;
       width: 24px;
       display: flex;
       justify-content: center;
@@ -51,6 +57,7 @@
 
   .expandIcon {
     margin-left: auto;
+    flex-shrink: 0;
     width: 24px;
     display: flex;
     justify-content: center;

@@ -118,7 +118,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -164,7 +173,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1247,7 +1265,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1293,7 +1320,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -2651,7 +2687,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -2697,7 +2742,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -4117,7 +4171,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -4163,7 +4226,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -5583,7 +5655,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -5629,7 +5710,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -7317,7 +7407,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -7363,7 +7462,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -9051,7 +9159,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -9097,7 +9214,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -10785,7 +10911,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -10831,7 +10966,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -12519,7 +12663,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -12565,7 +12718,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -14255,7 +14417,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -14301,7 +14472,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -15989,7 +16169,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -16035,7 +16224,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -17455,7 +17653,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -17501,7 +17708,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -18923,7 +19139,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -18969,7 +19194,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -20327,7 +20561,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -20373,7 +20616,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -21793,7 +22045,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -21839,7 +22100,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -23259,7 +23529,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -23305,7 +23584,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -24725,7 +25013,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -24771,7 +25068,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -26459,7 +26765,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -26505,7 +26820,16 @@ exports[`showing details for helm release > given application is started > when 
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"

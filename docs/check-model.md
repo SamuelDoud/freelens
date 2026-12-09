@@ -83,7 +83,10 @@ what got worse and what got better since the previous one, with the counts it
 was written from. Earlier digests stay in a short history.
 
 Below it, the top themes show with their analysis: what is happening and its
-likely cause.
+likely cause. The model is told to answer "unknown" rather than pad. A theme it
+leaves out or answers "unknown" for shows one line, "The check model gave no
+analysis of this theme.", with the finding's message as it is, and no generated
+explanation.
 
 ## Suggested fixes
 

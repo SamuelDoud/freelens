@@ -8,10 +8,14 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { SidebarMenuItem } from "../../../common/sidebar-menu-items-starting-order";
 import sidebarStorageInjectable from "../../../renderer/components/layout/sidebar-storage/sidebar-storage.injectable";
+import { SidebarTitle } from "../../../renderer/components/layout/sidebar-title";
 import checkResultsInjectable from "./check-results.injectable";
 import styles from "./cluster-checks.module.scss";
 
 import type { CheckResultsState } from "./check-results.injectable";
+
+/** The count in the badge: three digits at most. */
+export const formatCount = (count: number) => (count > 999 ? "999+" : String(count));
 
 /** How many critical and warning findings there are while the checks run. */
 const NonInjectedChecksCount = observer(({ state }: { state: CheckResultsState }) => {
@@ -31,7 +35,7 @@ const NonInjectedChecksCount = observer(({ state }: { state: CheckResultsState }
       title={`${critical} critical, ${warning} warnings`}
       data-testid="checks-sidebar-count"
     >
-      {count}
+      {formatCount(count)}
     </span>
   );
 });
@@ -42,17 +46,13 @@ const ChecksCount = withInjectables<{ state: CheckResultsState }>(NonInjectedChe
 
 /** "Checks", with its finding count. */
 export const ChecksSidebarTitle = () => (
-  <>
-    Checks
+  <SidebarTitle label="Checks">
     <ChecksCount />
-  </>
+  </SidebarTitle>
 );
 
 const NonInjectedIntelligenceSidebarTitle = observer(({ expanded }: { expanded: () => boolean }) => (
-  <>
-    Intelligence
-    {!expanded() && <ChecksCount />}
-  </>
+  <SidebarTitle label="Intelligence">{!expanded() && <ChecksCount />}</SidebarTitle>
 ));
 
 /** "Intelligence"; while it is collapsed, the finding count of Checks inside it stays visible. */

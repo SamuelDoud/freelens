@@ -23,6 +23,7 @@ import aiSpendingMirrorInjectable from "../../ai-spending/renderer/spending-mirr
 import checkDraftInjectable from "../../cluster-checks/renderer/check-draft.injectable";
 import customChecksInjectable from "../../cluster-checks/renderer/custom-checks.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import { explanationOf } from "../common/analysis";
 import { suggestCheapModel } from "../common/preferences";
 import { rankThemes } from "../common/themes";
 import checkModelInjectable from "./check-model.injectable";
@@ -347,6 +348,7 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
         {themes.length === 0 && <p className={styles.status}>The themes show after the first run.</p>}
         {themes.map((theme) => {
           const analysis = state.analyses[theme.signature];
+          const explanation = explanationOf(theme, analysis);
 
           return (
             <div key={theme.signature} className={styles.theme} data-testid="check-model-theme">
@@ -380,11 +382,16 @@ const NonInjectedCheckModelView = observer((dependencies: Dependencies) => {
                 )}
               </div>
               <div className={styles.template}>{theme.template}</div>
-              {analysis ? (
+              {explanation.kind === "explained" && analysis ? (
                 <div className={styles.analysis}>
-                  <p>{analysis.summary}</p>
-                  {analysis.cause && <p className={styles.cause}>{`Likely cause: ${analysis.cause}`}</p>}
+                  <p>{explanation.summary}</p>
+                  {explanation.cause && <p className={styles.cause}>{`Likely cause: ${explanation.cause}`}</p>}
                   {analysis.action && <SuggestedFix theme={theme} analysis={analysis} runner={runner} />}
+                </div>
+              ) : explanation.kind === "unclassified" ? (
+                <div className={styles.analysis} data-testid="check-model-unclassified">
+                  <p>{explanation.text}</p>
+                  {explanation.message !== theme.template && <p className={styles.cause}>{explanation.message}</p>}
                 </div>
               ) : (
                 <small className={styles.meta}>Not analysed yet</small>

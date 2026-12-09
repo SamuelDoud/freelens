@@ -1,0 +1,25 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A badge, count or dot beside the label: never wraps, never shrinks, never takes the row's height.
+.adornment {
+  flex-shrink: 0;
+  white-space: nowrap;
+  word-break: normal;
+}

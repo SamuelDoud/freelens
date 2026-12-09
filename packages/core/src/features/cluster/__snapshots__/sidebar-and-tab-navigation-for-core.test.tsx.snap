@@ -117,7 +117,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -163,7 +172,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1010,7 +1028,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1056,7 +1083,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1903,7 +1939,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1949,7 +1994,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -2842,7 +2896,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -2888,7 +2951,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -3657,7 +3729,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -3703,7 +3784,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -4425,7 +4515,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -4471,7 +4570,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -5364,7 +5472,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -5410,7 +5527,16 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"

@@ -16,16 +16,26 @@ export const healthTitles: Record<HealthState, string> = {
 };
 
 /** The provider's short name, and "preview" until the provider has been validated on real clusters. */
-export const ProviderBadge = ({ badge, preview, title }: { badge: string; preview?: boolean; title?: string }) => (
-  <span className={styles.badge} title={title} data-testid="control-plane-badge">
+export const ProviderBadge = ({
+  badge,
+  preview,
+  title,
+  className,
+}: {
+  badge: string;
+  preview?: boolean;
+  title?: string;
+  className?: string;
+}) => (
+  <span className={cssNames(styles.badge, className)} title={title} data-testid="control-plane-badge">
     {badge}
     {preview && <span className={styles.preview}>preview</span>}
   </span>
 );
 
-export const HealthDot = ({ status }: { status: HealthState }) => (
+export const HealthDot = ({ status, className }: { status: HealthState; className?: string }) => (
   <span
-    className={cssNames(styles.dot, styles[status])}
+    className={cssNames(styles.dot, styles[status], className)}
     title={`Control plane ${healthTitles[status]}`}
     data-testid="control-plane-dot"
     data-status={status}
