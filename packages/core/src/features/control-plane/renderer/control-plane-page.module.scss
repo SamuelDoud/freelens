@@ -37,6 +37,8 @@
   color: var(--textColorAccent);
   font-size: smaller;
   line-height: 1.6;
+  white-space: nowrap;
+  word-break: normal;
 }
 
 .preview {

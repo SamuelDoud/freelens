@@ -257,7 +257,16 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -303,7 +312,16 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1257,7 +1275,16 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1303,7 +1330,16 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"

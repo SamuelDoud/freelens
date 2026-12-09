@@ -117,7 +117,16 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -163,7 +172,16 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -980,7 +998,16 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1026,7 +1053,16 @@ exports[`cluster - visibility of sidebar items > given kube resource for route i
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"

@@ -5,6 +5,7 @@
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import { SidebarTitle, sidebarAdornmentClassName } from "../../../renderer/components/layout/sidebar-title";
 import { HealthDot, ProviderBadge } from "./control-plane-badge";
 import controlPlaneStatusInjectable from "./control-plane-status.injectable";
 
@@ -17,19 +18,19 @@ const NonInjectedControlPlaneSidebarTitle = observer(
     const current = status.get();
 
     return (
-      <>
-        Control plane
+      <SidebarTitle label="Control plane">
         {current && (
           <>
             <ProviderBadge
               badge={current.provider.badge}
               preview={current.provider.preview}
               title={current.provider.name}
+              className={sidebarAdornmentClassName}
             />
-            <HealthDot status={current.status} />
+            <HealthDot status={current.status} className={sidebarAdornmentClassName} />
           </>
         )}
-      </>
+      </SidebarTitle>
     );
   },
 );
