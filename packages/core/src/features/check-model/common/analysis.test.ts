@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAnalysisPrompt,
+  explanationOf,
   extractJsonObject,
   maxAnalyses,
   mergeAnalyses,
@@ -218,7 +219,7 @@ describe("the cache of analyses", () => {
     );
 
     expect(merged[themes[0].signature]).toMatchObject({ summary: "web crash loops", mark: markOf(themes[0]) });
-    expect(merged[left.signature]).toMatchObject({ summary: "The model gave no analysis of this theme." });
+    expect(merged[left.signature]).toMatchObject({ unclassified: true });
   });
 
   it("drops the oldest analyses past the limit", () => {
@@ -244,5 +245,59 @@ describe("the cache of analyses", () => {
     expect(Object.keys(merged)).toHaveLength(maxAnalyses);
     expect(merged.s0).toBeUndefined();
     expect(merged[themes[0].signature]).toBeDefined();
+  });
+});
+
+describe("what a theme says about itself", () => {
+  const [theme] = groupThemes([finding("web-1", "Container web is waiting: ImagePullBackOff")], [], now);
+  const kept = (extra: Partial<ThemeAnalysis>): ThemeAnalysis => ({
+    signature: theme.signature,
+    summary: "web cannot pull its image",
+    analysedAt: now,
+    provider: "claude",
+    model: "haiku",
+    mark: markOf(theme),
+    ...extra,
+  });
+
+  it("says in one line that a theme is not classified, with the raw message and no generated prose", () => {
+    const [left] = groupThemes([finding("api-1", "OOM", "api")], [], now);
+    const merged = mergeAnalyses({}, { themes: [] }, { now, provider: "claude", model: "haiku" }, [left]);
+
+    expect(explanationOf(left, merged[left.signature])).toEqual({
+      kind: "unclassified",
+      text: "Not classified: no rule matches this finding.",
+      message: "OOM",
+    });
+  });
+
+  it("treats an analysis stored with the old placeholder as not classified", () => {
+    expect(explanationOf(theme, kept({ summary: "The model gave no analysis of this theme." }))).toMatchObject({
+      kind: "unclassified",
+    });
+  });
+
+  it("shows the model's explanation when it is specific", () => {
+    expect(explanationOf(theme, kept({ cause: "the tag does not exist" }))).toEqual({
+      kind: "explained",
+      summary: "web cannot pull its image",
+      cause: "the tag does not exist",
+    });
+  });
+
+  it("shows nothing for a theme not analysed yet", () => {
+    expect(explanationOf(theme, undefined)).toEqual({ kind: "pending" });
+  });
+
+  it("takes an answer of unknown for no analysis, and drops an unknown cause", () => {
+    const ids = new Map([["T1", theme]]);
+    const unknown = parseAnalysis(JSON.stringify({ themes: [{ id: "T1", summary: "Unknown." }] }), ids);
+    const noCause = parseAnalysis(
+      JSON.stringify({ themes: [{ id: "T1", summary: "x fails", cause: "unknown" }] }),
+      ids,
+    );
+
+    expect(unknown?.themes).toEqual([]);
+    expect(noCause?.themes[0]).not.toHaveProperty("cause");
   });
 });
