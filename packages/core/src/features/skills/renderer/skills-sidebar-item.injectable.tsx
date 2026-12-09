@@ -4,7 +4,6 @@
  */
 
 import { sidebarItemInjectionToken } from "@freelensapp/cluster-sidebar";
-import { Icon } from "@freelensapp/icon";
 import { getInjectable } from "@ogre-tools/injectable";
 import { SidebarMenuItem, sidebarMenuItemIds } from "../../../common/sidebar-menu-items-starting-order";
 import routeIsActiveInjectable from "../../../renderer/routes/route-is-active.injectable";
@@ -24,7 +23,6 @@ const skillsSidebarItemInjectable = getInjectable({
     return {
       parentId: SidebarMenuItem.Intelligence,
       title: "Skills",
-      getIcon: () => <Icon material="auto_stories" />,
       onClick: di.inject(navigateToSkillsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
