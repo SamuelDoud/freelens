@@ -118,7 +118,16 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -164,7 +173,16 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -984,7 +1002,16 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1030,7 +1057,16 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"

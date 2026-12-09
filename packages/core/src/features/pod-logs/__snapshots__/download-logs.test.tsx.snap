@@ -118,7 +118,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -164,7 +173,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1343,7 +1361,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                     </span>
                   </i>
                   <span>
-                    Control plane
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Control plane"
+                      >
+                        Control plane
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"
@@ -1389,7 +1416,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                     </span>
                   </i>
                   <span>
-                    Intelligence
+                    <span
+                      class="title"
+                    >
+                      <span
+                        class="label"
+                        title="Intelligence"
+                      >
+                        Intelligence
+                      </span>
+                    </span>
                   </span>
                   <i
                     class="Icon expandIcon material focusable"

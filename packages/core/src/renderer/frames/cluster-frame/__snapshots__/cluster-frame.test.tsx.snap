@@ -157,7 +157,16 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -203,7 +212,16 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1006,7 +1024,16 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1052,7 +1079,16 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1826,7 +1862,16 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
                   </span>
                 </i>
                 <span>
-                  Control plane
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Control plane"
+                    >
+                      Control plane
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
@@ -1872,7 +1917,16 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
                   </span>
                 </i>
                 <span>
-                  Intelligence
+                  <span
+                    class="title"
+                  >
+                    <span
+                      class="label"
+                      title="Intelligence"
+                    >
+                      Intelligence
+                    </span>
+                  </span>
                 </span>
                 <i
                   class="Icon expandIcon material focusable"
