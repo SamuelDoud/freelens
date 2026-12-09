@@ -72,7 +72,7 @@ export const emptyCheckModelState: CheckModelState = {
 export const maxAnalyses = 300;
 export const maxDigests = 20;
 
-export const unclassifiedText = "Not classified: no rule matches this finding.";
+export const unclassifiedText = "The check model gave no analysis of this theme.";
 
 /** The summary older versions stored for a theme the model left out. */
 const legacyPlaceholder = "The model gave no analysis of this theme.";

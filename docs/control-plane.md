@@ -6,8 +6,8 @@ scheduler, the controller manager, the admission webhooks and the readiness
 checks. It works on any cluster from the Kubernetes API alone, with your own
 credentials and permissions, and needs nothing installed in the cluster.
 
-The sidebar item carries the badge of the detected platform (`K8s`, `EKS`,
-`GKE`, `AKS`) and a dot for the control plane's health. It opens, like
+The sidebar item carries a dot for the control plane's health; the page's header
+names the detected platform (`K8s`, `EKS`, `GKE`, `AKS`). It opens, like
 **Workloads**, to its pages: **Overview**, **API server**, **Flow control**,
 **Storage**, **Scheduler**, **Controller manager** and **Webhooks**. A part
 the platform publishes nothing of is not listed: the controller manager on a

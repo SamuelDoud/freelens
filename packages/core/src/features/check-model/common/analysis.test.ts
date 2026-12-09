@@ -266,7 +266,7 @@ describe("what a theme says about itself", () => {
 
     expect(explanationOf(left, merged[left.signature])).toEqual({
       kind: "unclassified",
-      text: "Not classified: no rule matches this finding.",
+      text: "The check model gave no analysis of this theme.",
       message: "OOM",
     });
   });
