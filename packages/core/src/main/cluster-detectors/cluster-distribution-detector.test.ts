@@ -6,10 +6,10 @@
 import { URL } from "node:url";
 import { observable } from "mobx";
 import { describe, expect, it } from "vitest";
-import loadKubeconfigInjectable from "../../common/cluster/load-kubeconfig.injectable";
-import { loadConfigFromString } from "../../common/kube-helpers";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
+import loadKubeconfigInjectable from "../cluster/load-kubeconfig.injectable";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
+import { loadConfigFromString } from "../kube-helpers";
 import clusterDistributionDetectorInjectable from "./cluster-distribution-detector.injectable";
 import requestClusterVersionInjectable from "./request-cluster-version.injectable";
 

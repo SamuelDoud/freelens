@@ -6,9 +6,9 @@
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
 import { reaction } from "mobx";
-import randomBytesInjectable from "../../../common/utils/random-bytes.injectable";
 import spawnInjectable from "../../../main/child-process/spawn.injectable";
 import loadProxyKubeconfigInjectable from "../../../main/cluster/load-proxy-kubeconfig.injectable";
+import randomBytesInjectable from "../../../main/utils/random-bytes.injectable";
 import rowsServiceEnabledInjectable from "../common/rows-service-enabled.injectable";
 import rowsServicePathInjectable from "./rows-service-path.injectable";
 import type { ChildProcess } from "node:child_process";

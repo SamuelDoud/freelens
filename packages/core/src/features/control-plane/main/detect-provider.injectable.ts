@@ -4,12 +4,12 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import loadKubeconfigInjectable from "../../../common/cluster/load-kubeconfig.injectable";
+import loadKubeconfigInjectable from "../../../main/cluster/load-kubeconfig.injectable";
 import { selectProvider } from "../common/detection";
 import { controlPlaneProviderInjectionToken } from "../common/provider";
 
 import type { Cluster } from "../../../common/cluster/cluster";
-import type { KubeConfigData } from "../../../common/kube-config";
+import type { KubeConfigData } from "../../../main/kube-config";
 import type { ProviderSelection } from "../common/detection";
 import type { DetectionSignals, NodeSignal } from "../common/provider";
 

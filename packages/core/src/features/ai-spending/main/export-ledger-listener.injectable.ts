@@ -4,8 +4,8 @@
  */
 
 import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
-import writeFileInjectable from "../../../common/fs/write-file.injectable";
 import electronDialogInjectable from "../../../main/electron-app/features/electron-dialog.injectable";
+import writeFileInjectable from "../../../main/fs/write-file.injectable";
 import { exportAiLedgerChannel } from "../common/state";
 import { toLedgerCsv } from "./ledger-file";
 import aiLedgerFileInjectable from "./ledger-file.injectable";

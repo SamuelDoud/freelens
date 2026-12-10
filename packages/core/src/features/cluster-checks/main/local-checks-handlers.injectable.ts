@@ -5,12 +5,12 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { shell } from "electron";
-import ensureDirInjectable from "../../../common/fs/ensure-dir.injectable";
-import readDirectoryInjectable from "../../../common/fs/read-directory.injectable";
-import readFileInjectable from "../../../common/fs/read-file.injectable";
-import removePathInjectable from "../../../common/fs/remove.injectable";
-import writeFileInjectable from "../../../common/fs/write-file.injectable";
 import joinPathsInjectable from "../../../common/path/join-paths.injectable";
+import ensureDirInjectable from "../../../main/fs/ensure-dir.injectable";
+import readDirectoryInjectable from "../../../main/fs/read-directory.injectable";
+import readFileInjectable from "../../../main/fs/read-file.injectable";
+import removePathInjectable from "../../../main/fs/remove.injectable";
+import writeFileInjectable from "../../../main/fs/write-file.injectable";
 import localChecksDirectoryInjectable from "./local-checks-directory.injectable";
 import { localChecksHandlers } from "./local-checks-handlers";
 

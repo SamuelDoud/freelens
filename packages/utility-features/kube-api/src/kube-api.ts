@@ -142,16 +142,21 @@ export interface KubeApiListPage<Object> {
   done: boolean;
 }
 
+/**
+ * The number of items `KubeApi.list()` asks for per request when the caller gives no `limit`
+ * of its own, as `kubectl` does.
+ */
+export const listPageSize = 500;
+
 export interface KubeApiListOptions<Object = KubeObject> {
   namespace?: string;
   reqInit?: RequestInit;
 
   /**
-   * Fetch the list in chunks of this many items (`limit` + `continue`)
-   * instead of in a single request, so that each chunk can be parsed and
-   * reported through `onPage` while the rest is still in flight. Ignored
-   * when the query carries an explicit `limit`: that is a caller asking
-   * for exactly one bounded request.
+   * The number of items of the first page of a list, {@link listPageSize} by default. Each
+   * page is parsed and reported through `onPage` while the rest is still in flight. Ignored
+   * when the query carries an explicit `limit` or `continue`: that is a caller asking for
+   * exactly one bounded request.
    */
   pageSize?: number;
 
@@ -671,7 +676,16 @@ export class KubeApi<
     return query;
   }
 
-  protected parseResponse(data: unknown, namespace?: string): Object | Object[] | null {
+  /**
+   * @param options.recordResourceVersion Whether the `resourceVersion` of a list is recorded for
+   * the watch. A page of a paginated list leaves it out: the version is recorded once the last
+   * page has arrived, so that a list that fails part way does not start a watch from it.
+   */
+  protected parseResponse(
+    data: unknown,
+    namespace?: string,
+    { recordResourceVersion = true }: { recordResourceVersion?: boolean } = {},
+  ): Object | Object[] | null {
     if (!data) {
       return null;
     }
@@ -682,8 +696,10 @@ export class KubeApi<
     if (isJsonApiDataList(data, isPartialJsonApiData)) {
       const { apiVersion, items, metadata } = data;
 
-      this.setResourceVersion(namespace, metadata.resourceVersion);
-      this.setResourceVersion("", metadata.resourceVersion);
+      if (recordResourceVersion) {
+        this.setResourceVersion(namespace, metadata.resourceVersion);
+        this.setResourceVersion("", metadata.resourceVersion);
+      }
 
       return items
         .map((item) => {
@@ -737,21 +753,35 @@ export class KubeApi<
     });
   }
 
+  /**
+   * Lists the objects of the resource, in a namespace or in all of them.
+   *
+   * Without a `limit` of the caller the list is requested in pages of `pageSize`
+   * ({@link listPageSize} by default), growing towards `maxPageSize`, following the `continue`
+   * token of each page, and resolves with the items of all of them. Each page is parsed as it
+   * arrives and reported to `onPage`. A `limit` or a `continue` of the caller makes one request,
+   * which returns that page only.
+   *
+   * A `continue` token that has expired, which the API server answers with 410 Gone, starts the
+   * list again from the first page, once. Any other error, or a second 410, rejects.
+   */
   async list(
-    { namespace = "", reqInit, pageSize, maxPageSize, onPage }: KubeApiListOptions<Object> = {},
+    { namespace = "", reqInit, pageSize = listPageSize, maxPageSize, onPage }: KubeApiListOptions<Object> = {},
     query?: KubeApiQueryParams,
   ): Promise<Object[] | null> {
     await this.checkPreferredVersion();
 
     const url = this.formatUrlForListing(namespace);
 
-    // No chunk size requested, or the caller bounded the request itself
-    // with an explicit limit (e.g. limit: 1 to refresh a resourceVersion):
-    // keep the historical single request.
-    if (pageSize === undefined || query?.limit !== undefined) {
+    // The caller bounded the request itself with an explicit limit (e.g. limit: 1 to refresh a
+    // resourceVersion) or is paging through the list on its own: one request.
+    if (query?.limit !== undefined || query?.continue !== undefined) {
       return this.listOnce(url, query, reqInit, namespace);
     }
 
+    // The API server rejects a `resourceVersion` together with `continue`: the token already
+    // holds the snapshot of the first page.
+    const { resourceVersion: _resourceVersion, ...continuedQuery } = query ?? {};
     const items: Object[] = [];
     let continueToken: string | undefined;
     let restartedAfterExpiry = false;
@@ -765,7 +795,7 @@ export class KubeApi<
       try {
         page = await this.listPage(
           url,
-          { ...query, limit, ...(continueToken ? { continue: continueToken } : {}) },
+          continueToken ? { ...continuedQuery, limit, continue: continueToken } : { ...query, limit },
           reqInit,
           namespace,
         );
@@ -797,6 +827,12 @@ export class KubeApi<
       limit = Math.max(pageSize, Math.min(limit * 2, maxPageSize ?? pageSize));
 
       if (!continueToken) {
+        // The pages share the snapshot of the first, so the version of the last is the list's.
+        if (page.resourceVersion) {
+          this.setResourceVersion(namespace, page.resourceVersion);
+          this.setResourceVersion("", page.resourceVersion);
+        }
+
         return items;
       }
     }
@@ -830,7 +866,20 @@ export class KubeApi<
     resourceVersion?: string;
   }> {
     const res = await this.request.get(url, { query }, reqInit);
-    const parsed = this.parseResponse(res, namespace);
+    const metadata = (
+      res as { metadata?: { continue?: unknown; remainingItemCount?: unknown; resourceVersion?: unknown } } | null
+    )?.metadata;
+    const continueToken = typeof metadata?.continue === "string" && metadata.continue ? metadata.continue : undefined;
+    const items = (res as { items?: unknown } | null)?.items;
+
+    if ((continueToken || query.continue) && items !== null && !Array.isArray(items)) {
+      throw new Error(`GET multiple request to ${url} returned a page without a list of items`);
+    }
+
+    // The API server sends `items: null` for an empty page of a list of metadata
+    const parsed = this.parseResponse(items === null ? { ...(res as object), items: [] } : res, namespace, {
+      recordResourceVersion: false,
+    });
 
     if (!Array.isArray(parsed)) {
       throw new Error(`GET multiple request to ${url} returned not an array: ${JSON.stringify(parsed)}`);
@@ -838,13 +887,9 @@ export class KubeApi<
 
     // List responses carry the pagination state in their metadata; array
     // responses of custom APIs have none and are complete as they are.
-    const metadata = (
-      res as { metadata?: { continue?: unknown; remainingItemCount?: unknown; resourceVersion?: unknown } } | null
-    )?.metadata;
-
     return {
       items: parsed,
-      continueToken: typeof metadata?.continue === "string" && metadata.continue ? metadata.continue : undefined,
+      continueToken,
       remainingItemCount: typeof metadata?.remainingItemCount === "number" ? metadata.remainingItemCount : undefined,
       resourceVersion: typeof metadata?.resourceVersion === "string" ? metadata.resourceVersion : undefined,
     };

@@ -10,7 +10,6 @@ import { runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
 import { Cluster } from "../../common/cluster/cluster";
-import writeJsonFileInjectable from "../../common/fs/write-json-file.injectable";
 import {
   prometheusDiscoveryTtlMs,
   prometheusFailedDiscoveryTtlMs,
@@ -18,6 +17,7 @@ import {
 import prometheusHandlerInjectable from "../cluster/prometheus-handler/prometheus-handler.injectable";
 import createFreelensK8sProxyInjectable from "../freelens-k8s-proxy/create-freelens-k8s-proxy.injectable";
 import freelensProxyPortInjectable from "../freelens-proxy/freelens-proxy-port.injectable";
+import writeJsonFileInjectable from "../fs/write-json-file.injectable";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
 
 import type { PrometheusProvider } from "@freelensapp/prometheus";

@@ -6,7 +6,9 @@
 
 import { type DiContainerForInjection, getInjectable, getInjectionToken, lifecycleEnum } from "@ogre-tools/injectable";
 import { kebabCase } from "es-toolkit";
-import { winstonLoggerInjectable } from "./winston-logger.injectable";
+import { logBackendInjectionToken } from "./log-backend";
+
+import type { LogLevel } from "./log-backend";
 
 export interface Logger {
   info: LogFunction;
@@ -23,18 +25,21 @@ export const loggerInjectionToken = getInjectionToken<Logger>({
 
 const screamingKebabCase = (str: string) => kebabCase(str).toUpperCase();
 
-const getLogFunctionFor = (scenario: keyof Logger, namespace: string | undefined) => {
+const getLogFunctionFor = (scenario: LogLevel, namespace: string | undefined) => {
   const prefix = namespace ? `[${screamingKebabCase(namespace.replace(/-feature$/, ""))}]: ` : "";
 
   return (di: DiContainerForInjection): LogFunction => {
-    const winstonLogger = di.inject(winstonLoggerInjectable);
+    const backend = di.inject(logBackendInjectionToken);
 
     return (message, ...data) => {
-      // Winston formats before any transport checks its level, so skip the call
-      // when no transport would take the message (this uses the transports' own levels).
-      if (!winstonLogger.isLevelEnabled(scenario)) return;
+      // Formatting the data can be expensive, and can run code of the data
+      // (`toJSON`). Skip a message that the backend would not write, so that
+      // its data is never formatted.
+      if (!backend.isLevelEnabled(scenario)) {
+        return;
+      }
 
-      winstonLogger[scenario](`${prefix}${message}`, ...data);
+      backend.log(scenario, `${prefix}${message}`, data);
     };
   };
 };

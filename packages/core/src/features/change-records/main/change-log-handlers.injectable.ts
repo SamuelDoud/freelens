@@ -6,10 +6,10 @@
 import { open } from "node:fs/promises";
 import { getInjectable } from "@ogre-tools/injectable";
 import packageJson from "../../../../package.json";
-import ensureDirInjectable from "../../../common/fs/ensure-dir.injectable";
-import writeFileInjectable from "../../../common/fs/write-file.injectable";
 import joinPathsInjectable from "../../../common/path/join-paths.injectable";
 import electronDialogInjectable from "../../../main/electron-app/features/electron-dialog.injectable";
+import ensureDirInjectable from "../../../main/fs/ensure-dir.injectable";
+import writeFileInjectable from "../../../main/fs/write-file.injectable";
 import changeLogDirectoryInjectable from "./change-log-directory.injectable";
 import { changeLogHandlers } from "./change-log-handlers";
 import { readLines, statFile } from "./read-log-lines";

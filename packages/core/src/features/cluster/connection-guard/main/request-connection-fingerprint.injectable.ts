@@ -10,7 +10,7 @@ import { getInjectable } from "@ogre-tools/injectable";
 
 import type { ConfigurationOptions, KubeConfig } from "@kubernetes/client-node";
 
-import type { KubeConfigData } from "../../../../common/kube-config";
+import type { KubeConfigData } from "../../../../main/kube-config";
 import type { ConnectionFingerprint } from "../common/duplicate-connection";
 
 export interface FingerprintRequest {

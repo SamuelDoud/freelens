@@ -6,12 +6,18 @@
  * This replaces the webpack-based auto-registration system.
  */
 
-import shouldBaseStoreDisableSyncInIpcListenerInjectable from "./disable-sync-in-ipc-listener.injectable";
+import corePersistentStoragesInjectable from "./core-storages.injectable";
+import createPersistentStorageInjectable from "./create.injectable";
+import createCorePersistentStorageInjectable from "./create-core.injectable";
+import createExtensionPersistentStorageInjectable from "./create-extension.injectable";
+import extensionPersistentStoragesInjectable from "./extension-storages.injectable";
+import handleCorePersistentStorageStateInjectable from "./handle-core-storage-state.injectable";
+import handleExtensionPersistentStorageStateInjectable from "./handle-extension-storage-state.injectable";
 import baseStoreIpcChannelPrefixInjectable from "./ipc-channel-prefix.injectable";
 import persistStateToConfigInjectable from "./persist-state-to-config.injectable";
+import readExtensionStoreFileInjectable from "./read-extension-store-file.injectable";
 import recoverUnreadableStoreInjectable from "./recover-unreadable-store.injectable";
 import showUnreadableStoreNoticesInjectable from "./show-unreadable-store-notices.injectable";
-import storageMigrationVersionInjectable from "./storage-migration-version.injectable";
 import unreadableStoreNoticesInjectable from "./unreadable-store-notices.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -23,7 +29,47 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(corePersistentStoragesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(createCorePersistentStorageInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(createExtensionPersistentStorageInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(createPersistentStorageInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(extensionPersistentStoragesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(handleCorePersistentStorageStateInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(handleExtensionPersistentStorageStateInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(persistStateToConfigInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(readExtensionStoreFileInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -33,17 +79,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
-    di.register(shouldBaseStoreDisableSyncInIpcListenerInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
     di.register(showUnreadableStoreNoticesInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(storageMigrationVersionInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

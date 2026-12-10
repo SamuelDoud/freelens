@@ -325,6 +325,32 @@ DOM _type_ names such as `HTMLElement` still resolve in the main program,
 because `@types/react` declares empty stand-ins for them; values such as
 `document` and `window` do not.
 
+### npm packages that need Node in the renderer
+
+The type check and the Biome rule below look only at our own files. An npm
+package that needs Node passes both, and reaches the renderer through one of
+our imports. The production build of the renderer checks the packages instead.
+
+Every Node builtin the renderer imports resolves through
+`runtimeRequireExternalsPlugin` in `freelens/electron.vite.config.ts`. At the
+end of the build, the plugin takes the modules left in the bundle after tree
+shaking that import a builtin, maps those under `node_modules` to their
+package, and compares the packages with the list in
+`scripts/renderer-node-packages.jsonc`. The bundles of the workers of the
+renderer count too. **The list may only shrink**, as the legacy lists do: a
+package that is not on it fails the build, and so does a listed package that
+no longer imports a builtin, until it is removed from the list.
+
+The error names each package with the chain of importers from the first file
+of our own, for example
+`…/request-remove-context.injectable.ts → proper-lockfile → signal-exit → assert`.
+The fix is in that file: move the work to main, or use something that does not
+need Node. Never add the package to the list.
+
+The check runs in `pnpm build`, not in `pnpm build:dev` or the development
+server. It counts a module that imports a builtin and is in the bundle, even
+when tree shaking removed the code of the module that uses the builtin.
+
 ### The editor
 
 VS Code uses the root `tsconfig.json`, which has DOM and Node together, for
@@ -418,7 +444,8 @@ layouts of `download-artifact`, a directory per artifact and, when the pattern
 matches a single artifact, as for the integration tests of a pull request, that
 one extracted into the path itself. It runs in:
 
-- the `report` job of each of the two workflows, for the summary of the run;
+- the `unit tests` and `integration tests` jobs, the required check of the
+  matrix of each workflow, for the summary of the run;
 - `test-report.yaml`, a `workflow_run` workflow, for the comment on the pull
   request, one per workflow, which each run edits rather than adding a new
   one. The run of a pull request of a fork has a token that cannot comment,
@@ -436,8 +463,8 @@ artifact, and a run whose commit is no longer the head of an open pull request
 does not comment.
 
 A `workflow_run` workflow runs from the default branch only, so a change of
-`test-report.yaml` takes effect once it is merged; the `report` jobs run in the
-pull request itself.
+`test-report.yaml` takes effect once it is merged; the summaries of the runs
+come from the pull request itself.
 
 ## Dependency Injection System
 

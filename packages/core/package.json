@@ -138,6 +138,7 @@
     "react-select": "catalog:",
     "react-window": "catalog:",
     "rfc6902": "catalog:",
+    "safe-stable-stringify": "catalog:",
     "selfsigned": "catalog:",
     "sigstore": "catalog:",
     "tar": "catalog:",
@@ -148,8 +149,8 @@
     "uuid": "catalog:",
     "verkit": "catalog:",
     "winston": "catalog:",
-    "winston-transport": "catalog:",
     "ws": "catalog:",
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -185,7 +186,8 @@
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vitest-canvas-mock": "catalog:",
-    "vitest-mock-extended": "catalog:"
+    "vitest-mock-extended": "catalog:",
+    "winston-transport": "catalog:"
   },
   "engines": {
     "node": "^24.0.0"

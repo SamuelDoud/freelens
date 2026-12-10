@@ -4,7 +4,7 @@
  */
 
 import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
-import loadKubeconfigInjectable from "../../../common/cluster/load-kubeconfig.injectable";
+import loadKubeconfigInjectable from "../../../main/cluster/load-kubeconfig.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
 import { getKubeconfigUserChannel } from "../common/channels";
 
