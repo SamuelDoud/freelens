@@ -42,12 +42,20 @@ describe("open-whats-new-menu-item", () => {
   it("opens the release notes of a released version", () => {
     click("2.0.1");
 
-    expect(openLinkInBrowserMock).toHaveBeenCalledWith("https://github.com/freelensapp/freelens/releases/tag/v2.0.1");
+    expect(openLinkInBrowserMock).toHaveBeenCalledWith("https://github.com/SamuelDoud/freelens/releases/tag/v2.0.1");
   });
 
-  it("opens the list of releases for a prerelease version", () => {
-    click("2.0.1-0");
+  it("opens the release notes of a prerelease, which the fork publishes too", () => {
+    click("2.11.0-rc.1");
 
-    expect(openLinkInBrowserMock).toHaveBeenCalledWith("https://github.com/freelensapp/freelens/releases");
+    expect(openLinkInBrowserMock).toHaveBeenCalledWith(
+      "https://github.com/SamuelDoud/freelens/releases/tag/v2.11.0-rc.1",
+    );
+  });
+
+  it("opens the list of releases for a version that does not parse", () => {
+    click("local");
+
+    expect(openLinkInBrowserMock).toHaveBeenCalledWith("https://github.com/SamuelDoud/freelens/releases");
   });
 });

@@ -12,6 +12,7 @@ import type { AsyncResult } from "@freelensapp/utilities";
 
 export interface DownloadJsonOptions {
   timeout?: number;
+  headers?: Record<string, string>;
 }
 
 export type DownloadJson = (url: string, opts?: DownloadJsonOptions) => AsyncResult<unknown, string>;
@@ -43,7 +44,7 @@ const downloadJsonInjectable: Injectable<DownloadJson, unknown, void> = getInjec
 
     return async (url, opts) => {
       let result: FetchResponse;
-      const fetchOpts = {} as FetchRequestInit;
+      const fetchOpts = (opts?.headers ? { headers: opts.headers } : {}) as FetchRequestInit;
 
       if (opts?.timeout) {
         const controller = withTimeout(opts.timeout);

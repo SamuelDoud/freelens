@@ -7,6 +7,7 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { showInfoNotificationInjectable } from "@freelensapp/notifications";
 import { getInjectable } from "@ogre-tools/injectable";
 import * as verkit from "verkit";
+import { releasesUrl } from "../../../common/vars";
 import productNameInjectable from "../../../common/vars/product-name.injectable";
 import { buildVersionInitializable } from "../../../features/vars/build-version/common/token";
 import getLatestVersionViaChannelInjectable from "../../common/utils/get-latest-version-via-channel.injectable";
@@ -45,7 +46,7 @@ const newVersionNotificationInjectable = getInjectable({
             <div>
               {productName} v{newVersion} is available! Open the{" "}
               <a
-                href={`https://github.com/freelensapp/freelens/releases`}
+                href={`${releasesUrl}/tag/v${newVersion}`}
                 target="_blank"
                 rel="noreferrer"
                 className="NotificationLink"
