@@ -26,5 +26,5 @@ export default getGlobalOverride(
       error: noop,
       info: noop,
       silly: noop,
-    }) as unknown as winston.Logger,
+    }) as winston.Logger,
 );
