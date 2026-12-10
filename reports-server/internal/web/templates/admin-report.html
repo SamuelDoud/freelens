@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Report {{.R.ID}}</title>
+    <link rel="stylesheet" href="{{.Base}}/static/style.css">
+  </head>
+  <body>
+    <main>
+      <p><a href="{{.Base}}/admin">All reports</a></p>
+      <h1>{{.R.ID}} <span class="muted">{{.R.Kind}}</span></h1>
+      <p class="muted">
+        Received {{time .R.ReceivedAt}}{{if .R.Source}} from the {{.R.Source}}{{end}}.
+        <a href="{{.Base}}/admin/r/{{.R.ID}}.json">JSON</a>
+      </p>
+      {{with .R.Email}}
+      <p>Reply to <a href="mailto:{{.}}">{{.}}</a></p>
+      {{end}}
+      <h2>Description</h2>
+      <pre class="text">{{if .R.Description}}{{.R.Description}}{{else}}(none){{end}}</pre>
+      <h2>App</h2>
+      <table class="facts">
+        <tr>
+          <th>Version</th>
+          <td>{{.R.App.Version}}</td>
+        </tr>
+        <tr>
+          <th>OS</th>
+          <td>{{.R.App.OS}} {{.R.App.OSRelease}} {{.R.App.Arch}}</td>
+        </tr>
+        <tr>
+          <th>Electron</th>
+          <td>{{.R.App.Electron}} (Chrome {{.R.App.Chrome}}, Node {{.R.App.Node}})</td>
+        </tr>
+      </table>
+      {{with .R.Crash}}
+      <h2>Crash</h2>
+      <table class="facts">
+        <tr>
+          <th>Process</th>
+          <td>{{.Process}}</td>
+        </tr>
+        <tr>
+          <th>Reason</th>
+          <td>{{.Reason}}</td>
+        </tr>
+        <tr>
+          <th>Exit code</th>
+          <td>{{deref .ExitCode}}</td>
+        </tr>
+        <tr>
+          <th>At</th>
+          <td>{{.At}}</td>
+        </tr>
+        <tr>
+          <th>Uptime</th>
+          <td>{{deref .UptimeSeconds}} s</td>
+        </tr>
+        <tr>
+          <th>Count</th>
+          <td>{{.Count}}</td>
+        </tr>
+        <tr>
+          <th>Renderer memory</th>
+          <td>{{deref .RendererMemoryMb}} MB</td>
+        </tr>
+      </table>
+      {{end}} {{with .R.Features}}
+      <h2>Features</h2>
+      <pre>{{json .}}</pre>
+      {{end}} {{with .R.RecentErrors}}
+      <h2>Recent errors</h2>
+      {{range .}}
+      <pre>{{.}}</pre>
+      {{end}}{{end}} {{with .R.Logs}} {{with .Main}}
+      <h2>Main log</h2>
+      <pre>{{lines .}}</pre>
+      {{end}} {{with .Frame}}
+      <h2>Frame log</h2>
+      <pre>{{lines .}}</pre>
+      {{end}} {{end}} {{with .R.Redaction}}
+      <p class="muted">
+        Redacted by the app: {{.Secrets}} secrets, {{.Identifiers}} names; {{.TruncatedLines}} log lines left out.
+      </p>
+      {{end}}
+      <form method="post" action="{{.Base}}/admin/r/{{.R.ID}}/delete">
+        <button type="submit" class="danger">Delete</button>
+      </form>
+    </main>
+  </body>
+</html>

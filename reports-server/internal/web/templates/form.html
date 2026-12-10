@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Report a Freelens bug</title>
+    <link rel="stylesheet" href="{{.Base}}/static/style.css">
+    <script src="{{.Base}}/static/form.js" defer></script>
+  </head>
+  <body>
+    <main class="narrow">
+      <h1>Report a Freelens bug</h1>
+      <p class="muted">
+        For Sam's Freelens build. The app has a quicker way: <b>Help → Report a bug</b>, or the bug icon in its status
+        bar, which can attach the app's version and recent log lines.
+      </p>
+      <form id="report" data-base="{{.Base}}">
+        <label for="description">What happened?</label>
+        <textarea id="description" name="description" rows="8" maxlength="8192" required>{{.Description}}</textarea>
+        <div class="row">
+          <div>
+            <label for="version">Freelens version</label>
+            <input id="version" name="version" maxlength="64" placeholder="e.g. 2.11.0" value="{{.Version}}">
+          </div>
+          <div>
+            <label for="os">Operating system</label>
+            <select id="os" name="os">
+              <option value="darwin">macOS</option>
+              <option value="win32">Windows</option>
+              <option value="linux">Linux</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        <label for="email">Email <span class="muted">(optional, only if you want a reply)</span></label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email">
+        <p class="muted">Nothing else is sent: no cookies, no tracking. Reports are kept for at most 180 days.</p>
+        <button type="submit" id="send">Send</button>
+        <p id="status" role="status"></p>
+        <noscript
+          ><p class="error">Sending needs JavaScript: the page proves a little work to keep spam out.</p></noscript
+        >
+      </form>
+    </main>
+  </body>
+</html>

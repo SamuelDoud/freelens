@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Freelens reports</title>
+    <link rel="stylesheet" href="{{.Base}}/static/style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Freelens reports</h1>
+      <p class="muted">{{.Count}} kept, {{kib .Size}}. {{.Total}} match.</p>
+      <form method="get" action="{{.Base}}/admin" class="filters">
+        <label for="kind">Kind</label>
+        <input id="kind" name="kind" placeholder="bug or crash" value="{{.Filter.Kind}}">
+        <label for="version">Version</label>
+        <input id="version" name="version" placeholder="e.g. 2.11.0" value="{{.Filter.Version}}">
+        <button type="submit">Filter</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th>Received</th>
+            <th>Id</th>
+            <th>Kind</th>
+            <th>Version</th>
+            <th>OS</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Reports}}
+          <tr>
+            <td class="nowrap">{{time .ReceivedAt}}</td>
+            <td><a href="{{$.Base}}/admin/r/{{.ID}}">{{.ID}}</a></td>
+            <td>{{.Kind}}{{if eq .Source "web"}} (web){{end}}</td>
+            <td>{{.Version}}</td>
+            <td>{{.OS}}</td>
+            <td>{{.Summary}}</td>
+          </tr>
+          {{else}}
+          <tr>
+            <td colspan="6" class="muted">No reports.</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      <p>{{with .Previous}}<a href="{{.}}">Newer</a>{{end}} {{with .Next}}<a href="{{.}}">Older</a>{{end}}</p>
+    </main>
+  </body>
+</html>
