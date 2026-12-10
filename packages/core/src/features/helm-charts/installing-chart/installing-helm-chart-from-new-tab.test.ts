@@ -17,7 +17,6 @@ import requestCreateHelmReleaseInjectable from "../../../common/k8s-api/endpoint
 import readJsonFileInjectable from "../../../main/fs/read-json-file.injectable";
 import writeJsonFileInjectable from "../../../main/fs/write-json-file.injectable";
 import listClusterHelmReleasesInjectable from "../../../main/helm/helm-service/list-helm-releases.injectable";
-import secretStoreInjectable from "../../../renderer/components/config-secrets/store.injectable";
 import dockStoreInjectable from "../../../renderer/components/dock/dock/store.injectable";
 import getRandomInstallChartTabIdInjectable from "../../../renderer/components/dock/install-chart/get-random-install-chart-tab-id.injectable";
 import requestDetailedHelmReleaseInjectable from "../../../renderer/components/helm-releases/release-details/release-details-model/request-detailed-helm-release.injectable";
@@ -69,11 +68,6 @@ describe("installing helm chart from new tab", () => {
     });
 
     builder.beforeWindowStart(({ windowDi }) => {
-      // A cluster with no release Secrets (another storage driver): the releases come from helm.
-      windowDi.override(
-        secretStoreInjectable,
-        () => ({ isLoaded: true, isLoading: false, failedLoading: false, contextItems: [] }) as never,
-      );
       windowDi.override(requestDetailedHelmReleaseInjectable, () => requestDetailedHelmReleaseMock);
       windowDi.override(requestHelmReleaseConfigurationInjectable, () => requestHelmReleaseConfigurationMock);
       windowDi.override(requestHelmChartsInjectable, () => requestHelmChartsMock);
