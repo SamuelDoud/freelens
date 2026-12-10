@@ -10,13 +10,18 @@ import { RetryBackoff } from "../../../utils/retry-backoff";
 import { mapLinesIncremental } from "./map-lines-incremental";
 import {
   compareLogTimestamps,
+  getFirstTimestamp,
   getLeadingTimestamp,
   keepNewestLogLines,
-  maxCombinedLogLines,
+  linesBefore,
+  logTimestampPattern,
   maxConcurrentLogRequests,
+  maxLogLines,
   mergeIntoLogs,
   mergePodLogs,
+  missingLinesMarker,
   podLogColors,
+  splitLogLines,
 } from "./merge-pod-logs";
 
 import type { Pod, PodLogsQuery } from "@freelensapp/kube-object";
@@ -32,6 +37,11 @@ import type { LogTabData } from "./tab-store";
 type PodLogLine = string;
 
 const logLinesToLoad = 500;
+
+// A line can come without the timestamp of the API: see getLeadingTimestamp.
+const timestampAndLine = new RegExp(`^(${logTimestampPattern})(?=\\s|$)(.*)`, "m");
+const timestamps = new RegExp(`^${logTimestampPattern}(?=\\s|$)`, "gm");
+const timestampsAndSeparator = new RegExp(`^${logTimestampPattern}(?:\\s|$)`, "gm");
 
 const noLines: ReadonlyMap<string, number> = new Map();
 
@@ -107,6 +117,12 @@ export class LogStore {
     computedPods: IComputedValue<Pod[]>,
     logTabData: IComputedValue<LogTabData | undefined>,
   ): Promise<void> {
+    // A full tab holds no older line: asking for them would only fetch the
+    // lines it shows again. Its refresh goes on.
+    if ((this.podLogs.get(tabId)?.length ?? 0) >= maxLogLines) {
+      return;
+    }
+
     // A manual load supersedes any poll or load from the previous tab selection.
     this.stopLoadingLogs(tabId);
 
@@ -118,43 +134,76 @@ export class LogStore {
       logTabData,
       (pod, podCount) => ({ tailLines: this.getTailLines(lineCounts?.get(pod.getId()) ?? 0, podCount) }),
       (logsOfPods, tagged) => {
+        const oldLogs = this.podLogs.get(tabId) ?? [];
+        const oldCursors = this.cursors.get(tabId);
         const cursors = new Map<string, PodLogsCursor>();
+        const newLineCounts = new Map<string, number>();
 
         this.pollErrors.delete(tabId);
         this.pollBackoffs.delete(tabId);
         this.cursors.set(tabId, cursors);
-        this.lineCounts.set(tabId, new Map());
+        this.lineCounts.set(tabId, newLineCounts);
+
+        const answer = this.mergeNewLines(tabId, cursors, logsOfPods, tagged);
+
+        // A pod that brought no line, as one whose log was rotated a moment
+        // ago or whose request failed, keeps its place, so that the refresh
+        // does not ask it again for lines the tab still has.
+        for (const [podId, cursor] of oldCursors ?? []) {
+          if (!cursors.has(podId)) {
+            cursors.set(podId, cursor);
+            newLineCounts.set(podId, lineCounts?.get(podId) ?? 0);
+          }
+        }
+
         this.getRefresher(tabId, computedPods, logTabData).start();
-        this.podLogs.set(tabId, this.limitLines(this.mergeNewLines(tabId, cursors, logsOfPods, tagged), tagged));
+        this.podLogs.set(tabId, this.limitLines(this.withOlderLines(oldLogs, answer, logsOfPods)));
       },
     );
   }
 
   /**
-   * The lines to ask a pod for: the ones it has in the tab and
-   * `logLinesToLoad` more. In a combined tab every pod asks for its own lines,
-   * not the lines of the whole tab, and for no more than its share of
-   * `maxCombinedLogLines`, even when the polling has given it more since: the
-   * tab keeps no more than that, so a request for more would only be cut.
+   * The answer of a load of older lines, with the lines of the tab that it
+   * does not reach in front of it. The kubelet rotates the log of a container,
+   * and `tailLines` reads the current file only, so the answer can start later
+   * than the tab, or bring nothing at all.
    */
-  private getTailLines(podLines: number, podCount: number): number {
-    const tailLines = podLines + logLinesToLoad;
+  private withOlderLines(oldLogs: string[], answer: string[], logsOfPods: PodLogs[]): string[] {
+    const starts = logsOfPods.map(({ lines }) => getFirstTimestamp(lines)).filter((start) => start !== undefined);
 
-    if (podCount <= 1) {
-      return tailLines;
+    if (starts.length === 0) {
+      return oldLogs.length > 0 ? oldLogs : answer;
     }
 
-    const share = Math.max(logLinesToLoad, Math.floor(maxCombinedLogLines / podCount));
+    // The latest start, so that no pod loses a line: the lines of the pods
+    // whose answer starts earlier come back in it, and are not kept twice.
+    const start = starts.reduce((latest, timestamp) =>
+      compareLogTimestamps(timestamp, latest) > 0 ? timestamp : latest,
+    );
+    const older = linesBefore(oldLogs, start, new Set(answer));
 
-    return Math.min(tailLines, share);
+    return older.length > 0 ? mergeIntoLogs(older, answer) : answer;
   }
 
   /**
-   * A combined tab keeps its newest `maxCombinedLogLines` lines. The tab of a
-   * single pod is left as it is.
+   * The lines to ask a pod for: the ones it has in the tab and
+   * `logLinesToLoad` more. In a combined tab every pod asks for its own lines,
+   * not the lines of the whole tab. No pod asks for more than its share of
+   * `maxLogLines`, all of it for a single pod, even when the polling has given
+   * it more since: the tab keeps no more than that, so a request for more
+   * would only be cut.
    */
-  private limitLines(logs: string[], tagged: boolean): string[] {
-    return tagged ? keepNewestLogLines(logs, maxCombinedLogLines) : logs;
+  private getTailLines(podLines: number, podCount: number): number {
+    const share = podCount <= 1 ? maxLogLines : Math.max(logLinesToLoad, Math.floor(maxLogLines / podCount));
+
+    return Math.min(podLines + logLinesToLoad, share);
+  }
+
+  /**
+   * Every tab keeps its newest `maxLogLines` lines.
+   */
+  private limitLines(logs: string[]): string[] {
+    return keepNewestLogLines(logs, maxLogLines);
   }
 
   private getRefresher(
@@ -231,23 +280,16 @@ export class LogStore {
         this.pollErrors.delete(tabId);
 
         const newLines = this.mergeNewLines(tabId, cursors, logsOfPods, tagged);
-
         const current = this.podLogs.get(tabId);
 
+        // Nothing arrived: publishing an equal copy would only make every
+        // observer of the logs (timestamps, search, the list) redo its work.
         if (current && newLines.length === 0) {
-          // Nothing arrived: publishing an equal copy would only make every
-          // observer of the logs (timestamps, search, the list) redo its work.
-          const limited = this.limitLines(current, tagged);
-
-          if (limited !== current) {
-            this.podLogs.set(tabId, limited);
-          }
-
           return;
         }
 
         // Add newly received logs to bottom.
-        this.podLogs.set(tabId, this.limitLines(mergeIntoLogs(current ?? oldLogs, newLines), tagged));
+        this.podLogs.set(tabId, this.limitLines(mergeIntoLogs(current ?? oldLogs, newLines)));
       },
       (error) => {
         backoff.failed();
@@ -353,7 +395,7 @@ export class LogStore {
             signal,
           );
 
-          logsOfPods.push({ pod, lines: result.trimEnd().replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n") });
+          logsOfPods.push({ pod, lines: splitLogLines(result) });
         } catch (error) {
           errors.push(error);
         }
@@ -401,6 +443,7 @@ export class LogStore {
     for (const { pod, lines } of logsOfPods) {
       const podId = pod.getId();
       let cursor = cursors.get(podId);
+      const lastTimestamp = cursor?.timestamp;
       // The copies of every line the cursor's timestamp had before this
       // response, and how many of them this response has served so far.
       let counted = cursor?.lines ?? noLines;
@@ -450,6 +493,20 @@ export class LogStore {
         if (isNew && (line || newLines.length > 0)) {
           newLines.push(line);
         }
+      }
+
+      // An answer since the second of the last line brings that line again,
+      // unless the file that held it is gone: the kubelet rotated the log, or
+      // the container restarted, and the lines in between may be lost.
+      const firstTimestamp = getFirstTimestamp(lines);
+
+      if (
+        lastTimestamp !== undefined &&
+        firstTimestamp !== undefined &&
+        newLines.length > 0 &&
+        compareLogTimestamps(firstTimestamp, lastTimestamp) > 0
+      ) {
+        newLines.unshift(missingLinesMarker(firstTimestamp));
       }
 
       if (cursor) {
@@ -546,7 +603,7 @@ export class LogStore {
   }
 
   splitOutTimestamp(logs: string): [string, string] {
-    const extraction = /^(\d{4}-\d{2}-\d{2}T\S+)(.*)/m.exec(logs);
+    const extraction = timestampAndLine.exec(logs);
 
     if (!extraction || extraction.length < 3) {
       return ["", logs];
@@ -556,11 +613,11 @@ export class LogStore {
   }
 
   getTimestamps(logs: string) {
-    return logs.match(/^\d{4}-\d{2}-\d{2}T\S+/gm);
+    return logs.match(timestamps);
   }
 
   removeTimestamps(logs: string): string {
-    return logs.replace(/^\d{4}-\d{2}-\d{2}T\S+ ?/gm, "");
+    return logs.replace(timestampsAndSeparator, "");
   }
 
   clearLogs(tabId: TabId): void {

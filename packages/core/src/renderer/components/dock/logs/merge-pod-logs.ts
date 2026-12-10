@@ -10,13 +10,15 @@
 export const maxConcurrentLogRequests = 5;
 
 /**
- * A combined logs tab holds at most this many lines. Scrolling to its top asks
- * every pod for more lines, up to its share of them, and the refresh drops the
- * oldest lines once the new ones take the tab over the limit. Without it the
- * logs of a large workload would grow with every scroll and every refresh
- * until they no longer fit in the cluster frame.
+ * A logs tab holds at most this many lines, of one pod or shared between the
+ * pods of a workload. Scrolling to its top asks every pod for more lines, up
+ * to its share of them, and the refresh drops the oldest lines once the new
+ * ones take the tab over the limit. Without it a tab would grow with every
+ * scroll and every refresh for as long as it stays open, until it no longer
+ * fits in the cluster frame. At some 200 bytes a line, a full tab takes about
+ * 20 MB, and so does each reload of its tail.
  */
-export const maxCombinedLogLines = 100_000;
+export const maxLogLines = 100_000;
 
 /**
  * "All logs" of a combined logs tab reads at most this many bytes, shared out
@@ -58,14 +60,33 @@ export function getPodLogColor(podName: string): string {
 }
 
 /**
- * Extracts the leading RFC3339 timestamp token that the Kubernetes API prefixes
- * every log line with when `timestamps: true` is requested. Returns undefined
- * for lines that don't start with one (e.g. lines wrapped from a multi-line
- * message, which the API does not re-stamp).
+ * The timestamp that the Kubernetes API prefixes every log line with when
+ * `timestamps: true` is requested, as the source of a regular expression:
+ * RFC 3339 with up to nanoseconds, such as `2026-01-01T00:00:00.123456789Z`.
+ */
+export const logTimestampPattern = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`;
+
+const leadingTimestampRegex = new RegExp(`^${logTimestampPattern}(?=\\s|$)`);
+
+/**
+ * Extracts the leading timestamp of a log line. Returns undefined for a line
+ * that does not start with one: a line wrapped from a multi-line message,
+ * which the API does not re-stamp, or what follows a carriage return, which
+ * can start with digits that are not a date, such as `12.5MB/40MB`.
  */
 export function getLeadingTimestamp(line: string): string | undefined {
-  // The date is spelled out: a continuation such as the "50% done" of a progress bar also starts with digits.
-  return /^\d{4}-\d{2}-\d{2}T\S+/.exec(line)?.[0];
+  return leadingTimestampRegex.exec(line)?.[0];
+}
+
+/**
+ * Splits the logs the API returned into lines. Only the line break that ends
+ * the logs is removed, so the last line keeps the spaces it ends with and is
+ * the same line when the next request returns it again. "\r\n" is one line
+ * break, as the logs of Windows containers end their lines; a "\r" alone, as
+ * a progress bar writes it, starts a line of its own without a timestamp.
+ */
+export function splitLogLines(logs: string): string[] {
+  return logs.replace(/\r?\n$/, "").split(/\r?\n|\r/);
 }
 
 /**
@@ -230,7 +251,7 @@ export function mergeIntoLogs(logs: readonly string[], newLines: readonly string
   let start = logs.length;
 
   // From the bottom, and only as far as the lines newer than the new ones go:
-  // the tab holds up to `maxCombinedLogLines` lines and is merged at every
+  // the tab holds up to `maxLogLines` lines and is merged at every
   // refresh, while the new lines rarely reach far back. A line without a
   // timestamp moves with the message it continues.
   for (let index = logs.length - 1; index >= 0; index -= 1) {
@@ -269,11 +290,54 @@ export function keepNewestLogLines(logs: string[], maxLines: number): string[] {
 }
 
 /**
- * Splits the logs the API returned into lines. Only the line break that ends
- * the logs is removed, so the last line keeps the spaces it ends with. "\r\n"
- * is one line break, as the logs of Windows containers end their lines; a "\r"
- * alone, as a progress bar writes it, starts a line of its own.
+ * The lines of `logs` older than `timestamp`, the start of a newer answer for
+ * the same tab, without the ones that answer brings again: a line with a
+ * timestamp that `again` has word for word, and the lines without a timestamp
+ * that continue it. Lines before the first one with a timestamp, such as an
+ * error message, are left out.
  */
-export function splitLogLines(logs: string): string[] {
-  return logs.replace(/\r?\n$/, "").split(/\r?\n|\r/);
+export function linesBefore(logs: readonly string[], timestamp: string, again: ReadonlySet<string>): string[] {
+  const kept: string[] = [];
+  let keeping = false;
+
+  for (const line of logs) {
+    const lineTimestamp = getLeadingTimestamp(line);
+
+    if (lineTimestamp !== undefined) {
+      if (compareLogTimestamps(lineTimestamp, timestamp) >= 0) {
+        break;
+      }
+
+      keeping = !again.has(line);
+    }
+
+    if (keeping) {
+      kept.push(line);
+    }
+  }
+
+  return kept;
+}
+
+/**
+ * The timestamp of the first line of `lines` that has one.
+ */
+export function getFirstTimestamp(lines: readonly string[]): string | undefined {
+  for (const line of lines) {
+    const timestamp = getLeadingTimestamp(line);
+
+    if (timestamp !== undefined) {
+      return timestamp;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * The line a tab shows where lines of a pod may be missing, with the timestamp
+ * of the first line after them, so that it stays right in front of that line.
+ */
+export function missingLinesMarker(timestamp: string): string {
+  return `${timestamp} ⋯ Some lines may be missing here: the log was rotated or the container restarted between two refreshes.`;
 }
