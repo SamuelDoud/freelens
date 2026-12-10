@@ -6,6 +6,7 @@
 import { certificateChecks } from "./checks/certificates";
 import { cloudPostureChecks } from "./checks/cloud-posture";
 import { configChecks, storageChecks } from "./checks/config";
+import { gpuChecks } from "./checks/gpus";
 import { hygieneChecks } from "./checks/hygiene";
 import { networkChecks } from "./checks/network";
 import { nodeChecks } from "./checks/nodes";
@@ -26,6 +27,7 @@ import type { CheckDefinition, CheckInputs, CheckSeverity, Finding } from "./fin
 export const builtinChecks: readonly CheckDefinition[] = [
   ...podChecks,
   ...nodeChecks,
+  ...gpuChecks,
   ...workloadChecks,
   ...networkChecks,
   ...storageChecks,

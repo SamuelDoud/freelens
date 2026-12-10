@@ -3,6 +3,10 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { readGpuIdleSettings } from "../../gpus/common/view";
+
+import type { GpuIdleSettings } from "../../gpus/common/view";
+
 export interface ClusterChecksPreferences {
   /**
    * Whether the checks run while a cluster is open, not only while the Checks page is: then the
@@ -13,6 +17,8 @@ export interface ClusterChecksPreferences {
   readonly disabled: readonly string[];
   /** The findings the user cleared, by `findingKey`, with when, as epoch milliseconds. */
   readonly cleared: Readonly<Record<string, number>>;
+  /** When a GPU counts as idle: under the threshold for the whole window. The defaults when undefined. */
+  readonly gpuIdle?: GpuIdleSettings;
 }
 
 export const defaultClusterChecksPreferences: ClusterChecksPreferences = {
@@ -33,6 +39,7 @@ export const readClusterChecksPreferences = (value: unknown): ClusterChecksPrefe
       ? stored.disabled.filter((id): id is string => typeof id === "string")
       : [],
     cleared: readCleared(stored.cleared, Date.now()),
+    ...(stored.gpuIdle === undefined ? {} : { gpuIdle: readGpuIdleSettings(stored.gpuIdle) }),
   };
 };
 
