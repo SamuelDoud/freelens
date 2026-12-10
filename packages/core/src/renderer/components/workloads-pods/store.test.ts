@@ -16,6 +16,8 @@ import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import storesAndApisCanBeCreatedInjectable from "../../stores-apis-can-be-created.injectable";
 import podStoreInjectable from "./store.injectable";
 
+import type { PersistentVolumeClaim } from "@freelensapp/kube-object";
+
 import type { Mock } from "vitest";
 
 import type { PodStore, PodStoreDependencies } from "./store";
@@ -152,7 +154,9 @@ describe("PodStore kube metrics", () => {
     const lookups = () => [
       podStore.getPodsByOwnerId("owner-a").map((pod) => pod.getName()),
       podStore.getPodsByNode("node-1").map((pod) => pod.getName()),
-      podStore.getPodsByPvc("default", "claim").map((pod) => pod.getName()),
+      podStore
+        .getPodsByPersistentVolumeClaim({ getNs: () => "default", getName: () => "claim" } as PersistentVolumeClaim)
+        .map((pod) => pod.getName()),
     ];
 
     it("lists the pods in the order of the store, and follows the store while observed", () => {
