@@ -13,10 +13,14 @@ import type { Cluster } from "../common/cluster/cluster";
 import type { RequestMetricsParams } from "../common/k8s-api/endpoints/metrics.api/request-metrics.injectable";
 import type { ProxyFetch } from "./fetch/proxy-fetch.injectable";
 
+/** `query_range` for the charts' series; `query` for one value per series, at one time. */
+export type PrometheusEndpoint = "query_range" | "query";
+
 export type GetMetrics = (
   cluster: Cluster,
   prometheusPath: string,
   queryParams: RequestMetricsParams & { query: string },
+  endpoint?: PrometheusEndpoint,
 ) => Promise<unknown>;
 
 /**
@@ -31,8 +35,9 @@ async function fetchDirectMetrics(
   directUrl: string,
   requestMethod: "GET" | "POST",
   params: URLSearchParams,
+  endpoint: PrometheusEndpoint,
 ): Promise<unknown> {
-  const queryRangePath = `${directUrl.replace(/\/+$/, "")}${prometheusPrefix}/api/v1/query_range`;
+  const queryRangePath = `${directUrl.replace(/\/+$/, "")}${prometheusPrefix}/api/v1/${endpoint}`;
   const url = requestMethod === "GET" ? `${queryRangePath}?${params.toString()}` : queryRangePath;
   const headers: Record<string, string> = {};
   const bearerToken = cluster.preferences.prometheus?.bearerToken;
@@ -67,7 +72,7 @@ const getMetricsInjectable = getInjectable({
     const k8sRequest = di.inject(k8sRequestInjectable);
     const proxyFetch = di.inject(proxyFetchInjectable);
 
-    return async (cluster, prometheusPath, queryParams) => {
+    return async (cluster, prometheusPath, queryParams, endpoint = "query_range") => {
       const prometheusPrefix = cluster.preferences.prometheus?.prefix || "";
       const requestMethod = cluster.preferences.prometheusRequestMethod === "GET" ? "GET" : "POST";
       const params = new URLSearchParams();
@@ -79,10 +84,10 @@ const getMetricsInjectable = getInjectable({
       const directUrl = cluster.preferences.prometheus?.directUrl;
 
       if (directUrl) {
-        return fetchDirectMetrics(proxyFetch, cluster, prometheusPrefix, directUrl, requestMethod, params);
+        return fetchDirectMetrics(proxyFetch, cluster, prometheusPrefix, directUrl, requestMethod, params, endpoint);
       }
 
-      const queryRangePath = `/api/v1/namespaces/${prometheusPath}/proxy${prometheusPrefix}/api/v1/query_range`;
+      const queryRangePath = `/api/v1/namespaces/${prometheusPath}/proxy${prometheusPrefix}/api/v1/${endpoint}`;
 
       if (requestMethod === "GET") {
         return k8sRequest(cluster, `${queryRangePath}?${params.toString()}`, {
