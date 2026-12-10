@@ -46,9 +46,9 @@ const NonInjectedWelcome = observer(({ welcomeMenuItems, productName, newVersion
               catalog, your centralized view for managing all your cloud-native resources.
               <br />
               <br />
-              {"If you have any questions or feedback, please join us on our "}
+              {"Found a bug in this build? Report it below. Questions about Freelens in general: the "}
               <a href={forumsUrl} target="_blank" rel="noreferrer" className="link">
-                Github repository
+                upstream discussions
               </a>
               .
             </p>

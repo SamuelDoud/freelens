@@ -318,14 +318,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > renders 1`] =
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -409,6 +409,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > renders 1`] =
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -610,7 +639,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > renders 1`] =
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -935,14 +986,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -1026,6 +1077,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -1227,7 +1307,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1552,14 +1654,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -1643,6 +1745,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -1844,7 +1975,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2181,14 +2334,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -2272,6 +2425,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -2473,7 +2655,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on linux > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2707,14 +2911,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > renders 1`] =
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -2798,6 +3002,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > renders 1`] =
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -2999,7 +3232,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > renders 1`] =
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3233,14 +3488,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -3324,6 +3579,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -3525,7 +3809,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3759,14 +4065,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -3850,6 +4156,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -4051,7 +4386,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -4297,14 +4654,14 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                   To get you started we have auto-detected your clusters in your kubeconfig file and added them to the catalog, your centralized view for managing all your cloud-native resources.
                   <br />
                   <br />
-                  If you have any questions or feedback, please join us on our 
+                  Found a bug in this build? Report it below. Questions about Freelens in general: the 
                   <a
                     class="link"
                     href="https://github.com/freelensapp/freelens/discussions"
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Github repository
+                    upstream discussions
                   </a>
                   .
                 </p>
@@ -4388,6 +4745,35 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
                       class="col-10"
                     >
                       Extensions Marketplace
+                    </a>
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="navigate_next"
+                      >
+                        navigate_next
+                      </span>
+                    </i>
+                  </li>
+                  <li
+                    class="flex grid-12"
+                  >
+                    <i
+                      class="Icon col-1 material focusable"
+                    >
+                      <span
+                        class="icon"
+                        data-icon-name="bug_report"
+                      >
+                        bug_report
+                      </span>
+                    </i>
+                    <a
+                      class="col-10"
+                    >
+                      Report a Bug
                     </a>
                     <i
                       class="Icon col-1 material focusable"
@@ -4589,7 +4975,29 @@ exports[`Command Pallet: keyboard shortcut tests > when on macOS > when pressing
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

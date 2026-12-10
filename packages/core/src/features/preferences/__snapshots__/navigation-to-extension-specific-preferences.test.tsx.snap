@@ -783,6 +783,61 @@ exports[`preferences - navigation to extension specific preferences > given in p
                   class="HorizontalLine size-xl"
                 />
                 <div
+                  data-preference-item-test="reports-and-updates"
+                >
+                  <section
+                    id="reports-and-updates"
+                  >
+                    <div
+                      class="SubTitle"
+                    >
+                      Crash reports
+                       
+                    </div>
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Offer to send a report after a crash
+                      <input
+                        checked=""
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                    <small
+                      class="hint"
+                    >
+                      After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever sent without your click. Help → Report a bug works either way.
+                    </small>
+                    <div
+                      class="SubTitle"
+                    >
+                      Updates
+                       
+                    </div>
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Check for new versions
+                      <input
+                        checked=""
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                    <small
+                      class="hint"
+                    >
+                      At most once a day, ten minutes after Freelens starts, asks GitHub for this build's releases and tells you of a newer one. The request carries nothing about you or your clusters.
+                    </small>
+                  </section>
+                </div>
+                <div
+                  class="HorizontalLine size-xl"
+                />
+                <div
                   data-preference-item-test="sidebar-menu"
                 >
                   <section
@@ -1154,7 +1209,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1727,7 +1804,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -2311,7 +2410,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -2895,7 +3016,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -3479,7 +3622,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -4255,6 +4420,61 @@ exports[`preferences - navigation to extension specific preferences > given in p
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="reports-and-updates"
+              >
+                <section
+                  id="reports-and-updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Crash reports
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Offer to send a report after a crash
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever sent without your click. Help → Report a bug works either way.
+                  </small>
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for new versions
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    At most once a day, ten minutes after Freelens starts, asks GitHub for this build's releases and tells you of a newer one. The request carries nothing about you or your clusters.
+                  </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="sidebar-menu"
               >
                 <section
@@ -4626,7 +4846,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -5414,6 +5656,61 @@ exports[`preferences - navigation to extension specific preferences > given in p
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="reports-and-updates"
+              >
+                <section
+                  id="reports-and-updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Crash reports
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Offer to send a report after a crash
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever sent without your click. Help → Report a bug works either way.
+                  </small>
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for new versions
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <small
+                    class="hint"
+                  >
+                    At most once a day, ten minutes after Freelens starts, asks GitHub for this build's releases and tells you of a newer one. The request carries nothing about you or your clusters.
+                  </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="sidebar-menu"
               >
                 <section
@@ -5785,7 +6082,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -6357,7 +6676,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
       <div
         class="rightSide"
         data-testid="status-bar-right"
-      />
+      >
+        <div
+          class="item"
+        >
+          <i
+            class="Icon material interactive focusable small"
+            data-testid="report-bug-status-bar-item"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="bug_report"
+            >
+              bug_report
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-report-bug-status-bar-item"
+          >
+            Report a bug
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -6886,7 +7227,29 @@ exports[`preferences - navigation to extension specific preferences > given in p
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
