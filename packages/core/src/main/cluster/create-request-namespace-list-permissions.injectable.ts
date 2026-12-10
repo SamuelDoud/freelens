@@ -25,6 +25,24 @@ export type CreateRequestNamespaceListPermissions = (
   options?: AccessReviewOptions,
 ) => RequestNamespaceListPermissions;
 
+const unreviewed = new WeakSet<CanListResource>();
+
+/**
+ * Whether the predicate allows everything because the namespace could not be reviewed: the
+ * review failed, or the authorizer answered it incomplete, as a webhook authorizer does for
+ * every namespace. It tells nothing of the namespace.
+ */
+export const isUnreviewed = (canList: CanListResource) => unreviewed.has(canList);
+
+/** The predicate of a namespace that could not be reviewed: it allows everything. */
+export const allowAllUnreviewed = (): CanListResource => {
+  const canList: CanListResource = () => true;
+
+  unreviewed.add(canList);
+
+  return canList;
+};
+
 /**
  * Builds the predicate for the resource rules of one namespace. The rules are
  * indexed on the first call, not on creation, so that malformed rules fail
@@ -94,7 +112,7 @@ const createRequestNamespaceListPermissionsInjectable = getInjectable({
               `[AUTHORIZATION-NAMESPACE-REVIEW]: allowing all resources in namespace="${namespace}" due to incomplete SelfSubjectRulesReview: ${status?.evaluationError}`,
             );
 
-            return () => true;
+            return allowAllUnreviewed();
           }
 
           const { resourceRules } = status;
@@ -112,7 +130,7 @@ const createRequestNamespaceListPermissionsInjectable = getInjectable({
 
           logger.error(`[AUTHORIZATION-NAMESPACE-REVIEW]: failed to create subject rules review`, { namespace, error });
 
-          return () => true;
+          return allowAllUnreviewed();
         }
       };
   },

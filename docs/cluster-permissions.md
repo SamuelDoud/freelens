@@ -20,7 +20,10 @@ admin for a large cluster to load quickly.
 - Unless you may list everything in all namespaces, what each namespace lets
   you list: one SelfSubjectRulesReview of every namespace, a few at a time.
   Namespaces that allow the same kinds share one answer, so that a cluster with
-  thousands of namespaces and a few kinds of grants stays small.
+  thousands of namespaces and a few kinds of grants stays small. An authorizer
+  that cannot answer such a review in full, such as a webhook, makes every
+  namespace allow everything: the reviews then stop at the first one, with one
+  warning in the log rather than one per namespace.
 
 The answers are saved on disk for each context, user and API server, like the
 rest of what the connection learns: the next connection starts from them and
