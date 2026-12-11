@@ -200,6 +200,20 @@ unhealthy GPUs, GPU nodes without a metrics exporter, pods holding idle GPUs,
 XID and memory errors, and throttling. When a GPU counts as idle is set at the
 top of the page. See [GPUs](gpus.md#checks).
 
+## Load balancers
+
+A **Load balancers** group finds what keeps traffic from outside the cluster
+from its pods: a LoadBalancer Service without an address and why, a MetalLB
+address pool running out, traffic dropped at the node that announces an
+address, pods failing the load balancer's readiness gate, a named target port
+no pod declares, an Ingress port its Service lacks, Gateways, listeners and
+routes their controller refuses, and, on EKS and GKE, unhealthy cloud targets
+and failed load balancers. See [Load balancers](load-balancers.md).
+
+**Service selects no pods** and **Service has pods, none of them ready** are
+critical for a LoadBalancer Service that has an address, whose outside traffic
+is dropped, and warnings for any other Service.
+
 ## The AI check model
 
 A model of your choice can read the findings as themes, write a digest of the

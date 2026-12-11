@@ -80,6 +80,13 @@ export interface AiToolExecutorDependencies {
   controlPlane?: AiControlPlaneTools;
   /** The GPUs view; `gpu_health` says it is not available without it. */
   gpus?: AiGpuTools;
+  /** Load-balancer health; `load_balancer_health` says it is not available without it. */
+  loadBalancers?: AiLoadBalancerTools;
+}
+
+/** What `load_balancer_health` reads, in the load-balancers feature: the text the model reads. */
+export interface AiLoadBalancerTools {
+  health: (kind: "Service" | "Ingress" | "Gateway", namespace: string, name: string) => Promise<string>;
 }
 
 /** What `gpu_health` reads, in the GPUs feature: the text the model reads. */
@@ -215,6 +222,7 @@ const clusterTextTools = new Set([
   "network_reachability",
   "control_plane_health",
   "gpu_health",
+  "load_balancer_health",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -474,6 +482,22 @@ export class AiToolExecutor {
         }
 
         return gpus.health(scope);
+      }
+
+      case "load_balancer_health": {
+        const loadBalancers = this.dependencies.loadBalancers;
+
+        if (!loadBalancers) {
+          throw new ToolError("Load-balancer health is not available in this window.");
+        }
+
+        const kind = str(args, "kind", true);
+
+        if (kind !== "Service" && kind !== "Ingress" && kind !== "Gateway") {
+          throw new ToolError('"kind" must be "Service", "Ingress" or "Gateway".');
+        }
+
+        return loadBalancers.health(kind, str(args, "namespace", true), str(args, "name", true));
       }
 
       case "get_current_view": {

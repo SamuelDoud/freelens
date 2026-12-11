@@ -18,6 +18,7 @@ import agentChangeInjectable from "../../change-records/renderer/agent-change.in
 import aiCheckToolsInjectable from "../../cluster-checks/renderer/ai-check-tools.injectable";
 import aiControlPlaneToolsInjectable from "../../control-plane/renderer/ai-control-plane-tools.injectable";
 import aiGpuToolsInjectable from "../../gpus/renderer/ai-gpu-tools.injectable";
+import aiLoadBalancerToolsInjectable from "../../load-balancers/renderer/ai-load-balancer-tools.injectable";
 import aiReachabilityToolsInjectable from "../../reachability/renderer/ai-reachability-tools.injectable";
 import clusterSurveyInjectable from "../../skills/renderer/cluster-survey.injectable";
 import aiTimelineToolsInjectable from "../../timeline/renderer/ai-timeline-tools.injectable";
@@ -85,6 +86,7 @@ const aiToolExecutorInjectable = getInjectable({
       reachability: di.inject(aiReachabilityToolsInjectable),
       controlPlane: di.inject(aiControlPlaneToolsInjectable),
       gpus: di.inject(aiGpuToolsInjectable),
+      loadBalancers: di.inject(aiLoadBalancerToolsInjectable),
     });
   },
 });

@@ -1,0 +1,24 @@
+<DescribeLoadBalancersResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2012-06-01/">
+  <DescribeLoadBalancersResult>
+    <LoadBalancerDescriptions>
+      <member>
+        <LoadBalancerName>a1d2a3b4c5e6f7a8b9c0d1e2f3a4b5c6</LoadBalancerName>
+        <DNSName>a1d2a3b4c5e6f7a8b9c0d1e2f3a4b5c6-1234567890.us-west-2.elb.amazonaws.com</DNSName>
+        <Scheme>internet-facing</Scheme>
+        <ListenerDescriptions>
+          <member>
+            <Listener><Protocol>TCP</Protocol><LoadBalancerPort>80</LoadBalancerPort><InstanceProtocol>TCP</InstanceProtocol><InstancePort>31080</InstancePort></Listener>
+            <PolicyNames/>
+          </member>
+        </ListenerDescriptions>
+        <HealthCheck><Target>TCP:31080</Target><Interval>10</Interval><Timeout>5</Timeout><UnhealthyThreshold>6</UnhealthyThreshold><HealthyThreshold>2</HealthyThreshold></HealthCheck>
+        <Instances>
+          <member><InstanceId>i-0aaaaaaaaaaaaaaaa</InstanceId></member>
+          <member><InstanceId>i-0bbbbbbbbbbbbbbbb</InstanceId></member>
+        </Instances>
+        <CreatedTime>2026-11-02T10:00:00.000Z</CreatedTime>
+      </member>
+    </LoadBalancerDescriptions>
+  </DescribeLoadBalancersResult>
+  <ResponseMetadata><RequestId>3b5d0b8a-0000-4000-8000-000000000006</RequestId></ResponseMetadata>
+</DescribeLoadBalancersResponse>

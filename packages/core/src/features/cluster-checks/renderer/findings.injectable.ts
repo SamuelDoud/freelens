@@ -12,8 +12,11 @@ import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hos
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import cloudPostureInjectable from "../../cloud/renderer/cloud-posture.injectable";
 import gpuSignalsInjectable from "../../gpus/renderer/gpu-signals.injectable";
+import loadBalancerEnvironmentInjectable from "../../load-balancers/renderer/load-balancer-environment.injectable";
+import loadBalancerSweepInjectable from "../../load-balancers/renderer/load-balancer-sweep.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
+import { sweepItemsOf } from "../common/checks/load-balancers";
 import { CheckGovernor } from "../common/custom/check-governor";
 import { groupOf } from "../common/custom/custom-check";
 import { defaultClusterChecksPreferences } from "../common/preferences";
@@ -117,6 +120,8 @@ const clusterCheckFindingsInjectable = getInjectable({
     const { results, visible, findingsByUid } = di.inject(checkResultsInjectable);
     const cloudPosture = di.inject(cloudPostureInjectable);
     const gpuSignals = di.inject(gpuSignalsInjectable);
+    const lbEnvironment = di.inject(loadBalancerEnvironmentInjectable);
+    const lbSweep = di.inject(loadBalancerSweepInjectable);
     const runners = observable.map<CheckRunner, number>();
     const clock = observable.box(Date.now());
     let hasRun = false;
@@ -179,7 +184,10 @@ const clusterCheckFindingsInjectable = getInjectable({
           list,
           lists.get().includes(list) ? stores[list].items.slice() : [],
         ]),
-      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded" | "cloudPosture" | "gpuSignals">;
+      ) as unknown as Omit<
+        CheckInputs,
+        "now" | "objectsOf" | "loaded" | "cloudPosture" | "gpuSignals" | "loadBalancers"
+      >;
       const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
       const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
 
@@ -189,6 +197,11 @@ const clusterCheckFindingsInjectable = getInjectable({
         objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
         cloudPosture: cloudPosture.report(),
         gpuSignals: gpuSignals.report(),
+        loadBalancers: {
+          served: lbEnvironment.served,
+          ...(lbSweep.cloud() ? { cloud: lbSweep.cloud() } : {}),
+          ...(lbSweep.report() ? { sweep: lbSweep.report() } : {}),
+        },
         now: clock.get(),
       };
     };
@@ -288,7 +301,10 @@ const clusterCheckFindingsInjectable = getInjectable({
         const startedAt = performance.now();
 
         try {
-          const result = await runChecksSliced(inputsNow(), enabledChecks.get(), undefined, governor);
+          const inputs = inputsNow();
+          const result = await runChecksSliced(inputs, enabledChecks.get(), undefined, governor);
+
+          if (!stopped) lbSweep.plan(() => sweepItemsOf(inputs));
 
           for (const [id, { ms }] of result.stats) {
             if (ms > slowCheckMs && !loggedSlow.has(id)) {
@@ -326,6 +342,7 @@ const clusterCheckFindingsInjectable = getInjectable({
           enabledChecks.get();
           cloudPosture.report();
           gpuSignals.report();
+          lbSweep.report();
           // Reading the length subscribes to every change of an observable array, as a copy would,
           // without copying ten thousand pods on every watch event of a busy cluster.
           lists.get().forEach((list) => stores[list].items.length);
@@ -345,6 +362,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         unsubscribe();
         stopWatchingPosture();
         stopWatchingGpus();
+        lbSweep.stop();
       };
     };
 

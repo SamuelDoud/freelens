@@ -31,7 +31,7 @@ describe("the read-only allowlist of cloud operations", () => {
 
       expect(readVerb.test(name) || readsByNature.has(operation.id), operation.id).toBe(true);
       expect(operation.id, operation.id).not.toMatch(
-        /Create(?!Token|OAuth2Token)|Update|Delete|Put|Tag|Associate|Refresh/,
+        /Create(?!Token|OAuth2Token)|Update|Delete|Put|(?<!Describe)Tag|Associate|Refresh/,
       );
     }
   });

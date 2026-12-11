@@ -279,7 +279,13 @@ export type PermissionRequirement =
     };
 
 /** A switch of Preferences → Cloud that a cloud source sits behind. */
-export type CloudFeature = "history" | "managed-prometheus" | "posture" | "upgrade-insights" | "audit-log";
+export type CloudFeature =
+  | "history"
+  | "managed-prometheus"
+  | "posture"
+  | "upgrade-insights"
+  | "audit-log"
+  | "load-balancers";
 
 export interface SourceRequirements {
   readonly permissions: readonly PermissionRequirement[];

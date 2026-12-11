@@ -1,0 +1,26 @@
+<DescribeTargetGroupsResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/">
+  <DescribeTargetGroupsResult>
+    <TargetGroups>
+      <member>
+        <TargetGroupArn>arn:aws:elasticloadbalancing:us-west-2:111122223333:targetgroup/k8s-app-web-0a1b2c3d4e/0123456789abcdef</TargetGroupArn>
+        <TargetGroupName>k8s-app-web-0a1b2c3d4e</TargetGroupName>
+        <Protocol>TCP</Protocol>
+        <Port>8080</Port>
+        <VpcId>vpc-0123456789abcdef0</VpcId>
+        <HealthCheckProtocol>TCP</HealthCheckProtocol>
+        <HealthCheckPort>traffic-port</HealthCheckPort>
+        <HealthCheckEnabled>true</HealthCheckEnabled>
+        <HealthCheckIntervalSeconds>10</HealthCheckIntervalSeconds>
+        <HealthCheckTimeoutSeconds>10</HealthCheckTimeoutSeconds>
+        <HealthyThresholdCount>3</HealthyThresholdCount>
+        <UnhealthyThresholdCount>3</UnhealthyThresholdCount>
+        <TargetType>ip</TargetType>
+        <LoadBalancerArns>
+          <member>arn:aws:elasticloadbalancing:us-west-2:111122223333:loadbalancer/net/k8s-app-web-0a1b2c3d4e/fedcba9876543210</member>
+        </LoadBalancerArns>
+        <IpAddressType>ipv4</IpAddressType>
+      </member>
+    </TargetGroups>
+  </DescribeTargetGroupsResult>
+  <ResponseMetadata><RequestId>3b5d0b8a-0000-4000-8000-000000000001</RequestId></ResponseMetadata>
+</DescribeTargetGroupsResponse>

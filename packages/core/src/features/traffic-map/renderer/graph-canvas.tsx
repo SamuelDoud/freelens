@@ -37,6 +37,8 @@ export interface CanvasNode {
   readonly namespace?: string;
   readonly detail?: string;
   readonly status: GraphStatus;
+  /** A small marker at the node's top right, such as the health of its load balancer. */
+  readonly badge?: { readonly text: string; readonly status: GraphStatus };
 }
 
 export interface CanvasEdge {
@@ -336,6 +338,18 @@ export const GraphCanvas = <Node extends CanvasNode>({
                   <text x={14} y={47} className={styles.nodeDetail}>
                     {cut(node.detail, 34)}
                   </text>
+                )}
+                {node.badge && (
+                  <g
+                    transform={`translate(${nodeWidth - 30},6)`}
+                    className={cssNames(styles.badge, styles[node.badge.status])}
+                    data-testid={`${idPrefix}-badge-${id}`}
+                  >
+                    <rect width={24} height={14} rx={7} className={styles.badgeBox} />
+                    <text x={12} y={10.5} textAnchor="middle" className={styles.badgeText}>
+                      {node.badge.text}
+                    </text>
+                  </g>
                 )}
               </g>
             );

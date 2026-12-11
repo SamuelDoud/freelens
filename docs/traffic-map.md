@@ -51,6 +51,13 @@ why. The side panel lists:
   Where the controller's status and these rules disagree, the map follows the
   controller and notes the difference.
 
+A LoadBalancer Service, a Gateway and an Ingress carry an **LB** badge in the
+colour of their load balancer's verdict, with the verdict in the side panel:
+see [Load balancers](load-balancers.md). The badge uses what is already known
+and makes no cloud call; the map reads the LoadBalancer Services and the
+Services of the Gateways once when it opens, unless the Services list is
+loaded for every namespace.
+
 A route's rules are listed with their matches and backends. **Details** (or a
 double-click) opens the object's usual details panel.
 

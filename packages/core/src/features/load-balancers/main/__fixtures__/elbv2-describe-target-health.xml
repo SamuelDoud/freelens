@@ -1,0 +1,30 @@
+<DescribeTargetHealthResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/">
+  <DescribeTargetHealthResult>
+    <TargetHealthDescriptions>
+      <member>
+        <Target><Id>10.0.1.5</Id><Port>8080</Port><AvailabilityZone>us-west-2a</AvailabilityZone></Target>
+        <HealthCheckPort>8080</HealthCheckPort>
+        <TargetHealth><State>healthy</State></TargetHealth>
+      </member>
+      <member>
+        <Target><Id>10.0.2.7</Id><Port>8080</Port><AvailabilityZone>us-west-2b</AvailabilityZone></Target>
+        <HealthCheckPort>8080</HealthCheckPort>
+        <TargetHealth>
+          <State>unhealthy</State>
+          <Reason>Target.Timeout</Reason>
+          <Description>Request timed out</Description>
+        </TargetHealth>
+      </member>
+      <member>
+        <Target><Id>10.0.3.9</Id><Port>8080</Port><AvailabilityZone>us-west-2c</AvailabilityZone></Target>
+        <HealthCheckPort>8080</HealthCheckPort>
+        <TargetHealth>
+          <State>draining</State>
+          <Reason>Target.DeregistrationInProgress</Reason>
+          <Description>Target deregistration is in progress</Description>
+        </TargetHealth>
+      </member>
+    </TargetHealthDescriptions>
+  </DescribeTargetHealthResult>
+  <ResponseMetadata><RequestId>3b5d0b8a-0000-4000-8000-000000000003</RequestId></ResponseMetadata>
+</DescribeTargetHealthResponse>

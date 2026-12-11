@@ -79,6 +79,13 @@ export interface GraphNode {
   readonly lines?: readonly string[];
   /** For a Service: "namespace/name", to expand it to its endpoints. */
   readonly serviceKey?: string;
+  /** A marker on the node: the health of its load balancer. */
+  readonly badge?: NodeBadge;
+}
+
+export interface NodeBadge {
+  readonly text: string;
+  readonly status: GraphStatus;
 }
 
 export interface GraphEdge {
@@ -112,6 +119,7 @@ interface MutableNode {
   object?: GraphObjectRef;
   lines: string[];
   serviceKey?: string;
+  badge?: NodeBadge;
 }
 
 interface MutableEdge {
@@ -280,6 +288,22 @@ const addEndpoints = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, ke
   }
 };
 
+/** Marks the node of a load balancer with its verdict: a badge, and a note for the side panel. */
+const markLoadBalancer = (
+  node: MutableNode,
+  inputs: TrafficInputs,
+  kind: "Service" | "Gateway" | "Ingress",
+  namespace: string,
+  name: string,
+) => {
+  const verdict = inputs.loadBalancer?.(kind, namespace, name);
+
+  if (!verdict) return;
+
+  node.badge = { text: "LB", status: verdict.status };
+  node.notes.push({ status: verdict.status, text: `Load balancer: ${verdict.text}. Its details say why.` });
+};
+
 const addService = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, namespace: string, name: string) => {
   const id = serviceId(lane, namespace, name);
   const key = `${namespace}/${name}`;
@@ -303,6 +327,11 @@ const addService = (graph: GraphBuilder, inputs: TrafficInputs, lane: Lane, name
     });
 
     node.notes.push(note);
+
+    if (lookup?.state === "found" && lookup.service.spec?.type === "LoadBalancer") {
+      markLoadBalancer(node, inputs, "Service", namespace, name);
+    }
+
     addEndpoints(graph, inputs, lane, key, id);
   }
 
@@ -380,6 +409,8 @@ const addGatewayLane = (graph: GraphBuilder, inputs: TrafficInputs) => {
             },
           ]),
     );
+
+    markLoadBalancer(node, inputs, "Gateway", gateway.metadata.namespace ?? "", gateway.metadata.name);
 
     if (!classNames.has(className)) {
       graph
@@ -789,6 +820,7 @@ const addIngressLane = (graph: GraphBuilder, inputs: TrafficInputs) => {
             text: "No address reported yet: the controller has not handled it, or does not report addresses.",
           },
     );
+    markLoadBalancer(node, inputs, "Ingress", namespace, ingress.metadata.name);
 
     if (!className) {
       node.notes.push({

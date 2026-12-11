@@ -203,6 +203,22 @@ export const aiTools: readonly AiToolSpec[] = [
     },
   },
   {
+    name: "load_balancer_health",
+    access: "read",
+    description:
+      "Why a load balancer is unhealthy: for a Service of type LoadBalancer, an Ingress or a Gateway, its address and the implementation that gives it (MetalLB, kube-vip, Cilium, a cloud), why it has no address when it is pending, its ready endpoints and the nodes they run on with the Local traffic policy, ports no pod declares, failing load-balancer readiness gates, the Gateway's and its listeners' conditions, the controller's Service behind an Ingress or a Gateway, recent events, and, on EKS and GKE, the cloud load balancer's state and each target's health with the reason, mapped to pods and nodes. Call it when traffic from outside the cluster fails, times out or reaches only some pods, or an address stays pending.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["Service", "Ingress", "Gateway"] },
+        namespace: { type: "string" },
+        name: { type: "string" },
+      },
+      required: ["kind", "namespace", "name"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "recent_changes",
     access: "read",
     description:

@@ -9,11 +9,12 @@ turned off.
 
 ## What it reads
 
-| Feature               | What you see                                                                                                                                    | Default |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Control-plane history | The **1 h**, **6 h**, **24 h** and **7 d** ranges of the [Control plane](control-plane.md) page: CloudWatch on EKS, Cloud Monitoring on GKE     | on      |
-| Posture checks        | Findings on the [Checks](checks.md) page about the cluster's cloud configuration                                                                | on      |
-| Upgrade insights      | The platform's own findings in **Upgrade preflight**: EKS cluster insights, GKE deprecation insights, with the clients that still call old APIs | on      |
+| Feature               | What you see                                                                                                                                                                | Default |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Control-plane history | The **1 h**, **6 h**, **24 h** and **7 d** ranges of the [Control plane](control-plane.md) page: CloudWatch on EKS, Cloud Monitoring on GKE                                 | on      |
+| Posture checks        | Findings on the [Checks](checks.md) page about the cluster's cloud configuration                                                                                            | on      |
+| Upgrade insights      | The platform's own findings in **Upgrade preflight**: EKS cluster insights, GKE deprecation insights, with the clients that still call old APIs                             | on      |
+| Load balancer health  | The cloud load balancer behind a Service, an Ingress or a Gateway and its targets' health, in their details and on the Checks page; see [Load balancers](load-balancers.md) | on      |
 
 Planned: history from a managed Prometheus, who changed an object from the
 platform's audit log, and Azure. AKS clusters are detected; nothing of Azure
@@ -116,7 +117,7 @@ For each cluster:
 ## Costs
 
 Most calls are free: looking a cluster up, its add-ons, node groups, subnets
-and insights. The control-plane history is billed by the cloud, to the account
+and insights, and its load balancers. The control-plane history is billed by the cloud, to the account
 whose credentials read it:
 
 - CloudWatch `GetMetricData`: per metric requested. One refresh of the page's
@@ -166,12 +167,20 @@ All read-only:
   `eks:ListAddons`, `eks:DescribeAddon`, `eks:DescribeAddonVersions`,
   `eks:ListNodegroups`, `eks:DescribeNodegroup`, `ec2:DescribeSubnets`,
   `eks:ListInsights`, `eks:DescribeInsight`, `cloudwatch:ListMetrics`,
-  `cloudwatch:GetMetricData`; `sts:AssumeRole` only when the kubeconfig's
-  plugin assumes a role. In the cluster, `get` on `ksh/metrics` and
+  `cloudwatch:GetMetricData`, `elasticloadbalancing:DescribeLoadBalancers`,
+  `elasticloadbalancing:DescribeTargetGroups`,
+  `elasticloadbalancing:DescribeTargetHealth`,
+  `elasticloadbalancing:DescribeListeners`,
+  `elasticloadbalancing:DescribeTags`,
+  `elasticloadbalancing:DescribeInstanceHealth`; `sts:AssumeRole` only when the
+  kubeconfig's plugin assumes a role. In the cluster, `get` on `ksh/metrics` and
   `kcm/metrics` of `metrics.eks.amazonaws.com`.
 - **GKE:** `roles/container.clusterViewer` (`container.clusters.get`,
-  `container.clusters.list`), `roles/monitoring.viewer`, and
-  `roles/recommender.containerDiagnosisViewer` for the insights.
+  `container.clusters.list`), `roles/monitoring.viewer`,
+  `roles/recommender.containerDiagnosisViewer` for the insights, and
+  `compute.networkEndpointGroups.get`, `compute.backendServices.get` and
+  `compute.regionBackendServices.get` (in `roles/compute.viewer`) for the load
+  balancers.
 
 A permission missing gives a message naming it; the rest still works.
 
@@ -203,7 +212,14 @@ changed in the cloud or the cluster.
    with the console.
 6. **Upgrade preflight** for the next version: the EKS insights appear, with
    the clients of deprecated APIs.
-7. Leave the page open past your credentials' lifetime: the charts go on, and
+7. Open the details of a Service of type LoadBalancer, and of an Ingress the
+   AWS Load Balancer Controller serves. The **Load balancer** section shows the
+   load balancer's type and state and, per port, its targets by state, the
+   unhealthy ones named by pod or node. Compare with the target group's
+   **Targets** tab in the EC2 console. The call log shows
+   `elbv2:DescribeTargetGroups`, `elbv2:DescribeLoadBalancers` and
+   `elbv2:DescribeTargetHealth`, free.
+8. Leave the page open past your credentials' lifetime: the charts go on, and
    the log shows no error. Then break the profile name in a copy of the
    kubeconfig: Cluster Settings → Cloud shows the profile and your
    credential command's error.
@@ -219,13 +235,18 @@ changed in the cloud or the cluster.
    `monitoring.prometheus.query` with their series counts.
 4. Checks and Upgrade preflight as for EKS: release channel, paused upgrades,
    support dates, node pools, the pod range; the deprecation insights.
+5. Open the details of a Service with container-native load balancing (a
+   `cloud.google.com/neg-status` annotation) and of a GCE Ingress. The **Load
+   balancer** section shows each network endpoint group or backend with its
+   endpoints' health; compare with the backend service in the console.
 
 **Send back:**
 
 - screenshots of Control plane on 1 h and 24 h, Cluster Settings → Cloud,
-  Preferences → Cloud (the inventory and the log), and the Checks findings
-  about the cloud;
-- the lines of the main log that start with `[CLOUD]` and `[CONTROL-PLANE]`;
+  Preferences → Cloud (the inventory and the log), the Checks findings
+  about the cloud, and a **Load balancer** section;
+- the lines of the main log that start with `[CLOUD]`, `[CONTROL-PLANE]` and
+  `[LOAD-BALANCERS]`;
 - anything that differs from the console, and any message you did not
   understand.
 

@@ -1,0 +1,8 @@
+<ErrorResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/">
+  <Error>
+    <Type>Sender</Type>
+    <Code>LoadBalancerNotFound</Code>
+    <Message>Load balancers '[k8s-app-gone-0a1b2c3d4e]' not found</Message>
+  </Error>
+  <RequestId>3b5d0b8a-0000-4000-8000-000000000010</RequestId>
+</ErrorResponse>

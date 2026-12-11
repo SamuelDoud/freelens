@@ -258,6 +258,15 @@ export interface TrafficInputs {
   readonly endpoints?: ReadonlyMap<string, ServiceEndpoints>;
   /** A Service of these namespaces without an entry in `endpoints` has no endpoints. */
   readonly endpointsRead?: EndpointsRead;
+  /**
+   * The verdict on the load balancer of a LoadBalancer Service, a Gateway or an Ingress, from what is
+   * already known: it never makes a call of its own. Undefined for anything else.
+   */
+  readonly loadBalancer?: (
+    kind: "Service" | "Gateway" | "Ingress",
+    namespace: string,
+    name: string,
+  ) => { readonly status: "ok" | "warning" | "error" | "unknown"; readonly text: string } | undefined;
 }
 
 export const namespacedName = (namespace: string | undefined, name: string) =>

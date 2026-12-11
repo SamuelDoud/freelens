@@ -1,0 +1,14 @@
+{
+  "kind": "compute#backendService",
+  "name": "k8s1-0a1b2c3d-app-web-80-0a1b2c3d",
+  "selfLink": "https://www.googleapis.com/compute/v1/projects/example-project/global/backendServices/k8s1-0a1b2c3d-app-web-80-0a1b2c3d",
+  "backends": [
+    {
+      "group": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-central1-a/networkEndpointGroups/k8s1-0a1b2c3d-app-web-80-0a1b2c3d",
+      "balancingMode": "RATE",
+      "maxRatePerEndpoint": 100
+    }
+  ],
+  "protocol": "HTTP",
+  "loadBalancingScheme": "EXTERNAL_MANAGED"
+}

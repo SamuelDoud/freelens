@@ -110,6 +110,30 @@ describe("AiToolExecutor", () => {
     expect(await executor.execute("control_plane_health", {}, readOnly)).toMatchObject({ ok: false });
   });
 
+  it("reads a load balancer's health as cluster data, for the three kinds only", async () => {
+    const health = vi.fn(async () => "Service app/web: ERROR: No ready endpoints");
+
+    executor = new AiToolExecutor({ ...dependencies, loadBalancers: { health } });
+
+    expect(
+      await executor.execute("load_balancer_health", { kind: "Service", namespace: "app", name: "web" }, readOnly),
+    ).toEqual({
+      ok: true,
+      text: expect.stringMatching(/BEGIN-CLUSTER-DATA-n0nce[\s\S]*No ready endpoints[\s\S]*END-CLUSTER-DATA-n0nce/),
+    });
+    expect(health).toHaveBeenLastCalledWith("Service", "app", "web");
+    expect(
+      await executor.execute("load_balancer_health", { kind: "Pod", namespace: "app", name: "web" }, readOnly),
+    ).toMatchObject({
+      ok: false,
+    });
+
+    executor = new AiToolExecutor(dependencies);
+    expect(
+      await executor.execute("load_balancer_health", { kind: "Ingress", namespace: "app", name: "web" }, readOnly),
+    ).toMatchObject({ ok: false });
+  });
+
   it("reads the timeline of an object or a whole namespace for recent_changes, without allowing changes", async () => {
     const recentChanges = vi.fn(async () => "What changed: ...");
 

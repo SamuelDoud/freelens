@@ -113,14 +113,33 @@ const memoized = (credentials: AwsCredentials, now: () => number): AwsCredential
   };
 };
 
-const ec2Host = (region: string) =>
-  region.startsWith("cn-") ? `ec2.${region}.amazonaws.com.cn` : `ec2.${region}.amazonaws.com`;
+const regionalHost = (service: string, region: string) =>
+  region.startsWith("cn-") ? `${service}.${region}.amazonaws.com.cn` : `${service}.${region}.amazonaws.com`;
 
-/** The EC2 Query API answers in XML; its parser is loaded with the call, as the SDK is. */
-const parseXml = async (text: string) => {
+/** The AWS Query APIs Freelens calls without an SDK client, by the name the allowlist gives them. */
+export type AwsQueryApi = "ec2" | "elbv2" | "elb";
+
+const queryApis: Record<AwsQueryApi, { signingName: string; host: string; version: string; listElement: string }> = {
+  ec2: { signingName: "ec2", host: "ec2", version: "2016-11-15", listElement: "item" },
+  elbv2: {
+    signingName: "elasticloadbalancing",
+    host: "elasticloadbalancing",
+    version: "2015-12-01",
+    listElement: "member",
+  },
+  elb: {
+    signingName: "elasticloadbalancing",
+    host: "elasticloadbalancing",
+    version: "2012-06-01",
+    listElement: "member",
+  },
+};
+
+/** The Query APIs answer in XML; the parser is loaded with the call, as the SDK is. */
+const parseXml = async (text: string, listElement: string) => {
   const { XMLParser } = await import("fast-xml-parser");
 
-  return new XMLParser({ ignoreAttributes: true, parseTagValue: false, isArray: (name) => name === "item" }).parse(
+  return new XMLParser({ ignoreAttributes: true, parseTagValue: false, isArray: (name) => name === listElement }).parse(
     text,
   ) as Record<string, any>;
 };
@@ -215,18 +234,24 @@ export class AwsClusterAccess {
    * One action of the EC2 Query API, signed with the cluster's credentials. The EC2 SDK client is
    * tens of megabytes for the one read the posture checks make, so it is sent without it.
    */
-  async ec2Query(purpose: CloudPurpose, action: string, params: Readonly<Record<string, string>>) {
+  ec2Query(purpose: CloudPurpose, action: string, params: Readonly<Record<string, string>>) {
+    return this.query(purpose, "ec2", action, params);
+  }
+
+  /** One action of an AWS Query API, signed with the cluster's credentials and sent through the gate. */
+  async query(purpose: CloudPurpose, api: AwsQueryApi, action: string, params: Readonly<Record<string, string>>) {
     const [{ SignatureV4 }, { Hash }] = await Promise.all([
       import("@smithy/signature-v4"),
       import("@smithy/hash-node"),
     ]);
-    const hostname = ec2Host(this.target.region);
-    const body = new URLSearchParams({ Action: action, Version: "2016-11-15", ...params }).toString();
+    const { signingName, host, version, listElement } = queryApis[api];
+    const hostname = regionalHost(host, this.target.region);
+    const body = new URLSearchParams({ Action: action, Version: version, ...params }).toString();
 
     this.signerCredentials ??= memoized(this.credentials, this.dependencies.now ?? Date.now);
 
     const signer = new SignatureV4({
-      service: "ec2",
+      service: signingName,
       region: this.target.region,
       credentials: this.signerCredentials as never,
       sha256: Hash.bind(null, "sha256") as never,
@@ -234,8 +259,8 @@ export class AwsClusterAccess {
 
     return this.dependencies.gate.call(
       this.context(purpose),
-      findAwsQueryOperation("ec2", action),
-      `ec2:${action}`,
+      findAwsQueryOperation(api, action),
+      `${api}:${action}`,
       async () => {
         const signed = (await signer.sign({
           method: "POST",
@@ -251,10 +276,11 @@ export class AwsClusterAccess {
           headers: Object.fromEntries(Object.entries(signed.headers).filter(([name]) => name.toLowerCase() !== "host")),
           body,
         });
-        const parsed = await parseXml(textOf(response));
+        const parsed = await parseXml(textOf(response), listElement);
 
         if (response.status >= 400) {
-          const error = parsed?.Response?.Errors?.Error ?? {};
+          // EC2 wraps its errors in Response/Errors, the other Query APIs in ErrorResponse.
+          const error = parsed?.Response?.Errors?.Error ?? parsed?.ErrorResponse?.Error ?? {};
 
           throw new AwsQueryError(
             String(error.Code ?? `HTTP${response.status}`),
@@ -263,7 +289,10 @@ export class AwsClusterAccess {
           );
         }
 
-        return parsed[`${action}Response`] as Record<string, any>;
+        const answer = parsed[`${action}Response`] as Record<string, any> | undefined;
+
+        // EC2 answers at the top of its response; the other Query APIs inside a `<Action>Result`.
+        return (answer?.[`${action}Result`] ?? answer) as Record<string, any>;
       },
     );
   }

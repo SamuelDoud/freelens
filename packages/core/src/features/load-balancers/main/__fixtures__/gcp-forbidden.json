@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": 403,
+    "message": "Required 'compute.networkEndpointGroups.get' permission for 'projects/example-project/zones/us-central1-a/networkEndpointGroups/k8s1-0a1b2c3d-app-web-80-0a1b2c3d'",
+    "errors": [
+      {
+        "message": "Required 'compute.networkEndpointGroups.get' permission",
+        "domain": "global",
+        "reason": "forbidden"
+      }
+    ]
+  }
+}
