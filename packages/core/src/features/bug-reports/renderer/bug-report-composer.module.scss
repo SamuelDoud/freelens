@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-.dialog {
+.dialog > :global(.dialog-content) {
   width: min(760px, 90vw);
 }
 
@@ -20,6 +20,7 @@
 
   h5 {
     margin: 0 0 4px;
+    color: var(--dialogTextColor);
   }
 }
 

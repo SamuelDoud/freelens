@@ -5,20 +5,20 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { preferenceItemInjectionToken } from "../../preference-item-injection-token";
-import { ReportsAndUpdates } from "./reports-and-updates";
+import { Updates } from "./reports-and-updates";
 
-const reportsAndUpdatesPreferenceBlockInjectable = getInjectable({
-  id: "reports-and-updates-preference-block",
+const updatesPreferenceBlockInjectable = getInjectable({
+  id: "updates-preference-block",
 
   instantiate: () => ({
     kind: "block" as const,
-    id: "reports-and-updates",
+    id: "updates",
     parentId: "application-page",
-    orderNumber: 37,
-    Component: ReportsAndUpdates,
+    orderNumber: 38,
+    Component: Updates,
   }),
 
   injectionToken: preferenceItemInjectionToken,
 });
 
-export default reportsAndUpdatesPreferenceBlockInjectable;
+export default updatesPreferenceBlockInjectable;

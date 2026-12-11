@@ -37,15 +37,16 @@ const gatherReportInputsInjectable = getInjectable({
     const store = di.inject(crashStoreInjectable);
     const logs = di.inject(directoryForLogsInjectable);
 
+    // Read defensively: a report is most needed when something is not as it should be
     const features = () => {
       const { aiChat, clusterChecks, cloud } = preferences;
 
       return {
-        aiChatProvider: aiChat.defaultProvider,
-        checkModelClusters: Object.values(aiChat.checkModel.clusters).filter(Boolean).length,
-        backgroundChecks: clusterChecks.background,
-        cloud: cloud.enabled
-          ? Object.entries(cloud.clouds)
+        aiChatProvider: aiChat?.defaultProvider,
+        checkModelClusters: Object.values(aiChat?.checkModel?.clusters ?? {}).filter(Boolean).length,
+        backgroundChecks: clusterChecks?.background,
+        cloud: cloud?.enabled
+          ? Object.entries(cloud.clouds ?? {})
               .filter(([, on]) => on)
               .map(([id]) => id)
           : [],

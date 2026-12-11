@@ -782,10 +782,10 @@ exports[`preferences - closing-preferences > given accessing preferences directl
                 class="HorizontalLine size-xl"
               />
               <div
-                data-preference-item-test="reports-and-updates"
+                data-preference-item-test="crash-reports"
               >
                 <section
-                  id="reports-and-updates"
+                  id="crash-reports"
                 >
                   <div
                     class="SubTitle"
@@ -809,6 +809,17 @@ exports[`preferences - closing-preferences > given accessing preferences directl
                   >
                     After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever sent without your click. Help → Report a bug works either way.
                   </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
                   <div
                     class="SubTitle"
                   >
@@ -3252,10 +3263,10 @@ exports[`preferences - closing-preferences > given already in a page and then na
                 class="HorizontalLine size-xl"
               />
               <div
-                data-preference-item-test="reports-and-updates"
+                data-preference-item-test="crash-reports"
               >
                 <section
-                  id="reports-and-updates"
+                  id="crash-reports"
                 >
                   <div
                     class="SubTitle"
@@ -3279,6 +3290,17 @@ exports[`preferences - closing-preferences > given already in a page and then na
                   >
                     After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever sent without your click. Help → Report a bug works either way.
                   </small>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
                   <div
                     class="SubTitle"
                   >

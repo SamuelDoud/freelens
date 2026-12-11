@@ -27,25 +27,24 @@ describe("SessionMarker", () => {
   it("finds nothing after a session that quit", async () => {
     const { marker, file } = setUp(undefined);
 
-    expect(await marker.begin("2.11.0", 42)).toBeUndefined();
-    expect(JSON.parse(file() ?? "")).toEqual({ version: "2.11.0", pid: 42, startedAt: 1000 });
+    expect(await marker.begin(42)).toBeUndefined();
+    expect(JSON.parse(file() ?? "")).toEqual({ pid: 42, startedAt: 1000 });
     marker.end();
     expect(file()).toBeUndefined();
   });
 
   it("finds a session that did not quit, and whether it crashed or was killed", async () => {
-    const previous = JSON.stringify({ version: "2.10.0", pid: 7, startedAt: 500 });
+    const previous = JSON.stringify({ pid: 7, startedAt: 500 });
 
-    expect(await setUp(previous).marker.begin("2.11.0", 42)).toEqual({
-      version: "2.10.0",
+    expect(await setUp(previous).marker.begin(42)).toEqual({
       pid: 7,
       startedAt: 500,
       native: false,
     });
-    expect(await setUp(previous, true).marker.begin("2.11.0", 42)).toMatchObject({ native: true });
+    expect(await setUp(previous, true).marker.begin(42)).toMatchObject({ native: true });
   });
 
   it("ignores a marker it cannot read", async () => {
-    expect(await setUp("{").marker.begin("2.11.0", 42)).toBeUndefined();
+    expect(await setUp("{").marker.begin(42)).toBeUndefined();
   });
 });

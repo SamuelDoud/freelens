@@ -5,7 +5,6 @@
 
 /** What the marker of a session holds */
 export interface SessionRecord {
-  readonly version: string;
   readonly pid: number;
   readonly startedAt: number;
 }
@@ -27,7 +26,6 @@ export interface SessionMarkerDependencies {
 const isSessionRecord = (value: unknown): value is SessionRecord =>
   typeof value === "object" &&
   value !== null &&
-  typeof (value as SessionRecord).version === "string" &&
   typeof (value as SessionRecord).pid === "number" &&
   typeof (value as SessionRecord).startedAt === "number";
 
@@ -42,13 +40,13 @@ export class SessionMarker {
 
   constructor(private readonly dependencies: SessionMarkerDependencies) {}
 
-  begin(version: string, pid: number): Promise<PreviousSession | undefined> {
-    this.previous = this.replace(version, pid).catch(() => undefined);
+  begin(pid: number): Promise<PreviousSession | undefined> {
+    this.previous = this.replace(pid).catch(() => undefined);
 
     return this.previous;
   }
 
-  private async replace(version: string, pid: number): Promise<PreviousSession | undefined> {
+  private async replace(pid: number): Promise<PreviousSession | undefined> {
     let previous: SessionRecord | undefined;
 
     try {
@@ -59,7 +57,7 @@ export class SessionMarker {
       previous = undefined;
     }
 
-    const current: SessionRecord = { version, pid, startedAt: this.dependencies.now() };
+    const current: SessionRecord = { pid, startedAt: this.dependencies.now() };
 
     await this.dependencies.write(JSON.stringify(current));
 

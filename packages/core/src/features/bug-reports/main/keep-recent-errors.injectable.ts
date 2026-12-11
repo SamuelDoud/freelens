@@ -12,10 +12,12 @@ const keepRecentErrorsInjectable = getInjectable({
   id: "bug-reports-keep-recent-errors",
   instantiate: (di) => ({
     run: () => {
-      const store = di.inject(crashStoreInjectable);
-
       process.on("uncaughtException", (error) => {
-        store.addRecentError(String(error?.stack ?? error));
+        try {
+          di.inject(crashStoreInjectable).addRecentError(String(error?.stack ?? error));
+        } catch {
+          // Too early in the start to keep it: the log has it
+        }
       });
     },
   }),

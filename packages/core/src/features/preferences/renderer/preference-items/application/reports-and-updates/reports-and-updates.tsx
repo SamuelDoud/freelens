@@ -9,14 +9,16 @@ import { SubTitle } from "../../../../../../renderer/components/layout/sub-title
 import { Switch } from "../../../../../../renderer/components/switch";
 import userPreferencesStateInjectable from "../../../../../user-preferences/common/state.injectable";
 
+import type { DiContainerForInjection } from "@ogre-tools/injectable";
+
 import type { UserPreferencesState } from "../../../../../user-preferences/common/state.injectable";
 
 interface Dependencies {
   state: UserPreferencesState;
 }
 
-const NonInjectedReportsAndUpdates = observer(({ state }: Dependencies) => (
-  <section id="reports-and-updates">
+const NonInjectedCrashReports = observer(({ state }: Dependencies) => (
+  <section id="crash-reports">
     <SubTitle title="Crash reports" />
     <Switch
       checked={state.offerCrashReports}
@@ -30,6 +32,11 @@ const NonInjectedReportsAndUpdates = observer(({ state }: Dependencies) => (
       After a crash Freelens offers to send a report, which you see in full before anything is sent. Nothing is ever
       sent without your click. Help → Report a bug works either way.
     </small>
+  </section>
+));
+
+const NonInjectedUpdates = observer(({ state }: Dependencies) => (
+  <section id="updates">
     <SubTitle title="Updates" />
     <Switch
       checked={state.checkForNewVersions}
@@ -46,8 +53,10 @@ const NonInjectedReportsAndUpdates = observer(({ state }: Dependencies) => (
   </section>
 ));
 
-export const ReportsAndUpdates = withInjectables<Dependencies>(NonInjectedReportsAndUpdates, {
-  getProps: (di) => ({
-    state: di.inject(userPreferencesStateInjectable),
-  }),
+const getProps = (di: DiContainerForInjection) => ({
+  state: di.inject(userPreferencesStateInjectable),
 });
+
+export const CrashReports = withInjectables<Dependencies>(NonInjectedCrashReports, { getProps });
+
+export const Updates = withInjectables<Dependencies>(NonInjectedUpdates, { getProps });

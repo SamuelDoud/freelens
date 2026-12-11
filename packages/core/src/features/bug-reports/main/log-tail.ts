@@ -34,19 +34,22 @@ export const readLastLines = async (path: string, maxLines: number, maxBytes = 2
 };
 
 const startBanner = /^\w+: Starting v\S+ of /;
-const storeLoading = /^\w+: \[[A-Z0-9-]+\]: (?:LOADING \.\.\.|LOADED from )/;
+// The first thing each session logs: it loads its stores, then logs the banner
+const firstLineOfSession = /^\w+: \[LENS-EXTENSIONS\]: LOADING \.\.\.$/;
+const longestPreamble = 40;
 
 /**
  * The lines of the previous session, from a log the current one has started to write to: those
- * before the current session's start banner, without the stores it loads before the banner.
+ * before the stores the current session loads ahead of its start banner.
  */
 export const linesOfPreviousSession = (lines: readonly string[]): string[] => {
   const banner = lines.findLastIndex((line) => startBanner.test(line));
-  const before = banner >= 0 ? lines.slice(0, banner) : [...lines];
 
-  while (before.length && storeLoading.test(before[before.length - 1])) {
-    before.pop();
+  if (banner < 0) {
+    return [...lines];
   }
 
-  return before;
+  const start = lines.findLastIndex((line, index) => index < banner && firstLineOfSession.test(line));
+
+  return lines.slice(0, start >= 0 && banner - start <= longestPreamble ? start : banner);
 };

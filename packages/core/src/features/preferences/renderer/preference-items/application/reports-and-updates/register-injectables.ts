@@ -6,13 +6,19 @@
  * This replaces the webpack-based auto-registration system.
  */
 
-import reportsAndUpdatesPreferenceBlockInjectable from "./reports-and-updates-preference-block.injectable";
+import crashReportsPreferenceBlockInjectable from "./crash-reports-preference-block.injectable";
+import updatesPreferenceBlockInjectable from "./updates-preference-block.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
-    di.register(reportsAndUpdatesPreferenceBlockInjectable);
+    di.register(crashReportsPreferenceBlockInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(updatesPreferenceBlockInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

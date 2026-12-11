@@ -88,7 +88,10 @@ export const buildReport = (
   let truncatedLines = 0;
 
   const render = () => {
-    const logs = mainLog.length || frameLog.length ? { main: mainLog, frame: frameLog } : undefined;
+    const logs =
+      mainLog.length || frameLog.length
+        ? { ...(mainLog.length ? { main: mainLog } : {}), ...(frameLog.length ? { frame: frameLog } : {}) }
+        : undefined;
     const body = {
       schema: reportSchema,
       kind: crash ? "crash" : "bug",

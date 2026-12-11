@@ -30,16 +30,19 @@ describe("readLastLines", () => {
 describe("linesOfPreviousSession", () => {
   it("takes the lines before this session's banner, without the stores it loaded first", () => {
     const lines = [
+      "info: [LENS-EXTENSIONS]: LOADING ...",
       "info: Starting v2.10.0 of Freelens...",
       "info: old work",
       "error: the last thing before the crash",
-      "info: [FREELENS-FAVORITES-STORE]: LOADING ...",
+      "info: [LENS-EXTENSIONS]: LOADING ...",
       "info: [FREELENS-FAVORITES-STORE]: LOADED from /x/favorites.json",
+      'debug: [USER-PREFERENCES]: fromStore() {"preferences":{}}',
       "info: Starting v2.11.0 of Freelens...",
       "info: new work",
     ];
 
     expect(linesOfPreviousSession(lines)).toEqual([
+      "info: [LENS-EXTENSIONS]: LOADING ...",
       "info: Starting v2.10.0 of Freelens...",
       "info: old work",
       "error: the last thing before the crash",

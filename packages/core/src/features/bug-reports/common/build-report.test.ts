@@ -61,7 +61,7 @@ describe("buildReport", () => {
       description: "The list went white",
       app: { version: "2.11.0", os: "linux" },
       features: { rowsService: true },
-      logs: { main: ["info: one", "info: <cluster-1> connected"], frame: [] },
+      logs: { main: ["info: one", "info: <cluster-1> connected"] },
       redaction: { secrets: 0, identifiers: 1, truncatedLines: 0 },
     });
     expect(body.email).toBeUndefined();
