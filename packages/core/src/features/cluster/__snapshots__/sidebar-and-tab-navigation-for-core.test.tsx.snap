@@ -86,15 +86,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -240,15 +231,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -350,15 +332,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -436,42 +409,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-9"
             aria-disabled="false"
@@ -578,24 +515,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-9"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-9"
             style="display: none;"
@@ -997,15 +916,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1151,15 +1061,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1261,15 +1162,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1347,42 +1239,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-11"
             aria-disabled="false"
@@ -1489,24 +1345,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-11"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-11"
             style="display: none;"
@@ -1908,15 +1746,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2062,15 +1891,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2164,15 +1984,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-14"
             aria-disabled="false"
@@ -2312,42 +2123,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2446,24 +2221,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-14"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-14"
             style="display: none;"
@@ -2865,15 +2622,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -3019,15 +2767,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -3120,15 +2859,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-17"
             aria-disabled="false"
@@ -3270,42 +3000,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -3404,24 +3098,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-17"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-17"
             style="display: none;"
@@ -3698,15 +3374,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -3852,15 +3519,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -3961,15 +3619,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -4048,42 +3697,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-0"
             aria-disabled="false"
@@ -4190,24 +3803,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-0"
             style="display: none;"
@@ -4484,15 +4079,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -4638,15 +4224,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -4740,15 +4317,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-4"
             aria-disabled="false"
@@ -4888,42 +4456,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -5022,24 +4554,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-4"
             style="display: none;"
@@ -5441,15 +4955,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -5595,15 +5100,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -5705,15 +5201,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -5791,42 +5278,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-7"
             aria-disabled="false"
@@ -5933,24 +5384,6 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-7"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-7"
             style="display: none;"

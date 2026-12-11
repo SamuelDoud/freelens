@@ -226,15 +226,6 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -380,15 +371,6 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -490,15 +472,6 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -537,42 +510,6 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-0"
               aria-disabled="false"
@@ -679,24 +616,6 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-0"
               style="display: none;"
@@ -1244,15 +1163,6 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1398,15 +1308,6 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1508,15 +1409,6 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1555,42 +1447,6 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-2"
               aria-disabled="false"
@@ -1697,24 +1553,6 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-2"
               style="display: none;"

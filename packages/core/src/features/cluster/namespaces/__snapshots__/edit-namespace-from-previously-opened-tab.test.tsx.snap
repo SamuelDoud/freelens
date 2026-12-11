@@ -87,15 +87,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -241,15 +232,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -351,15 +333,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -406,24 +379,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -451,15 +406,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-0"
               aria-disabled="false"
@@ -566,24 +512,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-0"
               style="display: none;"
@@ -997,15 +925,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1151,15 +1070,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1261,15 +1171,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1316,24 +1217,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1361,15 +1244,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-4"
               aria-disabled="false"
@@ -1476,24 +1350,6 @@ exports[`cluster/namespaces - edit namespaces from previously opened tab > given
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-4"
               style="display: none;"

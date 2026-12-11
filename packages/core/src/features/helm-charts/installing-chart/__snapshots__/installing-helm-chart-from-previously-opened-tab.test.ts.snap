@@ -87,15 +87,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -241,15 +232,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -351,15 +333,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -398,42 +371,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-0"
               aria-disabled="false"
@@ -540,24 +477,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-0"
               style="display: none;"
@@ -971,15 +890,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1125,15 +1035,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1235,15 +1136,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1282,42 +1174,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-6"
               aria-disabled="false"
@@ -1424,24 +1280,6 @@ exports[`installing helm chart from previously opened tab > given tab for instal
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-6"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-6"
               style="display: none;"

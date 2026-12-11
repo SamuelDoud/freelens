@@ -438,15 +438,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -493,24 +484,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -538,15 +511,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-2"
             aria-disabled="false"
@@ -653,24 +617,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-2"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-2"
             style="display: none;"
@@ -1305,15 +1251,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1360,24 +1297,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1405,15 +1324,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-0"
             aria-disabled="false"
@@ -1520,24 +1430,6 @@ exports[`<ClusterFrame /> > given cluster with list nodes and namespaces permiss
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-0"
             style="display: none;"
@@ -1831,15 +1723,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -1985,15 +1868,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2095,15 +1969,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2150,24 +2015,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -2195,15 +2042,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-4"
             aria-disabled="false"
@@ -2310,24 +2148,6 @@ exports[`<ClusterFrame /> > given cluster without list nodes, but with namespace
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-4"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-4"
             style="display: none;"

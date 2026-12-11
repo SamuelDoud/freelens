@@ -86,15 +86,6 @@ exports[`legacy extension adding cluster frame components > given custom compone
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -240,15 +231,6 @@ exports[`legacy extension adding cluster frame components > given custom compone
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -350,15 +332,6 @@ exports[`legacy extension adding cluster frame components > given custom compone
             role="button"
             style="pointer-events: auto; opacity: 1;"
             tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
           >
             <div
               class="SidebarItem"
@@ -397,42 +370,6 @@ exports[`legacy extension adding cluster frame components > given custom compone
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             aria-describedby="DndDescribedBy-0"
             aria-disabled="false"
@@ -539,24 +476,6 @@ exports[`legacy extension adding cluster frame components > given custom compone
               </a>
             </div>
           </div>
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
-          <div
-            aria-describedby="DndDescribedBy-0"
-            aria-disabled="false"
-            aria-roledescription="sortable"
-            class="OrderableItem"
-            role="button"
-            style="pointer-events: auto; opacity: 1;"
-            tabindex="0"
-          />
           <div
             id="DndDescribedBy-0"
             style="display: none;"

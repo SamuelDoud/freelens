@@ -87,15 +87,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -241,15 +232,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -351,15 +333,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -398,42 +371,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-2"
               aria-disabled="false"
@@ -540,24 +477,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-2"
               style="display: none;"
@@ -1330,15 +1249,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1484,15 +1394,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1594,15 +1495,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -1641,42 +1533,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-0"
               aria-disabled="false"
@@ -1783,24 +1639,6 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-0"
               style="display: none;"

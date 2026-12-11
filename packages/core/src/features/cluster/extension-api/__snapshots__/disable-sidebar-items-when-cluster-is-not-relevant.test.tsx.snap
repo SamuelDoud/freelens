@@ -87,15 +87,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -241,15 +232,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -351,15 +333,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               role="button"
               style="pointer-events: auto; opacity: 1;"
               tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
             >
               <div
                 class="SidebarItem"
@@ -398,42 +371,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-4"
               aria-disabled="false"
@@ -540,24 +477,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-4"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               aria-describedby="DndDescribedBy-4"
               aria-disabled="false"
@@ -941,7 +860,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -987,16 +906,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1051,7 +961,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1106,7 +1016,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1141,16 +1051,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1251,16 +1152,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1306,43 +1198,7 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1442,33 +1298,6 @@ exports[`disable sidebar items when cluster is not relevant > given extension sh
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-2"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-2"
               style="display: none;"
@@ -1824,7 +1653,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1870,16 +1699,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1934,7 +1754,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -1989,7 +1809,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -2024,16 +1844,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -2134,16 +1945,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -2189,43 +1991,7 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
               aria-roledescription="sortable"
               class="OrderableItem"
               role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             >
               <div
@@ -2325,33 +2091,6 @@ exports[`disable sidebar items when cluster is not relevant > given not yet know
                 </a>
               </div>
             </div>
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
-            <div
-              aria-describedby="DndDescribedBy-0"
-              aria-disabled="false"
-              aria-roledescription="sortable"
-              class="OrderableItem"
-              role="button"
-              style="pointer-events: auto; opacity: 1;"
-              tabindex="0"
-            />
             <div
               id="DndDescribedBy-0"
               style="display: none;"

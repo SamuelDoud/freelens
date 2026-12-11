@@ -4,7 +4,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { SidebarItemDeclaration, sidebarItemsInjectable } from "@freelensapp/cluster-sidebar";
+import { isShownInSidebarTree, SidebarItemDeclaration, sidebarItemsInjectable } from "@freelensapp/cluster-sidebar";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
@@ -36,7 +36,9 @@ interface Dependencies {
 const NonInjectedSidebar = observer(
   ({ sidebarItems, entityRegistry, userPreferences: sidebarStorage, favoritesSidebarItems }: Dependencies) => {
     const sidebarHook = useSidebarHook({ userPreferences: sidebarStorage });
-    const items = sidebarItems.get();
+    // Only the items shown: a hidden one would leave an empty, focusable slot in the list, and the
+    // indices of a drag are the shown items'.
+    const items = sidebarItems.get().filter(isShownInSidebarTree);
     const favoritesMainEntry = items.find((item) => item.id === favoritesSidebarItemInjectable.id);
     const favoritesEntries = favoritesSidebarItems.get();
 
