@@ -198,7 +198,13 @@ export const readSurroundings = async (
           extra.lookupService = (serviceNamespace, serviceName) => lookups.get(`${serviceNamespace}/${serviceName}`);
         }
 
-        if (all) extra.services = found;
+        // The same Service can come in more than one list.
+        if (all)
+          extra.services = [
+            ...new Map(
+              found.map((service) => [`${service.metadata.namespace}/${service.metadata.name}`, service]),
+            ).values(),
+          ];
       }),
     );
   }

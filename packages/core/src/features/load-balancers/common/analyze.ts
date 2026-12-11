@@ -555,7 +555,11 @@ const gatewayServiceLabels = (gateway: K8sObject) => (service: K8sObject) => {
 
 /** The Services that carry a Gateway's traffic in the cluster: by the labels controllers give them, else by address. */
 export const gatewayServices = (gateway: K8sObject, context: LbContext): K8sObject[] => {
-  const labelled = (context.services ?? []).filter(gatewayServiceLabels(gateway));
+  const labelled = [
+    ...new Map(
+      (context.services ?? []).filter(gatewayServiceLabels(gateway)).map((service) => [keyOf(service), service]),
+    ).values(),
+  ];
 
   return labelled.length
     ? labelled
