@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import aiGpuToolsInjectable from "./ai-gpu-tools.injectable";
 import { nodeGpuDetailItemInjectable, podGpuDetailItemInjectable } from "./gpu-detail-items.injectable";
 import gpuInventoryInjectable from "./gpu-inventory.injectable";
 import gpuSignalsInjectable from "./gpu-signals.injectable";
@@ -15,6 +16,11 @@ import gpusSidebarItemInjectable from "./gpus-sidebar-item.injectable";
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(aiGpuToolsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(gpuInventoryInjectable);
   } catch (e) {

@@ -107,6 +107,8 @@ export interface AiChatHostDependencies {
   musePlanUsage: () => Promise<readonly AiPlanWindow[]>;
   /** The optional views the user has on, whose tools the chats are given; none without it. */
   toolFeatures?: () => ReadonlySet<AiToolFeature>;
+  /** What a cluster has that some tools need, such as GPUs; nothing without it. */
+  clusterFeatures?: (clusterId: string) => ReadonlySet<AiToolFeature>;
 }
 
 /** What a chat that runs background work, rather than a chat of the user, carries. */
@@ -298,12 +300,20 @@ export class AiChatHost {
     return getChatAiTools(
       chat?.allowChanges ?? false,
       chat?.clusters?.map(({ name }) => name),
-      this.toolFeatures(),
+      this.toolFeatures(chat),
     );
   }
 
-  private toolFeatures() {
-    return this.dependencies.toolFeatures?.() ?? new Set<AiToolFeature>();
+  /** The views the user has on, and what any of the chat's clusters has. */
+  private toolFeatures(chat?: { readonly clusterId: string; readonly clusters?: readonly AiChatCluster[] }) {
+    const features = new Set(this.dependencies.toolFeatures?.() ?? []);
+    const clusterIds = chat ? (chat.clusters?.map(({ id }) => id) ?? [chat.clusterId]) : [];
+
+    for (const clusterId of clusterIds) {
+      for (const feature of this.dependencies.clusterFeatures?.(clusterId) ?? []) features.add(feature);
+    }
+
+    return features as ReadonlySet<AiToolFeature>;
   }
 
   get(chatId: string): AiChatSnapshot | undefined {
@@ -645,7 +655,10 @@ export class AiChatHost {
       background: {
         request,
         tools: aiTools.filter(
-          (tool) => tool.access === "read" && wanted.has(tool.name) && isAiToolOffered(tool, this.toolFeatures()),
+          (tool) =>
+            tool.access === "read" &&
+            wanted.has(tool.name) &&
+            isAiToolOffered(tool, this.toolFeatures({ clusterId: request.clusterId })),
         ),
         toolCalls: 0,
         texts: [],
@@ -718,8 +731,14 @@ export class AiChatHost {
       return { ok: false, text: `There is no tool ${name}.` };
     }
 
-    if (!isAiToolOffered(tool, this.toolFeatures())) {
-      return { ok: false, text: `${name} is not available: the user has turned its view off.` };
+    if (!isAiToolOffered(tool, this.toolFeatures(chat))) {
+      return {
+        ok: false,
+        text:
+          tool.feature === "gpus"
+            ? `${name} is not available: the cluster has no GPU nodes.`
+            : `${name} is not available: the user has turned its view off.`,
+      };
     }
 
     if (tool.access === "change" && !chat.allowChanges) {

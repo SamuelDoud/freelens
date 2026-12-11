@@ -10,6 +10,7 @@ import { runInAction } from "mobx";
 import clusterFramesInjectable from "../../../common/cluster-frames.injectable";
 import k8sRequestInjectable from "../../../main/k8s-request.injectable";
 import aiSpendMeterInjectable from "../../ai-spending/main/spend-meter.injectable";
+import gpuClustersInjectable from "../../gpus/main/gpu-clusters.injectable";
 import { chatSkills } from "../../skills/main/chat-skills";
 import skillsServiceInjectable from "../../skills/main/skills-service.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
@@ -35,6 +36,7 @@ const aiChatHostInjectable = getInjectable({
     const clusterFrames = di.inject(clusterFramesInjectable);
     const k8sRequest = di.inject(k8sRequestInjectable);
     const logger = di.inject(loggerInjectionToken);
+    const gpuClusters = di.inject(gpuClustersInjectable);
     const preferences = () => state.aiChat ?? defaultAiChatPreferences;
     // Injected on use: the MCP server and the window call back into the host.
     const mcpServer = () => di.inject(aiMcpServerInjectable);
@@ -108,6 +110,7 @@ const aiChatHostInjectable = getInjectable({
       musePlanUsage: () => di.inject(aiCliDiscoveryInjectable).musePlanUsage(),
       skills: () => chatSkills(di.inject(skillsServiceInjectable)),
       toolFeatures: () => visualizationsOn(state.visualizations),
+      clusterFeatures: (clusterId) => new Set(gpuClusters.has(clusterId) ? (["gpus"] as const) : []),
     });
 
     return host;
