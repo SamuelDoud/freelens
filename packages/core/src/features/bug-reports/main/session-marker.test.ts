@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { SessionMarker } from "./session-marker";
 
-const setUp = (initial: string | undefined, crashDump = false) => {
+const setUp = (initial: string | undefined, dumpWrittenAt?: number) => {
   let file = initial;
   const marker = new SessionMarker({
     read: async () => file,
@@ -16,7 +16,7 @@ const setUp = (initial: string | undefined, crashDump = false) => {
     removeSync: () => {
       file = undefined;
     },
-    crashDumpSince: async () => crashDump,
+    crashDumpSince: async (time) => dumpWrittenAt !== undefined && dumpWrittenAt >= time,
     now: () => 1000,
   });
 
@@ -36,12 +36,16 @@ describe("SessionMarker", () => {
   it("finds a session that did not quit, and whether it crashed or was killed", async () => {
     const previous = JSON.stringify({ pid: 7, startedAt: 500 });
 
-    expect(await setUp(previous).marker.begin(42)).toEqual({
-      pid: 7,
-      startedAt: 500,
-      native: false,
-    });
-    expect(await setUp(previous, true).marker.begin(42)).toMatchObject({ native: true });
+    const killed = await setUp(previous).marker.begin(42);
+
+    expect(killed).toMatchObject({ pid: 7, startedAt: 500 });
+    expect(await killed?.crashedSince(0)).toBe(false);
+
+    const crashed = await setUp(previous, 900).marker.begin(42);
+
+    expect(await crashed?.crashedSince(0)).toBe(true);
+    // A dump before the session's last recorded crash belongs to that crash
+    expect(await crashed?.crashedSince(950)).toBe(false);
   });
 
   it("ignores a marker it cannot read", async () => {

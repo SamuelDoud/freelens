@@ -143,6 +143,15 @@ export class CrashStore {
     return fresh;
   }
 
+  /** When the last crash was recorded, in epoch milliseconds, if any was */
+  async lastRecordedAt(): Promise<number | undefined> {
+    await this.load();
+
+    const times = this.crashes.map((crash) => Date.parse(crash.at)).filter(Number.isFinite);
+
+    return times.length ? Math.max(...times) : undefined;
+  }
+
   async get(id: string): Promise<CrashSummary | undefined> {
     await this.load();
 

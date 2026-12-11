@@ -10,8 +10,11 @@ export interface SessionRecord {
 }
 
 export interface PreviousSession extends SessionRecord {
-  /** Electron wrote a crash dump during it: the process crashed rather than being killed */
-  readonly native: boolean;
+  /**
+   * Electron wrote a crash dump during it after `since`: the process crashed rather than being
+   * killed. The dumps of the session's other processes that crashed are older than their record.
+   */
+  crashedSince(since: number): Promise<boolean>;
 }
 
 export interface SessionMarkerDependencies {
@@ -65,7 +68,12 @@ export class SessionMarker {
       return undefined;
     }
 
-    return { ...previous, native: await this.dependencies.crashDumpSince(previous.startedAt).catch(() => false) };
+    const { startedAt } = previous;
+
+    return {
+      ...previous,
+      crashedSince: (since) => this.dependencies.crashDumpSince(Math.max(startedAt, since)).catch(() => false),
+    };
   }
 
   end(): void {
