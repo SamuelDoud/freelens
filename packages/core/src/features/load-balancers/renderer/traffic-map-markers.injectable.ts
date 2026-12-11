@@ -84,8 +84,19 @@ const trafficMapMarkersInjectable = getInjectable({
       verdicts: (inputs) => {
         const results = sweep.report()?.results ?? {};
         const context = environment.context({
+          ...environment.storedLists(),
           ...(read && !environment.context().services ? { services: read } : {}),
           ...(sweep.cloud() ? { cloud: sweep.cloud() } : {}),
+          // The map reads the Services its routes and Ingresses send to: it knows which are missing.
+          lookupService: (namespace, name) => {
+            const lookup = inputs.service(namespace, name);
+
+            return lookup?.state === "found"
+              ? (lookup.service as unknown as K8sObject)
+              : lookup?.state === "missing"
+                ? null
+                : undefined;
+          },
         });
         const cloudOf = (object: K8sObject) => (object.metadata.uid ? results[object.metadata.uid] : undefined);
 

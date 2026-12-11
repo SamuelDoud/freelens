@@ -5,6 +5,7 @@
 
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
+import { runInAction } from "mobx";
 import { apiBaseServerAddressInjectionToken } from "../../../common/k8s-api/api-base-configs";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import createKubeJsonApiInjectable from "../../../common/k8s-api/create-kube-json-api.injectable";
@@ -35,6 +36,11 @@ export interface LoadBalancerEnvironment {
   served(group: string, kind?: string): boolean;
   /** What the stores hold now: reading it in a reaction observes them. */
   context(extra?: Partial<LbContext>): LbContext;
+  /**
+   * The custom resources the stores hold (MetalLB, the AWS Load Balancer Controller, Gateway API
+   * routes). Looking a store up can create it, so this is never called while rendering.
+   */
+  storedLists(): Partial<LbContext>;
   /** The version of a kind the cluster serves, to read it; undefined when it does not serve it. */
   versionOf(group: string, kind: string): string | undefined;
   /** The cloud whose credentials are tied to the cluster; asked of the main process, kept a minute. */
@@ -109,19 +115,22 @@ const loadBalancerEnvironmentInjectable = getInjectable({
                 },
               }
             : {}),
-          ...(loaded(storeOf("metallb.io", "IPAddressPool"))?.length
-            ? { metallbPools: loaded(storeOf("metallb.io", "IPAddressPool")) }
-            : {}),
-          ...(loaded(storeOf("metallb.io", "ServiceL2Status"))?.length
-            ? { l2Statuses: loaded(storeOf("metallb.io", "ServiceL2Status")) }
-            : {}),
-          ...(loaded(storeOf("elbv2.k8s.aws", "TargetGroupBinding"))
-            ? { targetGroupBindings: loaded(storeOf("elbv2.k8s.aws", "TargetGroupBinding")) }
-            : {}),
-          routes: routeKinds.flatMap((kind) => loaded(storeOf("gateway.networking.k8s.io", kind)) ?? []),
           ...extra,
         };
       },
+      storedLists: () =>
+        runInAction(() => {
+          const pools = loaded(storeOf("metallb.io", "IPAddressPool"));
+          const statuses = loaded(storeOf("metallb.io", "ServiceL2Status"));
+          const bindings = loaded(storeOf("elbv2.k8s.aws", "TargetGroupBinding"));
+
+          return {
+            ...(pools?.length ? { metallbPools: pools } : {}),
+            ...(statuses?.length ? { l2Statuses: statuses } : {}),
+            ...(bindings ? { targetGroupBindings: bindings } : {}),
+            routes: routeKinds.flatMap((kind) => loaded(storeOf("gateway.networking.k8s.io", kind)) ?? []),
+          };
+        }),
       versionOf: (group, kind) =>
         known().find((resource) => resource.group === group && resource.kind === kind)?.version,
       cloud: async () => {

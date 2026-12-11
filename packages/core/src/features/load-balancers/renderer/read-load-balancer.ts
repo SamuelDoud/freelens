@@ -56,10 +56,11 @@ export const readSurroundings = async (
   object: K8sObject,
 ): Promise<Surroundings> => {
   const { namespace = "", name, uid } = object.metadata;
-  const context = environment.context();
+  const stored = environment.storedLists();
+  const context = environment.context(stored);
   const cloud = await environment.cloud();
   const failures: string[] = [];
-  const extra: { -readonly [Key in keyof LbContext]?: LbContext[Key] } = {};
+  const extra: { -readonly [Key in keyof LbContext]?: LbContext[Key] } = { ...stored };
   const facts: { endpoints?: ObjectFacts["endpoints"]; slicePorts?: string[]; events?: LbEvent[] } = {};
   const attempt = async (what: string, read: () => Promise<void>) => {
     try {
