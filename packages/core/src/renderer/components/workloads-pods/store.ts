@@ -67,8 +67,9 @@ const indexPods = (pods: readonly Pod[]): PodIndexes => {
   };
 
   for (const pod of pods) {
-    // A pod that names the same owner twice is listed once for it.
-    for (const ownerId of new Set(pod.getOwnerRefs().map((owner) => owner.uid))) {
+    // A pod that names the same owner twice is listed once for it. The uids come from the metadata:
+    // getOwnerRefs() would copy every reference of every pod at each rebuild to add a namespace.
+    for (const ownerId of new Set((pod.metadata.ownerReferences ?? []).map((owner) => owner.uid))) {
       addToIndex(indexes.byOwnerId, ownerId, pod);
     }
 
