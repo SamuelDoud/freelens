@@ -15,7 +15,16 @@ export interface LbContext {
   readonly served: (group: string, kind?: string) => boolean;
   /** The cloud whose credentials are tied to the cluster; the cloud parts are read only then. */
   readonly cloud?: "aws" | "gcp" | "azure";
+  /**
+   * Every LoadBalancer Service of the cluster, and whatever other Services are known; undefined when
+   * the LoadBalancer Services are not all known.
+   */
   readonly services?: readonly K8sObject[];
+  /**
+   * One Service by name, where `services` is not the whole cluster: null when it does not exist,
+   * undefined when it is not known. Without it, `services` is taken as every Service of the cluster.
+   */
+  readonly lookupService?: (namespace: string, name: string) => K8sObject | null | undefined;
   readonly nodes?: readonly K8sObject[];
   /** The pods a Service selects; undefined when the pods are not known. */
   readonly podsOf?: (service: K8sObject) => readonly K8sObject[] | undefined;

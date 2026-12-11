@@ -13,7 +13,6 @@ import {
 } from "./cloud-refs";
 import { cloudRows } from "./cloud-rows";
 import { endpointsFromPods } from "./endpoints";
-import { detectImplementations } from "./implementations";
 import { allocatedPool, l2Announcer } from "./metallb";
 import { ageMs, formatDuration, isLoadBalancerService, keyOf, plural, statusAddresses, worstOf } from "./objects";
 import { pendingReason } from "./pending";
@@ -41,6 +40,11 @@ export interface LbEvent {
 /** What is read for one object beyond the cluster's lists: its endpoints and events, and the cloud. */
 export interface ObjectFacts {
   readonly endpoints?: readonly LbEndpoint[];
+  /**
+   * The names of the ports a Service's EndpointSlices carry: a port whose named target no pod
+   * declares is in none of them.
+   */
+  readonly slicePorts?: readonly string[];
   readonly events?: readonly LbEvent[];
   readonly cloud?: CloudLbState;
 }
@@ -105,14 +109,26 @@ const portDeclared = (pods: readonly K8sObject[], name: string) =>
     ),
   );
 
-/** The named target ports of a Service that no pod it selects declares: those pods get no traffic on them. */
-export const missingPortNames = (service: K8sObject, pods: readonly K8sObject[] | undefined): string[] => {
-  if (!pods?.length) return [];
+/**
+ * The named target ports of a Service that no pod it selects declares: those pods get no traffic on
+ * them. Told by the pods when they are known, else by the ports the EndpointSlices carry.
+ */
+export const missingPortNames = (
+  service: K8sObject,
+  pods: readonly K8sObject[] | undefined,
+  slicePorts?: readonly string[],
+): string[] => {
+  const ports = ((service.spec?.ports ?? []) as { name?: string; targetPort?: number | string }[]).filter(
+    (port): port is { name?: string; targetPort: string } =>
+      typeof port.targetPort === "string" && !/^\d+$/.test(port.targetPort),
+  );
+  const missing = pods?.length
+    ? ports.filter(({ targetPort }) => !portDeclared(pods, targetPort))
+    : slicePorts?.length
+      ? ports.filter(({ name }) => !slicePorts.includes(name ?? ""))
+      : [];
 
-  return ((service.spec?.ports ?? []) as { targetPort?: number | string }[])
-    .map(({ targetPort }) => targetPort)
-    .filter((target): target is string => typeof target === "string" && !/^\d+$/.test(target))
-    .filter((name, index, all) => all.indexOf(name) === index && !portDeclared(pods, name));
+  return [...new Set(missing.map(({ targetPort }) => targetPort))];
 };
 
 const describePorts = (service: K8sObject) =>
@@ -155,9 +171,8 @@ const implementationText = (service: K8sObject, context: LbContext, announcer: s
   if (context.cloud === "aws") return "AWS";
   if (context.cloud === "gcp") return "Google Cloud";
 
-  return detectImplementations(context)
-    .map(({ name }) => name)
-    .join(", ");
+  // Which of the cluster's implementations gave this address is not known: naming one would be a guess.
+  return "";
 };
 
 /** The health of a LoadBalancer Service's load balancer, from its objects, and the cloud when given. */
@@ -282,7 +297,7 @@ export const analyzeService = (service: K8sObject, context: LbContext, facts: Ob
     }
   }
 
-  const missing = missingPortNames(service, pods);
+  const missing = missingPortNames(service, pods, facts.slicePorts);
 
   rows.push({
     label: "Ports",
@@ -437,9 +452,13 @@ export const analyzeIngress = (ingress: K8sObject, context: LbContext, facts: Ob
 
   for (const backend of ingressBackendServices(ingress)) {
     const key = `${ingress.metadata.namespace}/${backend.name}`;
-    const service = services?.get(key);
+    const service = context.lookupService
+      ? context.lookupService(ingress.metadata.namespace ?? "", backend.name)
+      : services
+        ? (services.get(key) ?? null)
+        : undefined;
 
-    if (services && !service) {
+    if (service === null) {
       backendLines.push({ status: "error", text: `${backend.name}: the Service does not exist` });
       continue;
     }

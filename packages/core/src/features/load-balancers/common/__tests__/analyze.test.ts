@@ -228,6 +228,24 @@ describe("a LoadBalancer Service", () => {
     expect(report.rows.find((row) => row.label === "Ports")?.lines?.[0].text).toMatch(/named https/);
   });
 
+  it("tells a named port no pod declares from the EndpointSlices when the pods are not known", () => {
+    const svc = service("app", "api", {
+      ip: "203.0.113.52",
+      ports: [
+        { name: "http", port: 80, targetPort: "http" },
+        { name: "https", port: 443, targetPort: "https" },
+      ] as never,
+    });
+    const report = analyzeService(svc, contextOf(), {
+      endpoints: [{ ready: true, terminating: false }],
+      slicePorts: ["http"],
+    });
+
+    expect(report.rows.find((row) => row.label === "Ports")?.lines?.map((line) => line.text)).toEqual([
+      "No pod the Service selects declares a container port named https: those pods get no traffic on it.",
+    ]);
+  });
+
   it("reads failing readiness gates of the load balancer", () => {
     const svc = service("app", "web", { ip: "203.0.113.10" });
     const gate = {
@@ -432,6 +450,34 @@ describe("an Ingress", () => {
       "web: the Service has no port 8443",
     );
     expect(report.verdict.status).toBe("error");
+  });
+});
+
+describe("an Ingress whose Services are looked up one by one", () => {
+  it("says a backend is missing only when the lookup knows it does not exist", () => {
+    const ingress: K8sObject = {
+      metadata: { name: "shop", namespace: "app" },
+      spec: {
+        rules: [
+          {
+            http: {
+              paths: [
+                { backend: { service: { name: "gone", port: { number: 80 } } } },
+                { backend: { service: { name: "unreadable", port: { number: 80 } } } },
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const report = analyzeIngress(
+      ingress,
+      contextOf({ services: [], lookupService: (_, name) => (name === "gone" ? null : undefined) }),
+    );
+
+    expect(report.rows.find((row) => row.label === "Backends")?.lines?.map((line) => line.text)).toEqual([
+      "gone: the Service does not exist",
+    ]);
   });
 });
 

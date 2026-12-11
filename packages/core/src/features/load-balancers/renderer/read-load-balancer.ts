@@ -41,6 +41,9 @@ export const eventsOf = (items: readonly K8sObject[], now: number): LbEvent[] =>
       ...(event.count ? { count: Number(event.count) } : {}),
     }));
 
+const statusOf = (error: unknown) =>
+  (error as { statusCode?: number; code?: number })?.statusCode ?? (error as { code?: number })?.code;
+
 const selector = (labels: Record<string, string>) =>
   Object.entries(labels)
     .map(([key, value]) => `${key}=${value}`)
@@ -57,7 +60,7 @@ export const readSurroundings = async (
   const cloud = await environment.cloud();
   const failures: string[] = [];
   const extra: { -readonly [Key in keyof LbContext]?: LbContext[Key] } = {};
-  const facts: { endpoints?: ObjectFacts["endpoints"]; events?: LbEvent[] } = {};
+  const facts: { endpoints?: ObjectFacts["endpoints"]; slicePorts?: string[]; events?: LbEvent[] } = {};
   const attempt = async (what: string, read: () => Promise<void>) => {
     try {
       await read();
@@ -87,13 +90,22 @@ export const readSurroundings = async (
   if (kind === "Service") {
     reads.push(
       attempt("its EndpointSlices", async () => {
-        facts.endpoints = endpointsFromSlices(
-          itemsOf(
-            await environment.get(`/apis/discovery.k8s.io/v1/namespaces/${ns}/endpointslices`, {
-              labelSelector: `kubernetes.io/service-name=${name}`,
-            }),
-          ),
+        const slices = itemsOf(
+          await environment.get(`/apis/discovery.k8s.io/v1/namespaces/${ns}/endpointslices`, {
+            labelSelector: `kubernetes.io/service-name=${name}`,
+          }),
         );
+
+        facts.endpoints = endpointsFromSlices(slices);
+        facts.slicePorts = [
+          ...new Set(
+            slices
+              .filter((slice) => ((slice as { endpoints?: unknown[] }).endpoints ?? []).length)
+              .flatMap((slice) =>
+                ((slice as { ports?: { name?: string }[] }).ports ?? []).map(({ name: port }) => port ?? ""),
+              ),
+          ),
+        ];
       }),
     );
 
@@ -134,10 +146,18 @@ export const readSurroundings = async (
     );
   }
 
-  if (!context.services && kind !== "Service") {
+  if (!context.services) {
     reads.push(
       attempt("the Services", async () => {
         const found: K8sObject[] = [];
+        const lookups = new Map<string, K8sObject | null>();
+
+        // Not every API server selects Services by type; without it, what needs every load balancer is left out.
+        const all = await environment
+          .get("/api/v1/services", { fieldSelector: "spec.type=LoadBalancer" })
+          .then(itemsOf, () => undefined);
+
+        found.push(...(all ?? []));
 
         if (kind === "Gateway") {
           found.push(
@@ -155,24 +175,30 @@ export const readSurroundings = async (
               }),
             ),
           );
-        } else {
-          // Not every API server can select Services by their type: then only the backends are read.
-          found.push(
-            ...(await environment
-              .get("/api/v1/services", { fieldSelector: "spec.type=LoadBalancer" })
-              .then(itemsOf, () => [])),
-          );
-
-          for (const backend of ingressBackendServices(object).slice(0, maxBackendsRead)) {
-            const service = await environment
-              .get(`/api/v1/namespaces/${ns}/services/${encodeURIComponent(backend.name)}`)
-              .catch(() => undefined);
-
-            if (service) found.push(service as K8sObject);
-          }
         }
 
-        extra.services = found;
+        if (kind === "Ingress") {
+          for (const backend of ingressBackendServices(object).slice(0, maxBackendsRead)) {
+            const key = `${namespace}/${backend.name}`;
+
+            if (lookups.has(key)) continue;
+
+            try {
+              const service = (await environment.get(
+                `/api/v1/namespaces/${ns}/services/${encodeURIComponent(backend.name)}`,
+              )) as K8sObject;
+
+              lookups.set(key, service);
+              found.push(service);
+            } catch (error) {
+              if (statusOf(error) === 404) lookups.set(key, null);
+            }
+          }
+
+          extra.lookupService = (serviceNamespace, serviceName) => lookups.get(`${serviceNamespace}/${serviceName}`);
+        }
+
+        if (all) extra.services = found;
       }),
     );
   }

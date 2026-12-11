@@ -9,6 +9,7 @@ import { apiBaseServerAddressInjectionToken } from "../../../common/k8s-api/api-
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import createKubeJsonApiInjectable from "../../../common/k8s-api/create-kube-json-api.injectable";
 import { apiKubePrefix } from "../../../common/vars";
+import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import ingressClassStoreInjectable from "../../../renderer/components/network-ingresses/ingress-class-store.injectable";
@@ -59,6 +60,7 @@ const loadBalancerEnvironmentInjectable = getInjectable({
     const nodes = di.inject(nodeStoreInjectable) as unknown as AnyStore;
     const pods = di.inject(podStoreInjectable) as unknown as AnyStore;
     const ingressClasses = di.inject(ingressClassStoreInjectable) as unknown as AnyStore;
+    const namespaces = di.inject(clusterFrameContextForNamespacedResourcesInjectable);
     // Without the frame's notification of a 403: a list the user may not read leaves a part out.
     const api = di.inject(createKubeJsonApiInjectable)({
       serverAddress: di.inject(apiBaseServerAddressInjectionToken),
@@ -80,18 +82,24 @@ const loadBalancerEnvironmentInjectable = getInjectable({
       served,
       context: (extra = {}) => {
         const podsLoaded = pods.isLoaded && !pods.failedLoading;
+        // A store holds the namespaces the window shows: only with every one of them is a Service
+        // missing from it missing from the cluster.
+        const all = namespaces.hasSelectedAll;
+        const shown = (namespace: string | undefined) => all || namespaces.contextNamespaces.includes(namespace ?? "");
 
         return {
           now: Date.now(),
           served,
-          ...(loaded(services) ? { services: loaded(services) } : {}),
+          ...(all && loaded(services) ? { services: loaded(services) } : {}),
           ...(loaded(nodes)?.length ? { nodes: loaded(nodes) } : {}),
           ...(loaded(ingressClasses) ? { ingressClasses: loaded(ingressClasses) } : {}),
           ...(podsLoaded
             ? {
-                systemPods: k8s(pods.getAllByNs("kube-system")),
+                ...(shown("kube-system") ? { systemPods: k8s(pods.getAllByNs("kube-system")) } : {}),
                 podsOf: (service: K8sObject) => {
                   const selector = Object.entries((service.spec?.selector ?? {}) as Record<string, string>);
+
+                  if (!shown(service.metadata.namespace)) return undefined;
 
                   return selector.length
                     ? k8s(pods.getAllByNs(service.metadata.namespace ?? "")).filter((pod) =>
