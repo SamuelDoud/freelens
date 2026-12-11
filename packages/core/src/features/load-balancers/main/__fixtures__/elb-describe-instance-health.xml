@@ -1,0 +1,19 @@
+<DescribeInstanceHealthResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2012-06-01/">
+  <DescribeInstanceHealthResult>
+    <InstanceStates>
+      <member>
+        <Description>N/A</Description>
+        <InstanceId>i-0aaaaaaaaaaaaaaaa</InstanceId>
+        <ReasonCode>N/A</ReasonCode>
+        <State>InService</State>
+      </member>
+      <member>
+        <Description>Instance has failed at least the UnhealthyThreshold number of health checks consecutively.</Description>
+        <InstanceId>i-0bbbbbbbbbbbbbbbb</InstanceId>
+        <ReasonCode>Instance</ReasonCode>
+        <State>OutOfService</State>
+      </member>
+    </InstanceStates>
+  </DescribeInstanceHealthResult>
+  <ResponseMetadata><RequestId>3b5d0b8a-0000-4000-8000-000000000008</RequestId></ResponseMetadata>
+</DescribeInstanceHealthResponse>

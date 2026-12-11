@@ -1,0 +1,17 @@
+{
+  "kind": "compute#backendServiceGroupHealth",
+  "healthStatus": [
+    {
+      "ipAddress": "10.8.0.12",
+      "port": 8080,
+      "instance": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-central1-a/instances/gke-web-default-pool-0a1b2c3d-abcd",
+      "healthState": "HEALTHY"
+    },
+    {
+      "ipAddress": "10.8.1.7",
+      "port": 8080,
+      "instance": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-central1-a/instances/gke-web-default-pool-0a1b2c3d-efgh",
+      "healthState": "TIMEOUT"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+<DescribeTagsResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2012-06-01/">
+  <DescribeTagsResult>
+    <TagDescriptions>
+      <member>
+        <LoadBalancerName>a1d2a3b4c5e6f7a8b9c0d1e2f3a4b5c6</LoadBalancerName>
+        <Tags>
+          <member><Key>kubernetes.io/cluster/prod</Key><Value>owned</Value></member>
+          <member><Key>kubernetes.io/service-name</Key><Value>app/web</Value></member>
+        </Tags>
+      </member>
+    </TagDescriptions>
+  </DescribeTagsResult>
+  <ResponseMetadata><RequestId>3b5d0b8a-0000-4000-8000-000000000007</RequestId></ResponseMetadata>
+</DescribeTagsResponse>

@@ -1,0 +1,38 @@
+{
+  "kind": "compute#networkEndpointGroupsListNetworkEndpoints",
+  "items": [
+    {
+      "networkEndpoint": {
+        "ipAddress": "10.8.0.12",
+        "port": 8080,
+        "instance": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-central1-a/instances/gke-web-default-pool-0a1b2c3d-abcd"
+      },
+      "healths": [
+        {
+          "backendService": {
+            "backendService": "https://www.googleapis.com/compute/v1/projects/example-project/global/backendServices/k8s1-0a1b2c3d-app-web-80-0a1b2c3d"
+          },
+          "healthCheck": {
+            "healthCheck": "https://www.googleapis.com/compute/v1/projects/example-project/global/healthChecks/k8s1-0a1b2c3d-app-web-80-0a1b2c3d"
+          },
+          "healthState": "HEALTHY"
+        }
+      ]
+    },
+    {
+      "networkEndpoint": {
+        "ipAddress": "10.8.1.7",
+        "port": 8080,
+        "instance": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-central1-a/instances/gke-web-default-pool-0a1b2c3d-efgh"
+      },
+      "healths": [
+        {
+          "backendService": {
+            "backendService": "https://www.googleapis.com/compute/v1/projects/example-project/global/backendServices/k8s1-0a1b2c3d-app-web-80-0a1b2c3d"
+          },
+          "healthState": "UNHEALTHY"
+        }
+      ]
+    }
+  ]
+}
