@@ -138,6 +138,17 @@ the RBAC rule to grant. It samples only while the page is shown, parses
 `control_plane_health` tool. See [docs/control-plane.md](docs/control-plane.md),
 and [docs/cloud-providers.md](docs/cloud-providers.md) for adding a platform.
 
+### GPUs
+
+On a cluster with GPU nodes, **GPUs** below Nodes shows each GPU's use,
+memory, heat, power and errors, the pods that hold GPUs and leave them idle,
+and the pods waiting for GPUs, from the cluster's Prometheus or straight from
+NVIDIA's DCGM exporters. Checks find idle GPUs, XID and memory errors,
+throttling, unhealthy devices and GPU nodes without an exporter, and the AI
+chat reads it all with its `gpu_health` tool. GPU nodes and pods get a GPU
+section in their details; nothing else changes, and a cluster without GPUs
+sees none of it. See [docs/gpus.md](docs/gpus.md).
+
 ### Cloud integration
 
 On EKS and GKE, Freelens reads the cloud with the credentials the kubeconfig
