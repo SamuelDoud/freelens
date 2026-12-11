@@ -193,6 +193,13 @@ platform's own upgrade findings: EKS cluster insights and GKE deprecation
 insights, with the clients that still call the APIs the upgrade removes. See
 [Cloud integration](cloud-integration.md).
 
+## GPUs
+
+On a cluster with GPU nodes, the GPU checks find pods waiting for GPUs,
+unhealthy GPUs, GPU nodes without a metrics exporter, pods holding idle GPUs,
+XID and memory errors, and throttling. When a GPU counts as idle is set at the
+top of the page. See [GPUs](gpus.md#checks).
+
 ## The AI check model
 
 A model of your choice can read the findings as themes, write a digest of the

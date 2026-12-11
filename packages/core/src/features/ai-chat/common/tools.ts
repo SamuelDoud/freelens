@@ -9,8 +9,11 @@
  */
 export type AiToolAccess = "read" | "navigate" | "change";
 
-/** An optional view a tool reads: the tool is offered only while the user has the view turned on. */
-export type AiToolFeature = "trafficMap" | "reachability";
+/**
+ * What a tool needs to be offered: an optional view the user has turned on, or something the
+ * chat's cluster has, such as GPU nodes.
+ */
+export type AiToolFeature = "trafficMap" | "reachability" | "gpus";
 
 export interface AiToolSpec {
   readonly name: string;
@@ -179,6 +182,22 @@ export const aiTools: readonly AiToolSpec[] = [
           type: "string",
           enum: ["apiserver", "flowcontrol", "storage", "scheduler", "controller-manager", "webhooks", "health"],
         },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "gpu_health",
+    access: "read",
+    feature: "gpus",
+    description:
+      "The cluster's GPUs: inventory by model, how many are allocated and busy, per GPU its utilisation, memory, temperature, power, throttling, XID and ECC errors, the pods that hold GPUs but leave them idle, the pods Pending for want of GPUs, GPU nodes without a metrics exporter, and which metric sources are available and why not. Without arguments for the whole cluster; `node` for one node, `namespace` for its pods, `namespace` with `pod` for one pod. Call it when GPU workloads are slow, fail, stay Pending, or to find GPUs that are wasted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        node: { type: "string", description: "A node's name." },
+        namespace: { type: "string" },
+        pod: { type: "string", description: "A pod's name; needs namespace." },
       },
       additionalProperties: false,
     },
@@ -361,7 +380,7 @@ export const aiTools: readonly AiToolSpec[] = [
     name: "open_view",
     access: "navigate",
     description:
-      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane" (its overview; its parts are "control-plane-api-server", "control-plane-flow-control", "control-plane-storage", "control-plane-scheduler", "control-plane-controller-manager", "control-plane-webhooks"), "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses), "reachability" (what the network policies let through).',
+      'Open the list view of a kind in the Freelens window, or one of the views "cluster-overview", "control-plane" (its overview; its parts are "control-plane-api-server", "control-plane-flow-control", "control-plane-storage", "control-plane-scheduler", "control-plane-controller-manager", "control-plane-webhooks"), "workloads-overview", "helm-releases", "helm-charts", "port-forwards", "traffic-map" (the graph of Gateways, routes, Services and Ingresses), "reachability" (what the network policies let through), "gpus" (the GPUs of a cluster that has GPU nodes).',
     inputSchema: {
       type: "object",
       properties: {

@@ -1,0 +1,30 @@
+# HELP DCGM_FI_DEV_GPU_UTIL_RATIO GPU utilization as a ratio.
+# TYPE DCGM_FI_DEV_GPU_UTIL_RATIO gauge
+DCGM_FI_DEV_GPU_UTIL_RATIO{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",pod="train-0",namespace="team-a",container="trainer"} 0.83
+DCGM_FI_DEV_GPU_UTIL_RATIO{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",pod="train-1",namespace="team-a",container="trainer"} 0.83
+# HELP DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO Ratio of time the graphics engine is active.
+# TYPE DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO gauge
+DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO{gpu="1",UUID="GPU-a1",device="nvidia1",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",GPU_I_PROFILE="1g.10gb",GPU_I_ID="7",pod="notebook-0",namespace="team-b",container="lab"} 0.02
+DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO{gpu="1",UUID="GPU-a1",device="nvidia1",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",GPU_I_PROFILE="3g.40gb",GPU_I_ID="2"} 0.5
+# HELP DCGM_FI_DEV_FB_USED_BYTES Used framebuffer memory in bytes.
+# TYPE DCGM_FI_DEV_FB_USED_BYTES gauge
+DCGM_FI_DEV_FB_USED_BYTES{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",pod="train-0",namespace="team-a",container="trainer"} 64424509440
+DCGM_FI_DEV_FB_USED_BYTES{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c",pod="train-1",namespace="team-a",container="trainer"} 64424509440
+# HELP DCGM_FI_DEV_FB_CAPACITY_BYTES Framebuffer capacity in bytes.
+# TYPE DCGM_FI_DEV_FB_CAPACITY_BYTES gauge
+DCGM_FI_DEV_FB_CAPACITY_BYTES{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 85899345920
+# HELP DCGM_FI_DEV_SM_CLOCK_HERTZ SM clock in hertz.
+# TYPE DCGM_FI_DEV_SM_CLOCK_HERTZ gauge
+DCGM_FI_DEV_SM_CLOCK_HERTZ{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 1980000000
+# HELP DCGM_FI_DEV_XID_ERROR Value of the last XID error encountered.
+# TYPE DCGM_FI_DEV_XID_ERROR gauge
+DCGM_FI_DEV_XID_ERROR{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 79
+# HELP DCGM_FI_DEV_CLOCKS_EVENT_REASONS Clock event reasons.
+# TYPE DCGM_FI_DEV_CLOCKS_EVENT_REASONS gauge
+DCGM_FI_DEV_CLOCKS_EVENT_REASONS{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 68
+# HELP DCGM_FI_DEV_ROW_REMAP_FAILED Whether remapping of rows has failed
+# TYPE DCGM_FI_DEV_ROW_REMAP_FAILED gauge
+DCGM_FI_DEV_ROW_REMAP_FAILED{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 1
+# HELP DCGM_FI_DEV_ECC_DBE_VOL_TOTAL Total number of double-bit volatile ECC errors.
+# TYPE DCGM_FI_DEV_ECC_DBE_VOL_TOTAL counter
+DCGM_FI_DEV_ECC_DBE_VOL_TOTAL_total{gpu="0",UUID="GPU-a0",device="nvidia0",modelName="NVIDIA H100 80GB HBM3",Hostname="gpu-node-c"} 3

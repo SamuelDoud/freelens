@@ -78,6 +78,13 @@ export interface AiToolExecutorDependencies {
   reachability?: AiReachabilityTools;
   /** The Control plane view; `control_plane_health` says it is not available without it. */
   controlPlane?: AiControlPlaneTools;
+  /** The GPUs view; `gpu_health` says it is not available without it. */
+  gpus?: AiGpuTools;
+}
+
+/** What `gpu_health` reads, in the GPUs feature: the text the model reads. */
+export interface AiGpuTools {
+  health: (scope: { node?: string; namespace?: string; pod?: string }) => Promise<string>;
 }
 
 /** What `network_reachability` reads, in the reachability feature: the text the model reads. */
@@ -207,6 +214,7 @@ const clusterTextTools = new Set([
   "gateway_route_for",
   "network_reachability",
   "control_plane_health",
+  "gpu_health",
   "list_check_findings",
   "test_check",
   "propose_check",
@@ -450,6 +458,22 @@ export class AiToolExecutor {
         }
 
         return controlPlane.health(str(args, "window") ?? "1h", str(args, "component"));
+      }
+
+      case "gpu_health": {
+        const gpus = this.dependencies.gpus;
+
+        if (!gpus) {
+          throw new ToolError("The GPUs are not available in this window.");
+        }
+
+        const scope = { node: str(args, "node"), namespace: str(args, "namespace"), pod: str(args, "pod") };
+
+        if (scope.pod && !scope.namespace) {
+          throw new ToolError("A pod needs its namespace.");
+        }
+
+        return gpus.health(scope);
       }
 
       case "get_current_view": {

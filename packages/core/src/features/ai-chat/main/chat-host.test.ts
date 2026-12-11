@@ -169,6 +169,33 @@ describe("AiChatHost", () => {
     expect(offered()).not.toContain("gateway_route_for");
   });
 
+  it("offers gpu_health only to a chat whose cluster has GPU nodes", async () => {
+    const gpuClusters = new Set(["cluster-2"]);
+
+    host = new AiChatHost({
+      ...dependencies,
+      clusterFeatures: (clusterId) => new Set(gpuClusters.has(clusterId) ? (["gpus"] as const) : []),
+    });
+
+    const withoutGpus = host.create({ clusterId: "cluster-1", clusterName: "homelab" }).id;
+    const withGpus = host.create({ clusterId: "cluster-2", clusterName: "gpus" }).id;
+    const offered = (id: string) => host.toolsFor(id)?.map(({ name }) => name);
+
+    expect(offered(withoutGpus)).not.toContain("gpu_health");
+    expect(offered(withGpus)).toContain("gpu_health");
+
+    await running(withoutGpus);
+
+    expect(await host.callTool(withoutGpus, "gpu_health", {})).toEqual({
+      ok: false,
+      text: "gpu_health is not available: the cluster has no GPU nodes.",
+    });
+
+    gpuClusters.add("cluster-1");
+
+    expect(offered(withoutGpus)).toContain("gpu_health");
+  });
+
   it("refuses a change tool while the chat does not allow changes, without reaching the cluster", async () => {
     const { id } = host.create({ clusterId: "cluster-1", clusterName: "homelab" });
 

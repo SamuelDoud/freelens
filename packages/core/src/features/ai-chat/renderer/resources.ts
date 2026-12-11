@@ -4,6 +4,7 @@
  */
 
 import { controlPlanePages, controlPlaneViewName } from "../../control-plane/common/pages";
+import { gpusRoutePath } from "../../gpus/common/gpus-route.injectable";
 
 import type { KubeApiResource } from "../../../common/rbac";
 
@@ -152,6 +153,7 @@ export const namedViewPaths: Record<string, string> = {
   "port-forwards": "/port-forwards",
   "traffic-map": "/traffic-map",
   reachability: "/reachability",
+  gpus: gpusRoutePath,
 };
 
 /** The list view of a resource in Freelens, if it has one. */
