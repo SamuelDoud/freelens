@@ -46,11 +46,8 @@
 
 // Pulses a few times to catch the eye, then settles on the static aura above. Set only while the
 // button can be seen (see ai-chat-button.tsx), so it never runs in a hidden cluster frame.
-// In steps: a smooth pulse makes the window draw a frame at the display's rate for as long as it
-// lasts, which without a GPU is most of what opening a cluster costs the GPU process. Eight steps
-// each way still read as a pulse, and draw about a tenth of the frames.
 .pulsing::after {
-  animation: aiChatGlow 1.8s steps(8) 4;
+  animation: aiChatGlow 1.8s ease-in-out 4;
 }
 
 @keyframes aiChatGlow {
