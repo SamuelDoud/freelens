@@ -27,6 +27,8 @@ export interface GpuHealthFinding {
   readonly name: string;
   readonly namespace?: string;
   readonly message: string;
+  /** The check's title, to group its findings under. */
+  readonly title?: string;
 }
 
 export interface GpuHealthInput {
@@ -42,6 +44,8 @@ export interface GpuHealthInput {
 export const maxHealthChars = 8_000;
 const maxGpus = 20;
 const maxListed = 20;
+/** Findings listed per check: the count says how many more there are. */
+const perCheck = 5;
 
 const podName = (pod: { namespace: string; name: string }) => `${pod.namespace}/${pod.name}`;
 
@@ -169,6 +173,36 @@ export const formatGpuHealth = ({ index, scope, view, signals, findings, podsLoa
     if (view.missing.includes("xid")) lines.push("XID: none reported since the exporter started.");
   }
 
+  const scopedFindings = findings.filter((finding) =>
+    finding.kind === "Node"
+      ? !scope.namespace && !scope.pod && (!scope.node || finding.name === scope.node)
+      : inScopePod({ namespace: finding.namespace ?? "", name: finding.name }),
+  );
+
+  if (scopedFindings.length > 0) {
+    const byCheck = new Map<string, GpuHealthFinding[]>();
+
+    for (const finding of scopedFindings) {
+      byCheck.set(finding.checkId, [...(byCheck.get(finding.checkId) ?? []), finding]);
+    }
+
+    lines.push(`Findings of the GPU checks, by check: ${scopedFindings.length}`);
+
+    for (const [checkId, each] of byCheck) {
+      lines.push(`- ${each[0].title ?? checkId}: ${each.length}`);
+
+      for (const finding of each.slice(0, perCheck)) {
+        const object = finding.namespace ? `${finding.namespace}/${finding.name}` : finding.name;
+
+        lines.push(`  - [${finding.severity}] ${finding.kind} ${object}: ${finding.message}`);
+      }
+
+      if (each.length > perCheck) lines.push(`  - and ${each.length - perCheck} more`);
+    }
+  } else {
+    lines.push("Findings of the GPU checks: none.");
+  }
+
   const readings = (view?.readings ?? []).filter((reading) => {
     const node = nodeOfReading(index, reading);
 
@@ -179,7 +213,8 @@ export const formatGpuHealth = ({ index, scope, view, signals, findings, podsLoa
   });
 
   if (readings.length > 0) {
-    const worst = readings.toSorted((left, right) => badness(right) - badness(left)).slice(0, maxGpus);
+    const limit = scope.node || scope.namespace || scope.pod ? maxGpus : maxGpus / 2;
+    const worst = readings.toSorted((left, right) => badness(right) - badness(left)).slice(0, limit);
 
     lines.push(
       `GPUs now${readings.length > worst.length ? ` (the ${worst.length} worst of ${readings.length})` : ""}:`,
@@ -188,26 +223,6 @@ export const formatGpuHealth = ({ index, scope, view, signals, findings, podsLoa
     for (const reading of worst) {
       lines.push(readingLine(index, reading, podsOfReading(index, nodeOfReading(index, reading), reading)));
     }
-  }
-
-  const scopedFindings = findings.filter((finding) =>
-    finding.kind === "Node"
-      ? !scope.namespace && !scope.pod && (!scope.node || finding.name === scope.node)
-      : inScopePod({ namespace: finding.namespace ?? "", name: finding.name }),
-  );
-
-  if (scopedFindings.length > 0) {
-    lines.push("Findings of the GPU checks:");
-
-    for (const finding of scopedFindings.slice(0, maxListed)) {
-      const object = finding.namespace ? `${finding.namespace}/${finding.name}` : finding.name;
-
-      lines.push(`- [${finding.severity}] ${finding.kind} ${object}: ${finding.message}`);
-    }
-
-    if (scopedFindings.length > maxListed) lines.push(`- and ${scopedFindings.length - maxListed} more`);
-  } else {
-    lines.push("Findings of the GPU checks: none.");
   }
 
   if (signals) {

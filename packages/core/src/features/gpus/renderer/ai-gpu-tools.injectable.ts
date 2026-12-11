@@ -6,6 +6,7 @@
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
+import { builtinCheckById } from "../../cluster-checks/common/all-checks";
 import checkResultsInjectable from "../../cluster-checks/renderer/check-results.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { gpuSignalsChannel, gpuViewChannel } from "../common/channels";
@@ -40,7 +41,10 @@ const aiGpuToolsInjectable = getInjectable({
 
         if (index.nodes.size === 0) return "This cluster has no node with GPUs.";
 
-        const findings = checkResults.visible.get().filter(({ checkId }) => checkId.startsWith("gpu-"));
+        const findings = checkResults.visible
+          .get()
+          .filter(({ checkId }) => checkId.startsWith("gpu-"))
+          .map((finding) => ({ ...finding, title: builtinCheckById.get(finding.checkId)?.title ?? finding.checkId }));
         const flagged = new Set(findings.flatMap(({ kind, name }) => (kind === "Node" ? [name] : [])));
         const podNodes = [...index.podsByNode.values()]
           .flat()

@@ -55,7 +55,7 @@ describe("gpu_health's text", () => {
 
     expect(text.length).toBeLessThanOrEqual(maxHealthChars);
     expect(text).toContain("GPUs: 300 on 300 nodes (300 × NVIDIA L4)");
-    expect(text).toContain("the 20 worst of 300");
+    expect(text).toContain("the 10 worst of 300");
     expect(text).toContain("Not collected by the exporter, so unknown (not healthy): ECC uncorrectable, Clock events");
     expect(text).toContain("XID: none reported");
   });
@@ -74,9 +74,42 @@ describe("gpu_health's text", () => {
 
     expect(text).toContain("gpu-0 GPU 0: busy 3 %");
     expect(text).toContain("pods: ml/inference");
-    expect(text).toContain("Pod ml/inference: idle");
+    expect(text).toContain("  - [warning] Pod ml/inference: idle");
     expect(text).not.toContain("other/batch");
     expect(text).not.toContain("gpu-1 GPU");
+  });
+
+  it("lists the findings of every check, a few of each, so that no check is cut off by another", () => {
+    const idle = Array.from({ length: 40 }, (_, position) => ({
+      checkId: "gpu-idle",
+      title: "GPU idle",
+      severity: "warning",
+      kind: "Pod",
+      name: `p${position}`,
+      namespace: "ml",
+      message: "idle",
+    }));
+    const text = formatGpuHealth({
+      index,
+      scope: {},
+      findings: [
+        ...idle,
+        {
+          checkId: "gpu-throttled",
+          title: "GPU throttled",
+          severity: "warning",
+          kind: "Node",
+          name: "gpu-3",
+          message: "hot",
+        },
+      ],
+      podsLoaded: true,
+    });
+
+    expect(text).toContain("- GPU idle: 40");
+    expect(text).toContain("  - and 35 more");
+    expect(text).toContain("- GPU throttled: 1");
+    expect(text).toContain("Node gpu-3: hot");
   });
 
   it("names the GPU nodes when asked about one that is not", () => {
