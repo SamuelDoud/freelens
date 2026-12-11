@@ -398,7 +398,14 @@ export class GpuMonitor {
     const round = this.prometheusRound;
 
     if (liveSource !== "prometheus") {
-      return { id: "prometheus", state: "idle", intervalSeconds: prometheusIntervalSeconds };
+      return {
+        id: "prometheus",
+        state: "idle",
+        unavailable: {
+          reason: "not-needed",
+          message: "Live values come from the exporters; Prometheus gives the ranges.",
+        },
+      };
     }
 
     if (!round) return { id: "prometheus", state: "pending" };

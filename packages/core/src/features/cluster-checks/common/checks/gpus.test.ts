@@ -173,6 +173,40 @@ describe("the GPU checks", () => {
     ]);
   });
 
+  it("count only the GPUs a pod holds, though the node's other GPUs are idle too", () => {
+    const findings = found({
+      nodes: [gpuNode("gpu-a", 4)],
+      pods: [gpuPod("inference", "gpu-a")],
+      gpuSignals: signals({
+        idle: [
+          { node: "gpu-a", uuid: "GPU-0", pods: [{ namespace: "ml", name: "inference" }], maxBusy: 0 },
+          { node: "gpu-a", uuid: "GPU-1", pods: [], maxBusy: 0 },
+          { node: "gpu-a", uuid: "GPU-2", pods: [], maxBusy: 0 },
+          { node: "gpu-a", uuid: "GPU-3", pods: [], maxBusy: 0 },
+        ],
+      }),
+    });
+
+    expect(findings.map(({ message }) => message)).toEqual(["1 GPU under 5 % for 1 h (at most 0 %)"]);
+  });
+
+  it("call every GPU pod of a node idle when the exporter names no pod and every GPU was idle", () => {
+    const findings = found({
+      nodes: [gpuNode("gpu-a", 2)],
+      pods: [gpuPod("whole", "gpu-a")],
+      gpuSignals: signals({
+        idle: [
+          { node: "gpu-a", uuid: "GPU-0", pods: [], maxBusy: 1 },
+          { node: "gpu-a", uuid: "GPU-1", pods: [], maxBusy: 0 },
+        ],
+      }),
+    });
+
+    expect(findings.map(({ name, message }) => [name, message])).toEqual([
+      ["whole", "1 GPU under 5 % for 1 h (at most 1 %)"],
+    ]);
+  });
+
   it("do not call a pod idle before it ran for the whole window", () => {
     const young = gpuPod("young", "gpu-a");
 

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { dcgmExporter } from "../common/exporters";
-import { GpuMonitor, fleetOfReadings, maxTrackedGpus, signalsTtlMs } from "./gpu-monitor";
+import { fleetOfReadings, GpuMonitor, maxTrackedGpus, signalsTtlMs } from "./gpu-monitor";
 
 import type { PrometheusGpuSchema } from "../common/promql";
 import type { GpuReading } from "../common/readings";

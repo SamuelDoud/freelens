@@ -156,28 +156,20 @@ export const gpuChecks: readonly CheckDefinition[] = [
       const index = indexOf(inputs);
       const { thresholdPercent, windowMinutes } = signals.idleSettings;
       const byPod = new Map<GpuPod, { gpus: number; maxBusy: number; fbUsed: number; shared: boolean }>();
-      const idleByNode = new Map<string, number>();
-
-      for (const gpu of signals.idle) {
-        const node = nodeOfReading(index, gpu);
-
-        if (node) idleByNode.set(node, (idleByNode.get(node) ?? 0) + 1);
-      }
+      const unnamedByNode = new Map<string, { count: number; maxBusy: number; named: boolean }>();
 
       for (const gpu of signals.idle) {
         const node = nodeOfReading(index, gpu);
 
         if (!node) continue;
 
-        let pods = confirmedPods(index, node, gpu.pods);
+        const pods = confirmedPods(index, node, gpu.pods);
+        const byNode = unnamedByNode.get(node) ?? { count: 0, maxBusy: 0, named: false };
 
-        // Without a pod the exporter names, a node whose every GPU was idle had every one of its GPU pods idle.
-        if (
-          pods.length === 0 &&
-          (idleByNode.get(node) ?? 0) >= (index.nodes.get(node)?.gpus ?? Number.POSITIVE_INFINITY)
-        ) {
-          pods = [...(index.podsByNode.get(node) ?? [])];
-        }
+        byNode.count += 1;
+        byNode.maxBusy = Math.max(byNode.maxBusy, gpu.maxBusy);
+        byNode.named ||= gpu.pods.length > 0;
+        unnamedByNode.set(node, byNode);
 
         for (const pod of pods) {
           const entry = byPod.get(pod) ?? { gpus: 0, maxBusy: 0, fbUsed: 0, shared: false };
@@ -187,6 +179,16 @@ export const gpuChecks: readonly CheckDefinition[] = [
           entry.fbUsed += gpu.fbUsed ?? 0;
           entry.shared ||= pods.length > 1;
           byPod.set(pod, entry);
+        }
+      }
+
+      // An exporter that names no pod on any GPU of a node: when every GPU of the node was idle, so
+      // was every GPU pod on it, with all the GPUs it holds.
+      for (const [node, { count, maxBusy, named }] of unnamedByNode) {
+        if (named || count < (index.nodes.get(node)?.gpus ?? Number.POSITIVE_INFINITY)) continue;
+
+        for (const pod of index.podsByNode.get(node) ?? []) {
+          if (!byPod.has(pod)) byPod.set(pod, { gpus: pod.devices, maxBusy, fbUsed: 0, shared: false });
         }
       }
 
