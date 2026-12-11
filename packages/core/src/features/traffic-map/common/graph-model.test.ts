@@ -42,6 +42,39 @@ const toWeb = (name = "web", namespace?: string) => [
 ];
 
 describe("the traffic map", () => {
+  it("marks the load balancers it is given verdicts for, and nothing else", () => {
+    const lb = { ...service("shop", "web"), spec: { type: "LoadBalancer", ports: [{ port: 80 }] } };
+    const graph = buildTrafficGraph({
+      ...inputs({
+        gateways: [gateway("infra", "edge", [listener("http", "HTTP", 80)])],
+        routes: [httpRoute("shop", "web", { namespace: "infra", name: "edge" }, toWeb())],
+        services: [lb],
+        ingresses: [
+          ingress("shop", "site", {
+            rules: [{ http: { paths: [{ path: "/", backend: { service: { name: "web", port: { number: 80 } } } }] } }],
+          }),
+        ],
+      }),
+      loadBalancer: (kind, namespace, name) =>
+        kind === "Service"
+          ? { status: "warning", text: `Pending 14 min (${namespace}/${name})` }
+          : kind === "Gateway"
+            ? { status: "ok", text: "Healthy" }
+            : undefined,
+    });
+    const web = node(graph, "svc:gateway:shop/web");
+
+    expect(web.badge).toEqual({ text: "LB", status: "warning" });
+    expect(texts(web.notes)).toContain("Load balancer: Pending 14 min (shop/web). Its details say why.");
+    expect(node(graph, "gateway:infra/edge").badge).toEqual({ text: "LB", status: "ok" });
+    expect(node(graph, "ingress:shop/site").badge).toBeUndefined();
+    expect(
+      buildTrafficGraph(
+        inputs({ services: [lb], routes: [httpRoute("shop", "web", { namespace: "infra", name: "edge" }, toWeb())] }),
+      ).nodes.some((each) => each.badge),
+    ).toBe(false);
+  });
+
   it("draws a Gateway shared by routes of several namespaces, each attached to the listeners that take it", () => {
     const shared = gateway("infra", "shared", [
       listener("http", "HTTP", 80, { allowedRoutes: { namespaces: { from: "All" } } }),

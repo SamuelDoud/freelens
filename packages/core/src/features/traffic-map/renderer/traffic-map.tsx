@@ -16,6 +16,7 @@ import { TabLayout } from "../../../renderer/components/layout/tab-layout";
 import { SelectionFilter } from "../../../renderer/components/namespaces/namespace-select-filter";
 import isSelectionModifierKeyInjectable from "../../../renderer/components/namespaces/namespace-select-filter-model/is-selection-modifier-key.injectable";
 import createStorageInjectable from "../../../renderer/utils/create-storage/create-storage.injectable";
+import trafficMapMarkersInjectable from "../../load-balancers/renderer/traffic-map-markers.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { backendsOfRule } from "../common/describe-route-answer";
 import { namespacedName } from "../common/gateway-api";
@@ -34,6 +35,7 @@ import { setTrafficMap, trafficMapLoads } from "./turn-on";
 import type { ShowDetails } from "../../../renderer/components/kube-detail-params/show-details.injectable";
 import type { IsSelectionModifierKey } from "../../../renderer/components/namespaces/namespace-select-filter-model/is-selection-modifier-key.injectable";
 import type { CreateStorage } from "../../../renderer/utils/create-storage/create-storage.injectable";
+import type { TrafficMapMarkers } from "../../load-balancers/renderer/traffic-map-markers.injectable";
 import type { UserPreferencesState } from "../../user-preferences/common/state.injectable";
 import type { TrafficInputs } from "../common/gateway-api";
 import type { GraphNode, TrafficGraph } from "../common/graph-model";
@@ -50,6 +52,7 @@ interface Dependencies {
   showDetails: ShowDetails;
   createStorage: CreateStorage;
   isSelectionModifierKey: IsSelectionModifierKey;
+  markers: TrafficMapMarkers;
 }
 
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
@@ -188,7 +191,7 @@ const RouteAnswerView = ({ answer, onSelect }: { answer: RouteAnswer; onSelect: 
 );
 
 const NonInjectedTrafficMap = observer(
-  ({ source, state, showDetails, createStorage, isSelectionModifierKey }: Dependencies) => {
+  ({ source, state, showDetails, createStorage, isSelectionModifierKey, markers }: Dependencies) => {
     const [inputs, setInputs] = useState<TrafficInputs>();
     const [graph, setGraph] = useState<TrafficGraph>();
     const filters = useMemo(
@@ -211,16 +214,17 @@ const NonInjectedTrafficMap = observer(
     const latestLayout = useRef("");
 
     useEffect(() => source.open(), [source]);
+    useEffect(() => markers.open(), [markers]);
     useEffect(() => startLayouts(), []);
 
     // Built again at most once a second, however many watch events arrive.
     useEffect(
       () =>
         reaction(
-          () => ({ inputs: source.inputs(), lookups: source.lookups.get() }),
+          () => ({ inputs: source.inputs(), lookups: source.lookups.get(), markers: markers.version.get() }),
           ({ inputs: current }) => {
             setInputs(current);
-            setGraph(buildTrafficGraph(current));
+            setGraph(buildTrafficGraph({ ...current, loadBalancer: markers.verdicts(current) }));
           },
           { delay: 1000, fireImmediately: true },
         ),
@@ -400,7 +404,10 @@ const NonInjectedTrafficMap = observer(
               plain
               label="Refresh"
               tooltip="Read the Services and the endpoints again"
-              onClick={() => source.refresh()}
+              onClick={() => {
+                source.refresh();
+                markers.refresh();
+              }}
             />
             <Button
               plain
@@ -613,5 +620,6 @@ export const TrafficMap = withInjectables<Dependencies>(NonInjectedTrafficMap, {
     showDetails: di.inject(showDetailsInjectable),
     createStorage: di.inject(createStorageInjectable),
     isSelectionModifierKey: di.inject(isSelectionModifierKeyInjectable),
+    markers: di.inject(trafficMapMarkersInjectable),
   }),
 });

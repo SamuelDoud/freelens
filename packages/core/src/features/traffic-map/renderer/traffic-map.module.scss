@@ -226,6 +226,32 @@
   font-weight: 500;
 }
 
+.badge {
+  --badge: var(--textColorTertiary);
+
+  &.ok {
+    --badge: var(--colorOk);
+  }
+
+  &.warning {
+    --badge: var(--colorWarning);
+  }
+
+  &.error {
+    --badge: var(--colorError);
+  }
+}
+
+.badgeBox {
+  fill: var(--badge);
+}
+
+.badgeText {
+  fill: var(--layoutBackground);
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .nodeDetail {
   fill: var(--textColorSecondary);
   font-size: 10px;
