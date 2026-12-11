@@ -21,6 +21,7 @@ import { NamespacesFilter } from "../../../renderer/components/namespaces/namesp
 import { Switch } from "../../../renderer/components/switch";
 import openAiChatInjectable from "../../ai-chat/renderer/open-ai-chat.injectable";
 import { CheckModelStrip, CheckModelView } from "../../check-model/renderer/check-model-view";
+import { GpuIdleSettingsField } from "../../gpus/renderer/gpu-idle-settings";
 import openTimelineInjectable, {
   findingTime,
   timelineObjectOf,
@@ -617,6 +618,7 @@ const NonInjectedClusterChecks = observer((dependencies: Dependencies) => {
               <span className={styles.note}>
                 {`${enabledCount} checks over every namespace you can list. Nothing on the cluster is changed.`}
               </span>
+              <GpuIdleSettingsField />
               <RelistedNamespaces budget={dependencies.namespaceWatchBudget} reads={checks.namespaceReads} />
             </div>
             {askingAi && <WriteWithAi openAiChat={openAiChat} onDone={() => setAskingAi(false)} />}

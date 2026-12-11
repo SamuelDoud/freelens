@@ -42,6 +42,8 @@ import { registerInjectables as registerFeaturesFeaturesFrameActivityRendererInj
 import { registerInjectables as registerFeaturesFeaturesFrameEvictionRendererInjectables } from "./features/frame-eviction/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFrameRecoveryRendererInjectables } from "./features/frame-recovery/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFreelensServerRendererInjectables } from "./features/freelens-server/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesGpusInjectables } from "./features/gpus/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesGpusRendererInjectables } from "./features/gpus/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmChartsChildFeaturesPreferencesRendererInjectables } from "./features/helm-charts/child-features/preferences/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmReleasesRendererInjectables } from "./features/helm-releases/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHistoryRendererInjectables } from "./features/history/renderer/register-injectables";
@@ -128,6 +130,8 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesFrameEvictionRendererInjectables(di);
   registerFeaturesFeaturesFrameRecoveryRendererInjectables(di);
   registerFeaturesFeaturesFreelensServerRendererInjectables(di);
+  registerFeaturesFeaturesGpusRendererInjectables(di);
+  registerFeaturesFeaturesGpusInjectables(di);
   registerFeaturesFeaturesHelmChartsChildFeaturesPreferencesRendererInjectables(di);
   registerFeaturesFeaturesHelmReleasesRendererInjectables(di);
   registerFeaturesFeaturesHistoryRendererInjectables(di);

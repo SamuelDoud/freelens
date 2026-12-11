@@ -11,6 +11,7 @@ import clusterFrameContextForNamespacedResourcesInjectable from "../../../render
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import cloudPostureInjectable from "../../cloud/renderer/cloud-posture.injectable";
+import gpuSignalsInjectable from "../../gpus/renderer/gpu-signals.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
 import { CheckGovernor } from "../common/custom/check-governor";
@@ -115,6 +116,7 @@ const clusterCheckFindingsInjectable = getInjectable({
     const cluster = di.inject(hostedClusterInjectable);
     const { results, visible, findingsByUid } = di.inject(checkResultsInjectable);
     const cloudPosture = di.inject(cloudPostureInjectable);
+    const gpuSignals = di.inject(gpuSignalsInjectable);
     const runners = observable.map<CheckRunner, number>();
     const clock = observable.box(Date.now());
     let hasRun = false;
@@ -177,7 +179,7 @@ const clusterCheckFindingsInjectable = getInjectable({
           list,
           lists.get().includes(list) ? stores[list].items.slice() : [],
         ]),
-      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded" | "cloudPosture">;
+      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded" | "cloudPosture" | "gpuSignals">;
       const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
       const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
 
@@ -186,6 +188,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         loaded,
         objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
         cloudPosture: cloudPosture.report(),
+        gpuSignals: gpuSignals.report(),
         now: clock.get(),
       };
     };
@@ -247,6 +250,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       const timer = setInterval(() => clock.set(Date.now()), clockTickMs);
       const unsubscribe = subscribe();
       const stopWatchingPosture = cloudPosture.watch();
+      const stopWatchingGpus = gpuSignals.watch();
       let stopped = false;
       let inProgress = false;
       let changedDuringRun = false;
@@ -321,6 +325,7 @@ const clusterCheckFindingsInjectable = getInjectable({
           clock.get();
           enabledChecks.get();
           cloudPosture.report();
+          gpuSignals.report();
           // Reading the length subscribes to every change of an observable array, as a copy would,
           // without copying ten thousand pods on every watch event of a busy cluster.
           lists.get().forEach((list) => stores[list].items.length);
@@ -339,6 +344,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         stopFollowing();
         unsubscribe();
         stopWatchingPosture();
+        stopWatchingGpus();
       };
     };
 
