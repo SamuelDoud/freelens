@@ -1134,7 +1134,14 @@ export class KubeObjectStore<
         background,
         // Show the items received so far while the rest is still streaming
         // in; the merge of the completed load below remains authoritative.
+        // A load in the background is shown by nothing, so its items are
+        // stored once, complete, rather than every page; one that comes on
+        // screen meanwhile publishes its next pages.
         onProgress: (snapshot) => {
+          if (background?.()) {
+            return;
+          }
+
           this.mergeLoadedItems(snapshot, merge, namespaces);
           timing.firstItems();
         },
