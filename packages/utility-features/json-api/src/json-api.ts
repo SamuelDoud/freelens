@@ -195,6 +195,22 @@ type ReadBodyResult = { tooLarge: false; text: string } | { tooLarge: true };
  * stops the transfer. A response without a body stream, such as a 204 or a test double, is
  * read with `text()`.
  */
+function concatChunks(chunks: Uint8Array[], bytes: number): Uint8Array {
+  if (chunks.length === 1) {
+    return chunks[0];
+  }
+
+  const all = new Uint8Array(bytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return all;
+}
+
 async function readBody(res: Response): Promise<ReadBodyResult> {
   const contentLength = Number(res.headers.get("content-length"));
 
@@ -209,9 +225,8 @@ async function readBody(res: Response): Promise<ReadBodyResult> {
   }
 
   const reader = res.body.getReader();
-  const decoder = new TextDecoder();
+  const chunks: Uint8Array[] = [];
   let bytes = 0;
-  let text = "";
 
   for (;;) {
     const { done, value } = await reader.read();
@@ -228,11 +243,12 @@ async function readBody(res: Response): Promise<ReadBodyResult> {
       return { tooLarge: true };
     }
 
-    // `stream: true` keeps the start of a character split between two chunks for the next one.
-    text += decoder.decode(value, { stream: true });
+    chunks.push(value);
   }
 
-  return { tooLarge: false, text: text + decoder.decode() };
+  // Decoded once, from the bytes, as Response#text() does: decoding chunk by chunk into strings
+  // put each body on the JavaScript heap twice, as the pieces and as the joined text the parser reads.
+  return { tooLarge: false, text: new TextDecoder().decode(concatChunks(chunks, bytes)) };
 }
 
 export class JsonApiErrorParsed {
