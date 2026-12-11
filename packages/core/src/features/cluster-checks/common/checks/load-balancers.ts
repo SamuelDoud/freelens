@@ -63,7 +63,6 @@ export const lbContextOf = (inputs: CheckInputs): LbContext => {
   if (known) return known;
 
   const podsLoaded = isLoaded(inputs, "pods");
-  const podsByLabel = podsLoaded ? byLabel(inputs.pods) : undefined;
   const objectsOf = (ref: ResourceRef) => inputs.objectsOf?.(ref);
   const lb = inputs.loadBalancers;
   const context: LbContext = {
@@ -71,14 +70,18 @@ export const lbContextOf = (inputs: CheckInputs): LbContext => {
     get now() {
       return inputs.now;
     },
+    // The pods too, when an analysis needs them, which only a load balancer does: indexing every pod
+    // by label is most of what a run of these checks costs, and is the same on every run.
+    get systemPods() {
+      return podsLoaded ? k8s(byNamespace(inputs.pods).get("kube-system") ?? []) : undefined;
+    },
     served: lb?.served ?? (() => false),
     ...(lb?.cloud ? { cloud: lb.cloud } : {}),
     ...(isLoaded(inputs, "services") ? { services: k8s(inputs.services) } : {}),
     ...(isLoaded(inputs, "nodes") && inputs.nodes.length ? { nodes: k8s(inputs.nodes) } : {}),
     ...(isLoaded(inputs, "ingressClasses") ? { ingressClasses: k8s(inputs.ingressClasses) } : {}),
-    ...(podsByLabel
+    ...(podsLoaded
       ? {
-          systemPods: k8s(byNamespace(inputs.pods).get("kube-system") ?? []),
           podsOf: (service: K8sObject) => {
             const selector = (service.spec?.selector ?? {}) as Record<string, string>;
             const first = Object.entries(selector)[0];
@@ -86,7 +89,7 @@ export const lbContextOf = (inputs: CheckInputs): LbContext => {
             if (!first) return [];
 
             return k8s(
-              (podsByLabel.get(labelKey(service.metadata.namespace, first[0], first[1])) ?? []).filter((pod) =>
+              (byLabel(inputs.pods).get(labelKey(service.metadata.namespace, first[0], first[1])) ?? []).filter((pod) =>
                 matchesSelector(fromMatchLabels(selector), pod.metadata.labels),
               ),
             );

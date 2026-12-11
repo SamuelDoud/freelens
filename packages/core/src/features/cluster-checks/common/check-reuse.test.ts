@@ -214,6 +214,25 @@ describe("CheckReuse", () => {
   });
 });
 
+describe("CheckReuse with the load-balancer checks", () => {
+  it("does not run them again when only the pods change, on a cluster without load balancers", async () => {
+    const reuse = new CheckReuse();
+    // The readiness gates are on the pods themselves: that check reads every pod.
+    const watched = builtinChecks
+      .filter((check) => check.id.startsWith("lb-") && check.id !== "lb-readiness-gate-failing")
+      .map((check) => counting(check.id, check.run));
+    const served = () => false;
+    const step = (pods: KubeObject[]) =>
+      inputs({ pods, loaded: new Set(["pods", "services", "nodes"]), loadBalancers: { served } });
+
+    await runChecksSliced(step([pod("a")]), watched, noYield, undefined, reuse);
+    await runChecksSliced(step([pod("a"), pod("b")]), watched, noYield, undefined, reuse);
+
+    expect(watched.length).toBeGreaterThan(0);
+    expect(watched.map((check) => check.runs)).toEqual(watched.map(() => 1));
+  });
+});
+
 describe("sameInput", () => {
   it("compares lists by their objects, sets by their members and plain objects one level down", () => {
     const a = pod("a");
