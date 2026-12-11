@@ -261,6 +261,10 @@ See [docs/server.md](docs/server.md).
   Kubernetes proxy on another computer over SSH, so the cluster is reached
   with that computer's network and credentials. The proxy binary has to be
   placed on that computer by hand.
+- **Bug reports:** the bug icon in the status bar, or Help → Report a bug,
+  sends a report of this build straight from the app; after a crash Freelens
+  offers to. You see the whole report, redacted, before it is sent, and
+  nothing is sent without your click. See [docs/bug-reports.md](docs/bug-reports.md).
 
 ### Compatibility
 
