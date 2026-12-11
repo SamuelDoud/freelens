@@ -31,6 +31,7 @@ import { byLabel, byNamespace, labelKey } from "./shared";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { SweepItem } from "../../../load-balancers/common/cloud";
 import type { LbContext } from "../../../load-balancers/common/context";
 import type { K8sObject } from "../../../load-balancers/common/objects";
 import type { Condition } from "../../../traffic-map/common/gateway-api";
@@ -42,6 +43,7 @@ const gatewayGroup = "gateway.networking.k8s.io";
 const refs = {
   pools: { kind: "IPAddressPool", apiVersion: "metallb.io/v1beta1" },
   l2Statuses: { kind: "ServiceL2Status", apiVersion: "metallb.io/v1beta1" },
+  targetGroupBindings: { kind: "TargetGroupBinding", apiVersion: "elbv2.k8s.aws/v1beta1" },
   gateways: { kind: "Gateway", apiVersion: `${gatewayGroup}/v1` },
   routes: routeKinds.map((kind) => ({ kind, apiVersion: `${gatewayGroup}/v1` })),
 } satisfies Record<string, ResourceRef | ResourceRef[]>;
@@ -90,6 +92,7 @@ export const lbContextOf = (inputs: CheckInputs): LbContext => {
       : {}),
     ...(nonEmpty(objectsOf(refs.pools)) ? { metallbPools: nonEmpty(objectsOf(refs.pools)) } : {}),
     ...(nonEmpty(objectsOf(refs.l2Statuses)) ? { l2Statuses: nonEmpty(objectsOf(refs.l2Statuses)) } : {}),
+    ...(lb?.cloud === "aws" ? { targetGroupBindings: k8s(objectsOf(refs.targetGroupBindings) ?? []) } : {}),
     routes: k8s(refs.routes.flatMap((ref) => objectsOf(ref) ?? [])),
   };
 
@@ -260,7 +263,7 @@ export const loadBalancerChecks: CheckDefinition[] = [
     severity: "critical",
     remedy:
       "The cloud load balancer's health checks fail for some or all of its targets, so it sends them no traffic. The reason of each target says why: a timeout, a wrong response code, a health-check port nothing listens on. Targets the Local traffic policy explains are not counted.",
-    reads: [refs.gateways],
+    reads: [refs.gateways, refs.targetGroupBindings],
     run: (inputs, finding) => {
       const results = inputs.loadBalancers?.sweep?.results;
 
@@ -483,3 +486,34 @@ export const loadBalancerChecks: CheckDefinition[] = [
     },
   },
 ];
+
+/**
+ * The objects whose cloud side the background sweep reads: those the free signals of the cluster's
+ * objects mark suspicious, with tied cloud credentials. A healthy cluster gives none.
+ */
+export const sweepItemsOf = (inputs: CheckInputs): SweepItem[] => {
+  if (!inputs.loadBalancers?.cloud) return [];
+
+  const context = lbContextOf(inputs);
+  const objects = [
+    ...lbServices(inputs).map((object) => ({ object: object as unknown as K8sObject, kind: "Service" as const })),
+    ...inputs.ingresses.map((object) => ({ object: object as unknown as K8sObject, kind: "Ingress" as const })),
+    ...gatewaysOf(inputs).map((object) => ({ object, kind: "Gateway" as const })),
+  ];
+
+  return objects.flatMap(({ object, kind }) => {
+    const report = analyze(kind, object, context);
+
+    return report.suspicious && report.refs.length && object.metadata.uid
+      ? [
+          {
+            uid: object.metadata.uid,
+            kind,
+            namespace: object.metadata.namespace ?? "",
+            name: object.metadata.name,
+            refs: report.refs,
+          },
+        ]
+      : [];
+  });
+};

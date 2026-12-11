@@ -11,8 +11,11 @@ import clusterFrameContextForNamespacedResourcesInjectable from "../../../render
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import cloudPostureInjectable from "../../cloud/renderer/cloud-posture.injectable";
+import loadBalancerEnvironmentInjectable from "../../load-balancers/renderer/load-balancer-environment.injectable";
+import loadBalancerSweepInjectable from "../../load-balancers/renderer/load-balancer-sweep.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
+import { sweepItemsOf } from "../common/checks/load-balancers";
 import { CheckGovernor } from "../common/custom/check-governor";
 import { groupOf } from "../common/custom/custom-check";
 import { defaultClusterChecksPreferences } from "../common/preferences";
@@ -115,6 +118,8 @@ const clusterCheckFindingsInjectable = getInjectable({
     const cluster = di.inject(hostedClusterInjectable);
     const { results, visible, findingsByUid } = di.inject(checkResultsInjectable);
     const cloudPosture = di.inject(cloudPostureInjectable);
+    const lbEnvironment = di.inject(loadBalancerEnvironmentInjectable);
+    const lbSweep = di.inject(loadBalancerSweepInjectable);
     const runners = observable.map<CheckRunner, number>();
     const clock = observable.box(Date.now());
     let hasRun = false;
@@ -186,6 +191,11 @@ const clusterCheckFindingsInjectable = getInjectable({
         loaded,
         objectsOf: (ref) => customItems.get(refKey(ref)) ?? [],
         cloudPosture: cloudPosture.report(),
+        loadBalancers: {
+          served: lbEnvironment.served,
+          ...(lbSweep.cloud() ? { cloud: lbSweep.cloud() } : {}),
+          ...(lbSweep.report() ? { sweep: lbSweep.report() } : {}),
+        },
         now: clock.get(),
       };
     };
@@ -284,7 +294,10 @@ const clusterCheckFindingsInjectable = getInjectable({
         const startedAt = performance.now();
 
         try {
-          const result = await runChecksSliced(inputsNow(), enabledChecks.get(), undefined, governor);
+          const inputs = inputsNow();
+          const result = await runChecksSliced(inputs, enabledChecks.get(), undefined, governor);
+
+          if (!stopped) lbSweep.plan(() => sweepItemsOf(inputs));
 
           for (const [id, { ms }] of result.stats) {
             if (ms > slowCheckMs && !loggedSlow.has(id)) {
@@ -321,6 +334,7 @@ const clusterCheckFindingsInjectable = getInjectable({
           clock.get();
           enabledChecks.get();
           cloudPosture.report();
+          lbSweep.report();
           // Reading the length subscribes to every change of an observable array, as a copy would,
           // without copying ten thousand pods on every watch event of a busy cluster.
           lists.get().forEach((list) => stores[list].items.length);
@@ -339,6 +353,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         stopFollowing();
         unsubscribe();
         stopWatchingPosture();
+        lbSweep.stop();
       };
     };
 
