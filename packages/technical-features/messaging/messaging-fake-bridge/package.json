@@ -1,6 +1,6 @@
 {
   "name": "@freelensapp/messaging-fake-bridge",
-  "version": "2.10.0-rc.3",
+  "version": "2.11.0-rc.1",
   "private": true,
   "description": "Fake implementation to bridge multiple dependency injection containers.",
   "homepage": "https://freelens.app",
