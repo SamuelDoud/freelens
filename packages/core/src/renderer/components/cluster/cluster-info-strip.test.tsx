@@ -10,6 +10,7 @@ import { clusterOverviewUIBlockInjectionToken } from "@freelensapp/metrics";
 import { getInjectable } from "@ogre-tools/injectable";
 import { act, screen } from "@testing-library/react";
 import { computed, observable, runInAction } from "mobx";
+import { Profiler } from "react";
 import { Cluster } from "../../../common/cluster/cluster";
 import { ClusterMetadataKey } from "../../../common/cluster-types";
 import requestClusterApiUrlInjectable from "../../../features/cluster/connections/renderer/request-api-url.injectable";
@@ -161,6 +162,36 @@ describe("ClusterInfoStrip", () => {
 
     it("shows no kubelet warning while the versions agree", () => {
       expect(screen.queryByTestId("cluster-info-kubelet-warning")).not.toBeInTheDocument();
+    });
+
+    describe("when the strip is measured", () => {
+      let commits: number;
+
+      beforeEach(() => {
+        commits = 0;
+        render(
+          <Profiler id="strip" onRender={() => commits++}>
+            <ClusterInfoStrip />
+          </Profiler>,
+        );
+        commits = 0;
+      });
+
+      it("does not render again when a node changes in nothing the strip shows, as for its heartbeat", () => {
+        act(() => {
+          nodes[1] = node("worker-1", "v1.31.2");
+        });
+
+        expect(commits).toBe(0);
+      });
+
+      it("renders again when a node stops being ready", () => {
+        act(() => {
+          nodes[1] = node("worker-1", "v1.31.2", {}, "False");
+        });
+
+        expect(commits).toBeGreaterThan(0);
+      });
     });
 
     describe("when a node joins with an older kubelet the skew policy allows", () => {
