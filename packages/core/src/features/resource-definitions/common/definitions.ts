@@ -101,6 +101,9 @@ export const resourceDefinitions: Readonly<Record<string, ResourceDefinition>> =
   },
 
   // Cluster
+  "sidebar-item-gpus": {
+    text: "The cluster's GPUs: which pods hold them, how busy they are, and errors, throttling or idle GPUs.",
+  },
   "sidebar-item-nodes": clusterWide(
     "Node",
     "A machine, physical or virtual, that runs Pods. The scheduler places each Pod on a node with room for it.",

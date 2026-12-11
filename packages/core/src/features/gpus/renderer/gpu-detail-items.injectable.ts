@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { storesAndApisCanBeCreatedInjectionToken } from "@freelensapp/kube-api-specifics";
 import { getInjectable } from "@ogre-tools/injectable";
 import { kubeObjectDetailItemInjectionToken } from "../../../renderer/components/kube-object-details/kube-object-detail-items/kube-object-detail-item-injection-token";
 import { podGpuRequests } from "../common/resources";
@@ -13,11 +14,14 @@ import gpuInventoryInjectable from "./gpu-inventory.injectable";
 export const nodeGpuDetailItemInjectable = getInjectable({
   id: "node-gpu-detail-item",
   instantiate: (di) => {
-    const inventory = di.inject(gpuInventoryInjectable);
+    // The inventory reads the node store, which exists only in a cluster's frame.
+    const inventory = di.inject(storesAndApisCanBeCreatedInjectionToken)
+      ? di.inject(gpuInventoryInjectable)
+      : undefined;
 
     return {
       Component: GpuDetails,
-      isFor: (object) => object.kind === "Node" && inventory.gpuNodes.get().has(object.getName()),
+      isFor: (object) => object.kind === "Node" && Boolean(inventory?.gpuNodes.get().has(object.getName())),
       orderNumber: 15,
     };
   },
@@ -31,12 +35,14 @@ export const nodeGpuDetailItemInjectable = getInjectable({
 export const podGpuDetailItemInjectable = getInjectable({
   id: "pod-gpu-detail-item",
   instantiate: (di) => {
-    const inventory = di.inject(gpuInventoryInjectable);
+    const inventory = di.inject(storesAndApisCanBeCreatedInjectionToken)
+      ? di.inject(gpuInventoryInjectable)
+      : undefined;
 
     return {
       Component: GpuDetails,
       isFor: (object) =>
-        object.kind === "Pod" && inventory.hasGpus.get() && podGpuRequests(object as never) !== undefined,
+        object.kind === "Pod" && Boolean(inventory?.hasGpus.get()) && podGpuRequests(object as never) !== undefined,
       orderNumber: 15,
     };
   },
