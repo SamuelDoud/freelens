@@ -7,6 +7,7 @@ import { certificateChecks } from "./checks/certificates";
 import { cloudPostureChecks } from "./checks/cloud-posture";
 import { configChecks, storageChecks } from "./checks/config";
 import { hygieneChecks } from "./checks/hygiene";
+import { loadBalancerChecks } from "./checks/load-balancers";
 import { networkChecks } from "./checks/network";
 import { nodeChecks } from "./checks/nodes";
 import { podChecks } from "./checks/pods";
@@ -28,6 +29,7 @@ export const builtinChecks: readonly CheckDefinition[] = [
   ...nodeChecks,
   ...workloadChecks,
   ...networkChecks,
+  ...loadBalancerChecks,
   ...storageChecks,
   ...configChecks,
   ...referenceChecks,

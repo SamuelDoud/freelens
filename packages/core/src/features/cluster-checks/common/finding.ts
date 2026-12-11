@@ -6,6 +6,7 @@
 import type { KubeObject } from "@freelensapp/kube-object";
 
 import type { CloudPostureReport } from "../../cloud/common/posture";
+import type { SweepReport } from "../../load-balancers/common/cloud";
 import type { CheckSource, CustomCheckSpec, ResourceRef } from "./custom/custom-check";
 
 export type CheckSeverity = "critical" | "warning" | "info";
@@ -71,11 +72,22 @@ export interface CheckInputs {
   readonly objectsOf?: (ref: ResourceRef) => readonly KubeObject[];
   /** The cluster's cloud configuration, for the posture checks; undefined for a cluster without a cloud. */
   readonly cloudPosture?: CloudPostureReport;
+  /** What the load-balancer checks need beyond the lists; undefined in a test that is not about them. */
+  readonly loadBalancers?: LoadBalancerInputs;
   /** The current time, so that a check of how long something lasted is a pure function. */
   readonly now: number;
 }
 
-export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded" | "cloudPosture">;
+export interface LoadBalancerInputs {
+  /** Whether the cluster serves a kind of a group, from discovery. */
+  readonly served: (group: string, kind?: string) => boolean;
+  /** The cloud whose credentials are tied to the cluster. */
+  readonly cloud?: "aws" | "gcp" | "azure";
+  /** The last background read of the suspicious load balancers' cloud side. */
+  readonly sweep?: SweepReport;
+}
+
+export type ListName = Exclude<keyof CheckInputs, "objectsOf" | "now" | "loaded" | "cloudPosture" | "loadBalancers">;
 
 /** Whether a list loaded, so that an object missing from it is missing from the cluster. */
 export const isLoaded = (inputs: CheckInputs, list: ListName): boolean => inputs.loaded?.has(list) ?? true;

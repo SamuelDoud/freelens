@@ -177,7 +177,7 @@ const clusterCheckFindingsInjectable = getInjectable({
           list,
           lists.get().includes(list) ? stores[list].items.slice() : [],
         ]),
-      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded" | "cloudPosture">;
+      ) as unknown as Omit<CheckInputs, "now" | "objectsOf" | "loaded" | "cloudPosture" | "loadBalancers">;
       const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
       const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
 

@@ -7,7 +7,9 @@ import { isLoaded } from "../finding";
 import { fromMatchLabels, matchesSelector } from "../label-selector";
 import { byLabel, byNamespace, conditionOf, labelKey, namesOf, raw } from "./shared";
 
-import type { CheckDefinition } from "../finding";
+import type { KubeObject } from "@freelensapp/kube-object";
+
+import type { CheckDefinition, CheckSeverity } from "../finding";
 import type { LabelSelector } from "../label-selector";
 
 const describeSelector = (selector: Partial<Record<string, string>>) =>
@@ -27,13 +29,22 @@ const backendServices = (ingress: { spec?: any }): string[] => {
   return [...new Set(names.filter((name): name is string => typeof name === "string"))];
 };
 
+/**
+ * A load balancer with an address takes traffic from outside the cluster: with nothing behind it,
+ * that traffic is dropped, which is worse than an internal Service sending nowhere.
+ */
+const externalSeverity = (service: KubeObject): CheckSeverity | undefined =>
+  raw(service).spec?.type === "LoadBalancer" && (raw(service).status?.loadBalancer?.ingress ?? []).length > 0
+    ? "critical"
+    : undefined;
+
 export const networkChecks: CheckDefinition[] = [
   {
     id: "service-no-pods",
     title: "Service selects no pods",
     severity: "warning",
     remedy:
-      "No pod has the labels of the Service's selector, so it sends traffic nowhere. Check the selector against the labels of the pods it should reach.",
+      "No pod has the labels of the Service's selector, so it sends traffic nowhere. Check the selector against the labels of the pods it should reach. It is critical for a load balancer with an address, whose traffic from outside the cluster is dropped.",
     run: (inputs, finding) => {
       const { services, pods } = inputs;
 
@@ -57,7 +68,7 @@ export const networkChecks: CheckDefinition[] = [
 
         return candidates.some((pod) => matchesSelector(fromMatchLabels(selector), pod.metadata.labels))
           ? []
-          : [finding(service, `No pod matches ${describeSelector(selector)}`)];
+          : [finding(service, `No pod matches ${describeSelector(selector)}`, externalSeverity(service))];
       });
     },
   },
@@ -66,7 +77,7 @@ export const networkChecks: CheckDefinition[] = [
     title: "Service has pods, none of them ready",
     severity: "warning",
     remedy:
-      "The Service selects pods, but none is ready, so it sends traffic nowhere. Look at why the pods are not ready: a failing readiness probe, a crash, or a rollout in progress.",
+      "The Service selects pods, but none is ready, so it sends traffic nowhere. Look at why the pods are not ready: a failing readiness probe, a crash, or a rollout in progress. It is critical for a load balancer with an address, whose traffic from outside the cluster is dropped.",
     run: (inputs, finding) => {
       if (!isLoaded(inputs, "pods")) {
         return [];
@@ -91,7 +102,13 @@ export const networkChecks: CheckDefinition[] = [
         const ready = selected.filter((pod) => conditionOf(pod, "Ready")?.status === "True");
 
         return selected.length > 0 && ready.length === 0
-          ? [finding(service, `${selected.length} pods match ${describeSelector(selector)}, none is ready`)]
+          ? [
+              finding(
+                service,
+                `${selected.length} pods match ${describeSelector(selector)}, none is ready`,
+                externalSeverity(service),
+              ),
+            ]
           : [];
       });
     },
