@@ -16,6 +16,7 @@ import loadBalancerEnvironmentInjectable from "../../load-balancers/renderer/loa
 import loadBalancerSweepInjectable from "../../load-balancers/renderer/load-balancer-sweep.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { builtinChecks, runChecksDetailed, runChecksSliced } from "../common/all-checks";
+import { CheckReuse } from "../common/check-reuse";
 import { sweepItemsOf } from "../common/checks/load-balancers";
 import { CheckGovernor } from "../common/custom/check-governor";
 import { groupOf } from "../common/custom/custom-check";
@@ -264,6 +265,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       const unsubscribe = subscribe();
       const stopWatchingPosture = cloudPosture.watch();
       const stopWatchingGpus = gpuSignals.watch();
+      const reuse = new CheckReuse();
       let stopped = false;
       let inProgress = false;
       let changedDuringRun = false;
@@ -302,7 +304,7 @@ const clusterCheckFindingsInjectable = getInjectable({
 
         try {
           const inputs = inputsNow();
-          const result = await runChecksSliced(inputs, enabledChecks.get(), undefined, governor);
+          const result = await runChecksSliced(inputs, enabledChecks.get(), undefined, governor, reuse);
 
           if (!stopped) lbSweep.plan(() => sweepItemsOf(inputs));
 

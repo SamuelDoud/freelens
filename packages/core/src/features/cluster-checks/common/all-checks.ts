@@ -22,6 +22,7 @@ import { workloadOf } from "./workload-of";
 
 import type { KubeObject } from "@freelensapp/kube-object";
 
+import type { CheckReuse } from "./check-reuse";
 import type { CheckDefinition, CheckInputs, CheckSeverity, Finding } from "./finding";
 
 /** The checks built into Freelens. */
@@ -157,19 +158,22 @@ const sliceMs = 8;
 /**
  * Runs the checks as `runChecksDetailed` does, giving the event loop a turn between checks whenever
  * they have run for a few milliseconds: on a large cluster, a run of every check at once is a freeze.
- * The `governor` pauses the checks of the user that keep running over their budget.
+ * The `governor` pauses the checks of the user that keep running over their budget; `reuse` keeps
+ * the result of a check whose inputs did not change since the run before.
  */
 export const runChecksSliced = async <Inputs extends CheckInputs>(
   inputs: Inputs,
   checks: readonly CheckDefinition<Inputs>[],
   yieldToEventLoop: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 0)),
   governor?: CheckGovernor,
+  reuse?: CheckReuse,
 ): Promise<CheckResults> => {
   const stats = new Map<string, CheckRunStats>();
   const findings: Finding[] = [];
   let sliceStarted = performance.now();
 
   governor?.beginRun();
+  reuse?.beginRun(inputs);
 
   for (const check of governor?.order(checks) ?? checks) {
     if (performance.now() - sliceStarted > sliceMs) {
@@ -184,7 +188,15 @@ export const runChecksSliced = async <Inputs extends CheckInputs>(
       continue;
     }
 
-    const result = runOne(inputs, check);
+    const kept = reuse?.reusable(check);
+
+    if (kept) {
+      stats.set(check.id, kept.stats);
+      for (const finding of kept.found) findings.push(finding);
+      continue;
+    }
+
+    const result = reuse ? reuse.track(check, (tracked) => runOne(tracked as Inputs, check)) : runOne(inputs, check);
 
     governor?.settle(check, result.stats);
     stats.set(check.id, result.stats);

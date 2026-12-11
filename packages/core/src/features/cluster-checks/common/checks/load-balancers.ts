@@ -67,7 +67,10 @@ export const lbContextOf = (inputs: CheckInputs): LbContext => {
   const objectsOf = (ref: ResourceRef) => inputs.objectsOf?.(ref);
   const lb = inputs.loadBalancers;
   const context: LbContext = {
-    now: inputs.now,
+    // Read when an analysis needs it, so that a run reuses the result of a check that did not.
+    get now() {
+      return inputs.now;
+    },
     served: lb?.served ?? (() => false),
     ...(lb?.cloud ? { cloud: lb.cloud } : {}),
     ...(isLoaded(inputs, "services") ? { services: k8s(inputs.services) } : {}),
