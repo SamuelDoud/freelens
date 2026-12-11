@@ -6,8 +6,8 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { getInjectable } from "@ogre-tools/injectable";
-import readFileInjectable from "../../../common/fs/read-file.injectable";
-import writeFileInjectable from "../../../common/fs/write-file.injectable";
+import readFileInjectable from "../../../main/fs/read-file.injectable";
+import writeFileInjectable from "../../../main/fs/write-file.injectable";
 import bugReportsDirectoryInjectable from "./bug-reports-directory.injectable";
 import { CrashStore } from "./crash-store";
 

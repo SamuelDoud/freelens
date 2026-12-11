@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
-import readFileInjectable from "../../common/fs/read-file.injectable";
-import writeFileInjectable from "../../common/fs/write-file.injectable";
 import userPreferencesStateInjectable from "../../features/user-preferences/common/state.injectable";
+import readFileInjectable from "../fs/read-file.injectable";
+import writeFileInjectable from "../fs/write-file.injectable";
 import getLatestVersionInjectable from "./get-latest-version.injectable";
 
 /** GitHub is asked at most this often, whatever asks: the start, the About dialog. */
