@@ -10,7 +10,6 @@ import { ApiException, type KubeConfig } from "@kubernetes/client-node";
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
 import { isEqual } from "es-toolkit";
 import { compareStructural, reaction, runInAction } from "mobx";
-import loadKubeconfigInjectable from "../../common/cluster/load-kubeconfig.injectable";
 import { ClusterMetadataKey, ClusterStatus } from "../../common/cluster-types";
 import broadcastMessageInjectable from "../../common/ipc/broadcast-message.injectable";
 import { clusterListNamespaceForbiddenChannel } from "../../common/ipc/cluster";
@@ -38,6 +37,7 @@ import createRequestNamespaceListPermissionsInjectable from "./create-request-na
 import freelensK8sProxyManagerInjectable from "./freelens-k8s-proxy-manager.injectable";
 import { getResourcesToShow } from "./get-resources-to-show";
 import createListNamespacesInjectable from "./list-namespaces.injectable";
+import loadKubeconfigInjectable from "./load-kubeconfig.injectable";
 import loadProxyKubeconfigInjectable from "./load-proxy-kubeconfig.injectable";
 import prometheusHandlerInjectable from "./prometheus-handler/prometheus-handler.injectable";
 import removeProxyKubeconfigInjectable from "./remove-proxy-kubeconfig.injectable";
@@ -46,7 +46,6 @@ import requestApiResourcesInjectable from "./request-api-resources.injectable";
 import type { Logger } from "@freelensapp/logger";
 
 import type { Cluster } from "../../common/cluster/cluster";
-import type { LoadKubeconfig } from "../../common/cluster/load-kubeconfig.injectable";
 import type { BroadcastMessage } from "../../common/ipc/broadcast-message.injectable";
 import type { KubeApiResource } from "../../common/rbac";
 import type { ConnectionGuard } from "../../features/cluster/connection-guard/main/connection-guard.injectable";
@@ -67,6 +66,7 @@ import type {
 } from "./create-request-namespace-list-permissions.injectable";
 import type { FreelensK8sProxyManager } from "./freelens-k8s-proxy-manager.injectable";
 import type { CreateListNamespaces } from "./list-namespaces.injectable";
+import type { LoadKubeconfig } from "./load-kubeconfig.injectable";
 import type { LoadProxyKubeconfig } from "./load-proxy-kubeconfig.injectable";
 import type { ClusterPrometheusHandler } from "./prometheus-handler/prometheus-handler";
 import type { RemoveProxyKubeconfig } from "./remove-proxy-kubeconfig.injectable";

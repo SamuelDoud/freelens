@@ -8,9 +8,9 @@ import { chatWindowChatId } from "../features/ai-chat/renderer/chat-window";
 import "./components/app.scss";
 
 import assert from "node:assert";
-import extensionDiscoveryInjectable from "../extensions/extension-discovery/extension-discovery.injectable";
 import extensionInstallationStateStoreInjectable from "../extensions/extension-installation-state-store/extension-installation-state-store.injectable";
 import extensionLoaderInjectable from "../extensions/extension-loader/extension-loader.injectable";
+import syncExtensionsAreLoadedInjectable from "../features/extensions/discovery/renderer/sync-extensions-are-loaded.injectable";
 import initClusterFrameInjectable from "./frames/cluster-frame/init-cluster-frame/init-cluster-frame.injectable";
 import initRootFrameInjectable from "./frames/root-frame/init-root-frame.injectable";
 
@@ -28,7 +28,7 @@ export async function bootstrap(di: DiContainerForInjection) {
   }
 
   await di.inject(extensionLoaderInjectable).init();
-  await di.inject(extensionDiscoveryInjectable).init();
+  di.inject(syncExtensionsAreLoadedInjectable)();
   di.inject(extensionInstallationStateStoreInjectable).bindIpcListeners();
 
   let initializeApp;

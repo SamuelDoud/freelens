@@ -73,6 +73,10 @@ export type GetRequestOptions = () => Promise<RequestInit>;
 export interface JsonApiConfig {
   apiBase: string;
   serverAddress: string;
+  /**
+   * @deprecated Has no effect: `JsonApi` never reads it. Kept so that a config
+   * that sets it still compiles; it will be removed in the next major release.
+   */
   debug?: boolean;
   getRequestOptions?: GetRequestOptions;
 }
@@ -171,6 +175,82 @@ function invalidJsonExcerpt(text: string, status: number): string {
   return `: ${excerpt}${text.length > invalidJsonExcerptLength ? "…" : ""}`;
 }
 
+/**
+ * The largest response body `parseResponse` reads, in bytes.
+ *
+ * A safety net, not a tuning knob: no view can use a body this large. A body near the string
+ * limit of V8 either decodes to an empty string without an error, or crashes the renderer in a
+ * fatal check, so a body over this limit fails well before it gets there. Pagination bounds a
+ * list by its number of items and does not change this limit.
+ */
+const maxResponseBodyBytes = 256 * 1024 * 1024;
+const maxResponseBodySize = "256 MiB";
+
+type ReadBodyResult = { tooLarge: false; text: string } | { tooLarge: true };
+
+/**
+ * Reads a response body as UTF-8 text, as `Response#text()` does, unless it is larger than
+ * `maxResponseBodyBytes`. A `content-length` over the limit fails before anything is read, and a
+ * body without one fails once the bytes read exceed it. Either way the body is cancelled, which
+ * stops the transfer. A response without a body stream, such as a 204 or a test double, is
+ * read with `text()`.
+ */
+function concatChunks(chunks: Uint8Array[], bytes: number): Uint8Array {
+  if (chunks.length === 1) {
+    return chunks[0];
+  }
+
+  const all = new Uint8Array(bytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return all;
+}
+
+async function readBody(res: Response): Promise<ReadBodyResult> {
+  const contentLength = Number(res.headers.get("content-length"));
+
+  if (contentLength > maxResponseBodyBytes) {
+    res.body?.cancel().catch(() => {});
+
+    return { tooLarge: true };
+  }
+
+  if (!res.body) {
+    return { tooLarge: false, text: await res.text() };
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+
+    if (done) {
+      break;
+    }
+
+    bytes += value.byteLength;
+
+    if (bytes > maxResponseBodyBytes) {
+      reader.cancel().catch(() => {});
+
+      return { tooLarge: true };
+    }
+
+    chunks.push(value);
+  }
+
+  // Decoded once, from the bytes, as Response#text() does: decoding chunk by chunk into strings
+  // put each body on the JavaScript heap twice, as the pieces and as the joined text the parser reads.
+  return { tooLarge: false, text: new TextDecoder().decode(concatChunks(chunks, bytes)) };
+}
+
 export class JsonApiErrorParsed {
   isUsedForNotification = false;
 
@@ -184,11 +264,10 @@ export class JsonApiErrorParsed {
   }
 
   /**
-   * The code of the wrapped error: the HTTP status code of an API error
-   * response (e.g. 410 for an expired list continue token), or a
-   * DOMException code such as ABORT_ERR.
+   * The code of the error: the `code` of the Kubernetes `Status` in the body of the response,
+   * or the HTTP status of a response whose body could not be read.
    */
-  get code() {
+  get code(): number | undefined {
     return this.error.code;
   }
 
@@ -206,9 +285,7 @@ export class JsonApi<Data = JsonApiData, Params extends JsonApiParams<Data> = Js
 
   protected readonly reqInit: Defaulted<RequestInit, keyof (typeof JsonApi)["reqInitDefault"]>;
 
-  static readonly configDefault: Partial<JsonApiConfig> = {
-    debug: false,
-  };
+  static readonly configDefault: Partial<JsonApiConfig> = {};
 
   constructor(
     protected readonly dependencies: JsonApiDependencies,
@@ -318,7 +395,19 @@ export class JsonApi<Data = JsonApiData, Params extends JsonApiParams<Data> = Js
   protected async parseResponse(res: Response, log: JsonApiLog): Promise<Data> {
     const { status } = res;
 
-    const text = await res.text();
+    const read = await readBody(res);
+
+    if (read.tooLarge) {
+      const message = `Response with status ${status} was not read, because its body is larger than the limit of ${maxResponseBodySize}`;
+      const error = new JsonApiErrorParsed({ code: status, message }, [message]);
+
+      this.onError.emit(error, res);
+      this.writeLog({ ...log, status, error });
+
+      throw error;
+    }
+
+    const { text } = read;
     const responseLog: JsonApiLog = { ...log, status, bodyLength: text.length };
     const body = await parseBody(text, res.headers.get("content-type"));
 

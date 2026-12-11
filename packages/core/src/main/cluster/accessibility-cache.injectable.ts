@@ -6,9 +6,9 @@
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
-import readJsonFileInjectable from "../../common/fs/read-json-file.injectable";
-import writeJsonFileInjectable from "../../common/fs/write-json-file.injectable";
 import joinPathsInjectable from "../../common/path/join-paths.injectable";
+import readJsonFileInjectable from "../fs/read-json-file.injectable";
+import writeJsonFileInjectable from "../fs/write-json-file.injectable";
 
 import type { Cluster } from "../../common/cluster/cluster";
 import type { NamespaceListAccess } from "../../common/cluster-types";

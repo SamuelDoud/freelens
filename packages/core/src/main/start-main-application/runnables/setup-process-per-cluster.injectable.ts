@@ -6,9 +6,9 @@
 import { beforeElectronIsReadyInjectionToken } from "@freelensapp/application-for-electron-main";
 import { getInjectable } from "@ogre-tools/injectable";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
-import readJsonSyncInjectable from "../../../common/fs/read-json-sync.injectable";
 import joinPathsInjectable from "../../../common/path/join-paths.injectable";
 import electronAppInjectable from "../../electron-app/electron-app.injectable";
+import readJsonSyncInjectable from "../../fs/read-json-sync.injectable";
 import { readProcessPerClusterPreference, withClusterOriginsIsolated } from "./setup-process-per-cluster";
 
 /**

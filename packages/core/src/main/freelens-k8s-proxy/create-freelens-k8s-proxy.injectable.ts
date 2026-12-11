@@ -9,7 +9,6 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
 import { observable, when } from "mobx";
 import getDirnameOfPathInjectable from "../../common/path/get-dirname.injectable";
-import randomBytesInjectable from "../../common/utils/random-bytes.injectable";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
 import freelensServerRouteInjectable from "../../features/freelens-server/main/freelens-server-route.injectable";
 import { proxyKubeconfig } from "../../features/freelens-server/main/server-kubeconfig";
@@ -23,6 +22,7 @@ import {
 import spawnInjectable from "../child-process/spawn.injectable";
 import broadcastConnectionUpdateInjectable from "../cluster/broadcast-connection-update.injectable";
 import getPortFromStreamInjectable from "../utils/get-port-from-stream.injectable";
+import randomBytesInjectable from "../utils/random-bytes.injectable";
 import freelensK8sProxyCertificateInjectable from "./freelens-k8s-proxy-certificate.injectable";
 import freeLensK8sProxyPathInjectable from "./freelens-k8s-proxy-path.injectable";
 import waitUntilPortIsUsedInjectable from "./wait-until-port-is-used/wait-until-port-is-used.injectable";

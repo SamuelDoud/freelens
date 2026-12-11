@@ -47,7 +47,7 @@ describe("the fingerprint of a connection when the kubeconfig changes", () => {
   const connect = async () => {
     // What a connection stores: the fingerprint, with the identity of the context it was learned for
     const { contextIdentity } = await import("../../../features/cluster/connection-guard/main/context-identity");
-    const { loadConfigFromString } = await import("../../../common/kube-helpers");
+    const { loadConfigFromString } = await import("../../kube-helpers");
     const { config } = loadConfigFromString(kubeconfigNow);
 
     runInAction(() => {

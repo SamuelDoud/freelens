@@ -7,8 +7,6 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { routeMainApiWriteInjectionToken } from "../../features/change-records/common/main-write-router";
 import { apiPrefix } from "../vars";
-import isDebuggingInjectable from "../vars/is-debugging.injectable";
-import isDevelopmentInjectable from "../vars/is-development.injectable";
 import { apiBaseHostHeaderInjectionToken, apiBaseServerAddressInjectionToken } from "./api-base-configs";
 import createJsonApiInjectable from "./create-json-api.injectable";
 
@@ -16,8 +14,6 @@ const apiBaseInjectable = getInjectable({
   id: "api-base",
   instantiate: (di) => {
     const createJsonApi = di.inject(createJsonApiInjectable);
-    const isDebugging = di.inject(isDebuggingInjectable);
-    const isDevelopment = di.inject(isDevelopmentInjectable);
     const serverAddress = di.inject(apiBaseServerAddressInjectionToken);
     const hostHeaderValue = di.inject(apiBaseHostHeaderInjectionToken);
 
@@ -25,7 +21,6 @@ const apiBaseInjectable = getInjectable({
       {
         serverAddress,
         apiBase: apiPrefix,
-        debug: isDevelopment || isDebugging,
       },
       hostHeaderValue
         ? {

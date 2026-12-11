@@ -7,6 +7,7 @@
 
 import { registerInjectables as registerCommonInjectables } from "./common/register-injectables";
 import { registerInjectables as registerExtensionsInjectables } from "./extensions/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesAddClusterRendererInjectables } from "./features/add-cluster/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAdvancedSearchRendererInjectables } from "./features/advanced-search/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAiChatRendererInjectables } from "./features/ai-chat/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAiSpendingRendererInjectables } from "./features/ai-spending/renderer/register-injectables";
@@ -20,6 +21,7 @@ import { registerInjectables as registerFeaturesFeaturesClusterActivationRendere
 import { registerInjectables as registerFeaturesFeaturesClusterConnectionsRendererInjectables } from "./features/cluster/connections/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterDeleteDialogRendererInjectables } from "./features/cluster/delete-dialog/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterExecuteRendererInjectables } from "./features/cluster/execute/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesClusterKubeconfigContextsRendererInjectables } from "./features/cluster/kubeconfig-contexts/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterInjectables } from "./features/cluster/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterStateSyncRendererInjectables } from "./features/cluster/state-sync/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterStorageRendererInjectables } from "./features/cluster/storage/renderer/register-injectables";
@@ -28,8 +30,10 @@ import { registerInjectables as registerFeaturesFeaturesClusterChecksRendererInj
 import { registerInjectables as registerFeaturesFeaturesControlPlaneInjectables } from "./features/control-plane/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesControlPlaneRendererInjectables } from "./features/control-plane/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesDebugContainersRendererInjectables } from "./features/debug-containers/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesExtensionApiFilesRendererInjectables } from "./features/extension-api-files/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsInjectables } from "./features/extension-credentials/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionCredentialsRendererInjectables } from "./features/extension-credentials/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesExtensionsDiscoveryRendererInjectables } from "./features/extensions/discovery/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionsEnabledRendererInjectables } from "./features/extensions/enabled/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionsInstallerRendererInjectables } from "./features/extensions/installer/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionsLoaderRendererInjectables } from "./features/extensions/loader/renderer/register-injectables";
@@ -58,6 +62,7 @@ import { registerInjectables as registerFeaturesFeaturesMultiviewInjectables } f
 import { registerInjectables as registerFeaturesFeaturesMultiviewRendererInjectables } from "./features/multiview/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNamespaceFilteringRendererInjectables } from "./features/namespace-filtering/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNavigationReloadPageRendererInjectables } from "./features/navigation/reload-page/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesPathKindRendererInjectables } from "./features/path-kind/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathPickingDialogRendererInjectables } from "./features/path-picking-dialog/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageInjectables } from "./features/persistent-storage/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageRendererInjectables } from "./features/persistent-storage/renderer/register-injectables";
@@ -85,6 +90,7 @@ import { registerInjectables as registerFeaturesFeaturesTrafficMapInjectables } 
 import { registerInjectables as registerFeaturesFeaturesTrafficMapRendererInjectables } from "./features/traffic-map/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesInjectables } from "./features/user-preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesRendererInjectables } from "./features/user-preferences/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesUserResourceTemplatesRendererInjectables } from "./features/user-resource-templates/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsBuildVersionRendererInjectables } from "./features/vars/build-version/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsInjectables } from "./features/vars/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVisualizationsRendererInjectables } from "./features/visualizations/renderer/register-injectables";
@@ -97,6 +103,7 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   registerCommonInjectables(di);
   registerExtensionsInjectables(di);
+  registerFeaturesFeaturesAddClusterRendererInjectables(di);
   registerFeaturesFeaturesAdvancedSearchRendererInjectables(di);
   registerFeaturesFeaturesAiChatRendererInjectables(di);
   registerFeaturesFeaturesAiSpendingRendererInjectables(di);
@@ -111,6 +118,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesClusterConnectionsRendererInjectables(di);
   registerFeaturesFeaturesClusterDeleteDialogRendererInjectables(di);
   registerFeaturesFeaturesClusterExecuteRendererInjectables(di);
+  registerFeaturesFeaturesClusterKubeconfigContextsRendererInjectables(di);
   registerFeaturesFeaturesClusterStateSyncRendererInjectables(di);
   registerFeaturesFeaturesClusterStorageRendererInjectables(di);
   registerFeaturesFeaturesClusterChecksRendererInjectables(di);
@@ -118,9 +126,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesControlPlaneRendererInjectables(di);
   registerFeaturesFeaturesControlPlaneInjectables(di);
   registerFeaturesFeaturesDebugContainersRendererInjectables(di);
+  registerFeaturesFeaturesExtensionApiFilesRendererInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsRendererInjectables(di);
   registerFeaturesFeaturesExtensionCredentialsInjectables(di);
   registerFeaturesFeaturesExtensionsInjectables(di);
+  registerFeaturesFeaturesExtensionsDiscoveryRendererInjectables(di);
   registerFeaturesFeaturesExtensionsEnabledRendererInjectables(di);
   registerFeaturesFeaturesExtensionsInstallerRendererInjectables(di);
   registerFeaturesFeaturesExtensionsLoaderRendererInjectables(di);
@@ -148,6 +158,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesMultiviewInjectables(di);
   registerFeaturesFeaturesNamespaceFilteringRendererInjectables(di);
   registerFeaturesFeaturesNavigationReloadPageRendererInjectables(di);
+  registerFeaturesFeaturesPathKindRendererInjectables(di);
   registerFeaturesFeaturesPathPickingDialogRendererInjectables(di);
   registerFeaturesFeaturesPersistentStorageRendererInjectables(di);
   registerFeaturesFeaturesPersistentStorageInjectables(di);
@@ -175,6 +186,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesTrafficMapInjectables(di);
   registerFeaturesFeaturesUserPreferencesRendererInjectables(di);
   registerFeaturesFeaturesUserPreferencesInjectables(di);
+  registerFeaturesFeaturesUserResourceTemplatesRendererInjectables(di);
   registerFeaturesFeaturesVarsInjectables(di);
   registerFeaturesFeaturesVarsBuildVersionRendererInjectables(di);
   registerFeaturesFeaturesVisualizationsRendererInjectables(di);

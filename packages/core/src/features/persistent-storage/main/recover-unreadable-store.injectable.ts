@@ -5,11 +5,16 @@
 
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
-import fsInjectable from "../../../common/fs/fs.injectable";
-import { recoverUnreadableStoreInjectionToken } from "../common/recover-unreadable-store";
+import fsInjectable from "../../../main/fs/fs.injectable";
 import unreadableStoreNoticesInjectable from "./unreadable-store-notices.injectable";
 
-import type { RecoverUnreadableStore } from "../common/recover-unreadable-store";
+/**
+ * Sets a settings file that cannot be used aside, so that the store can start
+ * from its defaults, and returns where the file went.
+ *
+ * Throws when the file cannot be set aside.
+ */
+export type RecoverUnreadableStore = (filePath: string, reason: string) => string;
 
 const timestampForFileName = (date: Date) =>
   date
@@ -41,7 +46,6 @@ const recoverUnreadableStoreInjectable = getInjectable({
       return backupPath;
     };
   },
-  injectionToken: recoverUnreadableStoreInjectionToken,
 });
 
 export default recoverUnreadableStoreInjectable;

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { formatKubeApiResource } from "../../common/rbac";
-import { createCanListResource } from "./create-request-namespace-list-permissions.injectable";
+import { allowAllUnreviewed, createCanListResource } from "./create-request-namespace-list-permissions.injectable";
 import { getResourcesToShow } from "./get-resources-to-show";
 
 import type { V1ResourceRule } from "@kubernetes/client-node";
@@ -49,7 +49,11 @@ const setup = (rulesByNamespace: Record<string, V1ResourceRule[] | "fail" | "all
 
     const rules = rulesByNamespace[namespace];
 
-    return rules === "fail" || rules === "allow" ? () => true : createCanListResource(rules);
+    if (rules === "fail") {
+      return allowAllUnreviewed();
+    }
+
+    return rules === "allow" ? () => true : createCanListResource(rules);
   };
 
   return { req, calls, maxInFlight: () => maxInFlight };
@@ -167,5 +171,17 @@ describe("getResourcesToShow", () => {
 
     expect(setOf("ns-0")).toEqual(["pods"]);
     expect(setOf("ns-1")).toEqual(["pods", "secrets", "apps/deployments", "example.com/widgets"]);
+  });
+
+  it("stops at the first review for a user whose authorizer answers every review incomplete", async () => {
+    const { req, calls } = setup(Object.fromEntries(namespaces.map((ns) => [ns, "fail" as const])));
+
+    const { resourcesToShow, namespaceListAccess } = await getResourcesToShow(namespaces, resources, req, {
+      everyResourceGlobally: false,
+    });
+
+    expect(calls).toEqual(["ns-0"]);
+    expect(resourcesToShow).toHaveLength(resources.length);
+    expect(namespaceListAccess).toEqual({ sets: [], byNamespace: {} });
   });
 });

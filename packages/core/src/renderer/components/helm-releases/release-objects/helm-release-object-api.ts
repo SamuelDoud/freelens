@@ -53,12 +53,12 @@ export class HelmReleaseObjectApi extends KubeApi<HelmReleaseObject> {
   // The API server sends `items: null` for an empty list of metadata, which
   // `KubeApi` does not take for a list: it would keep no resourceVersion, and
   // the store would not watch a namespace that has no release yet.
-  protected parseResponse(data: unknown, namespace?: string) {
+  protected parseResponse(data: unknown, namespace?: string, options?: { recordResourceVersion?: boolean }) {
     if (typeof data === "object" && data !== null && "items" in data && data.items === null) {
-      return super.parseResponse({ ...data, items: [] }, namespace);
+      return super.parseResponse({ ...data, items: [] }, namespace, options);
     }
 
-    return super.parseResponse(data, namespace);
+    return super.parseResponse(data, namespace, options);
   }
 
   getWatchUrl(namespace?: string, query?: KubeApiQueryParams) {

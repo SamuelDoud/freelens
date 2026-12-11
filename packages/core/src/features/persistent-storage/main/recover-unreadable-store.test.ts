@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
-import fsInjectable from "../../../common/fs/fs.injectable";
+import fsInjectable from "../../../main/fs/fs.injectable";
 import { getDiForUnitTesting } from "../../../main/getDiForUnitTesting";
 import favoritesStateInjectable from "../../favorites/common/state.injectable";
 import favoritesPersistentStorageInjectable from "../../favorites/common/storage.injectable";

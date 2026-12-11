@@ -8,7 +8,7 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { reaction, toJS } from "mobx";
-import loadKubeconfigInjectable from "../../../common/cluster/load-kubeconfig.injectable";
+import loadKubeconfigInjectable from "../../../main/cluster/load-kubeconfig.injectable";
 import getClusterByIdInjectable from "../../cluster/storage/common/get-by-id.injectable";
 import detectControlPlaneProviderInjectable, {
   kubeconfigSignals,

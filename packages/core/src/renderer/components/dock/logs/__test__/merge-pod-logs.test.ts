@@ -9,9 +9,11 @@ import {
   getLeadingTimestamp,
   getPodLogColor,
   keepNewestLogLines,
+  linesBefore,
   mergeIntoLogs,
   mergePodLogs,
   podLogColors,
+  splitLogLines,
   stripAnsiColors,
 } from "../merge-pod-logs";
 
@@ -100,6 +102,17 @@ describe("mergePodLogs", () => {
     ]);
   });
 
+  it("tags a line without a timestamp as the continuation it is, also when it starts with a digit", () => {
+    const merged = mergePodLogs(new Map([["pod-a", ["2024-01-01T00:00:00.000000000Z pulling layer", "12.5MB/40MB"]]]), {
+      tagged: true,
+    });
+
+    expect(merged.map(stripAnsiColors)).toEqual([
+      "2024-01-01T00:00:00.000000000Z [pod-a] pulling layer",
+      "[pod-a] 12.5MB/40MB",
+    ]);
+  });
+
   it("assigns the same color to a pod name across calls", () => {
     expect(getPodLogColor("pod-a")).toBe(getPodLogColor("pod-a"));
   });
@@ -147,6 +160,40 @@ describe("mergePodLogs", () => {
     const [line] = mergePodLogs(new Map([["pod-a", ["2024-01-01T00:00:00.000000000Z hello"]]]), { tagged: true });
 
     expect(getLeadingTimestamp(line)).toBe("2024-01-01T00:00:00.000000000Z");
+  });
+});
+
+describe("getLeadingTimestamp", () => {
+  it.each(["2024-01-01T00:00:00Z", "2024-01-01T00:00:00.123456789Z", "2024-01-01T07:00:00.123456789+07:00"])(
+    "finds the timestamp %s that the API writes",
+    (timestamp) => {
+      expect(getLeadingTimestamp(`${timestamp} hello`)).toBe(timestamp);
+      expect(getLeadingTimestamp(timestamp)).toBe(timestamp);
+    },
+  );
+
+  it.each([
+    "12.5MB/40MB",
+    "100/100 done",
+    "10.0.0.1 - GET /",
+    "45% done",
+    "1730877328 started",
+    "2024-01-01 is only a date",
+  ])("finds none in %j, which only starts with digits", (line) => {
+    expect(getLeadingTimestamp(line)).toBeUndefined();
+  });
+});
+
+describe("splitLogLines", () => {
+  it("removes only the line break that ends the logs", () => {
+    expect(splitLogLines("a\nb \n")).toEqual(["a", "b "]);
+    expect(splitLogLines("a\nb")).toEqual(["a", "b"]);
+    expect(splitLogLines("")).toEqual([""]);
+  });
+
+  it("takes \\r\\n as one line break and a \\r alone as the start of a line", () => {
+    expect(splitLogLines("a\r\nb\r\n")).toEqual(["a", "b"]);
+    expect(splitLogLines("a\rb\n")).toEqual(["a", "b"]);
   });
 });
 
@@ -227,6 +274,19 @@ describe("mergeIntoLogs", () => {
       "  continued a2",
     ]);
   });
+
+  it("keeps a line without a timestamp that starts with a number with the line it continues", () => {
+    const merged = mergeIntoLogs(
+      ["2024-01-01T00:00:00.000000000Z pulling layer", "45% done"],
+      ["2024-01-01T00:00:01.000000000Z pulling layer"],
+    );
+
+    expect(merged).toEqual([
+      "2024-01-01T00:00:00.000000000Z pulling layer",
+      "45% done",
+      "2024-01-01T00:00:01.000000000Z pulling layer",
+    ]);
+  });
 });
 
 describe("keepNewestLogLines", () => {
@@ -254,6 +314,28 @@ describe("stripAnsiColors", () => {
   it("removes the colors and keeps the tag", () => {
     expect(stripAnsiColors("2024-01-01T00:00:00Z \x1b[36m[pod-a]\x1b[0m hello")).toBe(
       "2024-01-01T00:00:00Z [pod-a] hello",
+    );
+  });
+});
+
+describe("linesBefore", () => {
+  const logs = [
+    "Failed to load logs: gone",
+    "2024-01-01T00:00:01.000000000Z a1",
+    "  continued a1",
+    "2024-01-01T00:00:02.000000000Z a2",
+    "  continued a2",
+    "2024-01-01T00:00:03.000000000Z a3",
+    "2024-01-01T00:00:04.000000000Z a4",
+  ];
+
+  it("keeps the lines older than the start, with their continuations, and leaves out what comes before the first timestamp", () => {
+    expect(linesBefore(logs, "2024-01-01T00:00:03.000000000Z", new Set())).toEqual(logs.slice(1, 5));
+  });
+
+  it("leaves out a line the answer brings again, with its continuation", () => {
+    expect(linesBefore(logs, "2024-01-01T00:00:04.000000000Z", new Set(["2024-01-01T00:00:02.000000000Z a2"]))).toEqual(
+      ["2024-01-01T00:00:01.000000000Z a1", "  continued a1", "2024-01-01T00:00:03.000000000Z a3"],
     );
   });
 });

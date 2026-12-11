@@ -13,6 +13,8 @@ import logLevelInjectable from "./level.injectable";
 import logOnQuitOfBackendInjectable from "./log-on-quit.injectable";
 import logVersionOnStartInjectable from "./log-on-start.injectable";
 import logUncaughtExceptionsInjectable from "./log-uncaught-exceptions.injectable";
+import winstonLogBackendInjectable from "./winston-log-backend.injectable";
+import { winstonLoggerInjectable } from "./winston-logger.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -49,6 +51,16 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(logVersionOnStartInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(winstonLogBackendInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(winstonLoggerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

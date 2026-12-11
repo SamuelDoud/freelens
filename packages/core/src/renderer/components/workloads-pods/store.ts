@@ -37,6 +37,60 @@ export interface PodStoreDependencies extends KubeObjectStoreDependencies {
   readonly hideCompletedPods?: () => boolean;
 }
 
+interface PodIndexes {
+  readonly byOwnerId: Map<string, Pod[]>;
+  readonly byNode: Map<string, Pod[]>;
+  readonly byNamespace: Map<string, Pod[]>;
+  readonly byPersistentVolumeClaim: Map<string, Pod[]>;
+}
+
+const addToIndex = (index: Map<string, Pod[]>, key: string, pod: Pod) => {
+  const pods = index.get(key);
+
+  if (pods) {
+    pods.push(pod);
+  } else {
+    index.set(key, [pod]);
+  }
+};
+
+const persistentVolumeClaimKey = (namespace: string, name: string) => `${namespace}/${name}`;
+
+// One pass in store order, so that a lookup returns its pods in the order a
+// filter of `items` would.
+const indexPods = (pods: readonly Pod[]): PodIndexes => {
+  const indexes: PodIndexes = {
+    byOwnerId: new Map(),
+    byNode: new Map(),
+    byNamespace: new Map(),
+    byPersistentVolumeClaim: new Map(),
+  };
+
+  for (const pod of pods) {
+    // A pod that names the same owner twice is listed once for it. The uids come from the metadata:
+    // getOwnerRefs() would copy every reference of every pod at each rebuild to add a namespace.
+    for (const ownerId of new Set((pod.metadata.ownerReferences ?? []).map((owner) => owner.uid))) {
+      addToIndex(indexes.byOwnerId, ownerId, pod);
+    }
+
+    const nodeName = pod.spec?.nodeName;
+
+    if (typeof nodeName === "string") {
+      addToIndex(indexes.byNode, nodeName, pod);
+    }
+
+    addToIndex(indexes.byNamespace, pod.getNs(), pod);
+
+    const claimNames = new Set(pod.getVolumes().flatMap((volume) => volume.persistentVolumeClaim?.claimName ?? []));
+
+    for (const claimName of claimNames) {
+      addToIndex(indexes.byPersistentVolumeClaim, persistentVolumeClaimKey(pod.getNs(), claimName), pod);
+    }
+  }
+
+  return indexes;
+};
+
 export class PodStore extends KubeObjectStore<Pod, PodApi> {
   constructor(
     protected readonly dependencies: PodStoreDependencies,
@@ -45,6 +99,11 @@ export class PodStore extends KubeObjectStore<Pod, PodApi> {
   ) {
     super(dependencies, api, opts);
   }
+
+  // Views look pods up once per row, so a scan of every pod per lookup made
+  // a list of workloads quadratic in the size of the cluster. Kept alive, so
+  // that a lookup outside a reaction does not rebuild the index each time.
+  private readonly indexes = computed(() => indexPods(this.items), { keepAlive: true });
 
   /**
    * Completed pods are left out on the API server, so that neither the list
@@ -153,126 +212,32 @@ export class PodStore extends KubeObjectStore<Pod, PodApi> {
     this.kubeMetrics.replace([...this.kubeMetrics.filter((metric) => !replaced.has(metric.getNs())), ...metrics]);
   }
 
-  // Reverse indexes over the pod list, so that the per-workload lookups
-  // below stay O(1) instead of scanning every pod on every call. They are
-  // rebuilt by MobX only when the items change. The lookups return copies:
-  // handing out the cached arrays would let a caller that sorts or splices
-  // its result corrupt the index for everyone else.
-  @computed private get podsByOwnerId(): Map<string, Pod[]> {
-    const map = new Map<string, Pod[]>();
-
-    for (const pod of this.items.slice()) {
-      // metadata directly, not getOwnerRefs(): the index only needs the
-      // uids, without the namespace-enriched copies that returns. The set
-      // keeps a pod with a repeated owner reference listed once per owner,
-      // as the filter this replaces did.
-      for (const uid of new Set((pod.metadata.ownerReferences ?? []).map((owner) => owner.uid))) {
-        const pods = map.get(uid);
-
-        if (pods) {
-          pods.push(pod);
-        } else {
-          map.set(uid, [pod]);
-        }
-      }
-    }
-
-    return map;
-  }
-
-  @computed private get podsByNode(): Map<string, Pod[]> {
-    const map = new Map<string, Pod[]>();
-
-    for (const pod of this.items.slice()) {
-      const nodeName = pod.spec?.nodeName;
-
-      if (nodeName) {
-        const pods = map.get(nodeName);
-
-        if (pods) {
-          pods.push(pod);
-        } else {
-          map.set(nodeName, [pod]);
-        }
-      }
-    }
-
-    return map;
-  }
-
-  @computed private get podsByNamespace(): Map<string, Pod[]> {
-    const map = new Map<string, Pod[]>();
-
-    for (const pod of this.items.slice()) {
-      const namespace = pod.getNs();
-      const pods = map.get(namespace);
-
-      if (pods) {
-        pods.push(pod);
-      } else {
-        map.set(namespace, [pod]);
-      }
-    }
-
-    return map;
-  }
-
-  @computed private get podsByPvc(): Map<string, Pod[]> {
-    const map = new Map<string, Pod[]>();
-
-    for (const pod of this.items.slice()) {
-      const claimNames = new Set<string>();
-
-      for (const volume of pod.getVolumes()) {
-        const claimName = volume.persistentVolumeClaim?.claimName;
-
-        if (claimName) {
-          claimNames.add(claimName);
-        }
-      }
-
-      // A pod mounting one claim through several volumes is still one pod
-      // using that claim, matching PersistentVolumeClaim.getPods().
-      for (const claimName of claimNames) {
-        const key = `${pod.getNs()}/${claimName}`;
-        const pods = map.get(key);
-
-        if (pods) {
-          pods.push(pod);
-        } else {
-          map.set(key, [pod]);
-        }
-      }
-    }
-
-    return map;
-  }
+  // The lookups return copies, so that a caller sorting or changing the result
+  // does not change the index.
 
   getPodsByOwner(workload: KubeObject<NamespaceScopedMetadata, unknown, unknown>): Pod[] {
     return this.getPodsByOwnerId(workload.getId());
   }
 
   getPodsByOwnerId(workloadId: string): Pod[] {
-    return [...(this.podsByOwnerId.get(workloadId) ?? [])];
+    return [...(this.indexes.get().byOwnerId.get(workloadId) ?? [])];
   }
 
   getPodsByNode(node: string): Pod[] {
     if (!this.isLoaded) return [];
 
-    return [...(this.podsByNode.get(node) ?? [])];
-  }
-
-  getPodsByPvc(namespace: string, claimName: string): Pod[] {
-    return [...(this.podsByPvc.get(`${namespace}/${claimName}`) ?? [])];
+    return [...(this.indexes.get().byNode.get(node) ?? [])];
   }
 
   getPodsByNamespace(namespace: string): Pod[] {
-    return [...(this.podsByNamespace.get(namespace) ?? [])];
+    return [...(this.indexes.get().byNamespace.get(namespace) ?? [])];
   }
 
   // The pods `persistentVolumeClaim.getPods(podStore.items)` returns.
   getPodsByPersistentVolumeClaim(persistentVolumeClaim: PersistentVolumeClaim): Pod[] {
-    return this.getPodsByPvc(persistentVolumeClaim.getNs(), persistentVolumeClaim.getName());
+    const key = persistentVolumeClaimKey(persistentVolumeClaim.getNs(), persistentVolumeClaim.getName());
+
+    return [...(this.indexes.get().byPersistentVolumeClaim.get(key) ?? [])];
   }
 
   getStatuses(pods: Pod[]) {

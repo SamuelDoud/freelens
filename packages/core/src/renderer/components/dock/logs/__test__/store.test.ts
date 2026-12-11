@@ -7,7 +7,13 @@ import { Pod } from "@freelensapp/kube-object";
 import { computed, observable, reaction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultMaxCombinedLogsPods } from "../../../../../features/user-preferences/common/preferences-helpers";
-import { maxCombinedLogLines, maxConcurrentLogRequests, podLogColors, stripAnsiColors } from "../merge-pod-logs";
+import {
+  maxConcurrentLogRequests,
+  maxLogLines,
+  missingLinesMarker,
+  podLogColors,
+  stripAnsiColors,
+} from "../merge-pod-logs";
 import { LogStore } from "../store";
 import { dockerPod } from "./pod.mock";
 
@@ -121,27 +127,6 @@ describe("LogStore request lifecycle", () => {
     expect(callForLogs).toHaveBeenCalledTimes(3);
   });
 
-  it("keeps the lines shown when a poll fails, says why, and polls again with a backoff", async () => {
-    await store.load(tabId, computedPods, computedTabData);
-    callForLogs.mockRejectedValue(new Error("connection reset"));
-
-    await vi.advanceTimersByTimeAsync(10_000);
-
-    expect(store.getLogs(tabId)).toEqual([initialLog]);
-    expect(store.getPollError(tabId)).toBe("Failed to load new lines: connection reset");
-    expect(callForLogs).toHaveBeenCalledTimes(2);
-
-    // The next attempt waits twice the interval of a healthy poll.
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(callForLogs).toHaveBeenCalledTimes(2);
-
-    callForLogs.mockResolvedValue(`${initialLog}\n${nextLog}`);
-    await vi.advanceTimersByTimeAsync(20_000);
-
-    expect(store.getLogs(tabId)).toEqual([initialLog, nextLog]);
-    expect(store.getPollError(tabId)).toBeUndefined();
-  });
-
   it("cancels a waiting poll when the tab stops", async () => {
     await store.load(tabId, computedPods, computedTabData);
     pod.set(undefined);
@@ -163,7 +148,8 @@ describe("LogStore request lifecycle", () => {
     await vi.advanceTimersByTimeAsync(70_000);
     expect(callForLogs).toHaveBeenCalledTimes(2);
 
-    response.resolve(nextLog);
+    // As the API does, the answer since the second of the last line brings that line again.
+    response.resolve(`${initialLog}\n${nextLog}`);
     await vi.advanceTimersByTimeAsync(0);
     expect(store.getLogs(tabId)).toEqual([initialLog, nextLog]);
 
@@ -276,6 +262,99 @@ describe("LogStore request lifecycle", () => {
     expect(store.getLogs(tabId)).toEqual([lastLog, sameSecondLog]);
   });
 
+  it.each([
+    ["is empty", "2026-01-01T00:00:05.250000000Z ", "2026-01-01T00:00:05.250000000Z "],
+    ["ends with a space", "2026-01-01T00:00:05.250000000Z last line ", "2026-01-01T00:00:05.250000000Z last line "],
+    [
+      "ends with a carriage return",
+      "2026-01-01T00:00:05.250000000Z last line\r",
+      "2026-01-01T00:00:05.250000000Z last line",
+    ],
+  ])("does not show the last line twice when it %s", async (_case, written, shown) => {
+    const nextLog = "2026-01-01T00:00:06.250000000Z next line";
+
+    callForLogs.mockResolvedValue(`${written}\n`);
+    await store.load(tabId, computedPods, computedTabData);
+    expect(store.getLogs(tabId)).toEqual([shown]);
+
+    callForLogs.mockResolvedValue(`${written}\n${nextLog}\n`);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(store.getLogs(tabId)).toEqual([shown, nextLog]);
+  });
+
+  it("does not add an empty line after a line that ends with \\r\\n", async () => {
+    callForLogs.mockResolvedValue(
+      "2026-01-01T00:00:01Z first line\r\n2026-01-01T00:00:02Z second line\r\n2026-01-01T00:00:03Z progress 50%\rprogress 100%\r\n",
+    );
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(store.getLogs(tabId)).toEqual([
+      "2026-01-01T00:00:01Z first line",
+      "2026-01-01T00:00:02Z second line",
+      "2026-01-01T00:00:03Z progress 50%",
+      "progress 100%",
+    ]);
+  });
+
+  it("keeps two different lines that carry the same timestamp", async () => {
+    const otherLog = "2026-01-01T00:00:00Z second line of that instant";
+
+    await store.load(tabId, computedPods, computedTabData);
+    callForLogs.mockResolvedValue(`${initialLog}\n${otherLog}`);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(store.getLogs(tabId)).toEqual([initialLog, otherLog]);
+  });
+
+  it("keeps what follows a carriage return as a line of its own, also when it starts with a digit", async () => {
+    const progressLog = "2026-01-01T00:00:00.123456789Z step 1 pulling layer";
+
+    callForLogs.mockResolvedValue(`${progressLog}\r12.5MB/40MB`);
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(store.getLogs(tabId)).toEqual([progressLog, "12.5MB/40MB"]);
+  });
+
+  // "45%" reads as a date in 2045, "5.2MB/40MB" as no date at all.
+  it.each(["45% done", "5.2MB/40MB"])(
+    "keeps reading after %j, a line without a timestamp that starts with a number",
+    async (piece) => {
+      const firstLog = "2026-01-01T00:00:05.250000000Z step 1 pulling layer";
+      const secondLog = "2026-01-01T00:00:06.250000000Z step 2 pulling layer";
+
+      callForLogs.mockResolvedValue(`${firstLog}\r${piece}`);
+      await store.load(tabId, computedPods, computedTabData);
+
+      callForLogs.mockResolvedValue(`${firstLog}\r${piece}\n${secondLog}\r${piece}`);
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(callForLogs.mock.calls[1][1]?.sinceTime).toBe("2026-01-01T00:00:05Z");
+      expect(store.getLogs(tabId)).toEqual([firstLog, piece, secondLog, piece]);
+    },
+  );
+
+  it("keeps the lines shown when a poll fails, says why, and polls again with a backoff", async () => {
+    await store.load(tabId, computedPods, computedTabData);
+    callForLogs.mockRejectedValue(new Error("connection reset"));
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(store.getLogs(tabId)).toEqual([initialLog]);
+    expect(store.getPollError(tabId)).toBe("Failed to load new lines: connection reset");
+    expect(callForLogs).toHaveBeenCalledTimes(2);
+
+    // The next attempt waits twice the interval of a healthy poll.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(callForLogs).toHaveBeenCalledTimes(2);
+
+    callForLogs.mockResolvedValue(`${initialLog}\n${nextLog}`);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(store.getLogs(tabId)).toEqual([initialLog, nextLog]);
+    expect(store.getPollError(tabId)).toBeUndefined();
+  });
+
   it("keeps the lines and does not notify observers when a poll brings no new line", async () => {
     callForLogs.mockResolvedValue(`${initialLog}\n${nextLog}`);
     await store.load(tabId, computedPods, computedTabData);
@@ -370,16 +449,38 @@ describe("LogStore request lifecycle", () => {
       expect(store.getLogs(tabId)).toEqual(log);
     });
   });
+});
 
-  it("keeps two different lines that carry the same timestamp", async () => {
-    const otherLog = "2026-01-01T00:00:00Z second line of that instant";
+describe("LogStore timestamps", () => {
+  const store = new LogStore({ callForLogs: vi.fn<CallForLogs>(), isTabSeen: () => true });
 
-    await store.load(tabId, computedPods, computedTabData);
-    callForLogs.mockResolvedValue(`${initialLog}\n${otherLog}`);
-    await vi.advanceTimersByTimeAsync(20_000);
-
-    expect(store.getLogs(tabId)).toEqual([initialLog, otherLog]);
+  it("splits off the timestamp that the API puts at the start of a line", () => {
+    expect(store.splitOutTimestamp("2026-01-01T00:00:00.123456789Z first line")).toEqual([
+      "2026-01-01T00:00:00.123456789Z",
+      " first line",
+    ]);
+    expect(store.splitOutTimestamp("2026-01-01T07:00:00+07:00 first line")).toEqual([
+      "2026-01-01T07:00:00+07:00",
+      " first line",
+    ]);
+    expect(store.removeTimestamps("2026-01-01T00:00:00Z first line")).toBe("first line");
+    expect(store.getTimestamps("2026-01-01T00:00:00Z first line")).toEqual(["2026-01-01T00:00:00Z"]);
   });
+
+  it("takes a line with nothing but its timestamp, such as an empty last line, for a timestamp", () => {
+    expect(store.splitOutTimestamp("2026-01-01T00:00:00Z")).toEqual(["2026-01-01T00:00:00Z", ""]);
+    expect(store.removeTimestamps("2026-01-01T00:00:00Z")).toBe("");
+    expect(store.getTimestamps("2026-01-01T00:00:00Z")).toEqual(["2026-01-01T00:00:00Z"]);
+  });
+
+  it.each(["12.5MB/40MB", "100/100 done", "10.0.0.1 - GET /", "45% done", "1730877328 started"])(
+    "keeps %j, a line without a timestamp, whole",
+    (line) => {
+      expect(store.splitOutTimestamp(line)).toEqual(["", line]);
+      expect(store.removeTimestamps(line)).toBe(line);
+      expect(store.getTimestamps(line)).toBeNull();
+    },
+  );
 });
 
 describe("LogStore combined logs", () => {
@@ -544,7 +645,7 @@ describe("LogStore combined logs", () => {
   });
 
   it("asks every pod for at most its share of the lines of a combined tab", async () => {
-    const share = Math.floor(maxCombinedLogLines / defaultMaxCombinedLogsPods);
+    const share = Math.floor(maxLogLines / defaultMaxCombinedLogsPods);
     const manyPods = Array.from({ length: defaultMaxCombinedLogsPods }, (_, index) => createPod(`pod-${index}`));
 
     callForLogs.mockImplementation(async ({ name }) =>
@@ -558,11 +659,15 @@ describe("LogStore combined logs", () => {
   });
 
   it("asks no pod for more than its share, even when it has more", async () => {
-    const share = Math.floor(maxCombinedLogLines / defaultMaxCombinedLogsPods);
+    const share = Math.floor(maxLogLines / defaultMaxCombinedLogsPods);
     const manyPods = Array.from({ length: defaultMaxCombinedLogsPods }, (_, index) => createPod(`pod-${index}`));
 
+    // Only pod-0 has more than its share, so that the tab is not full.
     callForLogs.mockImplementation(async ({ name }) =>
-      Array.from({ length: share + 100 }, (_, index) => `2026-01-01T00:00:00Z ${name} ${index}`).join("\n"),
+      Array.from(
+        { length: name === "pod-0" ? share + 100 : 10 },
+        (_, index) => `2026-01-01T00:00:00Z ${name} ${index}`,
+      ).join("\n"),
     );
     pods.set(manyPods);
     await store.load(tabId, computedPods, computedTabData);
@@ -572,7 +677,7 @@ describe("LogStore combined logs", () => {
   });
 
   describe("when the refresh brings more lines than the tab holds", () => {
-    const linesPerPod = Math.ceil((maxCombinedLogLines * 3) / 4);
+    const linesPerPod = Math.ceil((maxLogLines * 3) / 4);
     // The lines of the two pods take turns, a millisecond apart, after the ones of the first load.
     const newLinesOf = (name: string, offset: number) =>
       Array.from(
@@ -597,17 +702,27 @@ describe("LogStore combined logs", () => {
 
       const logs = getLogs();
 
-      expect(logs).toHaveLength(maxCombinedLogLines);
+      expect(logs).toHaveLength(maxLogLines);
       expect(logs.at(-1)).toBe(newestLine);
       expect(logs.some((line) => line.endsWith("[pod-a] a1"))).toBe(false);
     });
 
-    it("keeps every line of the tab of a single pod", async () => {
+    it("keeps the newest lines of the tab of a single pod, up to the same limit", async () => {
+      const lineOf = (index: number) => `${new Date(Date.UTC(2026, 0, 1, 0, 1) + index).toISOString()} pod-a ${index}`;
+      const refreshed = Array.from({ length: maxLogLines + 100 }, (_, index) => lineOf(index)).join("\n");
+
+      callForLogs.mockImplementation(async ({ name }, query) =>
+        query?.sinceTime ? refreshed : (logsOfPods.get(name) ?? ""),
+      );
       pods.set([podA]);
       await store.load(tabId, computedPods, computedTabData);
       await vi.advanceTimersByTimeAsync(10_000);
 
-      expect(getLogs()).toHaveLength(2 + linesPerPod);
+      const logs = getLogs();
+
+      expect(logs).toHaveLength(maxLogLines);
+      expect(logs[0]).toBe(lineOf(100));
+      expect(logs.at(-1)).toBe(lineOf(maxLogLines + 99));
     });
   });
 
@@ -629,34 +744,147 @@ describe("LogStore combined logs", () => {
     expect(getCallsFor("pod-a").map(([, query]) => query?.tailLines)).toEqual([500, 503]);
   });
 
-  it("keeps a progress line that starts with a digit as a continuation of its entry", async () => {
-    pods.set([podA]);
-    logsOfPods.set("pod-a", "2026-01-01T00:00:01Z a1\r50% done\n2026-01-01T00:00:02Z a2");
-    await store.load(tabId, computedPods, computedTabData);
-    await vi.advanceTimersByTimeAsync(10_000);
-
-    expect(getLogs()).toEqual(["2026-01-01T00:00:01Z a1", "50% done", "2026-01-01T00:00:02Z a2"]);
-    expect(getCallsFor("pod-a")[1][1]).toMatchObject({ sinceTime: "2026-01-01T00:00:02Z" });
-    expect(store.getLogsWithoutTimestamps(tabId)).toEqual(["a1", "50% done", "a2"]);
-  });
-
-  it("does not add an empty line after every line of a log that ends its lines with \\r\\n", async () => {
-    pods.set([podA]);
-    logsOfPods.set("pod-a", "2026-01-01T00:00:01Z a1\r\n2026-01-01T00:00:02Z a2\r\n2026-01-01T00:00:03Z a3");
-    await store.load(tabId, computedPods, computedTabData);
-
-    expect(getLogs()).toEqual(["2026-01-01T00:00:01Z a1", "2026-01-01T00:00:02Z a2", "2026-01-01T00:00:03Z a3"]);
-  });
-
-  it("keeps a tab of a single pod without the limit of a combined tab", async () => {
+  it("asks a single pod for no more lines than a tab holds", async () => {
     callForLogs.mockImplementation(async ({ name }) =>
-      Array.from({ length: maxCombinedLogLines }, (_, index) => `2026-01-01T00:00:00Z ${name} ${index}`).join("\n"),
+      Array.from({ length: maxLogLines - 100 }, (_, index) => `2026-01-01T00:00:00Z ${name} ${index}`).join("\n"),
     );
     pods.set([podA]);
     await store.load(tabId, computedPods, computedTabData);
     await store.load(tabId, computedPods, computedTabData);
 
-    expect(getCallsFor("pod-a").map(([, query]) => query?.tailLines)).toEqual([500, maxCombinedLogLines + 500]);
+    expect(getCallsFor("pod-a").map(([, query]) => query?.tailLines)).toEqual([500, maxLogLines]);
+  });
+
+  it("does not ask for older lines once the tab is full, and keeps refreshing it", async () => {
+    callForLogs.mockImplementation(async ({ name }, query) =>
+      query?.sinceTime
+        ? ""
+        : Array.from({ length: maxLogLines }, (_, index) => `2026-01-01T00:00:00Z ${name} ${index}`).join("\n"),
+    );
+    pods.set([podA]);
+    await store.load(tabId, computedPods, computedTabData);
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(getCallsFor("pod-a")).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(getCallsFor("pod-a")).toHaveLength(2);
+    expect(getCallsFor("pod-a")[1][1]).toHaveProperty("sinceTime");
+  });
+
+  describe("when loading older lines after the log was rotated", () => {
+    // A line of a pod at second `second`, as the API returns it.
+    const lineOf = (name: string, second: number) =>
+      `${new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()} ${name} ${second}`;
+    const linesOf = (name: string, seconds: number[]) => seconds.map((second) => lineOf(name, second)).join("\n");
+    const taggedLineOf = (name: string, second: number) =>
+      `${new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()} [${name}] ${name} ${second}`;
+    let answers: Map<string, string[]>;
+
+    beforeEach(() => {
+      answers = new Map();
+      // Every load takes the next answer of its pod; the refresh gets nothing new.
+      callForLogs.mockImplementation(async ({ name }, query) =>
+        query?.sinceTime ? "" : (answers.get(name)?.shift() ?? ""),
+      );
+    });
+
+    it("keeps the lines of the tab that the answer of a single pod no longer reaches", async () => {
+      answers.set("pod-a", [linesOf("pod-a", [1, 2, 3, 4, 5, 6]), linesOf("pod-a", [4, 5, 6, 7, 8])]);
+      pods.set([podA]);
+      await store.load(tabId, computedPods, computedTabData);
+      await store.load(tabId, computedPods, computedTabData);
+
+      expect(getLogs()).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((second) => lineOf("pod-a", second)));
+    });
+
+    it("keeps the tab when the answer brings nothing, and goes on refreshing from its last line", async () => {
+      answers.set("pod-a", [linesOf("pod-a", [1, 2, 3]), ""]);
+      pods.set([podA]);
+      await store.load(tabId, computedPods, computedTabData);
+      await store.load(tabId, computedPods, computedTabData);
+
+      expect(getLogs()).toEqual([1, 2, 3].map((second) => lineOf("pod-a", second)));
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(getCallsFor("pod-a").at(-1)?.[1]).toMatchObject({ sinceTime: "2026-01-01T00:00:03Z" });
+    });
+
+    it("keeps every line of a combined tab once when the answer of one pod starts later", async () => {
+      answers.set("pod-a", [linesOf("pod-a", [1, 3, 5, 7, 9]), linesOf("pod-a", [5, 7, 9, 11])]);
+      answers.set("pod-b", [linesOf("pod-b", [2, 4, 6, 8, 10]), linesOf("pod-b", [2, 4, 6, 8, 10, 12])]);
+      await store.load(tabId, computedPods, computedTabData);
+      await store.load(tabId, computedPods, computedTabData);
+
+      expect(getLogs()).toEqual(
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((second) => taggedLineOf(second % 2 ? "pod-a" : "pod-b", second)),
+      );
+    });
+  });
+
+  describe("when the log was rotated between two refreshes", () => {
+    const timestampOf = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+    const lineOf = (name: string, second: number) => `${timestampOf(second)} ${name} ${second}`;
+    const linesOf = (name: string, seconds: number[]) => seconds.map((second) => lineOf(name, second)).join("\n");
+    const tagged = (name: string, line: string) => line.replace(/^(\S+) /, `$1 [${name}] `);
+    let refreshes: Map<string, string[]>;
+
+    beforeEach(() => {
+      refreshes = new Map();
+      callForLogs.mockImplementation(async ({ name }, query) =>
+        query?.sinceTime ? (refreshes.get(name)?.shift() ?? "") : (logsOfPods.get(name) ?? ""),
+      );
+    });
+
+    it("marks where lines may be missing when the answer no longer brings the last line", async () => {
+      logsOfPods.set("pod-a", linesOf("pod-a", [1, 2, 3]));
+      refreshes.set("pod-a", [linesOf("pod-a", [6, 7])]);
+      pods.set([podA]);
+      await store.load(tabId, computedPods, computedTabData);
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(getLogs()).toEqual([
+        lineOf("pod-a", 1),
+        lineOf("pod-a", 2),
+        lineOf("pod-a", 3),
+        missingLinesMarker(timestampOf(6)),
+        lineOf("pod-a", 6),
+        lineOf("pod-a", 7),
+      ]);
+    });
+
+    it("adds no mark when the answer brings the last line again", async () => {
+      logsOfPods.set("pod-a", linesOf("pod-a", [1, 2, 3]));
+      refreshes.set("pod-a", [linesOf("pod-a", [3, 4, 5])]);
+      pods.set([podA]);
+      await store.load(tabId, computedPods, computedTabData);
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(getLogs()).toEqual([1, 2, 3, 4, 5].map((second) => lineOf("pod-a", second)));
+    });
+
+    it("marks only the pod of a combined tab whose lines may be missing, in front of its first new line", async () => {
+      logsOfPods.set("pod-a", linesOf("pod-a", [1, 3]));
+      logsOfPods.set("pod-b", linesOf("pod-b", [2, 4]));
+      refreshes.set("pod-a", [linesOf("pod-a", [7, 9])]);
+      refreshes.set("pod-b", [linesOf("pod-b", [4, 6, 8])]);
+      await store.load(tabId, computedPods, computedTabData);
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(getLogs()).toEqual([
+        tagged("pod-a", lineOf("pod-a", 1)),
+        tagged("pod-b", lineOf("pod-b", 2)),
+        tagged("pod-a", lineOf("pod-a", 3)),
+        tagged("pod-b", lineOf("pod-b", 4)),
+        tagged("pod-b", lineOf("pod-b", 6)),
+        tagged("pod-a", missingLinesMarker(timestampOf(7))),
+        tagged("pod-a", lineOf("pod-a", 7)),
+        tagged("pod-b", lineOf("pod-b", 8)),
+        tagged("pod-a", lineOf("pod-a", 9)),
+      ]);
+    });
   });
 
   it("never sends more requests at the same time than the limit", async () => {

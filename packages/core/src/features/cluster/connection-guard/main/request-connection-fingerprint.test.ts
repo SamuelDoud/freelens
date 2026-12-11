@@ -6,8 +6,8 @@
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { AuthenticationV1Api, CoreV1Api, KubeConfig } from "@kubernetes/client-node";
 import { describe, expect, it, vi } from "vitest";
-import { KubeConfigData } from "../../../../common/kube-config";
 import { getDiForUnitTesting } from "../../../../main/getDiForUnitTesting";
+import { KubeConfigData } from "../../../../main/kube-config";
 import requestConnectionFingerprintInjectable from "./request-connection-fingerprint.injectable";
 
 import type { ConnectionFingerprint } from "../common/duplicate-connection";
