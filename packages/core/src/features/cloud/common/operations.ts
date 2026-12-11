@@ -9,7 +9,10 @@ import type { CloudId, CloudPurpose } from "./clouds";
 export type CloudOperationMatch =
   /** A command of an AWS SDK client, by the names the SDK gives them. */
   | { readonly kind: "aws-sdk"; readonly client: string; readonly command: string }
-  /** An action of an AWS Query API (EC2, STS), signed and sent without an SDK client. */
+  /**
+   * An action of an AWS Query API, signed and sent without an SDK client: EC2, STS, and ELB, whose
+   * two APIs are told apart as `elbv2` (2015-12-01) and `elb` (Classic, 2012-06-01).
+   */
   | { readonly kind: "aws-query"; readonly service: string; readonly action: string }
   /** A REST call, by method, host and path. */
   | {
@@ -253,6 +256,63 @@ export const cloudOperations: readonly CloudOperation[] = [
     planned: true,
     match: awsSdk("CloudWatchLogsClient", "StopQuery"),
   },
+  ...(
+    [
+      [
+        "elbv2",
+        "DescribeTargetGroups",
+        "a target group's load balancer, port, protocol, health check and target type",
+        "for a load balancer whose target groups are not known yet; kept for an hour",
+      ],
+      [
+        "elbv2",
+        "DescribeLoadBalancers",
+        "a load balancer's type, scheme and state (active, provisioning, impaired, failed)",
+        "when a load balancer's details are open, and for the ones the checks find suspicious",
+      ],
+      [
+        "elbv2",
+        "DescribeTargetHealth",
+        "the health of a target group's targets, with the reason of each unhealthy one",
+        "every 30 seconds while a load balancer's details are open, and every 10 minutes for the ones the checks find suspicious, at most 50 a sweep",
+      ],
+      ["elbv2", "DescribeListeners", "a load balancer's listener ports and protocols", "when its details are open"],
+      [
+        "elbv2",
+        "DescribeTags",
+        "the tags that prove a load balancer found by its name belongs to this cluster",
+        "once for a load balancer found by its name, up to 20 a call",
+      ],
+      [
+        "elb",
+        "DescribeLoadBalancers",
+        "a Classic Load Balancer of a Service, by the name Kubernetes gives it",
+        "as the target groups' calls, for a Service with a Classic Load Balancer",
+      ],
+      [
+        "elb",
+        "DescribeInstanceHealth",
+        "the health of a Classic Load Balancer's instances",
+        "as DescribeTargetHealth, for a Service with a Classic Load Balancer",
+      ],
+      [
+        "elb",
+        "DescribeTags",
+        "the tags that prove a Classic Load Balancer belongs to this cluster",
+        "once for each Classic Load Balancer found, up to 20 a call",
+      ],
+    ] as const
+  ).map(
+    ([service, action, what, when]): CloudOperation => ({
+      id: `${service}:${action}`,
+      cloud: "aws",
+      permission: `elasticloadbalancing:${action}`,
+      purposes: ["load-balancers"],
+      for: what,
+      when,
+      match: { kind: "aws-query", service, action },
+    }),
+  ),
   {
     id: "sts:AssumeRole",
     cloud: "aws",
@@ -375,6 +435,71 @@ export const cloudOperations: readonly CloudOperation[] = [
       "monitoring.googleapis.com",
       new RegExp(`^/v1/projects/${segment}/location/global/prometheus/api/v1/(query|query_range)$`),
       ["GET", "POST"],
+    ),
+  },
+  {
+    id: "compute.networkEndpointGroups.listNetworkEndpoints",
+    cloud: "gcp",
+    permission: "compute.networkEndpointGroups.get",
+    purposes: ["load-balancers"],
+    for: "the health of a network endpoint group's endpoints (container-native load balancing)",
+    when: "every 30 seconds while a load balancer's details are open, and every 10 minutes for the ones the checks find suspicious, at most 50 a sweep",
+    match: googleApi(
+      "compute.googleapis.com",
+      new RegExp(
+        `^/compute/v1/projects/${segment}/zones/${segment}/networkEndpointGroups/${segment}/listNetworkEndpoints$`,
+      ),
+      ["POST"],
+    ),
+  },
+  {
+    id: "compute.backendServices.get",
+    cloud: "gcp",
+    permission: "compute.backendServices.get",
+    purposes: ["load-balancers"],
+    for: "the backend groups of a load balancer's backend service",
+    when: "for a backend service whose groups are not known yet; kept for an hour",
+    match: googleApi(
+      "compute.googleapis.com",
+      new RegExp(`^/compute/v1/projects/${segment}/global/backendServices/${segment}$`),
+    ),
+  },
+  {
+    id: "compute.regionBackendServices.get",
+    cloud: "gcp",
+    permission: "compute.regionBackendServices.get",
+    purposes: ["load-balancers"],
+    for: "the backend groups of a regional backend service",
+    when: "for a backend service whose groups are not known yet; kept for an hour",
+    match: googleApi(
+      "compute.googleapis.com",
+      new RegExp(`^/compute/v1/projects/${segment}/regions/${segment}/backendServices/${segment}$`),
+    ),
+  },
+  {
+    id: "compute.backendServices.getHealth",
+    cloud: "gcp",
+    permission: "compute.backendServices.get",
+    purposes: ["load-balancers"],
+    for: "the health of a backend service's backends in one group",
+    when: "as listNetworkEndpoints, once per backend group",
+    match: googleApi(
+      "compute.googleapis.com",
+      new RegExp(`^/compute/v1/projects/${segment}/global/backendServices/${segment}/getHealth$`),
+      ["POST"],
+    ),
+  },
+  {
+    id: "compute.regionBackendServices.getHealth",
+    cloud: "gcp",
+    permission: "compute.regionBackendServices.get",
+    purposes: ["load-balancers"],
+    for: "the health of a regional backend service's backends in one group",
+    when: "as listNetworkEndpoints, once per backend group",
+    match: googleApi(
+      "compute.googleapis.com",
+      new RegExp(`^/compute/v1/projects/${segment}/regions/${segment}/backendServices/${segment}/getHealth$`),
+      ["POST"],
     ),
   },
   {

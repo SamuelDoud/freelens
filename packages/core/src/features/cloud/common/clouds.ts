@@ -58,6 +58,13 @@ export const cloudFeatures: readonly CloudFeatureInfo[] = [
     description: "The platform's own upgrade findings, such as deprecated APIs still called, in Upgrade preflight.",
   },
   {
+    id: "load-balancers",
+    label: "Load balancer health",
+    defaultOn: true,
+    description:
+      "The state and target health of the cloud load balancers behind Services, Ingresses and Gateways, in their details and on the Checks page.",
+  },
+  {
     id: "audit-log",
     label: "Audit log in the timeline",
     defaultOn: false,
