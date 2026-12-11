@@ -15,6 +15,7 @@ describe("getWelcomeMenuItems", () => {
       navigateToCatalog: vi.fn(),
       navigateToTerminal: vi.fn(),
       navigateToExtensions,
+      openBugReport: vi.fn(),
     }).get();
 
     return { items, navigateToExtensions };
@@ -27,6 +28,7 @@ describe("getWelcomeMenuItems", () => {
       "Browse Clusters in Catalog",
       "Open a Terminal",
       "Extensions Marketplace",
+      "Report a Bug",
     ]);
   });
 

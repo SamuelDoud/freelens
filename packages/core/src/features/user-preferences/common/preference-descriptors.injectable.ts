@@ -102,6 +102,8 @@ export type PreferenceDescriptors = {
   readonly rowClickAction: PreferenceDescription<RowClickAction | undefined, RowClickAction>;
   readonly unloadHiddenClusters: PreferenceDescription<boolean | undefined, boolean>;
   readonly processPerCluster: PreferenceDescription<boolean | undefined, boolean>;
+  readonly offerCrashReports: PreferenceDescription<boolean | undefined, boolean>;
+  readonly checkForNewVersions: PreferenceDescription<boolean | undefined, boolean>;
   readonly appearance: PreferenceDescription<Partial<AppearancePreferences> | undefined, AppearancePreferences>;
   readonly multiviews: PreferenceDescription<MultiView[] | undefined, MultiView[]>;
   readonly hiddenTableColumns: PreferenceDescription<[string, string[]][], Map<string, Set<string>>>;
@@ -293,6 +295,14 @@ const userPreferenceDescriptorsInjectable = getInjectable({
         toStore: (val) => (val ? undefined : false),
       }),
       processPerCluster: getPreferenceDescriptor<boolean | undefined, boolean>({
+        fromStore: (val) => val ?? true,
+        toStore: (val) => (val ? undefined : false),
+      }),
+      offerCrashReports: getPreferenceDescriptor<boolean | undefined, boolean>({
+        fromStore: (val) => val ?? true,
+        toStore: (val) => (val ? undefined : false),
+      }),
+      checkForNewVersions: getPreferenceDescriptor<boolean | undefined, boolean>({
         fromStore: (val) => val ?? true,
         toStore: (val) => (val ? undefined : false),
       }),

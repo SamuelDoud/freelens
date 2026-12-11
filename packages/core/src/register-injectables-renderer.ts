@@ -11,6 +11,7 @@ import { registerInjectables as registerFeaturesFeaturesAdvancedSearchRendererIn
 import { registerInjectables as registerFeaturesFeaturesAiChatRendererInjectables } from "./features/ai-chat/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAiSpendingRendererInjectables } from "./features/ai-spending/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesAppearanceRendererInjectables } from "./features/appearance/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesBugReportsRendererInjectables } from "./features/bug-reports/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsInjectables } from "./features/change-records/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesChangeRecordsRendererInjectables } from "./features/change-records/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesCheckModelRendererInjectables } from "./features/check-model/renderer/register-injectables";
@@ -100,6 +101,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesAiChatRendererInjectables(di);
   registerFeaturesFeaturesAiSpendingRendererInjectables(di);
   registerFeaturesFeaturesAppearanceRendererInjectables(di);
+  registerFeaturesFeaturesBugReportsRendererInjectables(di);
   registerFeaturesFeaturesChangeRecordsRendererInjectables(di);
   registerFeaturesFeaturesChangeRecordsInjectables(di);
   registerFeaturesFeaturesCheckModelRendererInjectables(di);

@@ -82,6 +82,8 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.rowClickAction = descriptors.rowClickAction.fromStore(preferences.rowClickAction);
         state.unloadHiddenClusters = descriptors.unloadHiddenClusters.fromStore(preferences.unloadHiddenClusters);
         state.processPerCluster = descriptors.processPerCluster.fromStore(preferences.processPerCluster);
+        state.offerCrashReports = descriptors.offerCrashReports.fromStore(preferences.offerCrashReports);
+        state.checkForNewVersions = descriptors.checkForNewVersions.fromStore(preferences.checkForNewVersions);
         state.appearance = descriptors.appearance.fromStore(preferences.appearance);
         state.multiviews = descriptors.multiviews.fromStore(preferences.multiviews);
         state.terminalTheme = descriptors.terminalTheme.fromStore(preferences.terminalTheme);
@@ -131,6 +133,8 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             rowClickAction: descriptors.rowClickAction.toStore(state.rowClickAction),
             unloadHiddenClusters: descriptors.unloadHiddenClusters.toStore(state.unloadHiddenClusters),
             processPerCluster: descriptors.processPerCluster.toStore(state.processPerCluster),
+            offerCrashReports: descriptors.offerCrashReports.toStore(state.offerCrashReports),
+            checkForNewVersions: descriptors.checkForNewVersions.toStore(state.checkForNewVersions),
             appearance: descriptors.appearance.toStore(state.appearance),
             multiviews: descriptors.multiviews.toStore(state.multiviews),
             terminalTheme: descriptors.terminalTheme.toStore(state.terminalTheme),

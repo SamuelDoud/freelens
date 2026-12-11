@@ -1054,7 +1054,29 @@ exports[`remove helm repository from list of active repositories in preferences 
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2125,7 +2147,29 @@ exports[`remove helm repository from list of active repositories in preferences 
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3196,7 +3240,29 @@ exports[`remove helm repository from list of active repositories in preferences 
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -4257,7 +4323,29 @@ exports[`remove helm repository from list of active repositories in preferences 
         <div
           class="rightSide"
           data-testid="status-bar-right"
-        />
+        >
+          <div
+            class="item"
+          >
+            <i
+              class="Icon material interactive focusable small"
+              data-testid="report-bug-status-bar-item"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="bug_report"
+              >
+                bug_report
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-report-bug-status-bar-item"
+            >
+              Report a bug
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -7,17 +7,16 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import * as verkit from "verkit";
 import openLinkInBrowserInjectable from "../../../../../../common/utils/open-link-in-browser.injectable";
+import { releasesUrl } from "../../../../../../common/vars";
 import { buildVersionInitializable } from "../../../../../vars/build-version/common/token";
 import applicationMenuItemInjectionToken from "../../application-menu-item-injection-token";
 
-const releasesUrl = "https://github.com/freelensapp/freelens/releases";
-
 /**
- * A prerelease has no release page on GitHub, and neither has a version that
- * does not parse, so both get the list of releases instead.
+ * Each release of the fork, prereleases too, has its page; a version that does
+ * not parse, such as a local build's, gets the list of releases instead.
  */
-const getWhatsNewUrl = (buildVersion: string) =>
-  verkit.isStable(buildVersion) ? `${releasesUrl}/tag/v${buildVersion}` : releasesUrl;
+export const getWhatsNewUrl = (buildVersion: string) =>
+  verkit.isValid(buildVersion) ? `${releasesUrl}/tag/v${buildVersion}` : releasesUrl;
 
 const openWhatsNewMenuItemInjectable = getInjectable({
   id: "open-whats-new-menu-item",

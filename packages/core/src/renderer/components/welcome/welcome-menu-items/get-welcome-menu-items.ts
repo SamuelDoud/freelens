@@ -17,6 +17,7 @@ interface Dependencies {
   navigateToCatalog: NavigateToCatalog;
   navigateToTerminal: () => void;
   navigateToExtensions: NavigateToExtensions;
+  openBugReport: () => void;
 }
 
 export const getWelcomeMenuItems = ({
@@ -24,6 +25,7 @@ export const getWelcomeMenuItems = ({
   navigateToCatalog,
   navigateToTerminal,
   navigateToExtensions,
+  openBugReport,
 }: Dependencies) => {
   const browseClusters = {
     title: "Browse Clusters in Catalog",
@@ -51,10 +53,18 @@ export const getWelcomeMenuItems = ({
     click: () => navigateToExtensions("marketplace"),
   };
 
+  const reportBug = {
+    title: "Report a Bug",
+    icon: "bug_report",
+
+    click: () => openBugReport(),
+  };
+
   return computed(() => [
     browseClusters,
     openTerminal,
     extensionsMarketplace,
+    reportBug,
     ...extensions.get().flatMap((extension) => extension.welcomeMenus),
   ]);
 };

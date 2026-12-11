@@ -1,0 +1,148 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --fg: #1d1f21;
+  --muted: #5c6370;
+  --line: #d8dbe0;
+  --accent: #0b6bcb;
+  --code: #f4f5f7;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e2124;
+    --fg: #e6e6e6;
+    --muted: #9aa0a6;
+    --line: #3a3f44;
+    --accent: #6cb0ff;
+    --code: #2a2e33;
+    --danger: #ff8a80;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    15px / 1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+main.narrow {
+  max-width: 640px;
+}
+
+a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+label {
+  display: block;
+  margin: 16px 0 4px;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+}
+
+textarea,
+form#report input,
+form#report select {
+  width: 100%;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+button {
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  margin-top: 8px;
+}
+
+button.danger {
+  background: none;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.filters button {
+  margin-top: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+table.facts th {
+  width: 160px;
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+pre {
+  background: var(--code);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+
+pre.text {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.error {
+  color: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

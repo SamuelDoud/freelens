@@ -21,6 +21,25 @@ describe("what a failing credential command printed", () => {
     expect(redacted).toContain("aws_secret_access_key = [redacted]");
   });
 
+  it("loses keys, certificates, headers and passwords in URLs", () => {
+    const text = [
+      "-----BEGIN RSA PRIVATE KEY-----",
+      "MIIEpAIBAAKCAQEA3Tz2mr7SZiAMfQyuvBjM9Oi",
+      "-----END RSA PRIVATE KEY-----",
+      '{"private_key": "-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBg\\n-----END PRIVATE KEY-----\\n", "private_key_id": "3f2a"}',
+      "    client-key-data: LS0tLS1CRUdJTg==",
+      "    certificate-authority-data: LS0tLS1CRUdJTiBDRVJU",
+      "authorization: Basic dXNlcjpwYXNz",
+      "proxy https://admin:hunter2@proxy.example:3128",
+      "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz and ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+    ].join("\n");
+    const redacted = redactSecrets(text);
+
+    expect(redacted).not.toMatch(/MIIE|LS0t|dXNlcjpwYXNz|hunter2|sk-ant|ghp_|3f2a/);
+    expect(redacted).toContain("client-key-data: [redacted]");
+    expect(redacted).toContain("https://[redacted]@proxy.example:3128");
+  });
+
   it("keeps prose that merely names a secret", () => {
     const text = "There was a problem refreshing your current auth tokens: Reauthentication failed.";
 
