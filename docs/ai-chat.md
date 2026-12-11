@@ -23,7 +23,9 @@ scripts it never runs.
 Besides objects, events and logs, the tools read the check findings
 (`list_check_findings`), what changed around an object (`recent_changes`, see
 [timeline](timeline.md)) and the health of the control plane
-(`control_plane_health`, see [control plane](control-plane.md)).
+(`control_plane_health`, see [control plane](control-plane.md)) and why a load
+balancer is unhealthy (`load_balancer_health`, see
+[load balancers](load-balancers.md)).
 
 The chat lists only the agents installed where the chats run (this computer, or
 the SSH host). Preferences → AI lists them with their version, how each signs
