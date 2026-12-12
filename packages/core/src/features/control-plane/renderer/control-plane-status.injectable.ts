@@ -5,7 +5,7 @@
 
 import { requestFromChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
-import { observable, onBecomeObserved, onBecomeUnobserved, runInAction } from "mobx";
+import { compareStructural, observable, onBecomeObserved, onBecomeUnobserved, runInAction } from "mobx";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import { controlPlaneStatusChannel } from "../common/channels";
 
@@ -25,7 +25,12 @@ const controlPlaneStatusInjectable = getInjectable({
   instantiate: (di): IObservableValue<ControlPlaneStatus | undefined> => {
     const requestFromChannel = di.inject(requestFromChannelInjectionToken);
     const clusterId = di.inject(hostedClusterIdInjectable);
-    const status = observable.box<ControlPlaneStatus | undefined>(undefined, { deep: false });
+    // Main answers with the status it holds, which changes at most every five minutes: an answer like
+    // the last one leaves the sidebar's dot and the overview's strip as they are.
+    const status = observable.box<ControlPlaneStatus | undefined>(undefined, {
+      deep: false,
+      equals: compareStructural,
+    });
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const refresh = async () => {

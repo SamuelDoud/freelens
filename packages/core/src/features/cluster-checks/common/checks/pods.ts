@@ -74,15 +74,17 @@ export const podChecks: CheckDefinition[] = [
     severity: "warning",
     remedy:
       "A container of the pod fails its readiness probe, so its Services send it no traffic. Check the probe and the container's logs.",
-    run: ({ pods, now }, finding) =>
-      pods.flatMap((pod) => {
+    // `now` is read only for a pod that is not ready, so that the checks run again with the clock
+    // only while there is one.
+    run: (inputs, finding) =>
+      inputs.pods.flatMap((pod) => {
         const status = raw(pod).status;
         const ready = conditionOf(pod, "Ready");
 
         if (
           status?.phase !== "Running" ||
           ready?.status !== "False" ||
-          ageMs(ready.lastTransitionTime, now) < minutes(5)
+          ageMs(ready.lastTransitionTime, inputs.now) < minutes(5)
         ) {
           return [];
         }
@@ -102,8 +104,8 @@ export const podChecks: CheckDefinition[] = [
       "The kernel killed the container for using more memory than its limit. Raise the memory limit, or find what makes it grow.",
     // Kubernetes keeps a container's last termination until its next one, so an old OOM would show
     // for weeks: only one of the last day counts, which also lets a raised limit prove itself.
-    run: ({ pods, now }, finding) =>
-      pods.flatMap((pod) =>
+    run: (inputs, finding) =>
+      inputs.pods.flatMap((pod) =>
         containerStatusesOf(raw(pod).status).flatMap(({ name, lastState }): Finding[] => {
           const terminated = lastState?.terminated;
 
@@ -111,7 +113,7 @@ export const podChecks: CheckDefinition[] = [
             return [];
           }
 
-          const age = ageMs(terminated.finishedAt, now);
+          const age = ageMs(terminated.finishedAt, inputs.now);
 
           return terminated.finishedAt && age <= hours(24)
             ? [

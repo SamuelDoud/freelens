@@ -557,6 +557,39 @@ describe("KubeObjectStore", () => {
       expect(store.isLoaded).toBe(true);
     });
 
+    it("stores a background load's items only once it completes, and its next pages once it is on screen", async () => {
+      const [a, b, c, d] = [objectNamed("a"), objectNamed("b"), objectNamed("c"), objectNamed("d")];
+      const gate = deferred<KubeObject[]>();
+      let emitPage: (page: unknown) => void = () => {};
+      const list = vi.fn(({ onPage }: { onPage?: (page: unknown) => void }) => {
+        emitPage = (page) => onPage?.(page);
+        emitPage({ items: [a], loaded: 1, remainingItemCount: 3 });
+        emitPage({ items: [b], loaded: 2, remainingItemCount: 2 });
+
+        return gate.promise;
+      });
+      const store = new RealLoadItemsKubeObjectStore({ isNamespaced: true, list });
+      let background = true;
+
+      const loading = store.loadAll({ background: () => background });
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(store.items).toHaveLength(0);
+      expect(store.loadingProgress).toEqual({ loaded: 2, total: 4 });
+
+      background = false;
+      emitPage({ items: [c], loaded: 3, remainingItemCount: 1 });
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(store.items.map((item) => item.getName())).toEqual(["a", "b", "c"]);
+
+      gate.resolve([a, b, c, d]);
+      await loading;
+
+      expect(store.items.map((item) => item.getName())).toEqual(["a", "b", "c", "d"]);
+      expect(store.isLoaded).toBe(true);
+    });
+
     it("shows no object twice when a list starts over after its continue token expired", async () => {
       const [a, b, c] = [objectNamed("a"), objectNamed("b"), objectNamed("c")];
       const gate = deferred<KubeObject[]>();

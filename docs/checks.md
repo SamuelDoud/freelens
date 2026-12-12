@@ -33,6 +33,10 @@ While the Checks page is open the checks run again, when objects change, at
 most once a second; in the background, at most every thirty seconds. On a
 large cluster a run that takes long waits at least three times as long as it
 took before the next one, so that the checks never keep the window busy. A
+built-in check runs again only when something it read changed since the run
+before: the lists it went through, or the time, for a check that looked at
+how long something lasted. Otherwise its findings stand as they were, so a
+node's heartbeat does not run the checks over every pod again. A
 namespace that appears is listed and watched on its own; one that goes away
 makes the checks list the namespaces again at most once in thirty seconds.
 

@@ -6,6 +6,7 @@
 import { Icon } from "@freelensapp/icon";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { compareStructural, computed } from "mobx";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
 import requestClusterApiUrlInjectable from "../../../features/cluster/connections/renderer/request-api-url.injectable";
@@ -124,7 +125,14 @@ type Props = ClusterInfoStripProps & Dependencies;
 const NonInjectedClusterInfoStrip = observer(({ lead, hostedCluster, nodeStore, requestClusterApiUrl }: Props) => {
   const apiUrl = useApiUrl(hostedCluster, requestClusterApiUrl);
   const version = hostedCluster?.version.get() ?? unknown;
-  const nodes = summarizeNodes(nodeStore.items, version);
+  // A node changes every few seconds, for its heartbeat alone: the strip renders again only when
+  // what it shows of the nodes changes.
+  const [summary] = useState(() =>
+    computed(() => summarizeNodes(nodeStore.items, hostedCluster?.version.get() ?? unknown), {
+      equals: compareStructural,
+    }),
+  );
+  const nodes = summary.get();
   const skewWarnings = hasKubeletSkew(nodes.skew) ? describeKubeletSkew(nodes.skew, version) : [];
 
   return (
