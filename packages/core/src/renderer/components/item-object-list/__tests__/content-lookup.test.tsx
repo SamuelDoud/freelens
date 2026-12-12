@@ -99,8 +99,8 @@ describe("<ItemListLayoutContent> row lookup", () => {
 
 describe("<ItemListLayoutContent> select-all checkbox", () => {
   // The select-all cell comes after the cell of the arrow that opens a row's details.
-  const header = (component: NonInjectedItemListLayoutContent<ItemObject, boolean>) =>
-    (component.renderTableHeader() as any).props.children[1];
+  const header = (component: NonInjectedItemListLayoutContent<ItemObject, boolean>, hasSelection = false) =>
+    (component.renderTableHeader(hasSelection) as any).props.children[1];
 
   it("leaves out items that the row customization disables", () => {
     const items = [makeItem("a"), makeItem("b"), makeItem("c")];
@@ -119,6 +119,39 @@ describe("<ItemListLayoutContent> select-all checkbox", () => {
     cell.onClick({ preventDefault: () => {}, stopPropagation: () => {} });
 
     expect(toggleSelectionAll).toHaveBeenCalledWith([items[0], items[2]]);
+  });
+
+  it("asks the customization about no row while no row is ticked", () => {
+    const customizeTableRowProps = vi.fn(() => ({}));
+    const isSelectedAll = vi.fn(() => true);
+    const component = new NonInjectedItemListLayoutContent(
+      makeProps({
+        getItems: () => [makeItem("a"), makeItem("b")],
+        isSelectable: true,
+        customizeTableRowProps,
+        store: { isSelectedAll, toggleSelectionAll: vi.fn() },
+      }),
+    );
+
+    expect(header(component).props.children().props.isChecked).toBe(false);
+    expect(customizeTableRowProps).not.toHaveBeenCalled();
+    expect(isSelectedAll).not.toHaveBeenCalled();
+  });
+
+  it("is checked while rows are ticked and the store says every enabled one is", () => {
+    const items = [makeItem("a"), makeItem("b")];
+    const isSelectedAll = vi.fn(() => true);
+    const component = new NonInjectedItemListLayoutContent(
+      makeProps({
+        getItems: () => items,
+        isSelectable: true,
+        customizeTableRowProps: () => ({}),
+        store: { isSelectedAll, toggleSelectionAll: vi.fn() },
+      }),
+    );
+
+    expect(header(component, true).props.children().props.isChecked).toBe(true);
+    expect(isSelectedAll).toHaveBeenCalledWith(items);
   });
 
   it("does not render the checkbox of a list that is not selectable", () => {
@@ -341,7 +374,7 @@ describe("<ItemListLayoutContent> select-all checkbox, when no row can be disabl
         store: { isSelectedAll: () => false, toggleSelectionAll },
       }),
     );
-    const cell = (component.renderTableHeader() as any).props.children[1].props.children().props;
+    const cell = (component.renderTableHeader(false) as any).props.children[1].props.children().props;
 
     cell.onClick({ preventDefault: () => {}, stopPropagation: () => {} });
 

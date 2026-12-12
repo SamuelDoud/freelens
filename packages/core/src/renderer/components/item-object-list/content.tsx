@@ -901,7 +901,7 @@ export class NonInjectedItemListLayoutContent<
     return this.props.getItems().map((item) => this.getRow(item.getId()));
   }
 
-  renderTableHeader() {
+  renderTableHeader(hasSelection: boolean) {
     const { customizeTableRowProps, renderTableHeader, isSelectable, isConfigurable, store, tableId } = this.props;
 
     if (!renderTableHeader) {
@@ -929,14 +929,14 @@ export class NonInjectedItemListLayoutContent<
         {isSelectable && (
           <Observer>
             {() => {
-              // Only the select-all checkbox needs the enabled items, so they are worked out here.
-              const enabledItems = this.getEnabledItems(getItems(), customizeTableRowProps);
+              // The enabled items are worked out only while some row is ticked, or on a click.
+              const enabledItems = () => this.getEnabledItems(getItems(), customizeTableRowProps);
 
               return (
                 <TableCell
                   checkbox
-                  isChecked={store.isSelectedAll(enabledItems)}
-                  onClick={prevDefault(() => store.toggleSelectionAll(enabledItems))}
+                  isChecked={hasSelection && store.isSelectedAll(enabledItems())}
+                  onClick={prevDefault(() => store.toggleSelectionAll(enabledItems()))}
                 />
               );
             }}
@@ -1014,7 +1014,7 @@ export class NonInjectedItemListLayoutContent<
           extraRowHeights={expandedRows ? () => expandedRows.extraHeights.get() : tableProps.extraRowHeights}
           holdOrder={expandedRows ? this.hasOpenRowIn(expandedRows, items) : undefined}
         >
-          {this.renderTableHeader()}
+          {this.renderTableHeader(selectedItems.length > 0)}
           {this.renderItems()}
         </Table>
 
