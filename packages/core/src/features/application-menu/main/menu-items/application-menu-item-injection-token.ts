@@ -33,6 +33,11 @@ export interface MayBeHiddenFromMenu {
   visible?: boolean;
 }
 
+export interface MayBeDisabled {
+  // A disabled menu item is greyed out, and its keyboard shortcut does nothing.
+  isEnabled?: IComputedValue<boolean>;
+}
+
 export interface ElectronClickable {
   // TODO: This leaky abstraction is exposed in Extension API, therefore cannot be updated
   onClick: (
@@ -64,7 +69,11 @@ type ElectronRoles = Exclude<MenuItemConstructorOptions["role"], undefined>;
 
 export type SubMenu = ApplicationMenuItemType<"sub-menu"> & Labeled & ChildOfParentComposite;
 
-export type ClickableMenuItem = ApplicationMenuItemType<"clickable-menu-item"> & MenuItem & Labeled & ElectronClickable;
+export type ClickableMenuItem = ApplicationMenuItemType<"clickable-menu-item"> &
+  MenuItem &
+  Labeled &
+  ElectronClickable &
+  MayBeDisabled;
 
 export type OsActionMenuItem = ApplicationMenuItemType<"os-action-menu-item"> &
   MenuItem &

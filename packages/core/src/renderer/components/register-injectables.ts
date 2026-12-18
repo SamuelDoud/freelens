@@ -88,7 +88,6 @@ import { registerInjectables as registerStorageVolumeClaimsInjectables } from ".
 import { registerInjectables as registerStorageVolumesInjectables } from "./storage-volumes/register-injectables";
 import { registerInjectables as registerTableInjectables } from "./table/register-injectables";
 import { registerInjectables as registerUserManagementInjectables } from "./user-management/register-injectables";
-import { registerInjectables as registerUserManagementCertificateSigningRequestsInjectables } from "./user-management-certificate-signing-requests/register-injectables";
 import { registerInjectables as registerUserManagementClusterTrustBundlesInjectables } from "./user-management-cluster-trust-bundles/register-injectables";
 import { registerInjectables as registerUserManagementPodCertificateRequestsInjectables } from "./user-management-pod-certificate-requests/register-injectables";
 import { registerInjectables as registerWelcomeInjectables } from "./welcome/register-injectables";
@@ -515,11 +514,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerUserManagementInjectables(di);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    registerUserManagementCertificateSigningRequestsInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -216,8 +216,8 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
             [sortBy.name]: (pod) => pod.getName(),
             [sortBy.node]: (pod) => pod.getNodeName(),
             [sortBy.namespace]: (pod) => pod.getNs(),
-            [sortBy.cpu]: (pod) => podStore.getPodKubeMetrics(pod).cpu,
-            [sortBy.memory]: (pod) => podStore.getPodKubeMetrics(pod).memory,
+            [sortBy.cpu]: (pod) => podStore.getPodKubeMetrics(pod).cpu || 0,
+            [sortBy.memory]: (pod) => podStore.getPodKubeMetrics(pod).memory || 0,
           }}
           sortByDefault={{ sortBy: sortBy.cpu, orderBy: "desc" }}
           sortSyncWithUrl={false}

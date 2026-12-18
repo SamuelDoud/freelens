@@ -8,7 +8,6 @@ import assert from "node:assert";
 import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
 import { observable, when } from "mobx";
-import getDirnameOfPathInjectable from "../../common/path/get-dirname.injectable";
 import clusterApiUrlInjectable from "../../features/cluster/connections/main/api-url.injectable";
 import freelensServerRouteInjectable from "../../features/freelens-server/main/freelens-server-route.injectable";
 import { proxyKubeconfig } from "../../features/freelens-server/main/server-kubeconfig";
@@ -21,6 +20,7 @@ import {
 } from "../../features/remote-host/main/remote-proxy";
 import spawnInjectable from "../child-process/spawn.injectable";
 import broadcastConnectionUpdateInjectable from "../cluster/broadcast-connection-update.injectable";
+import getDirnameOfPathInjectable from "../path/get-dirname.injectable";
 import getPortFromStreamInjectable from "../utils/get-port-from-stream.injectable";
 import randomBytesInjectable from "../utils/random-bytes.injectable";
 import freelensK8sProxyCertificateInjectable from "./freelens-k8s-proxy-certificate.injectable";

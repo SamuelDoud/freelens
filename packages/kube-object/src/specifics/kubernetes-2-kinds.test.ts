@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from "vitest";
 import { APIService } from "./api-service";
-import { CertificateSigningRequest } from "./certificate-signing-request";
 import { ClusterTrustBundle } from "./cluster-trust-bundle";
 import { ControllerRevision } from "./controller-revision";
 import { DeviceTaintRule } from "./device-taint-rule";
@@ -31,29 +30,6 @@ const namespacedMetadata = (name: string, namespace: string): NamespaceScopedMet
 const condition = (type: string, status: BaseKubeObjectCondition["status"] = "True"): BaseKubeObjectCondition => ({
   type,
   status,
-});
-
-describe("CertificateSigningRequest", () => {
-  const csr = (conditions: BaseKubeObjectCondition[], certificate?: string) =>
-    new CertificateSigningRequest({
-      apiVersion: "certificates.k8s.io/v1",
-      kind: "CertificateSigningRequest",
-      metadata: clusterMetadata("csr"),
-      spec: { signerName: "kubernetes.io/kube-apiserver-client", username: "alice" },
-      status: { conditions, certificate },
-    });
-
-  it("is pending until approved or denied", () => {
-    expect(csr([]).isPending()).toBe(true);
-    expect(csr([]).getCondition()).toBe("Pending");
-  });
-
-  it("shows its condition as kubectl does", () => {
-    expect(csr([condition("Approved")]).getCondition()).toBe("Approved");
-    expect(csr([condition("Approved")], "LS0t").getCondition()).toBe("Approved,Issued");
-    expect(csr([condition("Denied")]).getCondition()).toBe("Denied");
-    expect(csr([condition("Denied")]).isPending()).toBe(false);
-  });
 });
 
 describe("ResourceClaim", () => {

@@ -11,7 +11,7 @@ import requestMetricsInjectable from "./request-metrics.injectable";
 import type { DaemonSet } from "@freelensapp/kube-object";
 
 import type { MetricData } from "../metrics.api";
-import type { RequestMetricsParams } from "./request-metrics.injectable";
+import type { RequestMetricsOptions } from "./request-metrics.injectable";
 
 export interface DaemonSetPodMetricData {
   cpuUsage: MetricData;
@@ -27,7 +27,7 @@ export type RequestPodMetricsForDaemonSets = (
   daemonsets: DaemonSet[],
   namespace: string,
   selector?: string,
-  params?: RequestMetricsParams,
+  params?: RequestMetricsOptions,
 ) => Promise<DaemonSetPodMetricData>;
 
 const requestPodMetricsForDaemonSetsInjectable = getInjectable({

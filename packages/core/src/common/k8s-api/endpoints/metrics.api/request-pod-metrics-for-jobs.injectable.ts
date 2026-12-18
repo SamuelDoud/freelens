@@ -11,7 +11,7 @@ import requestMetricsInjectable from "./request-metrics.injectable";
 import type { Job } from "@freelensapp/kube-object";
 
 import type { MetricData } from "../metrics.api";
-import type { RequestMetricsParams } from "./request-metrics.injectable";
+import type { RequestMetricsOptions } from "./request-metrics.injectable";
 
 export interface JobPodMetricData {
   cpuUsage: MetricData;
@@ -27,7 +27,7 @@ export type RequestPodMetricsForJobs = (
   jobs: Job[],
   namespace: string,
   selector?: string,
-  params?: RequestMetricsParams,
+  params?: RequestMetricsOptions,
 ) => Promise<JobPodMetricData>;
 
 const requestPodMetricsForJobsInjectable = getInjectable({

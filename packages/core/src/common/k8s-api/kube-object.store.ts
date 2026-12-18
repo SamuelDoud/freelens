@@ -6,7 +6,7 @@
 
 import assert from "node:assert";
 import { parseKubeApi } from "@freelensapp/kube-api";
-import { KubeStatus } from "@freelensapp/kube-object";
+import { isKubeStatusData, KubeStatus } from "@freelensapp/kube-object";
 import { isAbortError, noop, object, rejectPromiseBy, waitUntilDefined } from "@freelensapp/utilities";
 import autoBind from "auto-bind";
 import { limitAsync } from "es-toolkit";
@@ -247,6 +247,7 @@ export interface StatusProvider<K> {
 
 export interface KubeObjectStoreOptions {
   limit?: number;
+  /** The most items kept after a watch event; unlimited when not set. */
   bufferSize?: number;
 
   /**
@@ -400,6 +401,11 @@ export class KubeObjectStore<
       }
     | undefined;
 
+  // What `loadErrors` returns, and the load they are from: a load that a newer
+  // one has replaced reports to its caller, but adds nothing here.
+  private readonly lastLoadErrors = observable.array<Error>([], { deep: false });
+  private currentLoad: object | undefined;
+
   constructor(
     protected readonly dependencies: KubeObjectStoreDependencies,
     public readonly api: A,
@@ -476,6 +482,41 @@ export class KubeObjectStore<
     const { limit: _limit, ...query } = this.query;
 
     return query;
+  }
+
+  /**
+   * The errors of the last load of the store, observable: one for each list
+   * that failed, such as one namespace of several that the user may not read.
+   * Each is an `Error` whose `cause` is what the request rejected with.
+   *
+   * A load replaces them when it starts, so a load that succeeds clears them,
+   * and so does a change of the selected namespaces, which loads the store
+   * again. An aborted load, or one that a newer load has replaced, adds none.
+   * A failed list of a watch that lists again adds its error until a list
+   * succeeds or the subscription of the watch ends.
+   *
+   * Unlike `failedLoading`, which a load reporting through `onLoadFailure`
+   * leaves `false`, it holds the errors of every load: with `onLoadFailure`
+   * each error the callback gets, without it the one error the load failed
+   * with.
+   */
+  @computed get loadErrors(): readonly Error[] {
+    return this.lastLoadErrors.slice();
+  }
+
+  @action
+  private addLoadError(error: unknown) {
+    const loadError =
+      error instanceof Error ? error : new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+
+    if (!this.lastLoadErrors.includes(loadError)) {
+      this.lastLoadErrors.push(loadError);
+    }
+  }
+
+  @action
+  private removeLoadError(error: Error) {
+    this.lastLoadErrors.remove(error);
   }
 
   get query(): KubeApiQueryParams {
@@ -1125,11 +1166,28 @@ export class KubeObjectStore<
     const emptiedCount = this.emptiedCount;
     const timing = startLoadTiming(this.api.apiBase, generation);
 
+    const load = {};
+    const isCurrentLoad = () => this.currentLoad === load && !reqInit?.signal?.aborted;
+
+    this.currentLoad = load;
+    this.lastLoadErrors.clear();
+
+    // Only when given: without a callback, loadItems throws on a failed list.
+    const reportLoadFailure =
+      onLoadFailure &&
+      ((error: unknown) => {
+        if (isCurrentLoad()) {
+          this.addLoadError(error);
+        }
+
+        onLoadFailure(error);
+      });
+
     try {
       const items = await this.loadItems({
         namespaces,
         reqInit,
-        onLoadFailure,
+        onLoadFailure: reportLoadFailure,
         keepOnFailure,
         background,
         // Show the items received so far while the rest is still streaming
@@ -1182,6 +1240,11 @@ export class KubeObjectStore<
       }
 
       console.warn("[KubeObjectStore] loadAll failed", this.api.apiBase, error);
+
+      // With keepOnFailure, the error of a failed list is the one reportLoadFailure has added already.
+      if (isCurrentLoad() && !this.lastLoadErrors.includes(error as Error)) {
+        this.addLoadError(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+      }
 
       if (!keepOnFailure) {
         this.resetOnError(error);
@@ -1618,27 +1681,64 @@ export class KubeObjectStore<
     let cancelReconnect: Disposer | undefined;
     // Failures in a row since the watch last connected.
     let failures = 0;
+    // The resourceVersion of the last watch that failed with a 500 Status.
+    let statusFailedFrom: string | undefined;
+    // Whether the lists since the last one that succeeded have failed, and the
+    // errors the last of them left on the store.
+    let relistFailing = false;
+    let relistErrors: readonly Error[] = [];
     const signal = abortController.signal;
     const { watchReconnect } = this.dependencies;
 
-    const retryLater = (action: () => void = startNewWatch) => {
+    // The errors that the lists of this watch left on the store belong to it: when its subscription ends, no list
+    // will succeed to remove them.
+    signal.addEventListener(
+      "abort",
+      () => {
+        for (const error of relistErrors) {
+          this.removeLoadError(error);
+        }
+
+        relistErrors = [];
+      },
+      { once: true },
+    );
+
+    const retryLater = (restart: () => void = startNewWatch) => {
       clearTimeout(timedRetry);
       cancelReconnect?.();
       failures += 1;
 
       if (watchReconnect) {
-        cancelReconnect = watchReconnect.schedule(action, failures);
+        cancelReconnect = watchReconnect.schedule(restart, failures);
       } else {
-        timedRetry = setTimeout(action, 5000);
+        timedRetry = setTimeout(restart, 5000);
       }
     };
 
     // The watch starts only from a list that succeeded: after a failed one the store
-    // still holds what it had, and lists again later.
+    // still holds what it had, and lists again later. A failed list is reported
+    // once until a list succeeds, so that the subscriber does not collect one per
+    // retry.
     const relistAndWatch = async () => {
       if (signal.aborted) return;
 
-      const params = { ...opts, reqInit: { signal }, keepOnFailure: true, background: () => opts.background === true };
+      let reported = false;
+      const onLoadFailure =
+        opts.onLoadFailure &&
+        ((error: unknown) => {
+          if (!relistFailing) {
+            reported = true;
+            opts.onLoadFailure?.(error);
+          }
+        });
+      const params = {
+        ...opts,
+        onLoadFailure,
+        reqInit: { signal },
+        keepOnFailure: true,
+        background: () => opts.background === true,
+      };
       const items = await (namespace
         ? this.loadAll({ namespaces: [namespace], ...params })
         : this.loadAll({ merge: false, ...params }));
@@ -1646,14 +1746,24 @@ export class KubeObjectStore<
       if (signal.aborted) return;
 
       if (items === undefined && this.failedLoading) {
+        // A list that failed as a whole reaches loadAll, not the callback.
+        if (!relistFailing && !reported && this.loadErrors.length > 0) {
+          opts.onLoadFailure?.(this.loadErrors[this.loadErrors.length - 1]);
+        }
+
+        relistFailing = true;
+        relistErrors = this.loadErrors;
         retryLater(relistAndWatch);
       } else {
+        relistFailing = false;
+        relistErrors = [];
         startNewWatch();
       }
     };
 
     const onConnect = () => {
       failures = 0;
+      statusFailedFrom = undefined;
       watchReconnect?.connected();
     };
 
@@ -1693,7 +1803,7 @@ export class KubeObjectStore<
         return;
       }
 
-      if (error instanceof Response && error.status !== 410) {
+      if (error instanceof Response) {
         if (error.status === 404 || error.status === 401) {
           // api has gone, or credentials are not permitted, let's not retry
           releaseWatch();
@@ -1701,12 +1811,37 @@ export class KubeObjectStore<
           return;
         }
 
-        // not sure what to do, best to retry
-        retryLater();
-      } else if (
-        (error instanceof KubeStatus && error.code === 410) ||
-        (error instanceof Response && error.status === 410)
-      ) {
+        if (error.status === 410) {
+          // resourceVersion has gone, a retry with it can never succeed
+          retryLater(relistAndWatch);
+        } else if (error.status === 500) {
+          // Storage that cannot tell a compacted revision apart, such as kine
+          // (k3s) or k8s-dqlite (MicroK8s), makes the API server answer a watch
+          // from a revision it no longer has with a 500 instead of a 410, and
+          // the same resourceVersion then fails on every retry. Such a 500 has
+          // a Status body. A 500 freelens-proxy sends itself while the cluster
+          // is unreachable is plain text: keep the retry for it, as a list
+          // failing then would empty the store. A 500 Status can be transient
+          // too, a timeout of the storage for example, when a list would fail
+          // as well: list again only when it repeats for the same
+          // resourceVersion.
+          void error
+            .json()
+            .catch(() => undefined)
+            .then((body) => {
+              if (signal.aborted) return;
+
+              const resourceVersion = this.watchedVersion(namespace);
+              const repeated = isKubeStatusData(body) && resourceVersion === statusFailedFrom;
+
+              if (isKubeStatusData(body)) statusFailedFrom = resourceVersion;
+              retryLater(repeated ? relistAndWatch : startNewWatch);
+            });
+        } else {
+          // not sure what to do, best to retry
+          retryLater();
+        }
+      } else if (error instanceof KubeStatus && error.code === 410) {
         clearTimeout(timedRetry);
         // resourceVersion has gone, let's try to reload
         timedRetry = setTimeout(() => void relistAndWatch(), 1000);
@@ -1718,6 +1853,7 @@ export class KubeObjectStore<
       if (data) {
         // Also for an API whose `watch` does not call `onConnect`.
         failures = 0;
+        statusFailedFrom = undefined;
         this.eventsBuffer.push(data);
 
         if (data.type !== "ERROR") {

@@ -28,18 +28,23 @@ vi.mock("../kube-object-list-layout", () => ({
 
 vi.mock("../layout/tab-layout-2", () => ({ TabLayout: ({ children }: any) => children }));
 
-type FakeEvent = { id: string; ns: string; count: number; created: number };
+type FakeEvent = { id: string; ns: string; count: number; lastSeen: number };
 
-const makeEvent = (id: string, count: number, created = 0, ns = "default"): FakeEvent => ({ id, ns, count, created });
+const makeEvent = (id: string, count: number, lastSeen = 0, ns = "default"): FakeEvent => ({
+  id,
+  ns,
+  count,
+  lastSeen,
+});
 
 const asKubeEvent = (event: FakeEvent) =>
   ({
     getNs: () => event.ns,
     type: "Normal",
     involvedObject: { name: event.id },
+    count: event.count,
     getCount: () => event.count,
-    getCreationTimestamp: () => event.created,
-    lastTimestamp: undefined,
+    lastTimestamp: new Date(event.lastSeen * 1000).toISOString(),
   }) as unknown as KubeEvent;
 
 describe("<Events> sorting", () => {
@@ -74,7 +79,7 @@ describe("<Events> sorting", () => {
 
   const ids = (list: KubeEvent[]) => list.map((event) => event.involvedObject.name);
 
-  it("lists events by age, newest first, keeping the order of equal ones", () => {
+  it("lists events by when they were last seen, latest first, keeping the order of equal ones", () => {
     runInAction(() =>
       items.set(
         [

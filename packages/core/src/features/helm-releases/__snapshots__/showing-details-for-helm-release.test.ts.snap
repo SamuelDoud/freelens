@@ -714,7 +714,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -737,7 +744,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -760,7 +774,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -783,7 +804,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -806,7 +834,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -819,7 +854,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -832,7 +874,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -855,7 +904,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1780,7 +1836,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1803,7 +1866,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1826,7 +1896,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1849,7 +1926,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1872,7 +1956,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -1885,7 +1976,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -1898,7 +1996,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1921,7 +2026,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3121,7 +3233,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3144,7 +3263,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3167,7 +3293,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3190,7 +3323,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3213,7 +3353,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -3226,7 +3373,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -3239,7 +3393,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3262,7 +3423,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4524,7 +4692,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4547,7 +4722,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4570,7 +4752,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4593,7 +4782,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4616,7 +4812,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -4629,7 +4832,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -4642,7 +4852,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4665,7 +4882,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -5927,7 +6151,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -5950,7 +6181,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -5973,7 +6211,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -5996,7 +6241,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -6019,7 +6271,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -6032,7 +6291,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -6045,7 +6311,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -6068,7 +6341,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -6850,12 +7130,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -7598,7 +7892,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7621,7 +7922,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7644,7 +7952,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7667,7 +7982,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7690,7 +8012,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -7703,7 +8032,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -7716,7 +8052,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7739,7 +8082,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -8521,12 +8871,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -9269,7 +9633,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -9292,7 +9663,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -9315,7 +9693,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -9338,7 +9723,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -9361,7 +9753,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -9374,7 +9773,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -9387,7 +9793,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -9410,7 +9823,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -10192,12 +10612,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -10940,7 +11374,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -10963,7 +11404,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -10986,7 +11434,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11009,7 +11464,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11032,7 +11494,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -11045,7 +11514,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -11058,7 +11534,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11081,7 +11564,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11863,12 +12353,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -12611,7 +13115,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12634,7 +13145,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12657,7 +13175,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12680,7 +13205,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12703,7 +13235,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -12716,7 +13255,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -12729,7 +13275,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12752,7 +13305,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -13536,12 +14096,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -14284,7 +14858,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14307,7 +14888,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14330,7 +14918,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14353,7 +14948,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14376,7 +14978,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -14389,7 +14998,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -14402,7 +15018,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14425,7 +15048,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15207,12 +15837,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -15955,7 +16599,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15978,7 +16629,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16001,7 +16659,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16024,7 +16689,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16047,7 +16719,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -16060,7 +16739,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -16073,7 +16759,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16096,7 +16789,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17358,7 +18058,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17381,7 +18088,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17404,7 +18118,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17427,7 +18148,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17450,7 +18178,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -17463,7 +18198,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -17476,7 +18218,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17499,7 +18248,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18763,7 +19519,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18786,7 +19549,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18809,7 +19579,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18832,7 +19609,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18855,7 +19639,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -18868,7 +19659,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -18881,7 +19679,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -18904,7 +19709,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20104,7 +20916,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20127,7 +20946,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20150,7 +20976,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20173,7 +21006,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20196,7 +21036,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -20209,7 +21056,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -20222,7 +21076,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20245,7 +21106,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21507,7 +22375,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21530,7 +22405,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21553,7 +22435,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21576,7 +22465,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21599,7 +22495,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -21612,7 +22515,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -21625,7 +22535,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21648,7 +22565,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22910,7 +23834,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22933,7 +23864,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22956,7 +23894,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22979,7 +23924,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -23002,7 +23954,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -23015,7 +23974,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -23028,7 +23994,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -23051,7 +24024,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24313,7 +25293,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24336,7 +25323,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24359,7 +25353,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24382,7 +25383,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24405,7 +25413,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -24418,7 +25433,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -24431,7 +25453,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24454,7 +25483,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -25236,12 +26272,26 @@ exports[`showing details for helm release > given application is started > when 
                 <div
                   class="TableCell name"
                 >
-                  Name
+                  <div
+                    class="badge flat"
+                  >
+                    Name
+                  </div>
+                  <div>
+                    Name
+                  </div>
                 </div>
                 <div
                   class="TableCell namespace"
                 >
-                  Namespace
+                  <div
+                    class="badge flat"
+                  >
+                    Namespace
+                  </div>
+                  <div>
+                    Namespace
+                  </div>
                 </div>
               </div>
               <div
@@ -25984,7 +27034,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -26007,7 +27064,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -26030,7 +27094,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -26053,7 +27124,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -26076,7 +27154,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -26089,7 +27174,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -26102,7 +27194,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -26125,7 +27224,14 @@ exports[`showing details for helm release > given application is started > when 
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"

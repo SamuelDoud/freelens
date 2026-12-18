@@ -15,16 +15,15 @@ import "./kube-object-list-layout.scss";
 import { Icon } from "@freelensapp/icon";
 import { kubeObjectListLayoutColumnInjectionToken } from "@freelensapp/list-layout";
 import { TooltipPosition } from "@freelensapp/tooltip";
-import { cssNames, hasTypedProperty, isDefined, isObject, isString } from "@freelensapp/utilities";
+import { cssNames, hasTypedProperty, isDefined, isObject, isString, noop } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { sortBy } from "es-toolkit/compat";
-import { computed, observable, reaction } from "mobx";
+import { computed } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import { getKubeObjectSearchFields } from "../../../features/advanced-search/renderer/kube-object-search-fields";
 import { InlineDetailsPanel } from "../../../features/inline-details/renderer/inline-details-panel";
 import userPreferencesStateInjectable from "../../../features/user-preferences/common/state.injectable";
-import clusterFrameContextForNamespacedResourcesInjectable from "../../cluster-frame-context/for-namespaced-resources.injectable";
 import watchReconnectInjectable from "../../k8s/watch-reconnect/watch-reconnect.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { ResourceKindMap, ResourceNames } from "../../utils/rbac";
@@ -41,7 +40,6 @@ import { getCellOrder } from "./cell-order";
 import type { KubeApi } from "@freelensapp/kube-api";
 import type { KubeJsonApiDataFor, KubeObject } from "@freelensapp/kube-object";
 import type { GeneralKubeObjectListLayoutColumn, SpecificKubeListLayoutColumn } from "@freelensapp/list-layout";
-import type { Disposer } from "@freelensapp/utilities";
 
 import type { IComputedValue } from "mobx";
 
@@ -52,7 +50,6 @@ import type { AdvancedSearchView } from "../../../features/advanced-search/rende
 import type { LockCoverage } from "../../../features/change-records/renderer/lock-coverage.injectable";
 import type { CheckSeverity } from "../../../features/cluster-checks/common/finding";
 import type { UserPreferencesState } from "../../../features/user-preferences/common/state.injectable";
-import type { ClusterContext } from "../../cluster-frame-context/cluster-frame-context";
 import type { SubscribableStore, SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { PageParam } from "../../navigation/page-param";
 import type { ItemListLayoutProps, ItemListStore } from "../item-object-list/list-layout";
@@ -91,7 +88,6 @@ export interface KubeObjectListLayoutProps<
 }
 
 interface Dependencies {
-  clusterFrameContext: ClusterContext;
   subscribeToStores: SubscribeStores;
   kubeSelectedUrlParam: PageParam<string>;
   toggleKubeDetailsPane: ToggleKubeDetailsPane;
@@ -138,6 +134,38 @@ const getLoadErrorMessage = (error: unknown): string => {
   return `${String(error)}`;
 };
 
+interface LoadErrorsProps {
+  stores: SubscribableStore[];
+}
+
+// An observer of its own that reads the errors of the stores, so that a change
+// of them renders the warning only, not the whole layout.
+const LoadErrors = observer(({ stores }: LoadErrorsProps) => {
+  const loadErrors = stores.flatMap((store) => store.loadErrors ?? []);
+
+  if (loadErrors.length === 0) {
+    return null;
+  }
+
+  return (
+    <Icon
+      material="warning"
+      className="load-error"
+      data-testid="kube-object-list-layout-load-errors"
+      tooltip={{
+        children: (
+          <>
+            {loadErrors.map((error, index) => (
+              <p key={index}>{getLoadErrorMessage(error)}</p>
+            ))}
+          </>
+        ),
+        preferredPositions: TooltipPosition.BOTTOM,
+      }}
+    />
+  );
+});
+
 @observer
 class NonInjectedKubeObjectListLayout<
   K extends KubeObject,
@@ -149,7 +177,6 @@ class NonInjectedKubeObjectListLayout<
   };
 
   private readonly disposers: (() => void)[] = [];
-  private readonly loadErrors = observable.array<string>();
   private readonly menuControls = new Map<string, MenuControls>();
 
   // The selected item is looked up in a computed over the store and the URL param it was made for,
@@ -193,62 +220,31 @@ class NonInjectedKubeObjectListLayout<
   private getItemsMemo?: { items?: K[]; store: KubeItemListStore<K>; getItems: () => K[] };
 
   componentDidMount() {
-    const { store, dependentStores = [], subscribeStores, clusterFrameContext } = this.props;
-    const stores = Array.from(new Set([store, ...dependentStores]));
-    const reactions: Disposer[] = [
-      reaction(
-        // Read from the captured context, not this.props: mobx-react 9 forbids
-        // reading this.props inside a derivation (this reaction's data function).
-        () => clusterFrameContext.contextNamespaces.slice(),
-        () => {
-          // clear load errors
-          this.loadErrors.length = 0;
-        },
-      ),
-    ];
+    const { subscribeStores } = this.props;
 
     if (subscribeStores) {
-      const onLoadFailure = (error: unknown) => {
-        this.loadErrors.push(getLoadErrorMessage(error));
-      };
+      // The errors are the stores' own (see LoadErrors). The callback is
+      // still given, because a load without one fails at the first list that
+      // fails instead of showing what the others listed.
       // The list comes first: the stores it only reads from, such as the events of the pods'
       // status, do not take the cluster's watches of single namespaces from it.
-      const [listed, ...dependent] = stores;
+      const [listed, ...dependent] = this.getStores();
 
-      reactions.push(
-        this.props.subscribeToStores([listed], { onLoadFailure }),
-        this.props.subscribeToStores(dependent, { onLoadFailure, background: true }),
+      this.disposers.push(
+        this.props.subscribeToStores([listed], { onLoadFailure: noop }),
+        this.props.subscribeToStores(dependent, { onLoadFailure: noop, background: true }),
       );
     }
+  }
 
-    this.disposers.push(...reactions);
+  private getStores(): SubscribableStore[] {
+    const { store, dependentStores = [] } = this.props;
+
+    return Array.from(new Set([store, ...dependentStores]));
   }
 
   componentWillUnmount() {
     this.disposers.forEach((dispose) => dispose());
-  }
-
-  renderLoadErrors() {
-    if (this.loadErrors.length === 0) {
-      return null;
-    }
-
-    return (
-      <Icon
-        material="warning"
-        className="load-error"
-        tooltip={{
-          children: (
-            <>
-              {this.loadErrors.map((error, index) => (
-                <p key={index}>{error}</p>
-              ))}
-            </>
-          ),
-          preferredPositions: TooltipPosition.BOTTOM,
-        }}
-      />
-    );
   }
 
   private registerControls = (id: string) => (controls: MenuControls) => {
@@ -358,13 +354,19 @@ class NonInjectedKubeObjectListLayout<
       searchFields = [],
       advancedSearch,
       watchReconnect,
+      kubeSelectedUrlParam,
       ...layoutProps
     } = this.props;
+    const detailsItem = this.selectedItem;
     const resourceName = this.props.resourceName || ResourceNames[ResourceKindMap[store.api.kind]] || store.api.kind;
     const advancedSearchView = advancedSearch ?? this.getDefaultView(resourceName);
     const targetColumns = [...(columns ?? []), ...generalColumns.filter(matchesApiFor(store.api))];
 
     void dependentStores;
+
+    // The stores it loads itself: a store it shows but does not load, such as
+    // one given with subscribeStores off, has errors of loads that are not its.
+    const loadErrorStores = this.props.subscribeStores ? this.getStores() : [];
 
     targetColumns.forEach((col) => {
       if (col.sortingCallBack) {
@@ -449,7 +451,7 @@ class NonInjectedKubeObjectListLayout<
         store={this.storeForRemoval(store)}
         getItems={this.getItemsOf(items, store)}
         preloadStores={false} // loading handled in kubeWatchApi.subscribeStores()
-        detailsItem={this.selectedItem}
+        detailsItem={detailsItem}
         customizeHeader={[
           ({ filters, searchProps, info, ...headerPlaceHolders }) => ({
             filters: (
@@ -468,7 +470,7 @@ class NonInjectedKubeObjectListLayout<
               <>
                 {info}
                 <ListFindingsCount kind={store.api.kind} />
-                {this.renderLoadErrors()}
+                <LoadErrors stores={loadErrorStores} />
                 {renderClusterUnreachable(watchReconnect.isClusterUnreachable)}
               </>
             ),
@@ -514,7 +516,6 @@ export const KubeObjectListLayout = withInjectables<
 >(NonInjectedKubeObjectListLayout, {
   getProps: (di, props) => ({
     ...props,
-    clusterFrameContext: di.inject(clusterFrameContextForNamespacedResourcesInjectable),
     subscribeToStores: di.inject(subscribeStoresInjectable),
     kubeSelectedUrlParam: di.inject(kubeSelectedUrlParamInjectable),
     toggleKubeDetailsPane: di.inject(toggleKubeDetailsPaneInjectable),

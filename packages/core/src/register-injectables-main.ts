@@ -64,6 +64,7 @@ import { registerInjectables as registerFeaturesFeaturesLicensesInjectables } fr
 import { registerInjectables as registerFeaturesFeaturesLoadBalancersMainInjectables } from "./features/load-balancers/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesMultiviewMainInjectables } from "./features/multiview/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesMultiviewInjectables } from "./features/multiview/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesNavigationScopedHistoryMainInjectables } from "./features/navigation/scoped-history/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathKindMainInjectables } from "./features/path-kind/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathPickingDialogMainInjectables } from "./features/path-picking-dialog/main/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageMainInjectables } from "./features/persistent-storage/main/register-injectables";
@@ -156,6 +157,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesLoadBalancersMainInjectables(di);
   registerFeaturesFeaturesMultiviewMainInjectables(di);
   registerFeaturesFeaturesMultiviewInjectables(di);
+  registerFeaturesFeaturesNavigationScopedHistoryMainInjectables(di);
   registerFeaturesFeaturesPathKindMainInjectables(di);
   registerFeaturesFeaturesPathPickingDialogMainInjectables(di);
   registerFeaturesFeaturesPersistentStorageMainInjectables(di);

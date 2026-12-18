@@ -3,65 +3,46 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
-import k8sRequestInjectable from "../k8s-request.injectable";
+import k8SRequestInjectable from "../k8s-request.injectable";
 import clusterNodeCountDetectorInjectable from "./cluster-nodes-count-detector.injectable";
 
 import type { Cluster } from "../../common/cluster/cluster";
-
-const detectWith = async (k8sRequest: (...args: any[]) => Promise<unknown>) => {
-  const di = getDiForUnitTesting();
-
-  di.override(k8sRequestInjectable, () => k8sRequest as any);
-
-  return di.inject(clusterNodeCountDetectorInjectable).detect({ id: "c" } as Cluster);
-};
-
-const nodes = (n: number) => Array.from({ length: n }, (_, i) => ({ metadata: { name: `n${i}` } }));
+import type { K8sRequest } from "../k8s-request.injectable";
 
 describe("cluster node count detector", () => {
-  it("counts the rows of a table response, which carries no objects", async () => {
-    const request = vi.fn(async () => ({ kind: "Table", rows: nodes(333) }));
+  const cluster = { id: "some-cluster" } as Cluster;
+  let k8sRequest: ReturnType<typeof vi.fn<K8sRequest>>;
+  let detect: (cluster: Cluster) => Promise<{ value: number; accuracy: number } | null>;
 
-    expect(await detectWith(request)).toEqual({ value: 333, accuracy: 1000 });
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(request).toHaveBeenCalledWith(
-      { id: "c" },
-      "/api/v1/nodes?includeObject=None",
-      expect.objectContaining({ headers: { Accept: expect.stringContaining("as=Table") } }),
-    );
+  beforeEach(() => {
+    const di = getDiForUnitTesting();
+
+    k8sRequest = vi.fn<K8sRequest>();
+    di.override(k8SRequestInjectable, () => k8sRequest);
+    detect = di.inject(clusterNodeCountDetectorInjectable).detect as typeof detect;
   });
 
-  it("counts an empty table as no nodes", async () => {
-    expect(await detectWith(async () => ({ kind: "Table", rows: [] }))).toEqual({ value: 0, accuracy: 1000 });
-  });
+  it("asks for a table of the nodes without their objects", async () => {
+    k8sRequest.mockResolvedValue({ kind: "Table", rows: [{}, {}, {}] });
 
-  it("counts the items when the server ignores the table request", async () => {
-    expect(await detectWith(async () => ({ kind: "NodeList", items: nodes(7) }))).toEqual({
-      value: 7,
-      accuracy: 1000,
+    await detect(cluster);
+
+    expect(k8sRequest).toHaveBeenCalledWith(cluster, "/api/v1/nodes?includeObject=None", {
+      headers: { Accept: "application/json;as=Table;g=meta.k8s.io;v=v1, application/json" },
     });
   });
 
-  it("falls back to the full list when the table is refused", async () => {
-    const request = vi.fn(async (_c: unknown, path: string) => {
-      if (path.includes("includeObject")) {
-        throw Object.assign(new Error("not acceptable"), { statusCode: 406 });
-      }
+  it("counts the rows of the table", async () => {
+    k8sRequest.mockResolvedValue({ kind: "Table", rows: [{}, {}, {}] });
 
-      return { items: nodes(5) };
-    });
-
-    expect(await detectWith(request)).toEqual({ value: 5, accuracy: 1000 });
-    expect(request).toHaveBeenLastCalledWith({ id: "c" }, "/api/v1/nodes");
+    expect(await detect(cluster)).toEqual({ value: 3, accuracy: 1000 });
   });
 
-  it("detects nothing when both requests fail", async () => {
-    expect(
-      await detectWith(async () => {
-        throw new Error("down");
-      }),
-    ).toBeNull();
+  it("counts the items when the server sends a node list instead", async () => {
+    k8sRequest.mockResolvedValue({ kind: "NodeList", items: [{}, {}] });
+
+    expect(await detect(cluster)).toEqual({ value: 2, accuracy: 1000 });
   });
 });

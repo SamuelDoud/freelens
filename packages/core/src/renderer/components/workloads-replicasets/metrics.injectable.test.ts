@@ -29,7 +29,9 @@ describe("replica-set-metrics injectable", () => {
           timestamps: {
             get: () => ({ start: 3000, end: 3100, range: 100 }),
           },
-          value: { get: () => ({ duration: 300 }) },
+          value: {
+            get: () => ({ duration: 100, customStart: undefined, customEnd: undefined }),
+          },
         }) as never,
     );
 
@@ -41,6 +43,7 @@ describe("replica-set-metrics injectable", () => {
       start: 3000,
       end: 3100,
       range: 100,
+      signal: expect.any(AbortSignal),
     });
   });
 });

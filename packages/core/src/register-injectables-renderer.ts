@@ -62,6 +62,7 @@ import { registerInjectables as registerFeaturesFeaturesMultiviewInjectables } f
 import { registerInjectables as registerFeaturesFeaturesMultiviewRendererInjectables } from "./features/multiview/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNamespaceFilteringRendererInjectables } from "./features/namespace-filtering/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNavigationReloadPageRendererInjectables } from "./features/navigation/reload-page/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesNavigationScopedHistoryRendererInjectables } from "./features/navigation/scoped-history/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathKindRendererInjectables } from "./features/path-kind/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathPickingDialogRendererInjectables } from "./features/path-picking-dialog/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageInjectables } from "./features/persistent-storage/register-injectables";
@@ -158,6 +159,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesMultiviewInjectables(di);
   registerFeaturesFeaturesNamespaceFilteringRendererInjectables(di);
   registerFeaturesFeaturesNavigationReloadPageRendererInjectables(di);
+  registerFeaturesFeaturesNavigationScopedHistoryRendererInjectables(di);
   registerFeaturesFeaturesPathKindRendererInjectables(di);
   registerFeaturesFeaturesPathPickingDialogRendererInjectables(di);
   registerFeaturesFeaturesPersistentStorageRendererInjectables(di);

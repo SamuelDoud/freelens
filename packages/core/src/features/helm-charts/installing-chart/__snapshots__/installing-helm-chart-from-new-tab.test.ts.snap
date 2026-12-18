@@ -1331,7 +1331,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -1354,7 +1361,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -1367,7 +1381,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -1380,7 +1401,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -1393,7 +1421,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -2522,7 +2557,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -2545,7 +2587,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -2558,7 +2607,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -2571,7 +2627,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -2584,7 +2647,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3592,7 +3662,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3615,7 +3692,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -3628,7 +3712,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -3641,7 +3732,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -3654,7 +3752,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4921,7 +5026,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -4944,7 +5056,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -4957,7 +5076,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -4970,7 +5096,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -4983,7 +5116,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -6219,7 +6359,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -6242,7 +6389,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -6255,7 +6409,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -6268,7 +6429,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -6281,7 +6449,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7512,7 +7687,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -7535,7 +7717,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -7548,7 +7737,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -7561,7 +7757,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -7574,7 +7777,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -8805,7 +9015,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -8828,7 +9045,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -8841,7 +9065,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -8854,7 +9085,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -8867,7 +9105,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -10120,7 +10365,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -10143,7 +10395,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -10156,7 +10415,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -10169,7 +10435,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -10182,7 +10455,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11449,7 +11729,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -11472,7 +11759,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -11485,7 +11779,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -11498,7 +11799,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -11511,7 +11819,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12742,7 +13057,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -12765,7 +13087,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -12778,7 +13107,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -12791,7 +13127,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -12804,7 +13147,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14090,7 +14440,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -14113,7 +14470,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -14126,7 +14490,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -14139,7 +14510,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -14152,7 +14530,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15334,7 +15719,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15357,7 +15749,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Namespace
+                        <div
+                          class="badge flat"
+                        >
+                          Namespace
+                        </div>
+                        <div>
+                          Namespace
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15380,7 +15779,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Chart
+                        <div
+                          class="badge flat"
+                        >
+                          Chart
+                        </div>
+                        <div>
+                          Chart
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15403,7 +15809,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Revision
+                        <div
+                          class="badge flat"
+                        >
+                          Revision
+                        </div>
+                        <div>
+                          Revision
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15426,7 +15839,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -15439,7 +15859,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -15452,7 +15879,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Status
+                        <div
+                          class="badge flat"
+                        >
+                          Status
+                        </div>
+                        <div>
+                          Status
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -15475,7 +15909,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Updated
+                        <div
+                          class="badge flat"
+                        >
+                          Updated
+                        </div>
+                        <div>
+                          Updated
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16338,7 +16779,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -16361,7 +16809,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -16374,7 +16829,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -16387,7 +16849,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -16400,7 +16869,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17501,7 +17977,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -17524,7 +18007,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -17537,7 +18027,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -17550,7 +18047,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -17563,7 +18067,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -19007,7 +19518,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -19030,7 +19548,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -19043,7 +19568,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -19056,7 +19588,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -19069,7 +19608,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20130,7 +20676,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -20153,7 +20706,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -20166,7 +20726,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -20179,7 +20746,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -20192,7 +20766,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21478,7 +22059,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -21501,7 +22089,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -21514,7 +22109,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -21527,7 +22129,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -21540,7 +22149,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22824,7 +23440,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -22847,7 +23470,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -22860,7 +23490,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -22873,7 +23510,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -22886,7 +23530,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24117,7 +24768,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -24140,7 +24798,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -24153,7 +24818,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -24166,7 +24838,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -24179,7 +24858,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -25410,7 +26096,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Name
+                        <div
+                          class="badge flat"
+                        >
+                          Name
+                        </div>
+                        <div>
+                          Name
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -25433,7 +26126,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Description
+                        <div
+                          class="badge flat"
+                        >
+                          Description
+                        </div>
+                        <div>
+                          Description
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -25446,7 +26146,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Version
+                        <div
+                          class="badge flat"
+                        >
+                          Version
+                        </div>
+                        <div>
+                          Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -25459,7 +26166,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        App Version
+                        <div
+                          class="badge flat"
+                        >
+                          App Version
+                        </div>
+                        <div>
+                          App Version
+                        </div>
                       </div>
                       <div
                         class="resize-handle"
@@ -25472,7 +26186,14 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                       <div
                         class="content"
                       >
-                        Repository
+                        <div
+                          class="badge flat"
+                        >
+                          Repository
+                        </div>
+                        <div>
+                          Repository
+                        </div>
                       </div>
                       <i
                         class="Icon sortIcon material focusable"

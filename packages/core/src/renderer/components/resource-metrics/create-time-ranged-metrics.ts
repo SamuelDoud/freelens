@@ -4,13 +4,13 @@
  */
 
 import { getInjectable, lifecycleEnum } from "@ogre-tools/injectable";
-import { asyncComputed } from "../../../common/utils/async-computed";
 import selectedMetricsTimeRangeInjectable from "../cluster/overview/selected-metrics-time-range.injectable";
 import { createIncrementalMetrics } from "./incremental-metrics";
+import { metricsComputed } from "./metrics-computed";
 
 import type { DiContainer, DiContainerForInjection, Injectable } from "@ogre-tools/injectable";
 
-import type { IAsyncComputed, IReleasableAsyncComputed } from "../../../common/utils/async-computed";
+import type { IAsyncComputed } from "../../../common/utils/async-computed";
 
 interface RequestContext<ObjectType> {
   di: DiContainerForInjection;
@@ -20,6 +20,10 @@ interface RequestContext<ObjectType> {
   range: number;
   /** Set when only the end of the window is asked for: pass it on to the metrics API */
   step?: number;
+  /**
+   * Drops the request when the user changes the time range while it runs.
+   */
+  signal: AbortSignal;
 }
 
 interface TimeRangedMetricsInjectableConfig<Params, ObjectType, Value> {
@@ -85,22 +89,30 @@ export const createTimeRangedMetricsInjectable = <Params, ObjectType, Value>({
       // Every poll of a sliding window asks for the end of it only, and the
       // points before are kept (see `createIncrementalMetrics`).
       const incremental = createIncrementalMetrics<Record<string, never>>({
-        request: ({ start, end, range, step }) =>
-          request({ di, object, start, end, range, step }) as Promise<Record<string, never>>,
+        // Every fetch below passes the signal of its refresh on.
+        request: ({ start, end, range, step, signal }) =>
+          request({ di, object, start, end, range, step, signal: signal as AbortSignal }) as Promise<
+            Record<string, never>
+          >,
       });
 
-      const metrics: IReleasableAsyncComputed<Value> = asyncComputed<Value>({
-        getValueFromObservedPromise: async () => {
+      // Undefined until the first answer, as the value of `asyncComputed` without a value when pending, which this
+      // type has always left out.
+      const metrics = metricsComputed({
+        getSelection: () => selectedMetricsTimeRange.value.get(),
+        getRequest: () => {
           const { start, end, range } = selectedMetricsTimeRange.timestamps.get();
 
-          return incremental.fetch({
+          return { start, end, range };
+        },
+        request: ({ start, end, range }, signal) =>
+          incremental.fetch({
             start,
             end,
             range,
             sliding: selectedMetricsTimeRange.value.get().duration != null,
-          }) as Promise<Value>;
-        },
-        betweenUpdates: "show-latest-value",
+            signal,
+          }) as Promise<Value>,
       });
 
       releasers.set(key, () => {
@@ -108,7 +120,7 @@ export const createTimeRangedMetricsInjectable = <Params, ObjectType, Value>({
         metrics.release();
       });
 
-      return metrics;
+      return metrics as IAsyncComputed<Value>;
     },
     lifecycle: lifecycleEnum.keyedSingleton({
       // Asked for at every injection, which is every use of the metrics.

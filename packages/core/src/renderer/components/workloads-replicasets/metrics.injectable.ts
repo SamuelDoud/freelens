@@ -17,12 +17,13 @@ const replicaSetMetricsInjectable = createTimeRangedMetricsInjectable({
   id: "replica-set-metrics",
   getObject: ({ replicaSet }: ReplicaSetMetricsInjectableParams) => replicaSet,
   getObjectId: (replicaSet) => replicaSet.getId(),
-  request: ({ di, object: replicaSet, start, end, range, step }) =>
+  request: ({ di, object: replicaSet, start, end, range, step, signal }) =>
     di.inject(requestPodMetricsForReplicaSetsInjectable)([replicaSet], replicaSet.getNs(), undefined, {
       start,
       end,
       range,
       step,
+      signal,
     }),
 });
 

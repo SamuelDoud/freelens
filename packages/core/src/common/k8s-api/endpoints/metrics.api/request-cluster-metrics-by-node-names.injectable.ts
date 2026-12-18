@@ -9,7 +9,7 @@ import { escapePrometheusRegex } from "./escape-prometheus-regex";
 import requestMetricsInjectable from "./request-metrics.injectable";
 
 import type { MetricData } from "../metrics.api";
-import type { RequestMetricsParams } from "./request-metrics.injectable";
+import type { RequestMetricsOptions } from "./request-metrics.injectable";
 
 export interface ClusterMetricData {
   memoryUsage: MetricData;
@@ -50,7 +50,7 @@ const defaultClusterMetricKeys: ClusterMetricKey[] = [
 
 export type RequestClusterMetricsByNodeNames = (
   nodeNames: string[],
-  params?: RequestMetricsParams & { metrics?: ClusterMetricKey[] },
+  params?: RequestMetricsOptions & { metrics?: ClusterMetricKey[] },
 ) => Promise<Partial<ClusterMetricData>>;
 
 const requestClusterMetricsByNodeNamesInjectable = getInjectable({

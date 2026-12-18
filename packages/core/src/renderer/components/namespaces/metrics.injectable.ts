@@ -17,12 +17,13 @@ const namespaceMetricsInjectable = createTimeRangedMetricsInjectable({
   id: "namespace-metrics",
   getObject: ({ namespace }: NamespaceMetricsInjectableParams) => namespace,
   getObjectId: (namespace) => namespace.getId(),
-  request: ({ di, object: namespace, start, end, range, step }) =>
+  request: ({ di, object: namespace, start, end, range, step, signal }) =>
     di.inject(requestPodMetricsInNamespaceInjectable)(namespace.getName(), undefined, {
       start,
       end,
       range,
       step,
+      signal,
     }),
 });
 

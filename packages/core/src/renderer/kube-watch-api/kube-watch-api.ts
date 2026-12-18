@@ -170,6 +170,12 @@ export interface SubscribableStore {
   release?(): void;
   /** How many items the store holds, for the budget of the stores that linger */
   getTotalCount?(): number;
+
+  /**
+   * The errors of the last load, as `KubeObjectStore.loadErrors` has them.
+   * Optional, for a store of an extension's own that predates it.
+   */
+  readonly loadErrors?: readonly Error[];
 }
 
 export type SubscribeStores = (stores: SubscribableStore[], opts?: KubeWatchSubscribeStoreOptions) => Disposer;

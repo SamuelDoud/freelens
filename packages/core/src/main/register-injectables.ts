@@ -35,6 +35,7 @@ import { registerInjectables as registerKubectlInjectables } from "./kubectl/reg
 import { registerInjectables as registerLoggerInjectables } from "./logger/register-injectables";
 import { registerInjectables as registerNavigateToRouteInjectables } from "./navigate-to-route/register-injectables";
 import { registerInjectables as registerNavigateToUrlInjectables } from "./navigate-to-url/register-injectables";
+import { registerInjectables as registerPathInjectables } from "./path/register-injectables";
 import { registerInjectables as registerPrometheusInjectables } from "./prometheus/register-injectables";
 import { registerInjectables as registerProtocolHandlerInjectables } from "./protocol-handler/register-injectables";
 import { registerInjectables as registerResourceApplierInjectables } from "./resource-applier/register-injectables";
@@ -45,6 +46,7 @@ import { registerInjectables as registerStartMainApplicationInjectables } from "
 import storesAndApisCanBeCreatedInjectable from "./stores-apis-can-be-created.injectable";
 import { registerInjectables as registerThemeInjectables } from "./theme/register-injectables";
 import { registerInjectables as registerTrayInjectables } from "./tray/register-injectables";
+import { registerInjectables as registerUserDirectoryPathsInjectables } from "./user-directory-paths/register-injectables";
 import { registerInjectables as registerUtilsInjectables } from "./utils/register-injectables";
 import { registerInjectables as registerVarsInjectables } from "./vars/register-injectables";
 import { registerInjectables as registerVersionsInjectables } from "./versions/register-injectables";
@@ -203,6 +205,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    registerPathInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     registerPrometheusInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
@@ -244,6 +251,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerTrayInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerUserDirectoryPathsInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

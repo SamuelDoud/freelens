@@ -37,12 +37,13 @@ const nodeMetricsInjectable = createTimeRangedMetricsInjectable({
   id: "node-metrics",
   getObject: ({ node }: NodeMetricsInjectableParams) => node,
   getObjectId: (node) => node.getId(),
-  request: ({ di, object: node, start, end, range, step }) =>
+  request: ({ di, object: node, start, end, range, step, signal }) =>
     di.inject(requestClusterMetricsByNodeNamesInjectable)([node.getName()], {
       start,
       end,
       range,
       step,
+      signal,
       metrics: nodeMetricKeys,
     }),
 });

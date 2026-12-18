@@ -29,7 +29,9 @@ describe("ingress-metrics injectable", () => {
           timestamps: {
             get: () => ({ start: 1_700_000_000, end: 1_700_000_600, range: 600 }),
           },
-          value: { get: () => ({ duration: 300 }) },
+          value: {
+            get: () => ({ duration: 100, customStart: undefined, customEnd: undefined }),
+          },
         }) as never,
     );
 
@@ -43,6 +45,7 @@ describe("ingress-metrics injectable", () => {
       start: 1_700_000_000,
       end: 1_700_000_600,
       range: 600,
+      signal: expect.any(AbortSignal),
     });
   });
 });

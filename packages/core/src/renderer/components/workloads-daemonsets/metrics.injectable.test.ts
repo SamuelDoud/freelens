@@ -29,7 +29,9 @@ describe("daemon-set-metrics injectable", () => {
           timestamps: {
             get: () => ({ start: 5000, end: 5100, range: 100 }),
           },
-          value: { get: () => ({ duration: 300 }) },
+          value: {
+            get: () => ({ duration: 100, customStart: undefined, customEnd: undefined }),
+          },
         }) as never,
     );
 
@@ -41,6 +43,7 @@ describe("daemon-set-metrics injectable", () => {
       start: 5000,
       end: 5100,
       range: 100,
+      signal: expect.any(AbortSignal),
     });
   });
 });

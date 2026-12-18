@@ -29,7 +29,9 @@ describe("namespace-metrics injectable", () => {
           timestamps: {
             get: () => ({ start: 6000, end: 6100, range: 100 }),
           },
-          value: { get: () => ({ duration: 300 }) },
+          value: {
+            get: () => ({ duration: 100, customStart: undefined, customEnd: undefined }),
+          },
         }) as never,
     );
 
@@ -41,6 +43,7 @@ describe("namespace-metrics injectable", () => {
       start: 6000,
       end: 6100,
       range: 100,
+      signal: expect.any(AbortSignal),
     });
   });
 });

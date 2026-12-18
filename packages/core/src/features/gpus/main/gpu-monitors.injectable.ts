@@ -96,6 +96,7 @@ const gpuMonitorsInjectable = getInjectable({
                   cluster,
                   path,
                   range ? { query, start: range.start, end: range.end, step: range.step } : { query },
+                  undefined,
                   endpoint,
                 ),
             }),

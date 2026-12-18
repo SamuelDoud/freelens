@@ -242,7 +242,7 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -469,7 +469,14 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -493,7 +500,14 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -517,7 +531,14 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -541,7 +562,14 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -555,7 +583,14 @@ exports[`Deleting a cluster > when an internal kubeconfig cluster is used > when
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1124,7 +1159,7 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -1351,7 +1386,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1375,7 +1417,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1399,7 +1448,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1423,7 +1479,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -1437,7 +1500,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2039,7 +2109,7 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -2266,7 +2336,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2290,7 +2367,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2314,7 +2398,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2338,7 +2429,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -2352,7 +2450,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3035,7 +3140,7 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -3262,7 +3367,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3286,7 +3398,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3310,7 +3429,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3334,7 +3460,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -3348,7 +3481,14 @@ exports[`Deleting a cluster > when the kubeconfig has multiple clusters > when t
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4031,7 +4171,7 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -4258,7 +4398,14 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4282,7 +4429,14 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4306,7 +4460,14 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4330,7 +4491,14 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -4344,7 +4512,14 @@ exports[`Deleting a cluster > when the kubeconfig has only one cluster > when th
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"

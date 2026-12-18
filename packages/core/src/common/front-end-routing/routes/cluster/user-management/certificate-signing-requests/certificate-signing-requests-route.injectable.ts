@@ -8,7 +8,7 @@ import { shouldShowResourceInjectionToken } from "../../../../../../features/clu
 import { frontEndRouteInjectionToken } from "../../../../front-end-route-injection-token";
 
 const certificateSigningRequestsRouteInjectable = getInjectable({
-  id: "certificatesigningrequests",
+  id: "certificate-signing-requests-route",
 
   instantiate: (di) => ({
     path: "/certificate-signing-requests",

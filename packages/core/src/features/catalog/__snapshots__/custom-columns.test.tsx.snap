@@ -242,7 +242,7 @@ exports[`custom category columns for catalog > renders 1`] = `
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -469,7 +469,14 @@ exports[`custom category columns for catalog > renders 1`] = `
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -493,7 +500,14 @@ exports[`custom category columns for catalog > renders 1`] = `
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -517,7 +531,14 @@ exports[`custom category columns for catalog > renders 1`] = `
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -541,7 +562,14 @@ exports[`custom category columns for catalog > renders 1`] = `
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -555,7 +583,14 @@ exports[`custom category columns for catalog > renders 1`] = `
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1068,7 +1103,7 @@ exports[`custom category columns for catalog > when category is added using defa
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -1326,7 +1361,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1350,7 +1392,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1374,7 +1423,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1398,7 +1454,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -1412,7 +1475,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -1925,7 +1995,7 @@ exports[`custom category columns for catalog > when category is added using defa
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -2183,7 +2253,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2207,7 +2284,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2231,7 +2315,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -2245,7 +2336,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -2269,7 +2367,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          High
+                          <div
+                            class="badge flat"
+                          >
+                            High
+                          </div>
+                          <div>
+                            High
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -2772,7 +2877,7 @@ exports[`custom category columns for catalog > when category is added using defa
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -3030,7 +3135,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3054,7 +3166,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3078,7 +3197,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -3092,7 +3218,14 @@ exports[`custom category columns for catalog > when category is added using defa
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3605,7 +3738,7 @@ exports[`custom category columns for catalog > when category is added with custo
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -3863,7 +3996,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3887,7 +4027,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3911,7 +4058,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -3935,7 +4089,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -3949,7 +4110,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4462,7 +4630,7 @@ exports[`custom category columns for catalog > when category is added with custo
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -4720,7 +4888,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -4744,7 +4919,14 @@ exports[`custom category columns for catalog > when category is added with custo
                         <div
                           class="content"
                         >
-                          Foo
+                          <div
+                            class="badge flat"
+                          >
+                            Foo
+                          </div>
+                          <div>
+                            Foo
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -5247,7 +5429,7 @@ exports[`custom category columns for catalog > when category is added without de
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -5505,7 +5687,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -5529,7 +5718,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Kind
+                          <div
+                            class="badge flat"
+                          >
+                            Kind
+                          </div>
+                          <div>
+                            Kind
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -5553,7 +5749,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Source
+                          <div
+                            class="badge flat"
+                          >
+                            Source
+                          </div>
+                          <div>
+                            Source
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -5577,7 +5780,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Labels
+                          <div
+                            class="badge flat"
+                          >
+                            Labels
+                          </div>
+                          <div>
+                            Labels
+                          </div>
                         </div>
                         <div
                           class="resize-handle"
@@ -5591,7 +5801,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Status
+                          <div
+                            class="badge flat"
+                          >
+                            Status
+                          </div>
+                          <div>
+                            Status
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"
@@ -6104,7 +6321,7 @@ exports[`custom category columns for catalog > when category is added without de
 
                             <svg
                               id="Layer_1"
-                              style="enable-background:new 0 0 256 249;"
+                              style="enable-background: new 0 0 256 249;"
                               version="1.1"
                               viewBox="0 0 256 249"
                               x="0px"
@@ -6362,7 +6579,14 @@ exports[`custom category columns for catalog > when category is added without de
                         <div
                           class="content"
                         >
-                          Name
+                          <div
+                            class="badge flat"
+                          >
+                            Name
+                          </div>
+                          <div>
+                            Name
+                          </div>
                         </div>
                         <i
                           class="Icon sortIcon material focusable"

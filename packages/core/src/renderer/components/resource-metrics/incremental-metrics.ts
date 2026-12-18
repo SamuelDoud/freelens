@@ -16,6 +16,7 @@ export interface IncrementalWindow {
   range: number;
   /** Set on the requests for the end of the window only: the step of the whole window */
   step?: number;
+  signal?: AbortSignal;
 }
 
 export interface IncrementalMetricsOptions<Value extends MetricSet> {
@@ -40,6 +41,9 @@ export interface IncrementalFetchParams {
 
   /** Whatever else the request depends on; when it changes the whole window is fetched */
   key?: string;
+
+  /** Drops the request */
+  signal?: AbortSignal;
 }
 
 export interface IncrementalMetrics<Value extends MetricSet> {
@@ -182,7 +186,7 @@ export function createIncrementalMetrics<Value extends MetricSet>({
   let committed = 0;
 
   const fetchWhole = async (params: IncrementalFetchParams, step: number, id: number): Promise<Value> => {
-    const data = await request({ start: params.start, end: params.end, range: params.range });
+    const data = await request({ start: params.start, end: params.end, range: params.range, signal: params.signal });
 
     if (id > committed) {
       committed = id;
@@ -232,7 +236,13 @@ export function createIncrementalMetrics<Value extends MetricSet>({
         return fetchWhole(params, step, id);
       }
 
-      const fresh = await request({ start: from, end: params.end, range: params.end - from, step });
+      const fresh = await request({
+        start: from,
+        end: params.end,
+        range: params.end - from,
+        step,
+        signal: params.signal,
+      });
       const merged = merge(held.data, fresh, windowStart, from);
 
       if (!merged) {

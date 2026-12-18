@@ -1,7 +1,7 @@
 {
   // Ignore mismatch for Biome version to make Renovate updates without error
   // trunk-ignore(biome/deserialize)
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "assist": {
     "actions": {
       "source": {
@@ -267,19 +267,9 @@
       // scripts/type-check-environments.mjs fails when an entry here is not on
       // that list, so this list shrinks with it and may never grow.
       "includes": [
-        "**/packages/core/src/common/app-paths/directory-for-user-data/directory-for-user-data.injectable.ts",
         "**/packages/core/src/common/certificate/ca-certificates.injectable.ts",
         "**/packages/core/src/common/initializable-state/create.ts",
         "**/packages/core/src/common/k8s-api/kube-object.store.ts",
-        "**/packages/core/src/common/os/home-directory-path.injectable.ts",
-        "**/packages/core/src/common/os/kube-directory-path.injectable.ts",
-        "**/packages/core/src/common/path/get-absolute-path.injectable.ts",
-        "**/packages/core/src/common/path/get-basename.injectable.ts",
-        "**/packages/core/src/common/path/get-dirname.injectable.ts",
-        "**/packages/core/src/common/path/get-relative-path.injectable.ts",
-        "**/packages/core/src/common/path/join-paths.injectable.ts",
-        "**/packages/core/src/common/path/parse.injectable.ts",
-        "**/packages/core/src/common/path/separator.injectable.ts",
         "**/packages/core/src/common/vars/user-info.injectable.ts",
         "**/packages/core/src/features/hotbar/storage/common/remove.injectable.ts",
         "**/packages/core/src/features/namespace-filtering/renderer/storage.injectable.ts",

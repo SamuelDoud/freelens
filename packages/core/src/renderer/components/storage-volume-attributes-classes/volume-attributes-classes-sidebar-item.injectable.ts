@@ -22,7 +22,7 @@ const volumeAttributesClassesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToVolumeAttributesClassesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
-      orderNumber: 40,
+      orderNumber: 45,
     };
   },
 

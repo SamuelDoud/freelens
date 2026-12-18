@@ -3,6 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { getEventLastSeenTime } from "./event-occurrence";
+
 import type { KubeEvent } from "@freelensapp/kube-object";
 
 /** The events kept for one involved object, and the most the store holds. */
@@ -15,14 +17,14 @@ const timeOf = (value: string | undefined) => {
   return Number.isNaN(time) ? undefined : time;
 };
 
-/** When the event last had news: its last timestamp, or its creation. */
+/** When the event last had news: when it was last seen, or its creation. */
 const recencyOf = (event: KubeEvent) =>
-  Math.max(timeOf(event.lastTimestamp) ?? 0, timeOf(event.metadata.creationTimestamp) ?? 0);
+  Math.max(getEventLastSeenTime(event), timeOf(event.metadata.creationTimestamp) ?? 0);
 
 /**
- * Cluster Issues shows, for an object, the first of its newest-created
- * Warning events, and the pod list the Warning with the latest timestamp
- * (`lastTimestamp`, else the creation). Both are kept whatever their age.
+ * The newest-created Warning of an object, and the Warning it last saw, which
+ * Cluster Issues shows (see `getEventLastSeenTime`), are kept whatever their
+ * age.
  */
 function pinnedWarnings(events: KubeEvent[]): Set<KubeEvent> {
   const pinned = new Set<KubeEvent>();
@@ -43,7 +45,7 @@ function pinnedWarnings(events: KubeEvent[]): Set<KubeEvent> {
       newestCreated = event;
     }
 
-    const time = event.lastTimestamp ? Date.parse(event.lastTimestamp) : created;
+    const time = getEventLastSeenTime(event) || created;
 
     if (time > latestTime) {
       latestTime = time;

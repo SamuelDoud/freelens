@@ -20,6 +20,7 @@ export type KubeResource =
   | "persistentvolumeclaims"
   | "persistentvolumes"
   | "storageclasses"
+  | "volumeattachments"
   | "pods"
   | "daemonsets"
   | "deployments"
@@ -42,6 +43,7 @@ export type KubeResource =
   | "rolebindings"
   | "clusterrolebindings"
   | "serviceaccounts"
+  | "certificatesigningrequests"
   | "mutatingadmissionpolicies"
   | "mutatingadmissionpolicybindings"
   | "mutatingwebhookconfigurations"
@@ -57,11 +59,9 @@ export type KubeResource =
   | "servicecidrs"
   | "ipaddresses"
   | "volumeattributesclasses"
-  | "volumeattachments"
   | "csidrivers"
   | "csinodes"
   | "csistoragecapacities"
-  | "certificatesigningrequests"
   | "clustertrustbundles"
   | "podcertificaterequests"
   | "deviceclasses"
@@ -93,6 +93,11 @@ export interface KubeApiResourceData {
 }
 
 export const apiResourceRecord: Record<KubeResource, KubeApiResourceData> = {
+  certificatesigningrequests: {
+    kind: "CertificateSigningRequest",
+    group: "certificates.k8s.io",
+    namespaced: false,
+  },
   clusterroles: {
     kind: "ClusterRole",
     group: "rbac.authorization.k8s.io",
@@ -303,6 +308,11 @@ export const apiResourceRecord: Record<KubeResource, KubeApiResourceData> = {
     group: "storage.k8s.io",
     namespaced: false,
   },
+  volumeattachments: {
+    kind: "VolumeAttachment",
+    group: "storage.k8s.io",
+    namespaced: false,
+  },
   verticalpodautoscalers: {
     kind: "VerticalPodAutoscaler",
     group: "autoscaling.k8s.io",
@@ -353,11 +363,6 @@ export const apiResourceRecord: Record<KubeResource, KubeApiResourceData> = {
     group: "storage.k8s.io",
     namespaced: false,
   },
-  volumeattachments: {
-    kind: "VolumeAttachment",
-    group: "storage.k8s.io",
-    namespaced: false,
-  },
   csidrivers: {
     kind: "CSIDriver",
     group: "storage.k8s.io",
@@ -372,11 +377,6 @@ export const apiResourceRecord: Record<KubeResource, KubeApiResourceData> = {
     kind: "CSIStorageCapacity",
     group: "storage.k8s.io",
     namespaced: true,
-  },
-  certificatesigningrequests: {
-    kind: "CertificateSigningRequest",
-    group: "certificates.k8s.io",
-    namespaced: false,
   },
   clustertrustbundles: {
     kind: "ClusterTrustBundle",

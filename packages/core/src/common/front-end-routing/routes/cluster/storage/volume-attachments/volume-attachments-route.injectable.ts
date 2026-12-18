@@ -8,7 +8,7 @@ import { shouldShowResourceInjectionToken } from "../../../../../../features/clu
 import { frontEndRouteInjectionToken } from "../../../../front-end-route-injection-token";
 
 const volumeAttachmentsRouteInjectable = getInjectable({
-  id: "volumeattachments",
+  id: "volume-attachments-route",
 
   instantiate: (di) => ({
     path: "/volume-attachments",

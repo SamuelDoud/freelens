@@ -7,7 +7,7 @@
  */
 
 import apiServiceDetailItemInjectable from "./api-service-details-item.injectable";
-import certificateSigningRequestDetailItemInjectable from "./certificate-signing-request-details-item.injectable";
+import certificateSigningRequestDetailItemInjectable from "./certificate-signing-request-detail-item.injectable";
 import clusterRoleBindingDetailItemInjectable from "./cluster-role-binding-detail-item.injectable";
 import clusterRoleDetailItemInjectable from "./cluster-role-detail-item.injectable";
 import clusterTrustBundleDetailItemInjectable from "./cluster-trust-bundle-details-item.injectable";
@@ -69,7 +69,7 @@ import validatingAdmissionPolicyDetailItemInjectable from "./validating-admissio
 import validatingAdmissionPolicyBindingDetailItemInjectable from "./validating-admission-policy-bindings-details-item.injectable";
 import validatingWebhookConfigurationDetailItemInjectable from "./validating-webhook-configurations-details-item.injectable";
 import verticalPodAutoscalerDetailItemInjectable from "./vertical-pod-autoscaler-detail-item.injectable";
-import volumeAttachmentDetailItemInjectable from "./volume-attachment-details-item.injectable";
+import volumeAttachmentDetailItemInjectable from "./volume-attachment-detail-item.injectable";
 import volumeAttributesClassDetailItemInjectable from "./volume-attributes-class-details-item.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";

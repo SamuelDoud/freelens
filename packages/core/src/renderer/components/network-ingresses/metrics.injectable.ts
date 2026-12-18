@@ -17,12 +17,13 @@ const ingressMetricsInjectable = createTimeRangedMetricsInjectable({
   id: "ingress-metrics",
   getObject: ({ ingress }: IngressMetricsInjectableParams) => ingress,
   getObjectId: (ingress) => ingress.getId(),
-  request: ({ di, object: ingress, start, end, range, step }) =>
+  request: ({ di, object: ingress, start, end, range, step, signal }) =>
     di.inject(requestIngressMetricsInjectable)(ingress.getName(), ingress.getNs(), {
       start,
       end,
       range,
       step,
+      signal,
     }),
 });
 

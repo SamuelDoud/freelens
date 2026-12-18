@@ -6,7 +6,6 @@
 
 import { onLoadOfApplicationInjectionToken } from "@freelensapp/application";
 import { loggerInjectionToken } from "@freelensapp/logger";
-import { unionPATHs } from "@freelensapp/utilities";
 import { getInjectable } from "@ogre-tools/injectable";
 import isSnapPackageInjectable from "../../../common/vars/is-snap-package.injectable";
 import electronAppInjectable from "../../../main/electron-app/electron-app.injectable";
@@ -14,6 +13,7 @@ import userShellSettingInjectable from "../../user-preferences/common/shell-sett
 import computeShellEnvironmentInjectable from "./compute-shell-environment.injectable";
 import shellEnvironmentReadyInjectable from "./shell-environment-ready.injectable";
 import shellSyncStartupFailureInjectable from "./startup-failure.injectable";
+import { unionPATHs } from "./union-env-path";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 

@@ -17,12 +17,13 @@ const statefulSetMetricsInjectable = createTimeRangedMetricsInjectable({
   id: "stateful-set-metrics",
   getObject: ({ statefulSet }: StatefulSetMetricsInjectableParams) => statefulSet,
   getObjectId: (statefulSet) => statefulSet.getId(),
-  request: ({ di, object: statefulSet, start, end, range, step }) =>
+  request: ({ di, object: statefulSet, start, end, range, step, signal }) =>
     di.inject(requestPodMetricsForStatefulSetsInjectable)([statefulSet], statefulSet.getNs(), undefined, {
       start,
       end,
       range,
       step,
+      signal,
     }),
 });
 

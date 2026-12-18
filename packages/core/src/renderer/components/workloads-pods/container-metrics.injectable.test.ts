@@ -35,7 +35,9 @@ describe("pod-container-metrics injectable", () => {
           timestamps: {
             get: () => ({ start: 100, end: 200, range: 100 }),
           },
-          value: { get: () => ({ duration: 300 }) },
+          value: {
+            get: () => ({ duration: 100, customStart: undefined, customEnd: undefined }),
+          },
         }) as never,
     );
 
@@ -54,6 +56,7 @@ describe("pod-container-metrics injectable", () => {
       start: 100,
       end: 200,
       range: 100,
+      signal: expect.any(AbortSignal),
       metrics: ["cpuUsage", "memoryUsage", "fsUsage", "fsWrites", "fsReads"],
     });
     expect(metricsForSecondContainer).not.toBe(metricsForFirstContainer);
