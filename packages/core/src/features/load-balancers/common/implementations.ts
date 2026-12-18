@@ -7,15 +7,7 @@ import type { LbContext } from "./context";
 import type { K8sObject } from "./objects";
 
 export type ImplementationId =
-  | "metallb"
-  | "cilium"
-  | "kube-vip"
-  | "k3s-servicelb"
-  | "openelb"
-  | "purelb"
-  | "loxilb"
-  | "aws-lbc"
-  | "cloud";
+  "metallb" | "cilium" | "kube-vip" | "k3s-servicelb" | "openelb" | "purelb" | "loxilb" | "aws-lbc" | "cloud";
 
 export interface Implementation {
   readonly id: ImplementationId;

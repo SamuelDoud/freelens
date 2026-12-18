@@ -44,13 +44,7 @@ export interface DetectionSignals {
 
 /** The signals of the detection precedence, strongest first. */
 export type DetectionSignalKind =
-  | "choice"
-  | "credential-plugin"
-  | "api-host"
-  | "kubeconfig-names"
-  | "discovery"
-  | "version"
-  | "nodes";
+  "choice" | "credential-plugin" | "api-host" | "kubeconfig-names" | "discovery" | "version" | "nodes";
 
 /** Node signals never select a managed provider alone; every other kind may. */
 export const controlPlaneSignalKinds: ReadonlySet<DetectionSignalKind> = new Set([
@@ -232,13 +226,7 @@ export interface ApfDumpMapping {
 }
 
 export type Mapping =
-  | PromMapping
-  | PromqlMapping
-  | CloudWatchMapping
-  | AzureMapping
-  | ObjectsMapping
-  | HealthMapping
-  | ApfDumpMapping;
+  PromMapping | PromqlMapping | CloudWatchMapping | AzureMapping | ObjectsMapping | HealthMapping | ApfDumpMapping;
 
 export type SourceKind =
   /** Prometheus text, or another text dump, from a path of the Kubernetes API. */
@@ -280,12 +268,7 @@ export type PermissionRequirement =
 
 /** A switch of Preferences → Cloud that a cloud source sits behind. */
 export type CloudFeature =
-  | "history"
-  | "managed-prometheus"
-  | "posture"
-  | "upgrade-insights"
-  | "audit-log"
-  | "load-balancers";
+  "history" | "managed-prometheus" | "posture" | "upgrade-insights" | "audit-log" | "load-balancers";
 
 export interface SourceRequirements {
   readonly permissions: readonly PermissionRequirement[];

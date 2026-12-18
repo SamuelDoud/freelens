@@ -102,12 +102,7 @@ interface TriggersElectronAction {
 export type Separator = ApplicationMenuItemType<"separator"> & ChildOfParentComposite;
 
 export type ApplicationMenuItemTypes =
-  | TopLevelMenu
-  | SubMenu
-  | OsActionMenuItem
-  | ClickableMenuItem
-  | RadioMenuItem
-  | Separator;
+  TopLevelMenu | SubMenu | OsActionMenuItem | ClickableMenuItem | RadioMenuItem | Separator;
 
 const applicationMenuItemInjectionToken = getInjectionToken<ApplicationMenuItemTypes>({
   id: "application-menu-item-injection-token",

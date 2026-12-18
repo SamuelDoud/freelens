@@ -8,13 +8,7 @@ import { catalog } from "./catalog";
 import type { CatalogId, ControlPlaneComponent } from "./catalog";
 
 export type ControlPlanePageId =
-  | "overview"
-  | "apiserver"
-  | "flowcontrol"
-  | "storage"
-  | "scheduler"
-  | "controller-manager"
-  | "webhooks";
+  "overview" | "apiserver" | "flowcontrol" | "storage" | "scheduler" | "controller-manager" | "webhooks";
 
 export interface ControlPlanePage {
   readonly id: ControlPlanePageId;

@@ -38,19 +38,7 @@ export const componentTitles: Record<ControlPlaneComponent, string> = {
 export type MetricKind = "gauge" | "rate" | "ratio" | "quantile" | "status";
 
 export type MetricUnit =
-  | "req/s"
-  | "req"
-  | "ev/s"
-  | "/s"
-  | "/h"
-  | "s"
-  | "seats"
-  | "bytes"
-  | "percent"
-  | "objects"
-  | "pods"
-  | "items"
-  | "";
+  "req/s" | "req" | "ev/s" | "/s" | "/h" | "s" | "seats" | "bytes" | "percent" | "objects" | "pods" | "items" | "";
 
 /**
  * The dimensions a catalog metric may be split by. The values of the first group are normalized by

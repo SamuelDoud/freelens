@@ -43,16 +43,7 @@ export const gpuMetricIds = [
 export type GpuMetricId = (typeof gpuMetricIds)[number];
 
 export type GpuUnit =
-  | "percent"
-  | "bytes"
-  | "celsius"
-  | "watts"
-  | "mhz"
-  | "seconds"
-  | "count"
-  | "flags"
-  | "code"
-  | "bytesPerSecond";
+  "percent" | "bytes" | "celsius" | "watts" | "mhz" | "seconds" | "count" | "flags" | "code" | "bytesPerSecond";
 
 export type GpuMetricGroup = "utilisation" | "memory" | "thermal" | "power" | "clocks" | "health" | "interconnect";
 

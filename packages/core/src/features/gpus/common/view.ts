@@ -26,13 +26,7 @@ export const gpuSourceTitles: Record<GpuSourceId, string> = {
 };
 
 export type GpuUnavailableReason =
-  | "not-found"
-  | "no-exporter"
-  | "forbidden"
-  | "unreachable"
-  | "sampling"
-  | "not-needed"
-  | "switched-off";
+  "not-found" | "no-exporter" | "forbidden" | "unreachable" | "sampling" | "not-needed" | "switched-off";
 
 export const gpuReasonTitles: Record<GpuUnavailableReason, string> = {
   "not-found": "Not found",
