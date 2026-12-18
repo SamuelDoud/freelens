@@ -43,8 +43,6 @@ interface Dependencies {
   usageVisible: IComputedValue<boolean>;
 }
 
-const REFRESH_METRICS_INTERVAL = 10;
-
 const podSearchFields: SearchField<Pod>[] = [
   { id: "status", title: "Status", kind: "text", getValues: (pod) => pod.getStatusMessage() },
   { id: "controlledBy", title: "Controlled by (kind)", kind: "text", getValues: getPodControllerKinds },
@@ -109,7 +107,12 @@ const NonInjectedPods = observer((props: Dependencies) => {
   // The usage metrics of every pod, only for the CPU and memory columns:
   // nothing to fetch while neither can be seen.
   useEffect(
-    () => pollWhileActive(usageVisible, REFRESH_METRICS_INTERVAL, () => void podStore.loadKubeMetrics()),
+    () =>
+      pollWhileActive(
+        usageVisible,
+        () => podStore.kubeMetricsRefreshSeconds,
+        () => podStore.loadKubeMetrics(),
+      ),
     [podStore, usageVisible],
   );
 

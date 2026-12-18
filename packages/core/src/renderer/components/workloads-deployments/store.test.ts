@@ -5,7 +5,7 @@
 
 import { Deployment, Pod, PodStatusPhase } from "@freelensapp/kube-object";
 import { observable } from "mobx";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import directoryForKubeConfigsInjectable from "../../../common/app-paths/directory-for-kube-configs/directory-for-kube-configs.injectable";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
 import { Cluster } from "../../../common/cluster/cluster";
@@ -120,6 +120,28 @@ describe("DeploymentStore child pods", () => {
     const deployment = makeDeployment("a", "one", { app: "a", tier: "web" });
 
     expect(deploymentStore.getChildPods(deployment).map((pod) => pod.getName())).toEqual(["a1", "a3", "a5"]);
+  });
+
+  it("reads none of the pods of the other namespaces", () => {
+    podStore.items = observable.array(pods);
+
+    const deployment = makeDeployment("a", "two", { app: "a", tier: "web" });
+
+    // The pod store's index is built once per change of the pods, not per call.
+    deploymentStore.getChildPods(deployment);
+
+    const otherNamespaces = pods.filter((pod) => pod.getNs() !== "two");
+    const spies = otherNamespaces.flatMap((pod) => [vi.spyOn(pod, "getNs"), vi.spyOn(pod, "getLabels")]);
+    const itemsRead = vi.spyOn(podStore, "items", "get");
+
+    expect(deploymentStore.getChildPods(deployment).map((pod) => pod.getName())).toEqual(["a2"]);
+    expect(deploymentStore.getChildPods(makeDeployment("a", "three", { app: "a" }))).toEqual([]);
+
+    for (const spy of spies) {
+      expect(spy).not.toHaveBeenCalled();
+    }
+
+    expect(itemsRead).not.toHaveBeenCalled();
   });
 
   it("gives the statuses getChildPods implies, including empty labels and unknown namespaces", () => {

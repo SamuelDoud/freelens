@@ -197,16 +197,14 @@ export class DeploymentStore extends KubeObjectStore<Deployment, DeploymentApi> 
     return phase;
   }
 
+  // The pods of the deployment's namespace that carry every template label, in
+  // store order. The pod store's index gives that namespace's pods, so a call
+  // reads none of the other namespaces. The labels are compared as the
+  // `name=value` strings getStatuses indexes, so that both find the same pods.
   getChildPods(deployment: Deployment) {
-    const namespace = deployment.getNs();
     const templateLabels = deployment.getTemplateLabels();
 
-    // Namespace first: it is a field read, while the labels are built per pod.
-    return this.dependencies.podStore.items.filter((pod) => {
-      if (pod.getNs() !== namespace) {
-        return false;
-      }
-
+    return this.dependencies.podStore.getPodsByNamespace(deployment.getNs()).filter((pod) => {
       const podLabels = pod.getLabels();
 
       return templateLabels.every((label) => podLabels.includes(label));

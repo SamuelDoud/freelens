@@ -35,4 +35,40 @@ describe("pollWhileActive", () => {
     vi.advanceTimersByTime(60_000);
     expect(poll).toHaveBeenCalledTimes(4);
   });
+
+  it("waits the interval it is given at each poll, counted from the end of a poll that returns a promise", async () => {
+    let seconds = 10;
+    let finish = () => {};
+    const poll = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const stop = pollWhileActive(
+      computed(() => true),
+      () => seconds,
+      poll,
+    );
+
+    expect(poll).toHaveBeenCalledTimes(1);
+
+    // Still running: nothing more however long it takes.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(poll).toHaveBeenCalledTimes(1);
+
+    seconds = 25;
+    finish();
+    await vi.advanceTimersByTimeAsync(24_000);
+    expect(poll).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(poll).toHaveBeenCalledTimes(2);
+
+    // Stopped while a poll runs: its end schedules nothing.
+    stop();
+    finish();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(poll).toHaveBeenCalledTimes(2);
+  });
 });

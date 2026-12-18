@@ -50,8 +50,6 @@ interface Dependencies {
   toggleKubeDetailsPane: ToggleKubeDetailsPane;
 }
 
-const REFRESH_METRICS_INTERVAL = 10;
-
 const staticSortingCallbacks = Object.fromEntries(podRowColumns.map((column) => [column.id, column.sortingCallBack]));
 const renderTableHeader = podRowColumns.map((column) => column.header);
 const defaultHiddenTableColumns = ["ip", "node", "qos", ...podResourceColumnIds];
@@ -80,7 +78,12 @@ const NonInjectedPodsRows = observer(
 
     // The usage is metrics-server's, by pod name: the rows carry none.
     useEffect(
-      () => pollWhileActive(usageVisible, REFRESH_METRICS_INTERVAL, () => void podStore.loadKubeMetrics()),
+      () =>
+        pollWhileActive(
+          usageVisible,
+          () => podStore.kubeMetricsRefreshSeconds,
+          () => podStore.loadKubeMetrics(),
+        ),
       [podStore, usageVisible],
     );
 

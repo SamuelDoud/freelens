@@ -392,6 +392,7 @@ describe("Pod Store tests", () => {
 
       expect(podMetricsApi.list.mock.calls).toEqual([[{ namespace: undefined }]]);
       expect(loadedIds()).toEqual(["default/foobar", "team-a/foobar"]);
+      expect(podStore.kubeMetricsRefreshSeconds).toBe(10);
     });
 
     describe("given the pod metrics of the cluster are forbidden", () => {
@@ -456,6 +457,20 @@ describe("Pod Store tests", () => {
         expect(podStore.kubeMetrics).toHaveLength(count + 1);
       });
 
+      it("refreshes them at most one request a second", async () => {
+        contextNamespaces = Array.from({ length: 25 }, (_, i) => `team-${i}`);
+
+        expect(podStore.kubeMetricsRefreshSeconds).toBe(10);
+
+        await podStore.loadKubeMetrics();
+
+        expect(podStore.kubeMetricsRefreshSeconds).toBe(25);
+
+        contextNamespaces = ["team-a"];
+
+        expect(podStore.kubeMetricsRefreshSeconds).toBe(10);
+      });
+
       it("keeps one request for the cluster when all namespaces are selected", async () => {
         contextNamespaces = ["default", "team-a", "team-b"];
         isLoadingAll = true;
@@ -463,6 +478,7 @@ describe("Pod Store tests", () => {
         await podStore.loadKubeMetrics();
 
         expect(podMetricsApi.list.mock.calls).toEqual([[{ namespace: undefined }]]);
+        expect(podStore.kubeMetricsRefreshSeconds).toBe(10);
       });
     });
 
@@ -473,6 +489,7 @@ describe("Pod Store tests", () => {
       await podStore.loadKubeMetrics();
 
       expect(podMetricsApi.list.mock.calls).toEqual([[{ namespace: undefined }]]);
+      expect(podStore.kubeMetricsRefreshSeconds).toBe(10);
     });
 
     it("lists the pod metrics of the given namespace only", async () => {

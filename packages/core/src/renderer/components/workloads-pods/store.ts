@@ -37,6 +37,8 @@ export interface PodStoreDependencies extends KubeObjectStoreDependencies {
   readonly hideCompletedPods?: () => boolean;
 }
 
+const kubeMetricsRefreshSeconds = 10;
+
 interface PodIndexes {
   readonly byOwnerId: Map<string, Pod[]>;
   readonly byNode: Map<string, Pod[]>;
@@ -182,6 +184,19 @@ export class PodStore extends KubeObjectStore<Pod, PodApi> {
 
   /** The refusal of the cluster-wide pod metrics, once the API server gave it. */
   private clusterMetricsForbidden: unknown = undefined;
+
+  /**
+   * How often the lists load the metrics of every pod: every 10 seconds, or,
+   * while a load sends a request for each selected namespace, at most one
+   * request a second.
+   */
+  get kubeMetricsRefreshSeconds(): number {
+    const { context } = this.dependencies;
+
+    return this.clusterMetricsForbidden && !context.isLoadingAll(context.contextNamespaces)
+      ? Math.max(kubeMetricsRefreshSeconds, context.contextNamespaces.length)
+      : kubeMetricsRefreshSeconds;
+  }
 
   private async loadKubeMetricsOfSelectedNamespaces(forbidden: unknown) {
     const namespaces = [...this.dependencies.context.contextNamespaces];
