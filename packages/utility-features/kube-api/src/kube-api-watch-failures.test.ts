@@ -101,14 +101,16 @@ describe("KubeApi.watch() logging a failing watch", () => {
     });
 
     it("logs the first failure at warn", () => {
-      expect(warnings()).toEqual(["watch (pod-1) error response /api/v1/namespaces/default/pods?watch=1"]);
+      expect(warnings()).toEqual([
+        "watch (pod-1) error response /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true",
+      ]);
       expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { status: 500 });
     });
 
     it("logs the repeats at debug only", () => {
       expect(repeats().map(([message]) => message)).toEqual([
-        "watch (pod-2) error response /api/v1/namespaces/default/pods?watch=1 (repeated)",
-        "watch (pod-3) error response /api/v1/namespaces/default/pods?watch=1 (repeated)",
+        "watch (pod-2) error response /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true (repeated)",
+        "watch (pod-3) error response /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true (repeated)",
       ]);
       expect(logger.info).not.toHaveBeenCalled();
     });
@@ -126,7 +128,10 @@ describe("KubeApi.watch() logging a failing watch", () => {
 
       it("logs one recovery at info with the number of failures left out at warn", () => {
         expect(logger.info.mock.calls).toEqual([
-          ["watch (pod-4) recovered /api/v1/namespaces/default/pods?watch=1", { repeatedFailuresLoggedAtDebug: 2 }],
+          [
+            "watch (pod-4) recovered /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true",
+            { repeatedFailuresLoggedAtDebug: 2 },
+          ],
         ]);
       });
 
@@ -162,9 +167,12 @@ describe("KubeApi.watch() logging a failing watch", () => {
       });
 
       it("logs the recovery", () => {
-        expect(logger.info).toHaveBeenCalledWith("watch (pod-4) recovered /api/v1/namespaces/default/pods?watch=1", {
-          repeatedFailuresLoggedAtDebug: 2,
-        });
+        expect(logger.info).toHaveBeenCalledWith(
+          "watch (pod-4) recovered /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true",
+          {
+            repeatedFailuresLoggedAtDebug: 2,
+          },
+        );
       });
     });
 
@@ -198,15 +206,15 @@ describe("KubeApi.watch() logging a failing watch", () => {
 
     it("logs the first failure of each at warn", () => {
       expect(warnings()).toEqual([
-        "watch (pod-1) error response /api/v1/namespaces/one/pods?watch=1",
-        "watch (pod-2) error response /api/v1/namespaces/two/pods?watch=1",
+        "watch (pod-1) error response /api/v1/namespaces/one/pods?watch=1&allowWatchBookmarks=true",
+        "watch (pod-2) error response /api/v1/namespaces/two/pods?watch=1&allowWatchBookmarks=true",
       ]);
     });
 
     it("logs the repeats of each at debug only", () => {
       expect(repeats().map(([message]) => message)).toEqual([
-        "watch (pod-3) error response /api/v1/namespaces/one/pods?watch=1 (repeated)",
-        "watch (pod-4) error response /api/v1/namespaces/two/pods?watch=1 (repeated)",
+        "watch (pod-3) error response /api/v1/namespaces/one/pods?watch=1&allowWatchBookmarks=true (repeated)",
+        "watch (pod-4) error response /api/v1/namespaces/two/pods?watch=1&allowWatchBookmarks=true (repeated)",
       ]);
     });
 
@@ -268,7 +276,9 @@ describe("KubeApi.watch() logging a failing watch", () => {
     });
 
     it("logs the stream error once at warn, and no recovery", () => {
-      expect(warnings()).toEqual(["watch (pod-1) stream error /api/v1/namespaces/default/pods?watch=1"]);
+      expect(warnings()).toEqual([
+        "watch (pod-1) stream error /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true",
+      ]);
       expect(repeats()).toHaveLength(2);
       expect(logger.info).not.toHaveBeenCalled();
     });
@@ -286,7 +296,7 @@ describe("KubeApi.watch() logging a failing watch", () => {
     it("logs the first at error and the repeat at debug only", () => {
       expect(logger.error).toHaveBeenCalledTimes(1);
       expect(logger.error).toHaveBeenCalledWith(
-        "watch (pod-1) threw /api/v1/namespaces/default/pods?watch=1",
+        "watch (pod-1) threw /api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true",
         expect.any(TypeError),
       );
       expect(repeats()).toHaveLength(1);

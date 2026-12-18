@@ -32,7 +32,7 @@ describe("cluster resource requests in the prometheus providers", () => {
 
         expect(query, provider.kind).toContain(`kube_pod_container_resource_requests{resource="${resource}"`);
         expect(query, provider.kind).toContain(
-          `* on (namespace, pod) group_left() max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Running"} == 1)`,
+          `and on (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Running"} == 1)`,
         );
 
         if (nodes) {

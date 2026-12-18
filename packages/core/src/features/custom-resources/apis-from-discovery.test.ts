@@ -27,10 +27,10 @@ const discoveredResources: KubeApiResource[] = [
   { group: "apps", version: "v1", apiName: "deployments", kind: "Deployment", namespaced: true },
   // A kind of a group Kubernetes defines that has no view of its own
   {
-    group: "flowcontrol.apiserver.k8s.io",
-    version: "v1",
-    apiName: "flowschemas",
-    kind: "FlowSchema",
+    group: "internal.apiserver.k8s.io",
+    version: "v1alpha1",
+    apiName: "storageversions",
+    kind: "StorageVersion",
     namespaced: false,
   },
   { group: "gateway.networking.k8s.io", version: "v1", apiName: "httproutes", kind: "HTTPRoute", namespaced: true },
@@ -115,7 +115,7 @@ describe("APIs of custom resources from the discovery of the cluster", () => {
 
     it("registers no API for a subresource or a resource of a group Kubernetes defines", () => {
       expect(getCustomResourceApiBases()).toEqual([v1ApiBase, v1beta1ApiBase]);
-      expect(apiManager.getApi("/apis/flowcontrol.apiserver.k8s.io/v1/flowschemas")).toBeUndefined();
+      expect(apiManager.getApi("/apis/internal.apiserver.k8s.io/v1alpha1/storageversions")).toBeUndefined();
     });
 
     describe("when the list of definitions succeeds again, without definitions", () => {
