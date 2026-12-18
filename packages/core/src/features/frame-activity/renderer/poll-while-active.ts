@@ -40,10 +40,18 @@ export function pollWhileActive(
   };
 
   const tick = (current: number) => {
-    const result = poll();
+    let result: void | Promise<void>;
+
+    try {
+      result = poll();
+    } catch (error) {
+      scheduleNext(current);
+      throw error;
+    }
 
     if (result instanceof Promise) {
-      void result.finally(() => scheduleNext(current));
+      // The poll reports its own failure; a rejection must not stop the polling.
+      result.catch(() => {}).finally(() => scheduleNext(current));
     } else {
       scheduleNext(current);
     }
