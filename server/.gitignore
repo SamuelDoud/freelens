@@ -1,0 +1,5 @@
+# Output of `go build`, run here or in cmd/freelens-server, on Linux, macOS or Windows.
+/freelens-server
+/freelens-server.exe
+/cmd/freelens-server/freelens-server
+/cmd/freelens-server/freelens-server.exe
