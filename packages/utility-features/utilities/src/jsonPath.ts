@@ -6,6 +6,7 @@
 
 import { JSONPath } from "@astronautlabs/jsonpath";
 import { namedCaptures } from "./named-captures";
+import { isDefined } from "./type-narrowing";
 
 const slashDashSearch = /[/\\-]/g;
 const pathByBareDots = /(?<=\w)\./;
@@ -98,22 +99,92 @@ export function formatJSONValue(value: unknown): string {
   return String(value);
 }
 
+type JsonPathReader = (value: any) => unknown;
+
+const equalityFilter = /^\?\(@\.(?<key>[a-zA-Z_]\w*)\s*==\s*(?<quote>["'])(?<text>[^"'\\]*)\k<quote>\)$/;
+
+/**
+ * Reads a component that has at most one value, with the same result as the library.
+ * `undefined` for any other component, which only the library evaluates.
+ */
+function getComponentReader({ operation, scope, expression }: any): JsonPathReader | undefined {
+  switch (`${scope} ${operation} ${expression.type}`) {
+    case "child member identifier":
+    case "child subscript string_literal":
+      return (value) => (value instanceof Object ? value[expression.value] : undefined);
+    case "child subscript numeric_literal":
+      return (value) => (Array.isArray(value) ? value[expression.value] : undefined);
+    case "child subscript filter_expression": {
+      const filter = namedCaptures<{ key: string; text: string }>(equalityFilter, expression.value);
+
+      if (!filter) {
+        return undefined;
+      }
+
+      // `==`, as the library evaluates the filter as JavaScript
+      const isMatch = (item: any) => item?.[filter.key] == filter.text;
+
+      return (value) => {
+        // MobX tracks an empty observable array by its own `find()`, not by `Object.values()`
+        if (Array.isArray(value)) {
+          return value.find(isMatch);
+        }
+
+        return value instanceof Object ? Object.values(value).find(isMatch) : undefined;
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
+function createJsonPathReader(path: string): JsonPathReader {
+  const query = JSONPath.stringify(JSONPath.parse(convertKubectlJsonPathToNodeJsonPath(path)));
+  const [, ...components]: any[] = JSONPath.parse(query);
+  const readers = components.map(getComponentReader);
+
+  if (readers.every(isDefined)) {
+    return (obj) => readers.reduce((value, read) => read(value), obj);
+  }
+
+  const isSlice = components.some(({ expression }) => expression.type === "slice" || expression.type === "wildcard");
+
+  return (obj) => {
+    const value = JSONPath.query(obj, query, isSlice ? Infinity : 1);
+
+    return isSlice ? value : value[0];
+  };
+}
+
+const maxJsonPathReaders = 1000;
+const jsonPathReaders = new Map<string, JsonPathReader>();
+
+/**
+ * Parsing a path costs far more than reading it, and a list reads the same few
+ * paths from each of its objects on every render: a path is parsed once.
+ */
+function getJsonPathReader(path: string): JsonPathReader {
+  let reader = jsonPathReaders.get(path);
+
+  if (!reader) {
+    reader = createJsonPathReader(path);
+
+    if (jsonPathReaders.size >= maxJsonPathReaders) {
+      jsonPathReaders.clear();
+    }
+
+    jsonPathReaders.set(path, reader);
+  }
+
+  return reader;
+}
+
 /**
  * This function is a safer version of `JSONPath.value(obj, path)` with untrusted jsonpath strings
  */
 export function safeJSONPathValue(obj: object, path: string): unknown {
   try {
-    const parsedPath = JSONPath.parse(convertKubectlJsonPathToNodeJsonPath(path));
-    const isSlice = parsedPath.some(
-      (exp: any) => exp.expression.type === "slice" || exp.expression.type === "wildcard",
-    );
-    const value = JSONPath.query(obj, JSONPath.stringify(parsedPath), isSlice ? Infinity : 1);
-
-    if (isSlice) {
-      return value;
-    }
-
-    return value[0];
+    return getJsonPathReader(path)(obj);
   } catch (error) {
     // something failed
     console.warn("[JSON-PATH]: failed to parse jsonpath", error);
