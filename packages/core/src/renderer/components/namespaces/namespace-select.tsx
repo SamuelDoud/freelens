@@ -33,11 +33,7 @@ interface Dependencies {
 
 function getOptions(context: ClusterContext, sort: NamespaceSelectSort | undefined) {
   return computed(() => {
-    const baseOptions = context.allNamespaces;
-
-    if (sort) {
-      baseOptions.sort(sort);
-    }
+    const baseOptions = sort ? context.allNamespaces.toSorted(sort) : context.allNamespaces;
 
     return baseOptions.map((namespace) => ({
       value: namespace,

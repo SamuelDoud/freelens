@@ -6,7 +6,7 @@
 
 import assert from "node:assert";
 import { getInjectable } from "@ogre-tools/injectable";
-import { computed, reaction } from "mobx";
+import { compareStructural, computed, reaction } from "mobx";
 import { createMayListByReview } from "../../common/cluster/namespace-list-access";
 import { createForbiddenNamespaces } from "../../common/k8s-api/forbidden-namespaces";
 import { createNamespaceWatchBudget, namespacePollIntervalMs } from "../../common/k8s-api/namespace-watch-budget";
@@ -27,20 +27,26 @@ const clusterFrameContextForNamespacedResourcesInjectable = getInjectable({
 
     assert(cluster, "This can only be injected within a cluster frame");
 
-    const allNamespaces = computed(() => {
-      // user given list of namespaces
-      if (cluster.accessibleNamespaces.length) {
-        return cluster.accessibleNamespaces.slice();
-      }
+    // Every sync of the cluster and every event of a Namespace gives the names anew, mostly the same
+    // ones. Readers start again for a new array: the Helm releases are listed again, and every list
+    // filters its items again.
+    const allNamespaces = computed(
+      () => {
+        // user given list of namespaces
+        if (cluster.accessibleNamespaces.length) {
+          return cluster.accessibleNamespaces.slice();
+        }
 
-      if (namespaceStore.items.length > 0) {
-        // namespaces from kubernetes api
-        return namespaceStore.items.map((namespace) => namespace.getName());
-      }
+        if (namespaceStore.items.length > 0) {
+          // namespaces from kubernetes api
+          return namespaceStore.items.map((namespace) => namespace.getName());
+        }
 
-      // fallback to cluster resolved namespaces because we could not load list
-      return cluster.allowedNamespaces.slice();
-    });
+        // fallback to cluster resolved namespaces because we could not load list
+        return cluster.allowedNamespaces.slice();
+      },
+      { equals: compareStructural },
+    );
     const contextNamespaces = computed(() => {
       const selectedNamespaces = selectedNamespacesStorage.get();
 
