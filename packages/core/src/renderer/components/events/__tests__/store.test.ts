@@ -191,7 +191,9 @@ describe("EventStore.getWarnings", () => {
 
 describe("EventStore.loadAll", () => {
   it("lists every event, without a limit that would return only the first page", async () => {
-    const events = Array.from({ length: 1500 }, (_, index) => createEvent(`event-${index}`, { kind: "Pod" }));
+    const events = Array.from({ length: 1500 }, (_, index) =>
+      createEvent(`event-${index}`, { kind: "Pod", uid: `pod-${index}` }),
+    );
     const list = vi.fn().mockResolvedValue(events);
     const store = new EventStore(dependencies, {
       objectConstructor: KubeEvent,

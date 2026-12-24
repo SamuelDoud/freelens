@@ -1876,6 +1876,30 @@ describe("KubeObjectStore", () => {
       expect(getResourceVersion?.()).toBe("14");
     });
 
+    it("keeps its place when the watch of one object, for its details, is ahead of it", async () => {
+      const { api, state, watchOptions } = createServer();
+      const store = new RealLoadItemsKubeObjectStore(api);
+
+      state.listed.set("", { items: [podNamed("a", "5")], version: "10" });
+      await store.loadAll({});
+      store.subscribe();
+      await vi.advanceTimersByTimeAsync(0);
+      store.subscribeObject({ name: "a", namespace: "default", resourceVersion: "5" });
+
+      const [listWatch, objectWatch] = watchOptions;
+
+      expect(objectWatch.query).toEqual({ fieldSelector: "metadata.name=a" });
+      objectWatch.callback?.(
+        { type: "MODIFIED", object: podNamed("a", "30") } as unknown as Parameters<
+          NonNullable<typeof objectWatch.callback>
+        >[0],
+        null,
+      );
+      objectWatch.onBookmark?.("40");
+
+      expect(listWatch.getResourceVersion?.()).toBe("10");
+    });
+
     it.each([
       ["an HTTP 410", () => new Response(null, { status: 410 })],
       [
@@ -2565,6 +2589,60 @@ describe("KubeObjectStore", () => {
       );
       expect(store.items[0].metadata.resourceVersion).toBe("3");
       expect(setResourceVersion).not.toHaveBeenCalledWith("default", expect.anything());
+    });
+
+    it("leaves the items alone when the object read again has not changed", async () => {
+      const { store, watch, watchCallbacks, list } = createObjectStore();
+      const items = ["a", "some-object", "z"].map((name) => new KubeObject(objectData(name, "1")));
+      const replaced = vi.fn();
+
+      list.mockResolvedValue([new KubeObject(objectData("some-object", "1"))]);
+      store.items.replace(items);
+      observe(store.items, replaced);
+      store.subscribeObject({ name: "some-object", namespace: "default" });
+
+      vi.useFakeTimers();
+      watchCallbacks[0](null, new Response(null, { status: 410 }));
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(watch).toHaveBeenCalledTimes(2);
+      expect(replaced).not.toHaveBeenCalled();
+      expect(store.items.slice()).toEqual(items);
+    });
+
+    it("removes the object when it is gone on the read, and nothing else", async () => {
+      const { store, watchCallbacks } = createObjectStore();
+
+      store.items.replace(["a", "some-object", "z"].map((name) => new KubeObject(objectData(name, "1"))));
+      store.subscribeObject({ name: "some-object", namespace: "default" });
+
+      vi.useFakeTimers();
+      watchCallbacks[0](null, new Response(null, { status: 410 }));
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(store.items.map((item) => item.getName())).toEqual(["a", "z"]);
+    });
+
+    it("keeps only its own error on the store while its reads fail", async () => {
+      const { store, watchCallbacks, list } = createObjectStore();
+      const listError = new Error("the list failed");
+
+      store["addLoadError"](listError);
+      list.mockRejectedValueOnce(new Error("some error"));
+      list.mockRejectedValueOnce(new Error("some error"));
+
+      const unsubscribe = store.subscribeObject({ name: "some-object", namespace: "default" });
+
+      vi.useFakeTimers();
+      watchCallbacks[0](null, new Response(null, { status: 410 }));
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(store.loadErrors).toHaveLength(2);
+
+      unsubscribe();
+
+      expect(store.loadErrors).toEqual([listError]);
     });
   });
 

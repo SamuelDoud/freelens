@@ -7,6 +7,7 @@ import { noop } from "@freelensapp/utilities";
 import { computed } from "mobx";
 import { beforeEach, describe, expect, it } from "vitest";
 import rendererExtensionsInjectable from "../../../../extensions/renderer-extensions.injectable";
+import savedSearchCommandsInjectable from "../../../../features/advanced-search/renderer/saved-search-commands.injectable";
 import { getDiForUnitTesting } from "../../../getDiForUnitTesting";
 import internalCommandsInjectable from "./internal-commands.injectable";
 import registeredCommandsInjectable from "./registered-commands.injectable";
@@ -36,6 +37,7 @@ describe("command-palette - registered commands", () => {
       computed(() => [{ commands: [withAliases("some-extension-command")] } as LensRendererExtension]),
     );
     di.override(sidebarNavigationCommandsInjectable, () => computed(() => [sidebarCommand]));
+    di.override(savedSearchCommandsInjectable, () => computed(() => [withAliases("some-saved-search")]));
 
     const commands = di.inject(registeredCommandsInjectable);
 
@@ -48,6 +50,10 @@ describe("command-palette - registered commands", () => {
 
   it("gives an extension command no aliases, even when it carries some", () => {
     expect(getAliases("some-extension-command")).toEqual([]);
+  });
+
+  it("gives the command of a saved search no aliases, even when it carries some", () => {
+    expect(getAliases("some-saved-search")).toEqual([]);
   });
 
   it("keeps the aliases of a command derived from the sidebar", () => {

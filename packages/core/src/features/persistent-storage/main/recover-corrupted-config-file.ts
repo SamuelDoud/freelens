@@ -22,7 +22,8 @@ export interface RecoverCorruptedConfigFileParams extends ConfigFileParams {
 }
 
 export type ConfigFileRecovery = { readonly filePath: string; readonly reason: string } & (
-  { readonly backupPath: string } | { readonly error: unknown }
+  | { readonly backupPath: string }
+  | { readonly error: unknown }
 );
 
 const backupPathFor = (filePath: string) => {

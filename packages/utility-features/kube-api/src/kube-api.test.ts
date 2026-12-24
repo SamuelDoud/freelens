@@ -489,6 +489,40 @@ describe("KubeApi", () => {
       stream.end();
       stream.destroy();
     });
+
+    it("advances only the version of its key for a watch with a key of its own", async () => {
+      const api = new PodApi({
+        logDebug: vi.fn(),
+        logError: vi.fn(),
+        logInfo: vi.fn(),
+        logWarn: vi.fn(),
+        maybeKubeApi: kubeJsonApi,
+      });
+      const stream = new MockResponseStream();
+
+      api.setResourceVersion("default", "7");
+
+      const stopWatch = api.watch({ namespace: "default", resourceVersionKey: "object/default/a" });
+      await flushPromises();
+
+      await fetchMock.resolve(
+        createMockResponseFromStream(
+          "http://127.0.0.1:9999/api-kube/api/v1/namespaces/default/pods?watch=1&allowWatchBookmarks=true&timeoutSeconds=600",
+          stream,
+        ),
+      );
+      stream.push(
+        `${JSON.stringify({ type: "BOOKMARK", object: { kind: "Pod", metadata: { resourceVersion: "42" } } })}\n`,
+      );
+      await flushPromises();
+
+      expect(api.getResourceVersion("object/default/a")).toBe("42");
+      expect(api.getResourceVersion("default")).toBe("7");
+
+      stopWatch();
+      stream.end();
+      stream.destroy();
+    });
   });
 
   describe("restarting a watch from the version its caller holds", () => {
@@ -1109,7 +1143,7 @@ describe("KubeApi", () => {
         await flushPromises();
 
         expect(fetchMock.mock.lastCall?.[0]).toBe(
-          "http://127.0.0.1:9999/api-kube/api/v1/namespaces/kube-system/pods?watch=1&fieldSelector=metadata.name%3Dfoobar&timeoutSeconds=600",
+          "http://127.0.0.1:9999/api-kube/api/v1/namespaces/kube-system/pods?watch=1&allowWatchBookmarks=true&fieldSelector=metadata.name%3Dfoobar&timeoutSeconds=600",
         );
 
         stopFilteredWatch();
@@ -1126,7 +1160,7 @@ describe("KubeApi", () => {
         await flushPromises();
 
         expect(fetchMock.mock.lastCall?.[0]).toBe(
-          "http://127.0.0.1:9999/api-kube/api/v1/namespaces/kube-system/pods?watch=1&resourceVersion=42&timeoutSeconds=600",
+          "http://127.0.0.1:9999/api-kube/api/v1/namespaces/kube-system/pods?watch=1&resourceVersion=42&allowWatchBookmarks=true&timeoutSeconds=600",
         );
 
         stopKeyedWatch();
