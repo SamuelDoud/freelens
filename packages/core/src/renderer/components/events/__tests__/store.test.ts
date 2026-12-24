@@ -6,6 +6,7 @@
 import { KubeEvent, Node, Pod } from "@freelensapp/kube-object";
 import { noop } from "@freelensapp/utilities";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { maxEvents, maxEventsPerObject } from "../cap-events";
 import { EventStore } from "../store";
 
 import type { KubeEventApi } from "@freelensapp/kube-api";
@@ -33,7 +34,7 @@ function createNode(name: string, uid: string): Node {
   });
 }
 
-function createEvent(name: string, involvedObject: Partial<ObjectReference>): KubeEvent {
+function createEvent(name: string, involvedObject: Partial<ObjectReference>, lastTimestamp?: string): KubeEvent {
   return new KubeEvent({
     apiVersion: "v1",
     kind: "Event",
@@ -45,6 +46,7 @@ function createEvent(name: string, involvedObject: Partial<ObjectReference>): Ku
       selfLink: `/api/v1/namespaces/default/events/${name}`,
     },
     involvedObject: involvedObject as Required<ObjectReference>,
+    lastTimestamp,
   });
 }
 
@@ -206,5 +208,32 @@ describe("EventStore.loadAll", () => {
     expect(store.limit).toBeUndefined();
     expect(list).toHaveBeenCalledWith(expect.anything(), {});
     expect(store.items).toHaveLength(1500);
+  });
+
+  it("keeps the latest events of a list longer than the store holds, and the latest of an object with many", async () => {
+    const at = (second: number) => new Date(Date.UTC(2026, 11, 24) + second * 1000).toISOString();
+    const events = [
+      ...Array.from({ length: maxEvents + 500 }, (_, index) =>
+        createEvent(`event-${index}`, { kind: "Pod", uid: `pod-${index}` }, at(index)),
+      ),
+      ...Array.from({ length: 120 }, (_, index) =>
+        createEvent(`busy-${index}`, { kind: "Pod", uid: "busy" }, at(maxEvents + 500 + index)),
+      ),
+    ];
+    const store = new EventStore(dependencies, {
+      objectConstructor: KubeEvent,
+      isNamespaced: true,
+      list: vi.fn().mockResolvedValue(events),
+    } as Partial<KubeEventApi> as KubeEventApi);
+
+    await store.loadAll({ namespaces: ["default"] });
+
+    const names = new Set(store.items.map((event) => event.getName()));
+
+    expect(store.items).toHaveLength(maxEvents);
+    expect(store.items.filter((event) => event.involvedObject.uid === "busy")).toHaveLength(maxEventsPerObject);
+    expect(names).toContain("busy-119");
+    expect(names).toContain(`event-${maxEvents + 499}`);
+    expect(names).not.toContain("event-0");
   });
 });
