@@ -21,7 +21,6 @@ import { CronJobs } from "../../workloads-cronjobs/cronjobs";
 import { DaemonSets } from "../../workloads-daemonsets/daemonsets";
 import { Deployments } from "../../workloads-deployments/deployments";
 import { Jobs } from "../../workloads-jobs/jobs";
-import loadPodsFromAllNamespacesInjectable from "../../workloads-pods/load-pods-from-all-namespaces.injectable";
 import { Pods } from "../../workloads-pods/pods";
 import podStoreInjectable from "../../workloads-pods/store.injectable";
 import { ReplicaSets } from "../../workloads-replicasets/replicasets";
@@ -52,7 +51,6 @@ describe("lists that load the events", () => {
           kubeConfigPath: "/some-path-to-a-kubeconfig",
         }),
     );
-    di.override(loadPodsFromAllNamespacesInjectable, () => () => {});
     di.override(requestAllNodeMetricsInjectable, () => async () => ({}) as never);
 
     subscribedKinds = [];

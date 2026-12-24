@@ -10,11 +10,11 @@ import { registerInjectables as registerColumnsInjectables } from "./columns/reg
 import podContainerMetricsInjectable from "./container-metrics.injectable";
 import getPodByIdInjectable from "./get-pod-by-id.injectable";
 import getPodsByOwnerIdInjectable from "./get-pods-by-owner-id.injectable";
-import loadPodsFromAllNamespacesInjectable from "./load-pods-from-all-namespaces.injectable";
 import podMetricsInjectable from "./metrics.injectable";
 import podsRouteComponentInjectable from "./pods-route-component.injectable";
 import podsSidebarItemInjectable from "./pods-sidebar-items.injectable";
 import podStoreInjectable from "./store.injectable";
+import subscribeToPodsFromAllNamespacesInjectable from "./subscribe-to-pods-from-all-namespaces.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -26,11 +26,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(getPodsByOwnerIdInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(loadPodsFromAllNamespacesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -56,6 +51,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(podsSidebarItemInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(subscribeToPodsFromAllNamespacesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

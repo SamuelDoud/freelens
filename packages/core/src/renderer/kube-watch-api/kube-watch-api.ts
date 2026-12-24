@@ -71,6 +71,7 @@ interface SubscribeStoreParams {
   followAllNamespaces?: boolean;
   onLoadFailure?: (err: any) => void;
   background?: boolean;
+  retryFailedLoad?: boolean;
 }
 
 interface WatchStoreParams {
@@ -147,6 +148,12 @@ export interface KubeWatchSubscribeStoreOptions {
    * screen; it watches them as soon as one of those subscribes too.
    */
   background?: boolean;
+
+  /**
+   * Whether to load the store again when the subscriptions this one joins have failed to load it.
+   * Without it, only a subscription that starts the watch, or finds it lingering, does.
+   */
+  retryFailedLoad?: boolean;
 }
 
 interface Dependencies {
@@ -199,6 +206,8 @@ interface StoreWatch {
   pause(): void;
   /** Brings a paused watch up to date with what changed meanwhile */
   resume(): void;
+  /** Loads the store again when its last load failed */
+  retryFailedLoad(): void;
   /** Watches again in the background or not, without listing again */
   setBackground(background: boolean): void;
   /** Whether it has loaded these namespaces and keeps them current */
@@ -266,6 +275,7 @@ export class KubeWatchApi {
     followAllNamespaces = false,
     onLoadFailure,
     background = false,
+    retryFailedLoad = false,
   }: SubscribeStoreParams): Disposer {
     if (namespaces || followAllNamespaces) {
       // A watch of the given namespaces belongs to the subscriptions of the same namespaces. The
@@ -285,6 +295,10 @@ export class KubeWatchApi {
         this.#lingeringNamespaces.delete(entry);
         entry.watch.resume();
         entry.watch.setBackground(background);
+      }
+
+      if (retryFailedLoad) {
+        entry.watch.retryFailedLoad();
       }
 
       entry.users.all += 1;
@@ -353,8 +367,14 @@ export class KubeWatchApi {
           }),
         );
       }
-    } else if (onScreen === 1) {
-      this.#sharedWatches.get(store)?.setBackground(false);
+    } else {
+      if (onScreen === 1) {
+        this.#sharedWatches.get(store)?.setBackground(false);
+      }
+
+      if (retryFailedLoad) {
+        this.#sharedWatches.get(store)?.retryFailedLoad();
+      }
     }
 
     return () => {
@@ -453,6 +473,7 @@ export class KubeWatchApi {
       watchCount: () => own?.watchCount() ?? 0,
       pause: () => own?.pause(),
       resume: () => own?.resume(),
+      retryFailedLoad: () => own?.retryFailedLoad(),
       setBackground: (next) => {
         isInBackground = next;
         own?.setBackground(next);
@@ -816,6 +837,8 @@ export class KubeWatchApi {
           )
         : noop; // don't watch namespaces if namespaces were provided
 
+    const hasFailed = () => needsReload || store.failedLoading === true;
+
     return {
       watchCount: () => groups.reduce((sum, group) => sum + group.watches, 0),
       dispose: () => {
@@ -839,11 +862,7 @@ export class KubeWatchApi {
 
         // A load that failed would be tried again by a view that returns
         // after the watch was ended; so it is by one that returns now.
-        if (
-          needsReload ||
-          store.failedLoading ||
-          (store.listQueryKey !== undefined && store.listQueryKey !== queryKey)
-        ) {
+        if (hasFailed() || (store.listQueryKey !== undefined && store.listQueryKey !== queryKey)) {
           console.log(`[KUBE-WATCH-API]: loading ${store.api.apiBase} again`);
           reload(wantedNamespaces());
         } else if (changedWhilePaused) {
@@ -851,6 +870,11 @@ export class KubeWatchApi {
         }
 
         changedWhilePaused = false;
+      },
+      retryFailedLoad: () => {
+        if (hasFailed()) {
+          reload(wantedNamespaces());
+        }
       },
       setBackground: (next) => {
         if (next === background) {
@@ -893,7 +917,10 @@ export class KubeWatchApi {
     };
   }
 
-  subscribeStores: SubscribeStores = (stores, { namespaces, followAllNamespaces, onLoadFailure, background } = {}) =>
+  subscribeStores: SubscribeStores = (
+    stores,
+    { namespaces, followAllNamespaces, onLoadFailure, background, retryFailedLoad } = {},
+  ) =>
     once(
       disposer(
         ...stores.map((store) =>
@@ -903,6 +930,7 @@ export class KubeWatchApi {
             followAllNamespaces,
             onLoadFailure,
             background,
+            retryFailedLoad,
           }),
         ),
       ),

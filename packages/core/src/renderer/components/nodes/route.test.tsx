@@ -92,8 +92,9 @@ describe("<NodesRoute /> pods per node", () => {
     const { default: requestAllNodeMetricsInjectable } = await import(
       "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable"
     );
-    const { default: subscribeStoresInjectable } = await import("../../kube-watch-api/subscribe-stores.injectable");
-    const { default: loadPodsInjectable } = await import("../workloads-pods/load-pods-from-all-namespaces.injectable");
+    const { default: subscribeToPodsInjectable } = await import(
+      "../workloads-pods/subscribe-to-pods-from-all-namespaces.injectable"
+    );
 
     di.override(directoryForUserDataInjectable, () => "/some-user-store-path");
     di.override(directoryForKubeConfigsInjectable, () => "/some-kube-configs");
@@ -108,8 +109,7 @@ describe("<NodesRoute /> pods per node", () => {
         }),
     );
     di.override(requestAllNodeMetricsInjectable, () => async () => ({}) as never);
-    di.override(subscribeStoresInjectable, () => () => () => {});
-    di.override(loadPodsInjectable, () => () => {});
+    di.override(subscribeToPodsInjectable, () => () => () => {});
     di.override(
       nodeStoreInjectable,
       () =>

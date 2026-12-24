@@ -17,7 +17,6 @@ import { observer } from "mobx-react";
 import React from "react";
 import requestAllNodeMetricsInjectable from "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable";
 import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
-import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { BadgeBoolean } from "../badge";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectConditionsList } from "../kube-object-conditions";
@@ -25,11 +24,12 @@ import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { TabLayout } from "../layout/tab-layout-2";
 import { LineProgress } from "../line-progress";
 import { WithTooltip } from "../with-tooltip";
-import loadPodsFromAllNamespacesInjectable from "../workloads-pods/load-pods-from-all-namespaces.injectable";
 import podStoreInjectable from "../workloads-pods/store.injectable";
+import subscribeToPodsFromAllNamespacesInjectable from "../workloads-pods/subscribe-to-pods-from-all-namespaces.injectable";
 import nodeStoreInjectable from "./store.injectable";
 
 import type { Node, Pod } from "@freelensapp/kube-object";
+import type { Disposer } from "@freelensapp/utilities";
 
 import type {
   NodeMetricData,
@@ -37,7 +37,6 @@ import type {
 } from "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable";
 import type { SearchField } from "../../../features/advanced-search/common/conditions";
 import type { FrameActivity } from "../../../features/frame-activity/renderer/frame-activity.injectable";
-import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { PodStore } from "../workloads-pods/store";
 import type { NodeStore } from "./store";
 
@@ -75,8 +74,7 @@ interface Dependencies {
   requestAllNodeMetrics: RequestAllNodeMetrics;
   nodeStore: NodeStore;
   podStore: PodStore;
-  subscribeStores: SubscribeStores;
-  loadPodsFromAllNamespaces: () => void;
+  subscribeToPodsFromAllNamespaces: () => Disposer;
   frameActivity: FrameActivity;
 }
 
@@ -193,9 +191,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
       })();
     });
 
-    this.disposers.push(this.props.subscribeStores([this.props.podStore]));
-
-    this.props.loadPodsFromAllNamespaces();
+    this.disposers.push(this.props.subscribeToPodsFromAllNamespaces());
   }
 
   componentWillUnmount() {
@@ -610,8 +606,7 @@ export const NodesRoute = withInjectables<Dependencies>(NonInjectedNodesRoute, {
     nodeStore: di.inject(nodeStoreInjectable),
     requestAllNodeMetrics: di.inject(requestAllNodeMetricsInjectable),
     podStore: di.inject(podStoreInjectable),
-    subscribeStores: di.inject(subscribeStoresInjectable),
-    loadPodsFromAllNamespaces: di.inject(loadPodsFromAllNamespacesInjectable),
+    subscribeToPodsFromAllNamespaces: di.inject(subscribeToPodsFromAllNamespacesInjectable),
     frameActivity: di.inject(frameActivityInjectable),
   }),
 });

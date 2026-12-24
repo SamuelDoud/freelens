@@ -11,30 +11,28 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
-import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { Badge } from "../badge";
 import { DrawerItem } from "../drawer";
 import { DrawerTitle } from "../drawer/drawer-title";
 import { KubeObjectConditionsDrawer } from "../kube-object-conditions";
-import loadPodsFromAllNamespacesInjectable from "../workloads-pods/load-pods-from-all-namespaces.injectable";
 import { PodDetailsList } from "../workloads-pods/pod-details-list";
 import podStoreInjectable from "../workloads-pods/store.injectable";
+import subscribeToPodsFromAllNamespacesInjectable from "../workloads-pods/subscribe-to-pods-from-all-namespaces.injectable";
 import { NodeDetailsImages } from "./details-images";
 import { NodeDetailsResources } from "./details-resources";
 
 import type { Logger } from "@freelensapp/logger";
+import type { Disposer } from "@freelensapp/utilities";
 
-import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { KubeObjectDetailsProps } from "../kube-object-details";
 import type { PodStore } from "../workloads-pods/store";
 
 export interface NodeDetailsProps extends KubeObjectDetailsProps<Node> {}
 
 interface Dependencies {
-  subscribeStores: SubscribeStores;
   podStore: PodStore;
   logger: Logger;
-  loadPodsFromAllNamespaces: () => void;
+  subscribeToPodsFromAllNamespaces: () => Disposer;
 }
 
 @observer
@@ -42,9 +40,7 @@ class NonInjectedNodeDetails extends React.Component<NodeDetailsProps & Dependen
   private readonly disposers: (() => void)[] = [];
 
   componentDidMount() {
-    this.disposers.push(this.props.subscribeStores([this.props.podStore]));
-
-    this.props.loadPodsFromAllNamespaces();
+    this.disposers.push(this.props.subscribeToPodsFromAllNamespaces());
   }
 
   componentWillUnmount() {
@@ -117,9 +113,8 @@ class NonInjectedNodeDetails extends React.Component<NodeDetailsProps & Dependen
 export const NodeDetails = withInjectables<Dependencies, NodeDetailsProps>(NonInjectedNodeDetails, {
   getProps: (di, props) => ({
     ...props,
-    subscribeStores: di.inject(subscribeStoresInjectable),
     podStore: di.inject(podStoreInjectable),
     logger: di.inject(loggerInjectionToken),
-    loadPodsFromAllNamespaces: di.inject(loadPodsFromAllNamespacesInjectable),
+    subscribeToPodsFromAllNamespaces: di.inject(subscribeToPodsFromAllNamespacesInjectable),
   }),
 });

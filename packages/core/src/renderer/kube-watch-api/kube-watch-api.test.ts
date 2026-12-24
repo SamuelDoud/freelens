@@ -279,6 +279,32 @@ describe("KubeWatchApi", () => {
     });
   });
 
+  it.each([
+    ["the selected namespaces", {}],
+    ["every namespace", { followAllNamespaces: true }],
+  ])("loads a store that failed to load again for a subscription of %s that asks for it", async (_, options) => {
+    const { kubeWatchApi } = createKubeWatchApi();
+    const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+
+    kubeWatchApi.subscribeStores([store], options);
+    store.failedLoading = true;
+    await finishLoads();
+    kubeWatchApi.subscribeStores([store], options);
+
+    expect(store.loadAll).toHaveBeenCalledTimes(1);
+
+    kubeWatchApi.subscribeStores([store], { ...options, retryFailedLoad: true });
+    store.failedLoading = false;
+    await finishLoads();
+
+    expect(store.loadAll).toHaveBeenCalledTimes(2);
+    expect(openWatches()).toBe(1);
+
+    kubeWatchApi.subscribeStores([store], { ...options, retryFailedLoad: true });
+
+    expect(store.loadAll).toHaveBeenCalledTimes(2);
+  });
+
   it("does not make a subscription of one namespace wait for a list of all selected ones", async () => {
     const { kubeWatchApi } = createKubeWatchApi();
     const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });

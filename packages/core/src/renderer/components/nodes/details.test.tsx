@@ -10,8 +10,8 @@ import { Node } from "@freelensapp/kube-object";
 import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { renderFor } from "../test-utils/renderFor";
-import loadPodsFromAllNamespacesInjectable from "../workloads-pods/load-pods-from-all-namespaces.injectable";
 import podStoreInjectable from "../workloads-pods/store.injectable";
+import subscribeToPodsFromAllNamespacesInjectable from "../workloads-pods/subscribe-to-pods-from-all-namespaces.injectable";
 import { NodeDetails } from "./details";
 
 import type { DiRender } from "../test-utils/renderFor";
@@ -24,7 +24,7 @@ describe("<NodeDetails />", () => {
     const di = getDiForUnitTesting();
 
     di.override(subscribeStoresInjectable, () => () => () => {});
-    di.override(loadPodsFromAllNamespacesInjectable, () => () => {});
+    di.override(subscribeToPodsFromAllNamespacesInjectable, () => () => () => {});
     di.override(
       podStoreInjectable,
       () => ({ isLoaded: true, getPodsByNode: () => [], loadKubeMetrics: async () => {} }) as unknown as PodStore,
