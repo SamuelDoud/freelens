@@ -346,6 +346,59 @@ describe("KubeWatchApi with a store", () => {
     expect(isFullyLoaded(store)).toBe(true);
   });
 
+  describe("when the watch of a list has ended for good", () => {
+    const endWatch = ({ watches }: ReturnType<typeof createEnvironment>) =>
+      watches[0].opts.callback?.(null as never, new Response("Unauthorized", { status: 401 }) as never);
+
+    it("lists again for the view that returns within the linger", async () => {
+      const environment = createEnvironment();
+      const { kubeWatchApi, store, settle, lists } = environment;
+      const leave = kubeWatchApi.subscribeStores([store]);
+
+      await settle();
+      endWatch(environment);
+      leave();
+      kubeWatchApi.subscribeStores([store]);
+      await settle();
+
+      expect(lists).toEqual(["default", "default"]);
+    });
+
+    it("lists the namespace of an object for its details", async () => {
+      const environment = createEnvironment();
+      const { kubeWatchApi, store, settle, lists } = environment;
+
+      kubeWatchApi.subscribeStores([store]);
+      await settle();
+      endWatch(environment);
+      kubeWatchApi.subscribeStores([store], { namespaces: ["default"] });
+      await settle();
+
+      expect(lists).toEqual(["default", "default"]);
+    });
+  });
+
+  it("does not list again for each view that returns because a namespace refuses the list", async () => {
+    const { kubeWatchApi, store, settle, lists, forbidList } = createEnvironment({
+      namespaces: ["default", "kube-system"],
+    });
+    const visit = async () => {
+      const leave = kubeWatchApi.subscribeStores([store], { onLoadFailure: noop });
+
+      await settle();
+      leave();
+    };
+
+    forbidList("kube-system");
+    await visit();
+    await visit();
+    // The refusal is known now, and the namespace left out
+    expect(lists).toEqual(["default", "kube-system", "default"]);
+
+    await visit();
+    expect(lists).toEqual(["default", "kube-system", "default"]);
+  });
+
   it("keeps a large store when an explicit-namespace view ends while the shared watch lingers", async () => {
     const { kubeWatchApi, store, settle } = createEnvironment({ objectsPerNamespace: releaseFromItemCount });
     const shared = kubeWatchApi.subscribeStores([store]);

@@ -193,6 +193,9 @@ export interface SubscribableStore {
    * Optional, for a store of an extension's own that predates it.
    */
   readonly loadErrors?: readonly Error[];
+
+  /** As `KubeObjectStore.isSubscriptionDead` */
+  isSubscriptionDead?(abortController: AbortController): boolean;
 }
 
 export type SubscribeStores = (stores: SubscribableStore[], opts?: KubeWatchSubscribeStoreOptions) => Disposer;
@@ -223,8 +226,8 @@ interface WatchGroup {
   readonly watchNamespaces: string[] | undefined;
   /** Whether its load is done, with no namespace that failed */
   isLoaded: boolean;
-  /** Ends the store's subscription of the group, once its load is done */
-  stopWatch?: () => void;
+  /** The controller of the store's subscription of the group, once its load is done */
+  watchController?: AbortController;
 }
 
 /** How many subscriptions of a watch there are, and how many of them are on screen */
@@ -257,6 +260,7 @@ export class KubeWatchApi {
     NamespaceWatch,
     { readonly store: SubscribableStore; readonly timer: ReturnType<typeof setTimeout> }
   >();
+  #isBudgetScheduled = false;
   // Changes with what `StoreWatch.covers` answers, for the subscriptions that wait for it
   readonly #coverage = createAtom("KubeWatchApi.coverage");
   // The subscriptions of each store's shared watch that are on screen
@@ -490,7 +494,7 @@ export class KubeWatchApi {
   private lingerNamespace(store: SubscribableStore, entry: NamespaceWatch) {
     entry.watch.pause();
     this.#lingeringNamespaces.set(entry, { store, timer: setTimeout(() => entry.end(), storeLingerMs) });
-    this.enforceLingerBudget();
+    this.scheduleLingerBudget();
   }
 
   /**
@@ -510,7 +514,21 @@ export class KubeWatchApi {
       setTimeout(() => this.endLinger(store), storeLingerMs),
     );
 
-    this.enforceLingerBudget();
+    this.scheduleLingerBudget();
+  }
+
+  /**
+   * Not at once: React unmounts a view and mounts the one that replaces it in one commit, and a
+   * store over the budget goes on for the new view instead of being listed again.
+   */
+  private scheduleLingerBudget() {
+    if (!this.#isBudgetScheduled) {
+      this.#isBudgetScheduled = true;
+      queueMicrotask(() => {
+        this.#isBudgetScheduled = false;
+        this.enforceLingerBudget();
+      });
+    }
   }
 
   /** Ends the watch of a lingering store and lets it free its items */
@@ -632,7 +650,7 @@ export class KubeWatchApi {
     // The store's subscription of a group, which a change between background and on screen
     // replaces without aborting the group, and so without listing again.
     const subscribeGroup = (group: WatchGroup) => {
-      group.stopWatch?.();
+      group.watchController?.abort();
 
       const watchController = new WrappedAbortController(group.controller);
 
@@ -642,7 +660,7 @@ export class KubeWatchApi {
         ...(group.watchNamespaces && { namespaces: group.watchNamespaces }),
         ...(background && { background }),
       });
-      group.stopWatch = () => watchController.abort();
+      group.watchController = watchController;
     };
 
     const loadThenSubscribe = async (loadNamespaces: string[], group: WatchGroup) => {
@@ -672,7 +690,7 @@ export class KubeWatchApi {
 
         needsReload ||= store.failedLoading === true;
         subscribeGroup(group);
-        unsubscribe.push(() => group.stopWatch?.());
+        unsubscribe.push(() => group.watchController?.abort());
         group.isLoaded = !hasFailed && !store.failedLoading;
         this.#coverage.reportChanged();
       } catch (error) {
@@ -837,7 +855,9 @@ export class KubeWatchApi {
           )
         : noop; // don't watch namespaces if namespaces were provided
 
-    const hasFailed = () => needsReload || store.failedLoading === true;
+    const isDead = ({ watchController }: WatchGroup) =>
+      watchController !== undefined && store.isSubscriptionDead?.(watchController) === true;
+    const hasFailed = () => needsReload || store.failedLoading === true || groups.some(isDead);
 
     return {
       watchCount: () => groups.reduce((sum, group) => sum + group.watches, 0),
@@ -891,7 +911,7 @@ export class KubeWatchApi {
 
         for (const group of groups) {
           // A group still loading subscribes as it is now once its load is done
-          if (group.stopWatch && !group.controller.signal.aborted && group.watchNamespaces?.length) {
+          if (group.watchController && !group.controller.signal.aborted && group.watchNamespaces?.length) {
             subscribeGroup(group);
           }
         }
@@ -902,7 +922,7 @@ export class KubeWatchApi {
           return false;
         }
 
-        const loaded = groups.filter((group) => group.isLoaded);
+        const loaded = groups.filter((group) => group.isLoaded && !isDead(group));
 
         if (loaded.some(({ watchNamespaces }) => !watchNamespaces?.length)) {
           return true;

@@ -371,6 +371,7 @@ describe("KubeWatchApi", () => {
 
         await finishLoads();
         close();
+        await flushPromises();
       }
 
       expect(openWatches()).toBe(lingerBudget.namespaces);
@@ -390,6 +391,7 @@ describe("KubeWatchApi", () => {
 
       await finishLoads();
       close();
+      await flushPromises();
 
       expect(openWatches()).toBe(0);
       expect(store.release).toHaveBeenCalledTimes(1);
@@ -1029,6 +1031,29 @@ describe("KubeWatchApi", () => {
       const other = await visit(kubeWatchApi, 3, lingerBudget.items / 2);
 
       expect(other.openWatches()).toBe(1);
+    });
+
+    it("lets the view that replaces the last one take over a store over the item budget, without another list", async () => {
+      const { kubeWatchApi } = createKubeWatchApi();
+      const { store, finishLoads, openWatches } = createStore({ items: lingerBudget.items + 1 });
+      const closeFirst = kubeWatchApi.subscribeStores([store]);
+
+      await finishLoads();
+
+      // React unmounts the view that goes and mounts the next one in one commit
+      closeFirst();
+      const closeNext = kubeWatchApi.subscribeStores([store]);
+
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(1);
+      expect(openWatches()).toBe(1);
+
+      closeNext();
+      await flushPromises();
+
+      expect(openWatches()).toBe(0);
+      expect(store.release).toHaveBeenCalledTimes(1);
     });
 
     it("bounds the open watches of the stores kept", async () => {

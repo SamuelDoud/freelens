@@ -1795,8 +1795,30 @@ export class KubeObjectStore<
     }
   }
 
+  // The subscriptions with a watch that has ended for good, or was never opened
+  private readonly deadSubscriptions = new WeakSet<AbortController>();
+
+  /**
+   * Whether the subscription made with this controller misses changes for good: a namespace of it
+   * had no version to watch from, or the API server ended its watch in a way that is not retried,
+   * such as a 401. A watch that failed and is retried catches up from where it was. Only a new load
+   * is sure to bring the current items then. Not part of the extension API.
+   */
+  isSubscriptionDead(abortController: AbortController): boolean {
+    return this.deadSubscriptions.has(abortController);
+  }
+
   private watchNamespace(namespace: string, abortController: AbortController, opts: KubeObjectStoreSubscribeParams) {
-    if (!this.watchedVersion(namespace) || abortController.signal.aborted) {
+    if (abortController.signal.aborted) {
+      return;
+    }
+
+    if (!this.watchedVersion(namespace)) {
+      // A namespace that refuses the list was left out of the load: there is nothing to miss in it.
+      if (!namespace || (this.dependencies.context.mayList?.(this.resource, namespace) ?? true)) {
+        this.deadSubscriptions.add(abortController);
+      }
+
       return;
     }
 
@@ -1830,7 +1852,10 @@ export class KubeObjectStore<
         get: () => this.watchedVersion(namespace),
         advance: (version) => this.advanceHeldVersion(namespace, version),
       },
-      onStopped: releaseWatch,
+      onStopped: () => {
+        this.deadSubscriptions.add(abortController);
+        releaseWatch();
+      },
       reload: async (signal, onLoadFailure) => {
         const params = {
           ...opts,
