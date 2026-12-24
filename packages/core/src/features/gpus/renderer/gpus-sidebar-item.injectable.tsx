@@ -6,6 +6,7 @@
 import { sidebarItemInjectionToken } from "@freelensapp/cluster-sidebar";
 import { Icon } from "@freelensapp/icon";
 import { getInjectable } from "@ogre-tools/injectable";
+import { computed } from "mobx";
 import { SidebarMenuItem, sidebarMenuItemIds } from "../../../common/sidebar-menu-items-starting-order";
 import routeIsActiveInjectable from "../../../renderer/routes/route-is-active.injectable";
 import { getClusterPageMenuOrderInjectable } from "../../user-preferences/common/cluster-page-menu-order.injectable";
@@ -30,7 +31,8 @@ const gpusSidebarItemInjectable = getInjectable({
       getIcon: () => <Icon material="memory" />,
       onClick: di.inject(navigateToGpusInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
-      isVisible: di.inject(gpuInventoryInjectable).hasGpus,
+      // Injected on use: the command palette of the root frame creates the item too, and has no node store.
+      isVisible: computed(() => di.inject(gpuInventoryInjectable).hasGpus.get()),
       orderNumber: getClusterPageMenuOrder(id, sidebarMenuItemIds[id]),
     };
   },
