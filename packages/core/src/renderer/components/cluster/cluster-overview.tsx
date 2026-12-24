@@ -65,10 +65,11 @@ class NonInjectedClusterOverview extends React.Component<Dependencies> {
   }
 
   render() {
-    const { eventStore, nodeStore, clusterMetricsAreVisible } = this.props;
+    const { nodeStore, clusterMetricsAreVisible } = this.props;
     const isMetricsHidden = !clusterMetricsAreVisible.get();
 
-    const isLoaded = nodeStore.isLoaded && eventStore.isLoaded;
+    // Not the events: only ClusterIssues shows them, and it has a spinner of its own.
+    const { isLoaded } = nodeStore;
 
     return (
       <TabLayout scrollable>

@@ -13,7 +13,6 @@ import activeThemeInjectable from "../../themes/active.injectable";
 import eventStoreInjectable from "../events/store.injectable";
 import kubeSelectedUrlParamInjectable from "../kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../kube-detail-params/toggle-details.injectable";
-import namespaceStoreInjectable from "../namespaces/store.injectable";
 import nodeStoreInjectable from "../nodes/store.injectable";
 import { renderFor } from "../test-utils/renderFor";
 import { ClusterIssues } from "./cluster-issues";
@@ -25,7 +24,6 @@ import type { RenderResult } from "@testing-library/react";
 
 import type { ApiManager } from "../../../common/k8s-api/api-manager";
 import type { EventStore } from "../events/store";
-import type { NamespaceStore } from "../namespaces/store";
 import type { NodeStore } from "../nodes/store";
 
 function createWarning(name: string, overrides: Partial<KubeEventData>): KubeEvent {
@@ -112,7 +110,7 @@ describe("<ClusterIssues />", () => {
     // Every namespace is selected: the overview's load of the events gives the warnings.
     di.override(
       clusterFrameContextForNamespacedResourcesInjectable,
-      () => ({ contextNamespaces: ["default"], isLoadingAll: () => true }) as never,
+      () => ({ allNamespaces: ["default"], contextNamespaces: ["default"] }) as never,
     );
     di.override(nodeStoreInjectable, () => ({ items: nodes }) as Partial<NodeStore> as NodeStore);
     di.override(
@@ -123,10 +121,6 @@ describe("<ClusterIssues />", () => {
           loadAll: async () => [],
           getWarnings: () => warnings,
         }) as Partial<EventStore> as EventStore,
-    );
-    di.override(
-      namespaceStoreInjectable,
-      () => ({ items: [] as unknown[], loadAll: async () => [] }) as unknown as NamespaceStore,
     );
     di.override(
       apiManagerInjectable,

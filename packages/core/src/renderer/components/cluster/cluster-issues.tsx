@@ -21,7 +21,6 @@ import eventStoreInjectable from "../events/store.injectable";
 import kubeSelectedUrlParamInjectable from "../kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../kube-detail-params/toggle-details.injectable";
 import { SubHeader } from "../layout/sub-header";
-import namespaceStoreInjectable from "../namespaces/store.injectable";
 import nodeStoreInjectable from "../nodes/store.injectable";
 import { Table, TableCell, TableHead, TableRow } from "../table";
 import { WithTooltip } from "../with-tooltip";
@@ -35,7 +34,6 @@ import type { PageParam } from "../../navigation/page-param";
 import type { LensTheme } from "../../themes/lens-theme";
 import type { EventStore } from "../events/store";
 import type { ToggleKubeDetailsPane } from "../kube-detail-params/toggle-details.injectable";
-import type { NamespaceStore } from "../namespaces/store";
 import type { NodeStore } from "../nodes/store";
 
 export interface ClusterIssuesProps {
@@ -71,16 +69,6 @@ export function indexFirstWarningById<T extends { getId: () => string }>(warning
   return byId;
 }
 
-/**
- * Whether the issues list has to load the events of all namespaces itself.
- * The cluster overview that shows it already loads the events of the
- * selected namespaces, which is all of them when all are selected: loading
- * them again would list every event twice.
- */
-export function needsOwnEventsLoad(context: Pick<ClusterContext, "contextNamespaces" | "isLoadingAll">): boolean {
-  return !context.isLoadingAll(context.contextNamespaces);
-}
-
 enum sortBy {
   reason = "reason",
   object = "object",
@@ -97,7 +85,6 @@ function toTimeMs(time: string | undefined): number {
 interface Dependencies {
   activeTheme: IComputedValue<LensTheme>;
   nodeStore: NodeStore;
-  namespaceStore: NamespaceStore;
   eventStore: EventStore;
   apiManager: ApiManager;
   context: ClusterContext;
@@ -113,25 +100,53 @@ class NonInjectedClusterIssues extends React.Component<ClusterIssuesProps & Depe
   // from this observable snapshot, refreshed on every update, instead of this.props.
   @observableRef private accessor observableProps: Readonly<ClusterIssuesProps & Dependencies>;
 
+  private eventsLoad: AbortController | undefined;
+
   constructor(props: ClusterIssuesProps & Dependencies) {
     super(props);
     this.observableProps = props;
   }
 
-  async componentDidMount() {
-    if (!needsOwnEventsLoad(this.props.context)) {
-      return;
-    }
-
-    // The explicit list of namespaces is required to avoid loading items only
-    // from the current namespace.
-    await this.props.namespaceStore.loadAll({ namespaces: [] });
-    const namespaces = this.props.namespaceStore.items.map((ns) => ns.getName());
-    this.props.eventStore.loadAll({ namespaces });
+  componentDidMount() {
+    this.loadEventsOfAllNamespaces();
   }
 
   componentDidUpdate() {
     this.observableProps = this.props;
+    this.loadEventsOfAllNamespaces();
+  }
+
+  componentWillUnmount() {
+    this.eventsLoad?.abort();
+    this.eventsLoad = undefined;
+  }
+
+  /**
+   * The issues are those of all namespaces, but the overview loads the events of the selected ones only. Once those
+   * are loaded, loads the events of all namespaces, unless all of them are selected.
+   */
+  private loadEventsOfAllNamespaces() {
+    const { context, eventStore } = this.props;
+
+    if (this.eventsLoad || !eventStore.isLoaded) {
+      return;
+    }
+
+    this.eventsLoad = new AbortController();
+
+    const { allNamespaces } = context;
+    const selectedNamespaces = new Set(context.contextNamespaces);
+
+    if (allNamespaces.every((namespace) => selectedNamespaces.has(namespace))) {
+      return;
+    }
+
+    // A failure leaves the issues of the selected namespaces on the page
+    void eventStore.loadAll({
+      namespaces: allNamespaces,
+      reqInit: { signal: this.eventsLoad.signal },
+      keepOnFailure: true,
+    });
   }
 
   // Computed, so that the rows of the table share one list: each of them is
@@ -285,7 +300,6 @@ export const ClusterIssues = withInjectables<Dependencies, ClusterIssuesProps>(N
     apiManager: di.inject(apiManagerInjectable),
     context: di.inject(clusterFrameContextForNamespacedResourcesInjectable),
     eventStore: di.inject(eventStoreInjectable),
-    namespaceStore: di.inject(namespaceStoreInjectable),
     nodeStore: di.inject(nodeStoreInjectable),
     kubeSelectedUrlParam: di.inject(kubeSelectedUrlParamInjectable),
     toggleKubeDetailsPane: di.inject(toggleKubeDetailsPaneInjectable),
