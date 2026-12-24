@@ -4,14 +4,16 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { getStatusCode } from "@freelensapp/json-api";
 import { kubeEventApiInjectable } from "@freelensapp/kube-api-specifics";
-import { type KubeEvent, KubeObject } from "@freelensapp/kube-object";
+import { KubeEvent, KubeObject } from "@freelensapp/kube-object";
 import { loggerInjectionToken } from "@freelensapp/logger";
-import { cssNames, prevDefault } from "@freelensapp/utilities";
+import { cssNames, noop, prevDefault } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import { observableRef, runInAction } from "mobx";
+import { action, observableRef, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import watchReconnectInjectable from "../../k8s/watch-reconnect/watch-reconnect.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { DrawerTitle } from "../drawer";
 import { ReactiveDuration } from "../duration/reactive-duration";
@@ -23,9 +25,11 @@ import { getEventCount, getEventLastSeen, getEventLastSeenTime } from "./event-o
 import styles from "./kube-event-details.module.scss";
 import eventStoreInjectable from "./store.injectable";
 
-import type { KubeEventApi } from "@freelensapp/kube-api";
+import type { IKubeWatchEvent, KubeEventApi } from "@freelensapp/kube-api";
+import type { KubeEventData } from "@freelensapp/kube-object";
 import type { Logger } from "@freelensapp/logger";
 
+import type { WatchReconnect } from "../../../common/k8s-api/watch-reconnect";
 import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { ShowDetails } from "../kube-detail-params/show-details.injectable";
 import type { EventStore } from "./store";
@@ -38,6 +42,7 @@ interface Dependencies {
   subscribeStores: SubscribeStores;
   eventStore: EventStore;
   kubeEventApi: KubeEventApi;
+  watchReconnect: WatchReconnect;
   showDetails: ShowDetails;
   logger: Logger;
 }
@@ -75,19 +80,13 @@ function isAbout(object: KubeObject, event: KubeEvent): boolean {
     : event.involvedObject.uid === object.getId();
 }
 
-// An object that changes often, such as a Lease, would otherwise list its events on every change.
-const relistIntervalMs = 10_000;
-
 @observer
 class NonInjectedKubeEventDetails extends React.Component<KubeEventDetailsProps & Dependencies> {
-  private readonly disposers: (() => void)[] = [];
-
-  // The event store holds the events of the selected namespaces only, which may
-  // leave out the object's, so they are also listed for the object alone, as
-  // kubectl describe does.
-  @observableRef private accessor ownEvents: KubeEvent[] = [];
-  private loaded: { uid: string; resourceVersion: string; at: number } | undefined;
-  private relistTimer: ReturnType<typeof setTimeout> | undefined;
+  // The events of the object by uid, listed and watched for it alone, as kubectl
+  // describe lists them. The event store loads every event of the selected
+  // namespaces, which can be many, and may leave out the object's.
+  @observableRef private accessor ownEvents: ReadonlyMap<string, KubeEvent> | undefined;
+  private following: AbortController | undefined;
 
   // mobx-react 9 forbids reading this.props inside a derivation. getTableRow is
   // invoked from the virtual list of the table (a derivation other than this
@@ -101,91 +100,124 @@ class NonInjectedKubeEventDetails extends React.Component<KubeEventDetailsProps 
   }
 
   componentDidMount() {
-    this.disposers.push(this.props.subscribeStores([this.props.eventStore]));
-    void this.loadOwnEvents();
+    this.followOwnEvents();
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps: KubeEventDetailsProps) {
     this.observableProps = this.props;
-    void this.loadOwnEvents();
+
+    if (prevProps.object?.metadata.uid !== this.props.object?.metadata.uid) {
+      this.followOwnEvents();
+    }
   }
 
   componentWillUnmount() {
-    this.loaded = undefined;
-    clearTimeout(this.relistTimer);
-    this.disposers.forEach((dispose) => dispose());
+    this.following?.abort();
   }
 
-  // Listed again when the object changes, which it usually does along with its
-  // events, at most once per interval: a change within the interval is listed
-  // at its end.
-  private async loadOwnEvents() {
-    const { object, kubeEventApi, logger } = this.props;
+  private followOwnEvents() {
+    this.following?.abort();
+    this.following = new AbortController();
+    runInAction(() => {
+      this.ownEvents = undefined;
+    });
 
-    if (!(object instanceof KubeObject)) {
+    if (this.props.object instanceof KubeObject) {
+      void this.listAndWatchOwnEvents(this.props.object, this.following);
+    }
+  }
+
+  private async listAndWatchOwnEvents(object: KubeObject, abortController: AbortController, failures = 0) {
+    const { kubeEventApi, eventStore, subscribeStores, watchReconnect, logger } = this.props;
+    const { signal } = abortController;
+    const namespace = object.getNs() ?? "";
+    const fieldSelector = involvedObjectFieldSelector(object);
+    // Keeps the position of this watch apart from those of the event store's.
+    const resourceVersionKey = `involvedObject/${object.getId()}`;
+
+    const retryLater = () => {
+      failures += 1;
+
+      const retry = () => void this.listAndWatchOwnEvents(object, abortController, failures);
+
+      signal.addEventListener("abort", watchReconnect.schedule(retry, failures), { once: true });
+    };
+
+    try {
+      const events = await kubeEventApi.list({ namespace, resourceVersionKey, reqInit: { signal } }, { fieldSelector });
+
+      if (signal.aborted) {
+        return;
+      }
+
+      runInAction(() => {
+        this.ownEvents = new Map(events?.map((event) => [event.getId(), event]));
+      });
+    } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+
+      logger.warn("[KubeEventDetails]: failed to list the events of an object", error);
+
+      if (this.ownEvents || getStatusCode(error) !== 403) {
+        return retryLater();
+      }
+
+      // The events of a cluster-scoped object are listed in all namespaces, which
+      // may be forbidden. The store lists only the selected ones, and with
+      // onLoadFailure it leaves out those that are forbidden too.
+      signal.addEventListener("abort", subscribeStores([eventStore], { onLoadFailure: noop }), { once: true });
+
       return;
     }
 
-    const uid = object.getId();
-    const resourceVersion = object.getResourceVersion();
-    const { loaded } = this;
+    kubeEventApi.watch({
+      namespace,
+      query: { fieldSelector },
+      resourceVersionKey,
+      abortController,
+      onConnect: () => {
+        failures = 0;
+      },
+      callback: (event, error) => {
+        if (signal.aborted) {
+          return;
+        }
 
-    if (loaded?.uid === uid) {
-      if (loaded.resourceVersion === resourceVersion) {
-        return;
-      }
+        if (event) {
+          this.updateOwnEvents(event);
+        } else if (error) {
+          retryLater();
+        }
+      },
+    });
+  }
 
-      const wait = loaded.at + relistIntervalMs - Date.now();
-
-      if (wait > 0) {
-        this.relistTimer ??= setTimeout(() => {
-          this.relistTimer = undefined;
-          void this.loadOwnEvents();
-        }, wait);
-
-        return;
-      }
+  @action
+  private updateOwnEvents({ type, object }: IKubeWatchEvent<KubeEventData>) {
+    if (type === "ERROR") {
+      return;
     }
 
-    clearTimeout(this.relistTimer);
-    this.relistTimer = undefined;
+    const event = new KubeEvent(object);
+    const events = new Map(this.ownEvents);
 
-    const current = { uid, resourceVersion, at: Date.now() };
-
-    this.loaded = current;
-
-    try {
-      const events = await kubeEventApi.list(
-        { namespace: object.getNs() ?? "" },
-        { fieldSelector: involvedObjectFieldSelector(object) },
-      );
-
-      if (this.loaded === current) {
-        runInAction(() => {
-          this.ownEvents = events ?? [];
-        });
-      }
-    } catch (error) {
-      logger.warn("[KubeEventDetails]: failed to list the events of an object", error);
+    if (type === "DELETED") {
+      events.delete(event.getId());
+    } else {
+      events.set(event.getId(), event);
     }
+
+    this.ownEvents = events;
   }
 
   // Takes the store as an argument, since getTableRow reads it from observableProps.
   private getEvents(object: KubeObject, eventStore: EventStore): KubeEvent[] {
-    const events = new Map<string, KubeEvent>();
-
-    for (const event of this.ownEvents) {
-      if (isAbout(object, event)) {
-        events.set(event.getId(), event);
-      }
-    }
-
-    // The store's copies come from its watch, so they are the more recent.
-    for (const event of eventStore.getEventsByObject(object)) {
-      events.set(event.getId(), event);
-    }
-
-    return [...events.values()];
+    // Until its own events are listed, show those that the store has from another view.
+    return this.ownEvents
+      ? [...this.ownEvents.values()].filter((event) => isAbout(object, event))
+      : eventStore.getEventsByObject(object);
   }
 
   renderRow(event: KubeEvent) {
@@ -295,6 +327,7 @@ export const KubeEventDetails = withInjectables<Dependencies, KubeEventDetailsPr
     subscribeStores: di.inject(subscribeStoresInjectable),
     eventStore: di.inject(eventStoreInjectable),
     kubeEventApi: di.inject(kubeEventApiInjectable),
+    watchReconnect: di.inject(watchReconnectInjectable),
     showDetails: di.inject(showDetailsInjectable),
     logger: di.inject(loggerInjectionToken),
   }),
