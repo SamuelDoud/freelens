@@ -69,7 +69,7 @@ const NonInjectedContainerEnvironment = observer((props: Dependencies & Containe
   const {
     pod,
     container,
-    container: { env, envFrom = [] },
+    container: { env, envFrom },
     namespace,
     configMapStore,
     secretStore,
@@ -78,20 +78,31 @@ const NonInjectedContainerEnvironment = observer((props: Dependencies & Containe
   useEffect(
     () =>
       autorun(() => {
+        const configMapNames = new Set<string>();
+        const secretNames = new Set<string>();
+
         for (const { valueFrom } of env ?? []) {
           if (valueFrom?.configMapKeyRef?.name) {
-            configMapStore.load({ name: valueFrom.configMapKeyRef.name, namespace });
+            configMapNames.add(valueFrom.configMapKeyRef.name);
           }
         }
 
         for (const { configMapRef, secretRef } of envFrom ?? []) {
           if (secretRef?.name) {
-            secretStore.load({ name: secretRef.name, namespace });
+            secretNames.add(secretRef.name);
           }
 
           if (configMapRef?.name) {
-            configMapStore.load({ name: configMapRef.name, namespace });
+            configMapNames.add(configMapRef.name);
           }
+        }
+
+        for (const name of secretNames) {
+          secretStore.load({ name, namespace });
+        }
+
+        for (const name of configMapNames) {
+          configMapStore.load({ name, namespace });
         }
       }),
     [env, envFrom, namespace, configMapStore, secretStore],
@@ -171,7 +182,7 @@ const NonInjectedContainerEnvironment = observer((props: Dependencies & Containe
   };
 
   const renderEnvFrom = () =>
-    envFrom.flatMap(({ configMapRef, secretRef, prefix }) => {
+    envFrom?.flatMap(({ configMapRef, secretRef, prefix }) => {
       if (configMapRef?.name) {
         return renderEnvFromConfigMap(configMapRef.name, prefix);
       }
