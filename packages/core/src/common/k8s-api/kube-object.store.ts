@@ -233,6 +233,17 @@ export interface KubeObjectStoreSubscribeParams {
   background?: boolean;
 }
 
+export interface KubeObjectStoreSubscribeObjectParams extends KubeObjectStoreSubscribeParams {
+  name: string;
+  namespace?: string;
+
+  /**
+   * The resourceVersion of the object the caller already has. Watching from it
+   * catches every change since that object was read.
+   */
+  resourceVersion?: string;
+}
+
 export interface MergeItemsOptions {
   merge?: boolean;
   updateStore?: boolean;
@@ -1653,6 +1664,107 @@ export class KubeObjectStore<
     return () => abortController.abort();
   }
 
+  /**
+   * Watches one object by name, for a view that has only that object. The
+   * field selector keeps the watch from listing and sending every object of
+   * the resource.
+   */
+  subscribeObject({
+    name,
+    namespace,
+    resourceVersion,
+    onLoadFailure,
+    abortController = new AbortController(),
+  }: KubeObjectStoreSubscribeObjectParams): Disposer {
+    if (abortController.signal.aborted || this.watchingController.signal.aborted) {
+      return noop;
+    }
+
+    this.watchingController.signal.addEventListener("abort", () => abortController.abort(), {
+      once: true,
+      signal: abortController.signal,
+    });
+
+    const objectNamespace = this.api.isNamespaced ? (namespace ?? "default") : "";
+    const fieldSelector = `metadata.name=${name}`;
+    // The resourceVersions of the namespace are the positions of its list
+    // watch. The events of the object must not move them, and the position of
+    // the object watch must not move with them.
+    const resourceVersionKey = `object/${objectNamespace}/${name}`;
+
+    if (resourceVersion) {
+      this.api.setResourceVersion(resourceVersionKey, resourceVersion);
+    }
+
+    // The error of a failed read, kept until one succeeds.
+    let readError: Error | undefined;
+
+    this.watchResource({
+      namespace: objectNamespace,
+      query: { fieldSelector },
+      resourceVersionKey,
+      abortController,
+      onLoadFailure,
+      requiresStoreLoaded: false,
+      reload: async (signal) => {
+        try {
+          // The read records its resourceVersion under the key of the object
+          // watch, which resumes from it, so that no change of the object since
+          // is lost, while the positions of the list watches stay where they are.
+          const items =
+            (await this.api.list(
+              { namespace: objectNamespace, resourceVersionKey, reqInit: { signal } },
+              { fieldSelector },
+            )) ?? [];
+
+          if (signal.aborted) return undefined;
+
+          this.replaceWatchedObject(
+            items.find((item) => item.getName() === name && (item.getNs() ?? "") === objectNamespace),
+            name,
+            objectNamespace,
+          );
+        } catch (error) {
+          if (signal.aborted) return undefined;
+
+          readError ??= new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+          // Again after each failure, for a load of the store that cleared it meanwhile.
+          this.addLoadError(readError);
+
+          return [readError];
+        }
+
+        if (readError) {
+          this.removeLoadError(readError);
+          readError = undefined;
+        }
+
+        return undefined;
+      },
+    });
+
+    return () => abortController.abort();
+  }
+
+  @action
+  private replaceWatchedObject(item: K | undefined, name: string, namespace: string) {
+    const held = this.getByName(name, namespace || undefined);
+
+    // An object read long after its last change is read again at once, as its resourceVersion is too old to watch
+    // from. It has not changed then, and the list, which may be long, is left as it is.
+    if (held && item && held.getId() === item.getId() && held.getResourceVersion() === item.getResourceVersion()) {
+      return;
+    }
+
+    if (held && held.getId() !== item?.getId()) {
+      this.items.remove(held);
+    }
+
+    if (item) {
+      this.putItem(item);
+    }
+  }
+
   private watchNamespace(namespace: string, abortController: AbortController, opts: KubeObjectStoreSubscribeParams) {
     if (!this.watchedVersion(namespace) || abortController.signal.aborted) {
       return;
@@ -1677,29 +1789,90 @@ export class KubeObjectStore<
       abortController.signal.addEventListener("abort", release, { once: true });
     }
 
+    this.watchResource({
+      namespace,
+      query: this.watchQuery,
+      abortController,
+      onLoadFailure: opts.onLoadFailure,
+      requiresStoreLoaded: true,
+      // From what this store holds, at every restart too.
+      position: {
+        get: () => this.watchedVersion(namespace),
+        advance: (version) => this.advanceHeldVersion(namespace, version),
+      },
+      onStopped: releaseWatch,
+      reload: async (signal, onLoadFailure) => {
+        const params = {
+          ...opts,
+          onLoadFailure,
+          reqInit: { signal },
+          keepOnFailure: true,
+          background: () => opts.background === true,
+        };
+        const items = await (namespace
+          ? this.loadAll({ namespaces: [namespace], ...params })
+          : this.loadAll({ merge: false, ...params }));
+
+        return items === undefined && this.failedLoading ? this.loadErrors : undefined;
+      },
+    });
+  }
+
+  private watchResource({
+    namespace,
+    query,
+    resourceVersionKey,
+    abortController,
+    onLoadFailure,
+    requiresStoreLoaded,
+    position,
+    onStopped = noop,
+    reload,
+  }: {
+    namespace: string;
+    query?: KubeApiQueryParams;
+    resourceVersionKey?: string;
+    abortController: AbortController;
+    onLoadFailure?: OnLoadFailure;
+    requiresStoreLoaded: boolean;
+
+    /**
+     * Where the watch is, for a watch that resumes from what the store holds. Without it, the watch resumes from the
+     * version the API keeps under `resourceVersionKey`, and what it delivers does not move the versions the store holds.
+     */
+    position?: { get: () => string | undefined; advance: (version: unknown) => void };
+
+    /** Called when the watch ends for good without its subscription ending. */
+    onStopped?: () => void;
+
+    /**
+     * Reads again what the watch follows, and resolves with nothing once it succeeded, or with the errors a failed read
+     * left on the store. `onLoadFailure` reports the errors that come one by one.
+     */
+    reload: (signal: AbortSignal, onLoadFailure: OnLoadFailure | undefined) => Promise<readonly Error[] | undefined>;
+  }) {
     let timedRetry: NodeJS.Timeout;
     let cancelReconnect: Disposer | undefined;
     // Failures in a row since the watch last connected.
     let failures = 0;
     // The resourceVersion of the last watch that failed with a 500 Status.
     let statusFailedFrom: string | undefined;
-    // Whether the lists since the last one that succeeded have failed, and the
+    // Whether the reads since the last one that succeeded have failed, and the
     // errors the last of them left on the store.
-    let relistFailing = false;
-    let relistErrors: readonly Error[] = [];
+    let reloadFailing = false;
+    let reloadErrors: readonly Error[] = [];
     const signal = abortController.signal;
     const { watchReconnect } = this.dependencies;
 
-    // The errors that the lists of this watch left on the store belong to it: when its subscription ends, no list
-    // will succeed to remove them.
+    // The errors belong to the watch: when its subscription ends, no read will succeed to remove them.
     signal.addEventListener(
       "abort",
       () => {
-        for (const error of relistErrors) {
+        for (const error of reloadErrors) {
           this.removeLoadError(error);
         }
 
-        relistErrors = [];
+        reloadErrors = [];
       },
       { once: true },
     );
@@ -1716,47 +1889,41 @@ export class KubeObjectStore<
       }
     };
 
-    // The watch starts only from a list that succeeded: after a failed one the store
-    // still holds what it had, and lists again later. A failed list is reported
-    // once until a list succeeds, so that the subscriber does not collect one per
-    // retry.
-    const relistAndWatch = async () => {
+    // A new read gives a resourceVersion the API server still has. Only a read
+    // that succeeded replaces the items and starts the watch: the storage may
+    // still be failing, and after a failed read the store still holds what it
+    // had, and reads again as a failed watch is retried. A failed read is
+    // reported once until one succeeds, so that the subscriber does not collect
+    // one per retry.
+    const reloadAndWatch = async () => {
       if (signal.aborted) return;
 
       let reported = false;
-      const onLoadFailure =
-        opts.onLoadFailure &&
-        ((error: unknown) => {
-          if (!relistFailing) {
-            reported = true;
-            opts.onLoadFailure?.(error);
-          }
-        });
-      const params = {
-        ...opts,
-        onLoadFailure,
-        reqInit: { signal },
-        keepOnFailure: true,
-        background: () => opts.background === true,
-      };
-      const items = await (namespace
-        ? this.loadAll({ namespaces: [namespace], ...params })
-        : this.loadAll({ merge: false, ...params }));
+      const errors = await reload(
+        signal,
+        onLoadFailure &&
+          ((error) => {
+            if (!reloadFailing) {
+              reported = true;
+              onLoadFailure(error);
+            }
+          }),
+      );
 
       if (signal.aborted) return;
 
-      if (items === undefined && this.failedLoading) {
-        // A list that failed as a whole reaches loadAll, not the callback.
-        if (!relistFailing && !reported && this.loadErrors.length > 0) {
-          opts.onLoadFailure?.(this.loadErrors[this.loadErrors.length - 1]);
+      if (errors) {
+        // A read that failed as a whole reaches its result, not the callback.
+        if (!reloadFailing && !reported && errors.length > 0) {
+          onLoadFailure?.(errors[errors.length - 1]);
         }
 
-        relistFailing = true;
-        relistErrors = this.loadErrors;
-        retryLater(relistAndWatch);
+        reloadFailing = true;
+        reloadErrors = errors;
+        retryLater(reloadAndWatch);
       } else {
-        relistFailing = false;
-        relistErrors = [];
+        reloadFailing = false;
+        reloadErrors = [];
         startNewWatch();
       }
     };
@@ -1774,14 +1941,14 @@ export class KubeObjectStore<
 
       this.api.watch({
         namespace,
+        query,
+        resourceVersionKey,
         abortController,
         callback,
-        query: this.watchQuery,
-        // From what this store holds, at every restart too.
-        getResourceVersion: () => this.watchedVersion(namespace),
+        getResourceVersion: position?.get,
         onBookmark: (version) => {
           if (!signal.aborted) {
-            this.advanceHeldVersion(namespace, version);
+            position?.advance(version);
           }
         },
         onConnect,
@@ -1794,10 +1961,10 @@ export class KubeObjectStore<
       // the signal the abort would be retried.
       if (signal.aborted || (error as Record<string, unknown> | null)?.type === "aborted") return;
 
-      if (!this.isLoaded) {
+      if (requiresStoreLoaded && !this.isLoaded) {
         // A store that lost what it held, or never loaded, has nothing to resume a watch from
         if (error && !this.isLoading) {
-          retryLater(relistAndWatch);
+          retryLater(reloadAndWatch);
         }
 
         return;
@@ -1806,24 +1973,24 @@ export class KubeObjectStore<
       if (error instanceof Response) {
         if (error.status === 404 || error.status === 401) {
           // api has gone, or credentials are not permitted, let's not retry
-          releaseWatch();
+          onStopped();
 
           return;
         }
 
         if (error.status === 410) {
           // resourceVersion has gone, a retry with it can never succeed
-          retryLater(relistAndWatch);
+          retryLater(reloadAndWatch);
         } else if (error.status === 500) {
           // Storage that cannot tell a compacted revision apart, such as kine
           // (k3s) or k8s-dqlite (MicroK8s), makes the API server answer a watch
           // from a revision it no longer has with a 500 instead of a 410, and
           // the same resourceVersion then fails on every retry. Such a 500 has
           // a Status body. A 500 freelens-proxy sends itself while the cluster
-          // is unreachable is plain text: keep the retry for it, as a list
+          // is unreachable is plain text: keep the retry for it, as a read
           // failing then would empty the store. A 500 Status can be transient
-          // too, a timeout of the storage for example, when a list would fail
-          // as well: list again only when it repeats for the same
+          // too, a timeout of the storage for example, when a read would fail
+          // as well: read again only when it repeats for the same
           // resourceVersion.
           void error
             .json()
@@ -1831,11 +1998,13 @@ export class KubeObjectStore<
             .then((body) => {
               if (signal.aborted) return;
 
-              const resourceVersion = this.watchedVersion(namespace);
+              const resourceVersion = position
+                ? position.get()
+                : this.api.getResourceVersion(resourceVersionKey ?? namespace);
               const repeated = isKubeStatusData(body) && resourceVersion === statusFailedFrom;
 
               if (isKubeStatusData(body)) statusFailedFrom = resourceVersion;
-              retryLater(repeated ? relistAndWatch : startNewWatch);
+              retryLater(repeated ? reloadAndWatch : startNewWatch);
             });
         } else {
           // not sure what to do, best to retry
@@ -1844,7 +2013,7 @@ export class KubeObjectStore<
       } else if (error instanceof KubeStatus && error.code === 410) {
         clearTimeout(timedRetry);
         // resourceVersion has gone, let's try to reload
-        timedRetry = setTimeout(() => void relistAndWatch(), 1000);
+        timedRetry = setTimeout(() => void reloadAndWatch(), 1000);
       } else if (error) {
         // not sure what to do, best to retry
         retryLater();
@@ -1857,7 +2026,7 @@ export class KubeObjectStore<
         this.eventsBuffer.push(data);
 
         if (data.type !== "ERROR") {
-          this.advanceHeldVersion(namespace, data.object.metadata?.resourceVersion);
+          position?.advance(data.object.metadata?.resourceVersion);
         }
       }
     };

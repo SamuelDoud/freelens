@@ -29,6 +29,35 @@ exports[`cluster - custom resources in sidebar > renders 1`] = `
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -820,6 +849,35 @@ exports[`cluster - custom resources in sidebar > when custom resource definition
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -1657,6 +1715,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > r
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -2448,6 +2535,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -3285,6 +3401,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -4168,6 +4313,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -5005,6 +5179,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >
@@ -5873,6 +6076,35 @@ exports[`cluster - custom resources in sidebar > when custom resource exists > w
             class="loadingClusterName"
           />
         </div>
+        <button
+          aria-keyshortcuts="Shift+Meta+P"
+          aria-label="Search"
+          class="sidebarSearch"
+          data-testid="sidebar-search"
+          title="Open the command palette"
+          type="button"
+        >
+          <i
+            class="Icon material focusable small"
+          >
+            <span
+              class="icon"
+              data-icon-name="search"
+            >
+              search
+            </span>
+          </i>
+          <span
+            class="label"
+          >
+            Search
+          </span>
+          <kbd
+            class="shortcut"
+          >
+            Shift+Cmd+P
+          </kbd>
+        </button>
         <div
           class="OrderableList sidebarNav sidebar-active-status"
         >

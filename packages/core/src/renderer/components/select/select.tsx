@@ -249,8 +249,7 @@ class NonInjectedSelect<
       isMulti,
       id: inputId,
       onChange,
-      // Without a filter of its own, a select whose options are already the matches takes them as they are
-      filterOption = defaultFilter,
+      filterOption = defaultFilter, // This is done because the default filter crashes on symbols
       ...props
     } = this.props;
 
@@ -279,7 +278,7 @@ class NonInjectedSelect<
         }}
         instanceId={inputId}
         inputId={inputId}
-        filterOption={filterOption} // The default is ours because react-select's crashes on symbols
+        filterOption={filterOption}
         isMulti={isMulti}
         options={convertedOptions}
         value={this.findSelectedPropsValue(value, convertedOptions, isMulti)}

@@ -171,6 +171,14 @@ export interface KubeApiListOptions<Object = KubeObject> {
 
   /** Called with every page of a paginated list, in arrival order */
   onPage?: (page: KubeApiListPage<Object>) => void;
+
+  /**
+   * The key the list records its resourceVersion under, instead of the
+   * namespace and of all namespaces, which are the positions of the watches
+   * of the list. A read for a watch of its own, such as one object by field
+   * selector, keeps them apart with the same key as its watch.
+   */
+  resourceVersionKey?: string;
 }
 
 export interface IKubePreferredVersion {
@@ -347,9 +355,10 @@ export interface KubeApiWatchOptions<Object extends KubeObject, Data extends Kub
   timeout?: number;
 
   /**
-   * Narrows the watch the way the same query narrows a list, such as a
-   * `fieldSelector` or a `labelSelector`. An object that stops matching it
-   * arrives as a DELETED event.
+   * Additional query parameters of the watch request, such as a field selector.
+   * They are kept when the watch restarts its own request. They narrow the
+   * watch the way the same query narrows a list: an object that stops matching
+   * a selector arrives as a DELETED event.
    */
   query?: KubeApiQueryParams;
 
@@ -369,6 +378,14 @@ export interface KubeApiWatchOptions<Object extends KubeObject, Data extends Kub
    * between, deletes included.
    */
   getResourceVersion?: () => string | undefined;
+
+  /**
+   * The key the watch keeps the resourceVersion it resumes from under, instead
+   * of the namespace. A resourceVersion is the position of one watch stream;
+   * streams independent of the list of the resource need keys of their own,
+   * or one stream rewinds another or skips events it has not seen.
+   */
+  resourceVersionKey?: string;
 
   /**
    * Called each time the watch request is accepted, including the requests
@@ -756,7 +773,7 @@ export class KubeApi<
    * reported as it arrives.
    */
   async list(
-    { namespace = "", reqInit, pageSize, maxPageSize, onPage }: KubeApiListOptions<Object> = {},
+    { namespace = "", reqInit, pageSize, maxPageSize, onPage, resourceVersionKey }: KubeApiListOptions<Object> = {},
     query?: KubeApiQueryParams,
   ): Promise<Object[] | null> {
     await this.checkPreferredVersion();
@@ -766,19 +783,44 @@ export class KubeApi<
     const ownPaging = query?.limit !== undefined || query?.continue !== undefined;
 
     if (!ownPaging && (pageSize !== undefined || maxPageSize !== undefined || onPage)) {
-      return this.listPageByPage(url, query, reqInit, namespace, { pageSize, maxPageSize, onPage });
+      return this.listPageByPage(url, query, reqInit, namespace, { pageSize, maxPageSize, onPage, resourceVersionKey });
     }
 
     const res = ownPaging
       ? await this.request.get(url, { query }, reqInit)
       : await this.requestAllPages(url, query, reqInit);
-    const parsed = this.parseResponse(res, namespace);
+    const parsed =
+      resourceVersionKey === undefined
+        ? this.parseResponse(res, namespace)
+        : this.parseResponseUnderKey(res, namespace, resourceVersionKey);
 
     if (Array.isArray(parsed)) {
       return parsed;
     }
 
     throw new Error(`GET multiple request to ${url} returned not an array: ${JSON.stringify(parsed)}`);
+  }
+
+  private parseResponseUnderKey(res: unknown, namespace: string, resourceVersionKey: string) {
+    // parseResponse, which subclasses override, records the resourceVersion of
+    // a list under the namespace and all namespaces. Put those back: nothing
+    // runs between reading them and restoring them, so no watch event is lost.
+    const kept = [namespace, ""].map((key) => [key, this.resourceVersions.get(key)] as const);
+    const parsed = this.parseResponse(res, namespace);
+
+    for (const [key, version] of kept) {
+      if (version === undefined) {
+        this.resourceVersions.delete(key);
+      } else {
+        this.resourceVersions.set(key, version);
+      }
+    }
+
+    if (isJsonApiDataList(res, isPartialJsonApiData)) {
+      this.setResourceVersion(resourceVersionKey, res.metadata.resourceVersion);
+    }
+
+    return parsed;
   }
 
   /**
@@ -796,7 +838,8 @@ export class KubeApi<
       pageSize = listPageSize,
       maxPageSize,
       onPage,
-    }: Pick<KubeApiListOptions<Object>, "pageSize" | "maxPageSize" | "onPage">,
+      resourceVersionKey,
+    }: Pick<KubeApiListOptions<Object>, "pageSize" | "maxPageSize" | "onPage" | "resourceVersionKey">,
   ): Promise<Object[]> {
     // The API server rejects a `resourceVersion` together with `continue`: the token already
     // holds the snapshot of the first page.
@@ -844,8 +887,9 @@ export class KubeApi<
       if (!continueToken) {
         // The pages share the snapshot of the first, so the version of the last is the list's.
         if (page.resourceVersion) {
-          this.setResourceVersion(namespace, page.resourceVersion);
-          this.setResourceVersion("", page.resourceVersion);
+          for (const key of resourceVersionKey === undefined ? [namespace, ""] : [resourceVersionKey]) {
+            this.setResourceVersion(key, page.resourceVersion);
+          }
         }
 
         return items;
@@ -1103,10 +1147,10 @@ export class KubeApi<
     });
   }
 
-  getWatchUrl(namespace?: string, query: KubeApiQueryParams = {}) {
+  getWatchUrl(namespace?: string, query: KubeApiQueryParams = {}, resourceVersionKey?: string) {
     return this.formatUrlForListing(namespace, {
       watch: 1,
-      resourceVersion: this.getResourceVersion(namespace),
+      resourceVersion: this.getResourceVersion(resourceVersionKey ?? namespace),
       allowWatchBookmarks: true,
       ...query,
     });
@@ -1122,6 +1166,7 @@ export class KubeApi<
       timeout = 600,
       watchId = `${this.kind.toLowerCase()}-${this.watchId++}`,
       query,
+      resourceVersionKey,
       onBookmark,
       getResourceVersion,
       onConnect,
@@ -1130,12 +1175,16 @@ export class KubeApi<
     // Create AbortController for this request
     const abortController = new WrappedAbortController(opts?.abortController);
     const ownVersion = getResourceVersion?.();
-    const watchUrl = this.getWatchUrl(namespace, ownVersion ? { resourceVersion: ownVersion, ...query } : query);
+    const watchUrl = this.getWatchUrl(
+      namespace,
+      ownVersion ? { resourceVersion: ownVersion, ...query } : query,
+      resourceVersionKey,
+    );
 
     // A watch that keeps failing is retried with a new `watchId` by whoever
     // watches, so its failures are told apart by namespace, not by `watchId`.
     const failures = getWatchFailures(this);
-    const failuresKey = namespace ?? "";
+    const failuresKey = resourceVersionKey ?? namespace ?? "";
     // Set when the watch aborts its own request to start it again, which does
     // not stop the watch.
     let restarting = false;
@@ -1273,7 +1322,7 @@ export class KubeApi<
               const resourceVersion = event.object?.metadata?.resourceVersion;
 
               if (typeof resourceVersion === "string" && resourceVersion) {
-                this.setResourceVersion(namespace, resourceVersion);
+                this.setResourceVersion(resourceVersionKey ?? namespace, resourceVersion);
                 onBookmark?.(resourceVersion);
               }
 
@@ -1287,7 +1336,7 @@ export class KubeApi<
             }
 
             logWorking();
-            this.modifyWatchEvent(event);
+            this.modifyWatchEvent(event, resourceVersionKey);
             callback(event, null);
           } catch (ignore) {
             // ignore parse errors
@@ -1364,7 +1413,7 @@ export class KubeApi<
     };
   }
 
-  protected modifyWatchEvent(event: IKubeWatchEvent<KubeJsonApiData<KubeObjectMetadata>>) {
+  protected modifyWatchEvent(event: IKubeWatchEvent<KubeJsonApiData<KubeObjectMetadata>>, resourceVersionKey?: string) {
     if (event.type === "ERROR") {
       return;
     }
@@ -1376,8 +1425,12 @@ export class KubeApi<
 
     assert(resourceVersion, "watch events failed to return resourceVersion from kube api");
 
-    this.setResourceVersion(namespace, resourceVersion);
-    this.setResourceVersion("", resourceVersion);
+    if (resourceVersionKey === undefined) {
+      this.setResourceVersion(namespace, resourceVersion);
+      this.setResourceVersion("", resourceVersion);
+    } else {
+      this.setResourceVersion(resourceVersionKey, resourceVersion);
+    }
   }
 }
 

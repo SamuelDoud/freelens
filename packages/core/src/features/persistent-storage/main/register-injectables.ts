@@ -16,7 +16,6 @@ import handleExtensionPersistentStorageStateInjectable from "./handle-extension-
 import baseStoreIpcChannelPrefixInjectable from "./ipc-channel-prefix.injectable";
 import persistStateToConfigInjectable from "./persist-state-to-config.injectable";
 import readExtensionStoreFileInjectable from "./read-extension-store-file.injectable";
-import recoverUnreadableStoreInjectable from "./recover-unreadable-store.injectable";
 import showUnreadableStoreNoticesInjectable from "./show-unreadable-store-notices.injectable";
 import unreadableStoreNoticesInjectable from "./unreadable-store-notices.injectable";
 
@@ -70,11 +69,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(readExtensionStoreFileInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(recoverUnreadableStoreInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

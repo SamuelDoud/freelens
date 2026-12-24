@@ -49,7 +49,8 @@ export interface PersistentStorageParams<T extends object = any>
    * The type of the top-level keys the store reads. A file that holds one of
    * them with another type is set aside like an unreadable one, because the
    * store cannot use it and its first write would overwrite it. A key that is
-   * missing or null is fine.
+   * missing or null is fine. Only for the stores of the application: an
+   * extension store keeps the failure behavior of `conf`.
    */
   readonly storedTypes?: Readonly<Partial<Record<keyof T & string, StoredValueType>>>;
   readonly migrations?: Migrations;

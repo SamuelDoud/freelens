@@ -22,6 +22,7 @@ const volumeAttachmentsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToVolumeAttachmentsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 40,
     };
   },

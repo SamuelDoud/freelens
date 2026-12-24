@@ -1097,6 +1097,56 @@ fields (`kind!: "Example"`) under standard class-field semantics
 after the base constructor has assigned the object's data, and reset `kind` and
 `apiVersion` to `undefined`.
 
+The host puts an error boundary around every component it takes from these
+fields, and around none of its own, so an error a component throws while React
+renders it replaces that component alone and the host's UI around it stays.
+The boundary logs the error with the extension's name, the field and the
+component stack:
+`[EXTENSIONS]: <name>: a component of "<field>" failed to render and is replaced`.
+In place of the component it renders:
+
+- the host's error view, the one of `Renderer.Component.ErrorBoundary`, for a
+  page or a panel: the `Page` of `globalPages` and `clusterPages`, the `View`
+  of `entitySettings` and `customCategoryViews`, and the `Details` of
+  `catalogEntityDetailItems`, `kubeWorkloadsOverviewItems` and
+  `kubeObjectDetailItems`;
+- nothing, in a slot too small for the view: the `MenuItem` of
+  `kubeObjectMenuItems`, the `Item` (and the deprecated `item`) of
+  `statusBarItems`, the `Item` of `topBarItems`, the `Icon` of
+  `clusterPageMenus`, the `Input` and the `Hint` of `appPreferences`, each on
+  its own, the `Component` of `clusterFrameComponents`, and the element the
+  `renderCell` of `additionalCategoryColumns` returns.
+
+The `Render` of a `customResourceColumns` column has a boundary of its own,
+described with the field below, which shows the value of the column in its
+place.
+
+`renderCell` is a callback the catalog's table calls from its own render: an
+error the call throws leaves the cell empty, and is logged the same way, as
+`a render callback of "additionalCategoryColumns" threw and is skipped`, with
+no component stack, since no component of the extension has rendered yet.
+
+A component that failed renders again when what it shows changes: the `object`
+of a `kubeObjectDetailItems` `Details` or a `kubeObjectMenuItems` `MenuItem`,
+compared by identity, so a new version of the same object from a watch counts,
+and the `entity` of a `catalogEntityDetailItems` `Details` or an
+`entitySettings` `View`. Any other one renders again when the host mounts it
+anew, such as after a navigation away and back, or after the "Back" button of
+the error view.
+
+The boundary catches what React catches: an error thrown while the component
+renders, in a lifecycle method or in an effect. An error in an event handler or
+in asynchronous code does not reach it, and stays the extension's to handle.
+An extension needs no boundary of its own around a registered component. One it
+keeps still works and catches first, so the host's boundary sees nothing.
+
+Freelens 2.2 adds these boundaries. On an earlier release the same error
+replaces the nearest boundary of the host, often the whole window or the whole
+cluster view, so an extension whose `engines.freelens` range admits an earlier
+release keeps boundaries of its own. The fields without components,
+`appPreferenceTabs`, `commands`, `welcomeMenus`, `kubeObjectHandlers` and
+`customResources`, have no boundary.
+
 `customResources` takes the model classes of the custom resources the extension
 presents with pages of its own, typed `Common.Types.CustomResourceRegistration`:
 
@@ -1172,7 +1222,8 @@ items through `kubeObjectDetailItems`.
 
 Each `Render` renders inside an error boundary of the host's. A component that
 throws gets the host's rendering of the value in its place, and the host logs
-the error with the extension's name, the kind and the column; the rest of the
+the error with the extension's name, the kind, the column and the component
+stack; the rest of the
 details and the list render as before. When two enabled extensions name the
 same column of the same kind and version, the host uses the registration of the
 extension registered first and logs a warning naming both.
@@ -1235,6 +1286,38 @@ empty or not an array of strings, or with a `columns` entry `columnsFor` would
 reject. The host logs the error with the extension's name, the entry's index and
 its `kind`, skips the entry and keeps the others; a `customResourceColumns` that
 is not an array is rejected whole, as `customResources` is.
+
+### Two extensions can present the same resource
+
+No extension owns a resource. When two enabled extensions present the same one,
+such as a kind of the Gateway API that a service mesh implements too, the host
+keeps the registrations of both: each has its pages and its sidebar entries,
+and the details of an object show the `kubeObjectDetailItems` of both, the
+higher `priority` first and equal ones in the order of registration. The
+resource leaves the Custom Resources tree when either lists it in
+`customResources`. A link to an object opens its details over the current page,
+whichever extension renders the link.
+
+The API and the store of the resource are shared, one of each per `apiBase`, so
+an extension that follows these rules works next to any other:
+
+- Take the store from the static `getStore()` of the model class, or from
+  `apiManager.getStore()`. Do not call `registerApi()` or `registerStore()` for
+  a resource that has a CRD: the host registers both. `new KubeApi()` registers
+  itself as well, unless it gets `autoRegister: false`.
+- Do not expect the objects of the store to be instances of the extension's
+  model class. Keep the logic of a model in static methods that take the
+  object, and do not test an object with `instanceof`.
+- Give each list a `tableId` that no other extension uses, such as one with the
+  name of the extension in it. The hidden columns and the column widths are
+  saved under it.
+
+**Failure mode.** An API an extension registers replaces the one the host made
+from the CRD, for the host and for every other extension. When two extensions
+register an API and a store for the same `apiBase`, `getApi()` returns the API
+registered last and `getStore()` the store registered first, with no warning,
+so one of them gets objects of the other's class, and a call of an instance
+method of its own throws.
 
 ---
 

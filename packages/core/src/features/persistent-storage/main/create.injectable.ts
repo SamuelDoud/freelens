@@ -12,19 +12,19 @@ import { isEqual, kebabCase } from "es-toolkit";
 import { reaction } from "mobx";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
 import getBasenameOfPathInjectable from "../../../common/path/get-basename.injectable";
-import joinPathsInjectable from "../../../common/path/join-paths.injectable";
-import fsInjectable from "../../../main/fs/fs.injectable";
 import getConfigurationFileModelInjectable from "../../../main/get-configuration-file-model/get-configuration-file-model.injectable";
 import { persistentStorageIpcChannelPrefixesInjectionToken } from "../common/channel-prefix";
-import recoverUnreadableStoreInjectable from "./recover-unreadable-store.injectable";
+import { moveConfigFileAside, recoverCorruptedConfigFile } from "./recover-corrupted-config-file";
 import { persistStateToConfigInjectionToken } from "./save-to-file";
+import unreadableStoreNoticesInjectable from "./unreadable-store-notices.injectable";
 
 import type { MessageChannel } from "@freelensapp/messaging";
 
 import type Config from "conf";
 import type { Options } from "conf";
 
-import type { PersistentStorage, PersistentStorageParams, StoredValueType } from "../common/storage";
+import type { PersistentStorage, PersistentStorageParams } from "../common/storage";
+import type { ConfigFileRecovery } from "./recover-corrupted-config-file";
 
 export interface PersistentStorageSyncOptions {
   /**
@@ -38,23 +38,20 @@ export interface PersistentStorageSyncOptions {
    * listens on its sync channel, on every load.
    */
   readonly onLoaded?: (filePath: string) => void;
+
+  /**
+   * Whether to move a file that cannot be the store aside before opening it,
+   * such as one that is not valid JSON, and to tell the user once the
+   * application is up. Core stores use this so one damaged file cannot abort
+   * startup; extension stores keep conf's failure behavior.
+   */
+  readonly recoverCorruptedFile?: boolean;
 }
 
 export type CreatePersistentStorage = <T extends object>(
   params: PersistentStorageParams<T>,
   syncOptions?: PersistentStorageSyncOptions,
 ) => PersistentStorage;
-
-const hasStoredType = (value: unknown, type: StoredValueType) => {
-  switch (type) {
-    case "array":
-      return Array.isArray(value);
-    case "object":
-      return typeof value === "object" && value !== null && !Array.isArray(value);
-    default:
-      return typeof value === type;
-  }
-};
 
 const createPersistentStorageInjectable = getInjectable({
   id: "create-persistent-storage",
@@ -67,57 +64,32 @@ const createPersistentStorageInjectable = getInjectable({
     const persistStateToConfig = di.inject(persistStateToConfigInjectionToken);
     const enlistMessageChannelListener = di.inject(enlistMessageChannelListenerInjectionToken);
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
-    const { pathExistsSync, readFileSync } = di.inject(fsInjectable);
-    const joinPaths = di.inject(joinPathsInjectable);
-    const recoverUnreadableStore = di.inject(recoverUnreadableStoreInjectable);
+    const unreadableStoreNotices = di.inject(unreadableStoreNoticesInjectable);
 
-    // Why the file at `filePath` cannot be the store, if it cannot. conf
-    // throws on some of these and accepts others that the first write would
-    // then overwrite (valid JSON that is not an object).
-    const findUnreadableReason = (
-      filePath: string,
-      storedTypes: Readonly<Partial<Record<string, StoredValueType>>> = {},
-    ): string | undefined => {
-      if (!pathExistsSync(filePath)) {
-        return undefined;
+    const reportRecovery = (displayName: string, recovery: ConfigFileRecovery) => {
+      const { filePath, reason } = recovery;
+
+      if ("error" in recovery) {
+        logger.error(
+          `[${displayName}]: corrupted configuration file ${filePath} could not be moved aside`,
+          recovery.error,
+        );
+
+        // Names the file, for the message of a failed start. conf would name none, or accept the file and overwrite it.
+        throw new Error(`Freelens could not read ${filePath} (${reason}) and could not move it aside`, {
+          cause: recovery.error,
+        });
       }
 
-      let content: string;
-
-      try {
-        content = readFileSync(filePath, "utf-8");
-      } catch (error) {
-        return `it cannot be read: ${error instanceof Error ? error.message : String(error)}`;
-      }
-
-      let parsed: unknown;
-
-      try {
-        parsed = JSON.parse(content);
-      } catch {
-        return "it is not valid JSON";
-      }
-
-      if (!hasStoredType(parsed, "object")) {
-        return "it does not hold a settings object";
-      }
-
-      for (const [key, type] of Object.entries(storedTypes)) {
-        const value = (parsed as Record<string, unknown>)[key];
-
-        if (!type) continue;
-
-        if (value !== undefined && value !== null && !hasStoredType(value, type)) {
-          return `"${key}" is not ${type === "array" || type === "object" ? `an ${type}` : `a ${type}`}`;
-        }
-      }
-
-      return undefined;
+      logger.warn(
+        `[${displayName}]: corrupted configuration file ${filePath} (${reason}) was moved to ${recovery.backupPath}; loading defaults`,
+      );
+      unreadableStoreNotices.push(recovery);
     };
 
     return <T extends object>(
       rawParams: PersistentStorageParams<T>,
-      { syncChannelName, onLoaded }: PersistentStorageSyncOptions = {},
+      { syncChannelName, onLoaded, recoverCorruptedFile = false }: PersistentStorageSyncOptions = {},
     ) => {
       const {
         fromStore,
@@ -144,7 +116,6 @@ const createPersistentStorageInjectable = getInjectable({
 
         logger.info(`[${displayName}]: LOADING ...`);
 
-        const storeFilePath = joinPaths(cwd, `${params.configName}.${params.fileExtension ?? "json"}`);
         const createConfig = () =>
           getConfigurationFileModel<T & Record<string, unknown>>({
             projectName: "lens",
@@ -153,23 +124,28 @@ const createPersistentStorageInjectable = getInjectable({
             defaults: defaults as Options<T & Record<string, unknown>>["defaults"],
             ...params,
           }) as Config<T>;
-
-        const unreadableReason = findUnreadableReason(storeFilePath, storedTypes);
-
-        if (unreadableReason) {
-          recoverUnreadableStore(storeFilePath, unreadableReason);
-        }
-
         let config: Config<T>;
 
-        try {
-          config = createConfig();
-        } catch (error) {
-          if (!pathExistsSync(storeFilePath)) {
-            throw error;
+        if (recoverCorruptedFile) {
+          const recovery = recoverCorruptedConfigFile({ cwd, storedTypes, ...params });
+
+          if (recovery) {
+            reportRecovery(displayName, recovery);
           }
 
-          recoverUnreadableStore(storeFilePath, error instanceof Error ? error.message : String(error));
+          try {
+            config = createConfig();
+          } catch (error) {
+            const recovery = moveConfigFileAside({ cwd, ...params }, String(error));
+
+            if (!recovery) {
+              throw error;
+            }
+
+            reportRecovery(displayName, recovery);
+            config = createConfig();
+          }
+        } else {
           config = createConfig();
         }
 
