@@ -6,6 +6,7 @@
 
 import "./events.scss";
 
+import { Icon } from "@freelensapp/icon";
 import { Link } from "@freelensapp/routing";
 import { cssNames, stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
@@ -21,6 +22,7 @@ import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { TabLayout } from "../layout/tab-layout-2";
 import { NamespaceSelectBadge } from "../namespaces/namespace-select-badge";
 import { WithTooltip } from "../with-tooltip";
+import { maxEvents, maxEventsPerObject } from "./cap-events";
 import { getEventCount, getEventLastSeen, getEventLastSeenTime } from "./event-occurrence";
 import eventStoreInjectable from "./store.injectable";
 
@@ -64,6 +66,9 @@ interface Dependencies {
   apiManager: ApiManager;
   getDetailsUrl: GetDetailsUrl;
 }
+
+/** What the event store leaves out, see `capEvents`. */
+const eventLimitsText = `The latest ${maxEventsPerObject} events of each object, up to ${maxEvents} in all. The details of an object show all of its events.`;
 
 const parseTime = (timestamp: string | undefined) => (timestamp ? new Date(timestamp).getTime() : undefined);
 
@@ -175,7 +180,12 @@ class NonInjectedEvents extends React.Component<Dependencies & EventsProps> {
     }
 
     return {
-      info,
+      info: (
+        <>
+          {info}
+          <Icon small material="help_outline" className="help-icon" tooltip={eventLimitsText} />
+        </>
+      ),
       title,
       ...headerPlaceholders,
     };
