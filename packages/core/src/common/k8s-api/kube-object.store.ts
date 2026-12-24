@@ -368,6 +368,14 @@ export class KubeObjectStore<
   public readonly pageSize: number;
   public readonly maxPageSize: number;
 
+  /**
+   * Whether the only loads that have completed were of fewer than the selected namespaces, such as
+   * the one that the details of an object make: `isLoaded` is true, and other namespaces are
+   * missing. A list of the selected namespaces ends it. See `isFullyLoaded`. Not part of the
+   * extension API.
+   */
+  @observable accessor isLoadedInPart = false;
+
   private readonly loadedNamespaces = observable.box<string[]>();
   private readonly watchingController = new AbortController();
   // Bumped by every loadAll and reset: a progressive publish scheduled by
@@ -1176,6 +1184,8 @@ export class KubeObjectStore<
     const generation = ++this.loadGeneration;
     const emptiedCount = this.emptiedCount;
     const timing = startLoadTiming(this.api.apiBase, generation);
+    // Asked now: a namespace that appears during the load is loaded on its own
+    const coversSelection = this.coversSelection(namespaces);
 
     const load = {};
     const isCurrentLoad = () => this.currentLoad === load && !reqInit?.signal?.aborted;
@@ -1235,6 +1245,12 @@ export class KubeObjectStore<
       timing.firstItems();
       timing.complete();
 
+      if (coversSelection) {
+        this.isLoadedInPart = false;
+      } else if (!this.isLoaded) {
+        this.isLoadedInPart = true;
+      }
+
       this.isLoaded = true;
       this.failedLoading = false;
 
@@ -1272,6 +1288,18 @@ export class KubeObjectStore<
     }
 
     return undefined;
+  }
+
+  private coversSelection(namespaces: string[]): boolean {
+    if (!this.api.isNamespaced) {
+      return true;
+    }
+
+    const { allNamespaces, contextNamespaces } = this.dependencies.context;
+    const covered = new Set(namespaces);
+
+    // All of them count too: a selected namespace may be gone from the cluster
+    return [contextNamespaces, allNamespaces].some((names) => names.every((name) => covered.has(name)));
   }
 
   @action
@@ -1423,6 +1451,7 @@ export class KubeObjectStore<
     this.emptiedCount++;
     this.heldVersions.clear();
     this.individuallyLoaded.clear();
+    this.isLoadedInPart = false;
     super.reset();
   }
 
@@ -1459,6 +1488,7 @@ export class KubeObjectStore<
     this.eventsBuffer.clear();
     this.items.replace(this.items.filter((item) => this.individuallyLoaded.has(item.getId())));
     this.isLoaded = false;
+    this.isLoadedInPart = false;
     this.isLoading = false;
     this.loadingProgress = undefined;
   }

@@ -16,6 +16,7 @@ import { computed, observable, observableRef } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import requestAllNodeMetricsInjectable from "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { BadgeBoolean } from "../badge";
 import { KubeObjectAge } from "../kube-object/age";
@@ -217,7 +218,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
     const { podStore } = this.observableProps;
     const podsByNode = new Map<string, Pod[]>();
 
-    if (!podStore.isLoaded) {
+    if (!isFullyLoaded(podStore)) {
       return podsByNode;
     }
 
@@ -337,7 +338,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
     const { cpu: kubeUsage } = nodeStore.getNodeKubeMetrics(node);
     const { cpu: requests } = this.getNodeResourceRequests(node);
     const allocatable = cpuUnitsToNumber(node.status?.allocatable?.cpu ?? "") ?? 0;
-    const podsLoaded = podStore.isLoaded;
+    const podsLoaded = isFullyLoaded(podStore);
 
     // prefer prometheus metrics for the bar, fall back to metrics-server usage vs node allocatable
     const usage = (promCapacity ? promUsage : kubeUsage) ?? NaN;
@@ -380,7 +381,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
     const { memory: kubeUsage } = nodeStore.getNodeKubeMetrics(node);
     const { memory: requests } = this.getNodeResourceRequests(node);
     const allocatable = unitsToBytes(node.status?.allocatable?.memory ?? "") || 0;
-    const podsLoaded = podStore.isLoaded;
+    const podsLoaded = isFullyLoaded(podStore);
 
     // prefer prometheus metrics for the bar, fall back to metrics-server usage vs node allocatable
     const usage = (promCapacity ? promUsage : kubeUsage) ?? NaN;
@@ -417,7 +418,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
   }
 
   renderPodsUsage(node: Node) {
-    if (!this.observableProps.podStore.isLoaded) {
+    if (!isFullyLoaded(this.observableProps.podStore)) {
       return <span className="usageText">N/A</span>;
     }
 

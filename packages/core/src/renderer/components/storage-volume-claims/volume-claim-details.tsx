@@ -56,7 +56,9 @@ class NonInjectedPersistentVolumeClaimDetails extends React.Component<
   // The pods using the claim are read from the pod store, which a store
   // nobody subscribes to frees after a while.
   componentDidMount() {
-    this.unsubscribe = this.props.subscribeStores([this.props.podStore]);
+    const { subscribeStores, podStore, object } = this.props;
+
+    this.unsubscribe = subscribeStores([podStore], { namespaces: [object.getNs()] });
   }
 
   componentWillUnmount() {

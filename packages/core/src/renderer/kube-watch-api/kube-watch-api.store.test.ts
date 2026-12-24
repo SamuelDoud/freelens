@@ -8,6 +8,7 @@ import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createForbiddenNamespaces } from "../../common/k8s-api/forbidden-namespaces";
+import { isFullyLoaded } from "../../common/k8s-api/is-fully-loaded";
 import { KubeObjectStore, releaseFromItemCount, releaseKeepsLoadedCount } from "../../common/k8s-api/kube-object.store";
 import { KubeWatchApi, storeLingerMs } from "./kube-watch-api";
 
@@ -307,9 +308,42 @@ describe("KubeWatchApi with a store", () => {
     expect(store.items).toHaveLength(releaseFromItemCount);
 
     explicit();
+    await vi.advanceTimersByTimeAsync(storeLingerMs);
 
     expect(store.items).toHaveLength(0);
     expect(store.isLoaded).toBe(false);
+  });
+
+  it("tells a store that has loaded one namespace for the details of an object from one with all the selected ones", async () => {
+    const { kubeWatchApi, store, settle, select, allNamespaces } = createEnvironment({
+      namespaces: ["default", "kube-system"],
+    });
+
+    kubeWatchApi.subscribeStores([store], { namespaces: ["default"] });
+    await settle();
+
+    expect(store.isLoaded).toBe(true);
+    expect(isFullyLoaded(store)).toBe(false);
+
+    kubeWatchApi.subscribeStores([store]);
+    expect(isFullyLoaded(store)).toBe(false);
+    await settle();
+    expect(isFullyLoaded(store)).toBe(true);
+
+    // a namespace that is added loads on its own, as before
+    select(allNamespaces);
+    expect(isFullyLoaded(store)).toBe(true);
+    await settle();
+    expect(isFullyLoaded(store)).toBe(true);
+  });
+
+  it("counts a store with every namespace of the cluster as loaded when a selected namespace is gone", async () => {
+    const { kubeWatchApi, store, settle } = createEnvironment({ namespaces: ["default", "deleted"] });
+
+    kubeWatchApi.subscribeStores([store], { followAllNamespaces: true });
+    await settle();
+
+    expect(isFullyLoaded(store)).toBe(true);
   });
 
   it("keeps a large store when an explicit-namespace view ends while the shared watch lingers", async () => {

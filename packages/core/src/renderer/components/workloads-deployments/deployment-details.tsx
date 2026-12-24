@@ -19,6 +19,7 @@ import { PodDetailsAffinities } from "../workloads-pods/pod-details-affinities";
 import { PodDetailsList } from "../workloads-pods/pod-details-list";
 import { PodDetailsTolerations } from "../workloads-pods/pod-details-tolerations";
 import { PodDetailsTopologySpreadConstraints } from "../workloads-pods/pod-details-topology-spread-constraints";
+import podStoreInjectable from "../workloads-pods/store.injectable";
 import replicaSetStoreInjectable from "../workloads-replicasets/store.injectable";
 import { DeploymentReplicaSets } from "./deployment-replicasets";
 import deploymentStoreInjectable from "./store.injectable";
@@ -27,6 +28,7 @@ import type { Logger } from "@freelensapp/logger";
 
 import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { KubeObjectDetailsProps } from "../kube-object-details";
+import type { PodStore } from "../workloads-pods/store";
 import type { ReplicaSetStore } from "../workloads-replicasets/store";
 import type { DeploymentStore } from "./store";
 
@@ -35,6 +37,7 @@ export interface DeploymentDetailsProps extends KubeObjectDetailsProps<Deploymen
 interface Dependencies {
   subscribeStores: SubscribeStores;
   replicaSetStore: ReplicaSetStore;
+  podStore: PodStore;
   deploymentStore: DeploymentStore;
   logger: Logger;
 }
@@ -44,7 +47,9 @@ class NonInjectedDeploymentDetails extends React.Component<DeploymentDetailsProp
   private readonly disposers: (() => void)[] = [];
 
   componentDidMount() {
-    this.disposers.push(this.props.subscribeStores([this.props.replicaSetStore]));
+    const { subscribeStores, replicaSetStore, podStore, object } = this.props;
+
+    this.disposers.push(subscribeStores([replicaSetStore, podStore], { namespaces: [object.getNs()] }));
   }
 
   componentWillUnmount() {
@@ -110,6 +115,7 @@ export const DeploymentDetails = withInjectables<Dependencies, DeploymentDetails
     ...props,
     subscribeStores: di.inject(subscribeStoresInjectable),
     replicaSetStore: di.inject(replicaSetStoreInjectable),
+    podStore: di.inject(podStoreInjectable),
     deploymentStore: di.inject(deploymentStoreInjectable),
     logger: di.inject(loggerInjectionToken),
   }),

@@ -6,6 +6,7 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed, observable, reaction, runInAction } from "mobx";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import { formatKubeApiResource } from "../../../common/rbac";
 import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
@@ -189,7 +190,7 @@ const clusterCheckFindingsInjectable = getInjectable({
         CheckInputs,
         "now" | "objectsOf" | "loaded" | "cloudPosture" | "gpuSignals" | "loadBalancers"
       >;
-      const loaded = new Set(lists.get().filter((list) => stores[list].isLoaded && !stores[list].failedLoading));
+      const loaded = new Set(lists.get().filter((list) => isFullyLoaded(stores[list]) && !stores[list].failedLoading));
       const customItems = new Map([...customStores.get()].map(([key, store]) => [key, store.items.slice()]));
 
       return {
@@ -290,7 +291,7 @@ const clusterCheckFindingsInjectable = getInjectable({
 
         // Quickly until every list has loaded once, so that the first findings come as the lists do;
         // a list that loads again later, when the namespaces change say, does not make it quick again.
-        loadedOnce ||= wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
+        loadedOnce ||= wantedStores.get().every((store) => isFullyLoaded(store) || store.failedLoading);
 
         const interval = withPage.get() || !loadedOnce ? pageIntervalMs : backgroundIntervalMs;
 
@@ -412,7 +413,7 @@ const clusterCheckFindingsInjectable = getInjectable({
       isLoaded: computed(() => {
         results.get();
 
-        return hasRun && wantedStores.get().every((store) => store.isLoaded || store.failedLoading);
+        return hasRun && wantedStores.get().every((store) => isFullyLoaded(store) || store.failedLoading);
       }),
       isRunning: running,
       run: (runner) => {

@@ -6,6 +6,7 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed, observable, reaction, runInAction, toJS, when } from "mobx";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import namespaceStoreInjectable from "../../../renderer/components/namespaces/store.injectable";
 import networkPolicyStoreInjectable from "../../../renderer/components/network-policies/store.injectable";
@@ -207,7 +208,8 @@ export class ReachabilitySourceImpl implements ReachabilitySource {
           count: objects[kind.field]?.length ?? 0,
         })),
       ],
-      loading: this.stores.get().some((store) => !store.isLoaded && !store.failedLoading) || this.listing.get() > 0,
+      loading:
+        this.stores.get().some((store) => !isFullyLoaded(store) && !store.failedLoading) || this.listing.get() > 0,
       failures: [...this.failures],
       notEvaluated: unevaluatedPolicyKinds
         .filter(({ group, plural }) =>

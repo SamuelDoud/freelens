@@ -93,7 +93,9 @@ class NonInjectedJobDetails extends React.Component<JobDetailsProps & Dependenci
   private readonly disposers: (() => void)[] = [];
 
   componentDidMount() {
-    this.disposers.push(this.props.subscribeStores([this.props.podStore]));
+    const { subscribeStores, podStore, object } = this.props;
+
+    this.disposers.push(subscribeStores([podStore], { namespaces: [object.getNs()] }));
   }
 
   componentWillUnmount() {

@@ -9,6 +9,7 @@ import { runInAction } from "mobx";
 import { apiBaseServerAddressInjectionToken } from "../../../common/k8s-api/api-base-configs";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import createKubeJsonApiInjectable from "../../../common/k8s-api/create-kube-json-api.injectable";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import { apiKubePrefix } from "../../../common/vars";
 import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
@@ -51,7 +52,7 @@ export interface LoadBalancerEnvironment {
 const k8s = (objects: readonly KubeObject[]) => objects as unknown as readonly K8sObject[];
 
 const loaded = (store: AnyStore | undefined) =>
-  store?.isLoaded && !store.failedLoading ? k8s(store.items) : undefined;
+  store && isFullyLoaded(store) && !store.failedLoading ? k8s(store.items) : undefined;
 
 const cloudTtlMs = 60_000;
 
@@ -87,7 +88,7 @@ const loadBalancerEnvironmentInjectable = getInjectable({
       clusterId,
       served,
       context: (extra = {}) => {
-        const podsLoaded = pods.isLoaded && !pods.failedLoading;
+        const podsLoaded = isFullyLoaded(pods) && !pods.failedLoading;
         // A store holds the namespaces the window shows: only with every one of them is a Service
         // missing from it missing from the cluster.
         const all = namespaces.hasSelectedAll;

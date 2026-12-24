@@ -47,7 +47,9 @@ class NonInjectedNamespaceDetails extends React.Component<NamespaceDetailsProps 
   }
 
   componentDidMount() {
-    this.disposers.push(this.props.subscribeStores([this.props.resourceQuotaStore, this.props.limitRangeStore]));
+    const { subscribeStores, resourceQuotaStore, limitRangeStore, object } = this.props;
+
+    this.disposers.push(subscribeStores([resourceQuotaStore, limitRangeStore], { namespaces: [object.getName()] }));
   }
 
   componentWillUnmount() {

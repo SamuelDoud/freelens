@@ -6,7 +6,7 @@
 import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KubeWatchApi, lingerBudget, removalReloadMs, storeLingerMs } from "./kube-watch-api";
+import { KubeWatchApi, lingerBudget, removalReloadMs, storeLingerMs, takeOverDelayMs } from "./kube-watch-api";
 
 import type { Logger } from "@freelensapp/logger";
 
@@ -27,6 +27,7 @@ const logger: Logger = {
 // The tests run on fake timers: a store's linger is minutes long.
 const flushPromises = () => vi.advanceTimersByTimeAsync(0);
 const lingerOver = () => vi.advanceTimersByTimeAsync(storeLingerMs);
+const takeOver = () => vi.advanceTimersByTimeAsync(takeOverDelayMs);
 
 /**
  * A store whose lists stay pending until `finishLoads()`, and resolve on an
@@ -155,6 +156,218 @@ describe("KubeWatchApi", () => {
 
     expect(store.loadAll).toHaveBeenCalledTimes(2);
     expect(openWatches()).toBe(2);
+  });
+
+  describe("given a subscription of the selected namespaces that has loaded", () => {
+    let store: ReturnType<typeof createStore>;
+    let api: ReturnType<typeof createKubeWatchApi>;
+    let unsubscribeSelected: () => void;
+
+    const loadedNamespaces = () => store.store.loadAll.mock.calls.map(([params]) => params?.namespaces);
+    const subscribeTo = (...namespaces: string[]) => api.kubeWatchApi.subscribeStores([store.store], { namespaces });
+
+    beforeEach(async () => {
+      store = createStore({ isNamespaced: true });
+      api = createKubeWatchApi();
+      api.clusterContext.contextNamespaces = ["default", "kube-system"];
+      unsubscribeSelected = api.kubeWatchApi.subscribeStores([store.store]);
+      await store.finishLoads();
+    });
+
+    it("neither loads nor watches one of these namespaces again for a subscription of it", async () => {
+      const unsubscribe = subscribeTo("default");
+
+      await store.finishLoads();
+
+      expect(loadedNamespaces()).toEqual([["default", "kube-system"]]);
+      expect(store.openWatches()).toBe(1);
+
+      unsubscribe();
+
+      expect(store.openWatches()).toBe(1);
+    });
+
+    it("loads and watches a namespace that is not selected", async () => {
+      subscribeTo("other");
+      await store.finishLoads();
+
+      expect(loadedNamespaces()).toEqual([["default", "kube-system"], ["other"]]);
+      expect(store.openWatches()).toBe(2);
+    });
+
+    it("loads and watches the namespace itself once it is no longer selected", async () => {
+      subscribeTo("default");
+
+      runInAction(() => {
+        api.clusterContext.contextNamespaces = ["kube-system"];
+      });
+      await takeOver();
+      await store.finishLoads();
+
+      expect(loadedNamespaces()).toEqual([["default", "kube-system"], ["kube-system"], ["default"]]);
+      expect(store.openWatches()).toBe(2);
+    });
+
+    it("loads and watches the namespace itself once the linger of the selected ones is over", async () => {
+      subscribeTo("default");
+      unsubscribeSelected();
+      await vi.advanceTimersByTimeAsync(storeLingerMs - 1);
+
+      expect(loadedNamespaces()).toEqual([["default", "kube-system"]]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await takeOver();
+      await store.finishLoads();
+
+      expect(loadedNamespaces()).toEqual([["default", "kube-system"], ["default"]]);
+      expect(store.openWatches()).toBe(1);
+      expect(store.store.release).not.toHaveBeenCalled();
+    });
+
+    it("loads the namespace itself when the query of the store changes while the selected ones linger", async () => {
+      const queried = createStore({ isNamespaced: true });
+      const query = observable.box("a");
+      const queriedStore = Object.defineProperty({ ...queried.store }, "listQueryKey", { get: () => query.get() });
+
+      api.kubeWatchApi.subscribeStores([queriedStore])();
+      await queried.finishLoads();
+      api.kubeWatchApi.subscribeStores([queriedStore], { namespaces: ["default"] });
+
+      expect(queried.store.loadAll).toHaveBeenCalledTimes(1);
+
+      runInAction(() => query.set("b"));
+      await takeOver();
+
+      expect(queried.store.loadAll).toHaveBeenCalledTimes(2);
+    });
+
+    describe("when single namespaces are only listed now and then in the background", () => {
+      beforeEach(() => {
+        Object.assign(api.clusterContext, { namespaceWatchBudget: {} });
+      });
+
+      it("loads and watches the namespace itself once the selected ones have left the screen", async () => {
+        subscribeTo("default");
+        unsubscribeSelected();
+        await takeOver();
+
+        expect(loadedNamespaces()).toEqual([["default", "kube-system"], ["default"]]);
+      });
+
+      it("loads nothing for a subscription that ends together with the one of the selected namespaces", async () => {
+        const unsubscribe = subscribeTo("default");
+
+        unsubscribeSelected();
+        await flushPromises();
+        unsubscribe();
+        await takeOver();
+
+        expect(loadedNamespaces()).toEqual([["default", "kube-system"]]);
+      });
+
+      it("goes on with a watch of the whole cluster that lingers, which stays a watch", async () => {
+        const clusterWide = createStore({ isNamespaced: true });
+
+        Object.assign(api.clusterContext, { isLoadingAll: () => true, isGlobalWatchEnabled: () => true });
+        api.kubeWatchApi.subscribeStores([clusterWide.store])();
+        await clusterWide.finishLoads();
+        api.kubeWatchApi.subscribeStores([clusterWide.store], { namespaces: ["other"] });
+        await takeOver();
+
+        expect(clusterWide.store.loadAll).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  it("does not make a subscription of one namespace wait for a list of all selected ones", async () => {
+    const { kubeWatchApi } = createKubeWatchApi();
+    const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+
+    kubeWatchApi.subscribeStores([store]);
+    kubeWatchApi.subscribeStores([store], { namespaces: ["default"] });
+
+    expect(store.loadAll).toHaveBeenCalledTimes(2);
+
+    await finishLoads();
+
+    expect(openWatches()).toBe(2);
+  });
+
+  it("loads the namespace of a subscription itself when the list of the selected ones has failed", async () => {
+    const { kubeWatchApi } = createKubeWatchApi();
+    const { store, finishLoads } = createStore({ isNamespaced: true });
+
+    kubeWatchApi.subscribeStores([store]);
+    store.failedLoading = true;
+    await finishLoads();
+    kubeWatchApi.subscribeStores([store], { namespaces: ["default"] });
+
+    expect(store.loadAll).toHaveBeenCalledTimes(2);
+  });
+
+  describe("when the last subscription of one namespace goes", () => {
+    const openDetails = (kubeWatchApi: KubeWatchApi, store: SubscribableStore, namespace: string) =>
+      kubeWatchApi.subscribeStores([store], { namespaces: [namespace] });
+
+    it("lets the details of the next object in the namespace take its watch over, without another list", async () => {
+      const { kubeWatchApi } = createKubeWatchApi();
+      const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+      const closeFirst = openDetails(kubeWatchApi, store, "default");
+
+      await finishLoads();
+      closeFirst();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      const closeNext = openDetails(kubeWatchApi, store, "default");
+
+      await finishLoads();
+
+      expect(store.loadAll).toHaveBeenCalledTimes(1);
+      expect(openWatches()).toBe(1);
+
+      closeNext();
+      await lingerOver();
+
+      expect(openWatches()).toBe(0);
+      expect(store.release).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends the longest lingering namespaces over the budget, and no store that lingers", async () => {
+      const { kubeWatchApi } = createKubeWatchApi();
+      const list = createStore({ isNamespaced: true, apiBase: "/api/v1/listed" });
+      const { store, finishLoads, openWatches } = createStore({ isNamespaced: true });
+
+      kubeWatchApi.subscribeStores([list.store])();
+      await list.finishLoads();
+
+      for (let index = 0; index < lingerBudget.namespaces + 2; index++) {
+        const close = openDetails(kubeWatchApi, store, `ns${index}`);
+
+        await finishLoads();
+        close();
+      }
+
+      expect(openWatches()).toBe(lingerBudget.namespaces);
+      expect(list.openWatches()).toBe(1);
+
+      openDetails(kubeWatchApi, store, "ns2");
+      expect(store.loadAll).toHaveBeenCalledTimes(lingerBudget.namespaces + 2);
+
+      openDetails(kubeWatchApi, store, "ns0");
+      expect(store.loadAll).toHaveBeenCalledTimes(lingerBudget.namespaces + 3);
+    });
+
+    it("does not keep a namespace with more items than the budget", async () => {
+      const { kubeWatchApi } = createKubeWatchApi();
+      const { store, finishLoads, openWatches } = createStore({ isNamespaced: true, items: lingerBudget.items + 1 });
+      const close = openDetails(kubeWatchApi, store, "default");
+
+      await finishLoads();
+      close();
+
+      expect(openWatches()).toBe(0);
+      expect(store.release).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("finishes the list of a store whose subscription was disposed while it was loading, and ends its watch with the linger", async () => {
@@ -372,6 +585,8 @@ describe("KubeWatchApi", () => {
       await finishLoads();
       unsubscribe();
       await lingerOver();
+      await takeOver();
+      await finishLoads();
 
       // the shared watch is over, the one of explicit namespaces goes on
       expect(openWatches()).toBe(1);

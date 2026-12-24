@@ -54,9 +54,12 @@ class NonInjectedServiceDetails extends React.Component<ServiceDetailsProps & De
   private readonly disposers: (() => void)[] = [];
 
   componentDidMount() {
-    const { subscribeStores, endpointSliceStore, portForwardStore } = this.props;
+    const { subscribeStores, endpointSliceStore, portForwardStore, object } = this.props;
 
-    this.disposers.push(subscribeStores([endpointSliceStore], {}), portForwardStore.watch());
+    this.disposers.push(
+      subscribeStores([endpointSliceStore], { namespaces: [object.getNs()] }),
+      portForwardStore.watch(),
+    );
   }
 
   componentWillUnmount() {

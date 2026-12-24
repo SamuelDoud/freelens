@@ -4,6 +4,7 @@
  */
 
 import { compareStructural, reaction } from "mobx";
+import { isFullyLoaded } from "../../../../common/k8s-api/is-fully-loaded";
 import { isCombinedMessage } from "../../common/combined-protocol";
 import { findingRow, kubeCombinedKinds, kubeRow } from "./combined-kinds";
 
@@ -171,12 +172,14 @@ export class CombinedPublisher {
       return;
     }
 
+    // The namespaces asked for may be other ones than the frame has selected
+    const isLoaded = () => (namespaces ? store.isLoaded : isFullyLoaded(store));
     let error: string | undefined;
     let failedThisLoad = false;
     const onLoadFailure = (failure: unknown) => {
       error = messageOf(failure);
       failedThisLoad = true;
-      send({ reset: false, upserts: [], removals: [], loaded: store.isLoaded, error });
+      send({ reset: false, upserts: [], removals: [], loaded: isLoaded(), error });
     };
     // A failure stands until the kind loads again without one: then the view is told it is gone.
     const stopWatchingLoads = reaction(
@@ -186,7 +189,7 @@ export class CombinedPublisher {
           failedThisLoad = false;
         } else if (error !== undefined && !failedThisLoad) {
           error = undefined;
-          send({ reset: false, upserts: [], removals: [], loaded: store.isLoaded, error });
+          send({ reset: false, upserts: [], removals: [], loaded: isLoaded(), error });
         }
       },
     );
@@ -195,7 +198,7 @@ export class CombinedPublisher {
       : this.subscribeEveryNamespace(kindId, onLoadFailure);
     const stopDiffing = this.diffInto(
       () => store.items.filter((object) => !inNamespaces || inNamespaces.has(object.getNs() ?? "")),
-      () => store.isLoaded,
+      isLoaded,
       (object) => kubeRow(kind as KubeCombinedKind, object, this.rowContext),
       (batch) => send({ ...batch, error }),
       // A load makes every object anew: one of the same version is the same.

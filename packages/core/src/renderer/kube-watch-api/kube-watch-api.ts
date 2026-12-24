@@ -6,7 +6,7 @@
 
 import { disposer, getOrInsert, isAbortError, noop, WrappedAbortController } from "@freelensapp/utilities";
 import { once } from "es-toolkit";
-import { compareShallow, reaction } from "mobx";
+import { compareShallow, createAtom, reaction } from "mobx";
 
 import type { Logger } from "@freelensapp/logger";
 import type { Disposer } from "@freelensapp/utilities";
@@ -40,13 +40,23 @@ export const storeLingerMs = 5 * 60 * 1000;
  *   kept (a store over the budget alone does not linger at all);
  * - watches: how many watch requests they keep open against the API server;
  *   a cluster-wide watch counts one, a store watched namespace by namespace
- *   one for each namespace.
+ *   one for each namespace;
+ * - namespaces: how many watches of one given namespace linger next to them,
+ *   the ones that the details of an object leave behind. They are the first
+ *   to go, as one namespace is the least to list again.
  */
 export const lingerBudget = {
   kinds: 16,
   items: 200_000,
   watches: 48,
+  namespaces: 16,
 } as const;
+
+/**
+ * How long a subscription of given namespaces waits before it loads them itself, once the watch
+ * that had them has gone: a view that closes together with that watch ends its own by then.
+ */
+export const takeOverDelayMs = 100;
 
 /**
  * How seldom a store that follows every namespace lists again because one went away: nothing tells
@@ -191,6 +201,8 @@ interface StoreWatch {
   resume(): void;
   /** Watches again in the background or not, without listing again */
   setBackground(background: boolean): void;
+  /** Whether it has loaded these namespaces and keeps them current */
+  covers(namespaces: readonly string[]): boolean;
 }
 
 interface WatchGroup {
@@ -200,6 +212,8 @@ interface WatchGroup {
   readonly watches: number;
   /** The namespaces the group watches: none for one watch of all of them, undefined for a cluster-scoped store */
   readonly watchNamespaces: string[] | undefined;
+  /** Whether its load is done, with no namespace that failed */
+  isLoaded: boolean;
   /** Ends the store's subscription of the group, once its load is done */
   stopWatch?: () => void;
 }
@@ -210,27 +224,32 @@ interface Subscribers {
   onScreen: number;
 }
 
+/** A watch of explicit namespaces, and the subscriptions that share it */
+interface NamespaceWatch {
+  readonly watch: StoreWatch;
+  readonly users: Subscribers;
+  readonly listeners: Set<(err: any) => void>;
+  /** Ends the watch, and lets the store free its items when it was the last one */
+  readonly end: () => void;
+}
+
 export class KubeWatchApi {
   readonly #watch: WatchCount;
   readonly #sharedWatches = new Map<SubscribableStore, StoreWatch>();
   readonly #lingering = new Map<SubscribableStore, ReturnType<typeof setTimeout>>();
-  readonly #ownedWatches = new Map<SubscribableStore, number>();
   /**
    * The watches of explicit namespaces, by store and by the set of namespaces:
    * subscriptions of the same namespaces share one load and one watch. Two
    * loads of one store would each replace the other's items as they stream in.
    */
-  readonly #namespaceWatches = new Map<
-    SubscribableStore,
-    Map<
-      string,
-      {
-        readonly watch: StoreWatch;
-        readonly users: Subscribers;
-        readonly listeners: Set<(err: any) => void>;
-      }
-    >
+  readonly #namespaceWatches = new Map<SubscribableStore, Map<string, NamespaceWatch>>();
+  // The watches of one namespace that linger, in the order in which they lost their last subscription
+  readonly #lingeringNamespaces = new Map<
+    NamespaceWatch,
+    { readonly store: SubscribableStore; readonly timer: ReturnType<typeof setTimeout> }
   >();
+  // Changes with what `StoreWatch.covers` answers, for the subscriptions that wait for it
+  readonly #coverage = createAtom("KubeWatchApi.coverage");
   // The subscriptions of each store's shared watch that are on screen
   readonly #onScreen = new Map<SubscribableStore, number>();
   // Who hears of a failed load of a store's shared watch: its present
@@ -250,33 +269,23 @@ export class KubeWatchApi {
   }: SubscribeStoreParams): Disposer {
     if (namespaces || followAllNamespaces) {
       // A watch of the given namespaces belongs to the subscriptions of the same namespaces. The
-      // first one starts it and the last one to be disposed ends it: no subscription's own
-      // controller may.
-      this.#ownedWatches.set(store, (this.#ownedWatches.get(store) ?? 0) + 1);
-
+      // first one starts it, and it ends once the last one is disposed: no subscription's own
+      // controller may end it.
       const key = followAllNamespaces ? "\0every namespace" : [...new Set(namespaces)].sort().join("\n");
-      const byNamespaces = getOrInsert(this.#namespaceWatches, store, new Map());
+      const byNamespaces = getOrInsert(this.#namespaceWatches, store, new Map<string, NamespaceWatch>());
       const listener = onLoadFailure && ((err: any) => onLoadFailure(err));
-      let shared = byNamespaces.get(key);
+      const entry =
+        byNamespaces.get(key) ??
+        this.createNamespaceWatch({ store, namespaces, followAllNamespaces, background }, key, byNamespaces);
+      const lingering = this.#lingeringNamespaces.get(entry);
 
-      if (!shared) {
-        const listeners = new Set<(err: any) => void>();
-
-        shared = {
-          watch: this.watchStore({
-            store,
-            namespaces: followAllNamespaces ? undefined : namespaces,
-            followAllNamespaces,
-            background,
-            onLoadFailure: (err) => listeners.forEach((each) => each(err)),
-          }),
-          users: { all: 0, onScreen: 0 },
-          listeners,
-        };
-        byNamespaces.set(key, shared);
+      if (lingering) {
+        // The watch of the last subscription is still running: take it over.
+        clearTimeout(lingering.timer);
+        this.#lingeringNamespaces.delete(entry);
+        entry.watch.resume();
+        entry.watch.setBackground(background);
       }
-
-      const entry = shared;
 
       entry.users.all += 1;
 
@@ -295,27 +304,16 @@ export class KubeWatchApi {
 
         entry.users.all -= 1;
 
-        if (!background && --entry.users.onScreen === 0) {
-          entry.watch.setBackground(true);
-        }
+        const leftScreen = !background && --entry.users.onScreen === 0;
 
-        if (entry.users.all === 0) {
-          entry.watch.dispose();
-          byNamespaces.delete(key);
-
-          if (byNamespaces.size === 0) {
-            this.#namespaceWatches.delete(store);
+        if (entry.users.all > 0) {
+          if (leftScreen) {
+            entry.watch.setBackground(true);
           }
-        }
-
-        const remaining = (this.#ownedWatches.get(store) ?? 1) - 1;
-
-        this.#ownedWatches.set(store, remaining);
-
-        // The linger of the shared watch ended while this view still used the
-        // items, so it is the last one to let them go.
-        if (remaining === 0 && !this.#sharedWatches.has(store) && !this.#lingering.has(store)) {
-          store.release?.();
+        } else if (!followAllNamespaces && namespaces?.length === 1 && entry.watch.watchCount() > 0) {
+          this.lingerNamespace(store, entry);
+        } else {
+          entry.end();
         }
       };
     }
@@ -378,6 +376,102 @@ export class KubeWatchApi {
     };
   }
 
+  private createNamespaceWatch(
+    params: Omit<WatchStoreParams, "onLoadFailure">,
+    key: string,
+    byNamespaces: Map<string, NamespaceWatch>,
+  ): NamespaceWatch {
+    const { store, namespaces } = params;
+    const listeners = new Set<(err: any) => void>();
+    const onLoadFailure = (err: any) => listeners.forEach((each) => each(err));
+    const watch =
+      namespaces && !params.followAllNamespaces
+        ? this.watchUnlessCovered({ ...params, namespaces, onLoadFailure })
+        : this.watchStore({ ...params, onLoadFailure });
+    const entry: NamespaceWatch = {
+      watch,
+      users: { all: 0, onScreen: 0 },
+      listeners,
+      end: () => {
+        clearTimeout(this.#lingeringNamespaces.get(entry)?.timer);
+        this.#lingeringNamespaces.delete(entry);
+        watch.dispose();
+        byNamespaces.delete(key);
+
+        if (byNamespaces.size === 0) {
+          this.#namespaceWatches.delete(store);
+
+          // The linger of the shared watch ended while this one still used the
+          // items, so it is the last one to let them go.
+          if (!this.#sharedWatches.has(store)) {
+            store.release?.();
+          }
+        }
+      },
+    };
+
+    byNamespaces.set(key, entry);
+
+    return entry;
+  }
+
+  /**
+   * Watches the given namespaces, and loads them, only while no other watch of the store has them:
+   * the pods in the details of an object are there already when the list of pods is, on screen or
+   * lingering.
+   */
+  private watchUnlessCovered({
+    background,
+    ...params
+  }: WatchStoreParams & { readonly namespaces: string[] }): StoreWatch {
+    const { store, namespaces } = params;
+    let own: StoreWatch | undefined;
+    let isInBackground = background;
+    const stopWaiting = reaction(
+      () => {
+        this.#coverage.reportObserved();
+
+        return [
+          this.#sharedWatches.get(store),
+          ...[...(this.#namespaceWatches.get(store)?.values() ?? [])].map(({ watch }) => watch),
+        ].some((watch) => watch?.covers(namespaces));
+      },
+      (isCovered, _, waiting) => {
+        if (!isCovered) {
+          waiting.dispose();
+          own = this.watchStore({ ...params, background: isInBackground });
+        }
+      },
+      { fireImmediately: true, delay: takeOverDelayMs },
+    );
+
+    return {
+      dispose: () => {
+        stopWaiting();
+        own?.dispose();
+      },
+      watchCount: () => own?.watchCount() ?? 0,
+      pause: () => own?.pause(),
+      resume: () => own?.resume(),
+      setBackground: (next) => {
+        isInBackground = next;
+        own?.setBackground(next);
+      },
+      covers: (wanted) => own?.covers(wanted) ?? false,
+    };
+  }
+
+  /**
+   * Keeps the watch of one namespace that lost its last subscription for `storeLingerMs`, as the
+   * next object whose details are opened is often in the same namespace. It stays a watch: listing
+   * the namespace now and then, as watches in the background do, would cost more than it saves.
+   */
+  private lingerNamespace(store: SubscribableStore, entry: NamespaceWatch) {
+    entry.watch.pause();
+    this.#lingeringNamespaces.set(entry, { store, timer: setTimeout(() => entry.end(), storeLingerMs) });
+    this.enforceLingerBudget();
+  }
+
   /**
    * Keeps the shared watch of a store that lost its last subscription, and
    * with it the items the watch keeps current, for `storeLingerMs`, so that
@@ -409,40 +503,75 @@ export class KubeWatchApi {
     clearTimeout(timer);
     this.#lingering.delete(store);
 
+    // Nobody uses these either, and they would keep the store from freeing its items
+    for (const [entry, lingering] of [...this.#lingeringNamespaces]) {
+      if (lingering.store === store) {
+        entry.end();
+      }
+    }
+
     const watch = this.#sharedWatches.get(store);
 
     this.#sharedWatches.delete(store);
     watch?.dispose();
 
-    if (!this.#ownedWatches.get(store)) {
+    if (!this.#namespaceWatches.has(store)) {
       store.release?.();
     }
   }
 
-  /** Ends the lingers that have the stores over `lingerBudget`, the longest first */
+  /**
+   * Ends the lingers that have the stores over `lingerBudget`, the longest first, and those of one
+   * namespace before those of the stores
+   */
   private enforceLingerBudget() {
+    const itemsOf = new Map<SubscribableStore, number>();
     let items = 0;
     let watches = 0;
 
+    for (const store of [
+      ...this.#lingering.keys(),
+      ...[...this.#lingeringNamespaces.values()].map((lingering) => lingering.store),
+    ]) {
+      if (!itemsOf.has(store)) {
+        itemsOf.set(store, store.getTotalCount?.() ?? 0);
+        items += itemsOf.get(store) ?? 0;
+      }
+    }
+
     for (const store of this.#lingering.keys()) {
-      items += store.getTotalCount?.() ?? 0;
       watches += this.#sharedWatches.get(store)?.watchCount() ?? 0;
     }
 
+    const isOver = () =>
+      this.#lingering.size > lingerBudget.kinds || items > lingerBudget.items || watches > lingerBudget.watches;
+    const isHeld = (store: SubscribableStore) =>
+      this.#lingering.has(store) || [...this.#lingeringNamespaces.values()].some((each) => each.store === store);
+    const letItemsGo = (store: SubscribableStore) => {
+      if (!isHeld(store)) {
+        items -= itemsOf.get(store) ?? 0;
+      }
+    };
+
     // Map order is the order of joining: the least recently used come first.
+    for (const [entry, { store }] of [...this.#lingeringNamespaces]) {
+      if (this.#lingeringNamespaces.size <= lingerBudget.namespaces && items <= lingerBudget.items) {
+        break;
+      }
+
+      entry.end();
+      letItemsGo(store);
+    }
+
     for (const store of [...this.#lingering.keys()]) {
-      if (
-        this.#lingering.size <= lingerBudget.kinds &&
-        items <= lingerBudget.items &&
-        watches <= lingerBudget.watches
-      ) {
+      if (!isOver()) {
         return;
       }
 
-      items -= store.getTotalCount?.() ?? 0;
       watches -= this.#sharedWatches.get(store)?.watchCount() ?? 0;
       console.debug(`[KUBE-WATCH-API]: ending the linger of ${store.api.apiBase}, the stores kept are over budget`);
       this.endLinger(store);
+      letItemsGo(store);
     }
   }
 
@@ -497,6 +626,7 @@ export class KubeWatchApi {
 
     const loadThenSubscribe = async (loadNamespaces: string[], group: WatchGroup) => {
       const { controller, unsubscribe } = group;
+      let hasFailed = false;
 
       try {
         await store.loadAll({
@@ -507,6 +637,7 @@ export class KubeWatchApi {
             onLoadFailure &&
             ((error) => {
               needsReload = true;
+              hasFailed = true;
               onLoadFailure(error);
             }),
         });
@@ -521,6 +652,8 @@ export class KubeWatchApi {
         needsReload ||= store.failedLoading === true;
         subscribeGroup(group);
         unsubscribe.push(() => group.stopWatch?.());
+        group.isLoaded = !hasFailed && !store.failedLoading;
+        this.#coverage.reportChanged();
       } catch (error) {
         needsReload = true;
 
@@ -553,6 +686,7 @@ export class KubeWatchApi {
         unsubscribe: disposer(),
         watches: watchNamespaces && watchNamespaces.length > 0 ? watchNamespaces.length : 1,
         watchNamespaces,
+        isLoaded: false,
       };
 
       groups.push(group);
@@ -571,6 +705,7 @@ export class KubeWatchApi {
         namespaces: reloadNamespaces.slice(),
         all: store.api.isNamespaced && clusterContext.isLoadingAll(reloadNamespaces),
       };
+      this.#coverage.reportChanged();
       startGroup(reloadNamespaces);
     };
 
@@ -693,6 +828,8 @@ export class KubeWatchApi {
           controller.abort();
           unsubscribe();
         }
+
+        this.#coverage.reportChanged();
       },
       pause: () => {
         paused = true;
@@ -721,6 +858,7 @@ export class KubeWatchApi {
         }
 
         background = next;
+        this.#coverage.reportChanged();
 
         // Only watches of single namespaces differ in the background, and only with a budget of them
         if (!clusterContext.namespaceWatchBudget) {
@@ -733,6 +871,24 @@ export class KubeWatchApi {
             subscribeGroup(group);
           }
         }
+      },
+      covers: (wanted) => {
+        // Paused, it does not follow the query of the store
+        if (store.listQueryKey !== queryKey) {
+          return false;
+        }
+
+        const loaded = groups.filter((group) => group.isLoaded);
+
+        if (loaded.some(({ watchNamespaces }) => !watchNamespaces?.length)) {
+          return true;
+        }
+
+        // In the background a single namespace is only listed now and then, not watched
+        return (
+          !(background && clusterContext.namespaceWatchBudget) &&
+          wanted.every((namespace) => loaded.some(({ watchNamespaces }) => watchNamespaces?.includes(namespace)))
+        );
       },
     };
   }

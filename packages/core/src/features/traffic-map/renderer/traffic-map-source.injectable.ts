@@ -8,6 +8,7 @@ import { compareShallow, computed, observable, reaction, runInAction, when } fro
 import { apiBaseServerAddressInjectionToken } from "../../../common/k8s-api/api-base-configs";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import createKubeJsonApiInjectable from "../../../common/k8s-api/create-kube-json-api.injectable";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import { apiKubePrefix } from "../../../common/vars";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
 import { inPreferredVersions } from "../../../renderer/components/custom-resources/discovered-custom-resources.injectable";
@@ -209,7 +210,7 @@ export class TrafficMapSourceImpl implements TrafficMapSource {
   readonly status = computed(
     (): TrafficMapStatus => ({
       kinds: this.gatewayResources.get().map(({ kind, version }) => ({ kind, version })),
-      loading: this.stores.get().some((store) => !store.isLoaded && !store.failedLoading),
+      loading: this.stores.get().some((store) => !isFullyLoaded(store) && !store.failedLoading),
       failures: [...this.failures],
     }),
   );

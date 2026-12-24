@@ -6,6 +6,7 @@
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { computed, observable, reaction, runInAction, untracked } from "mobx";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import hostedClusterIdInjectable from "../../../renderer/cluster-frame-context/hosted-cluster-id.injectable";
 import nodeStoreInjectable from "../../../renderer/components/nodes/store.injectable";
 import podStoreInjectable from "../../../renderer/components/workloads-pods/store.injectable";
@@ -116,7 +117,7 @@ const gpuInventoryInjectable = getInjectable({
         );
       }),
       nodesLoaded: computed(() => nodeStore.isLoaded),
-      podsLoaded: computed(() => podStore.isLoaded),
+      podsLoaded: computed(() => isFullyLoaded(podStore)),
     };
   },
 });
