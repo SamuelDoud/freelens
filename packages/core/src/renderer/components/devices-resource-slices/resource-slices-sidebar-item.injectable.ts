@@ -22,6 +22,7 @@ const resourceSlicesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToResourceSlicesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 20,
     };
   },

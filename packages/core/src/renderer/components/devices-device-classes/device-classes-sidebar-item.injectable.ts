@@ -22,6 +22,7 @@ const deviceClassesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToDeviceClassesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 10,
     };
   },

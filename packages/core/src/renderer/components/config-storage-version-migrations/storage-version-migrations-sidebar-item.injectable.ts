@@ -22,6 +22,7 @@ const storageVersionMigrationsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToStorageVersionMigrationsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 180,
     };
   },

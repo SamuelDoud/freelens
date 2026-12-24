@@ -22,6 +22,7 @@ const csiNodesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToCSINodesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 70,
     };
   },

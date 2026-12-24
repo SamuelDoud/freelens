@@ -3,9 +3,13 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { ResourceClaim } from "@freelensapp/kube-object";
 import { getInjectable } from "@ogre-tools/injectable";
 import { shouldShowResourceInjectionToken } from "../../../../../../features/cluster/showing-kube-resources/common/allowed-resources-injection-token";
+import { getKubeApiResourceOf } from "../../../../../rbac";
 import { frontEndRouteInjectionToken } from "../../../../front-end-route-injection-token";
+
+const resource = getKubeApiResourceOf(ResourceClaim);
 
 const resourceClaimsRouteInjectable = getInjectable({
   id: "resourceclaims",
@@ -13,10 +17,8 @@ const resourceClaimsRouteInjectable = getInjectable({
   instantiate: (di) => ({
     path: "/resource-claims",
     clusterFrame: true,
-    isEnabled: di.inject(shouldShowResourceInjectionToken, {
-      apiName: "resourceclaims",
-      group: "resource.k8s.io",
-    }),
+    resource,
+    isEnabled: di.inject(shouldShowResourceInjectionToken, resource),
   }),
 
   injectionToken: frontEndRouteInjectionToken,

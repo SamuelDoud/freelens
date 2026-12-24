@@ -22,6 +22,7 @@ const controllerRevisionsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToControllerRevisionsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 100,
     };
   },

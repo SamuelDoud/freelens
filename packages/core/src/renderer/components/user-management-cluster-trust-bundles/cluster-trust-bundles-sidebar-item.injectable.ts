@@ -22,6 +22,7 @@ const clusterTrustBundlesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToClusterTrustBundlesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 75,
     };
   },

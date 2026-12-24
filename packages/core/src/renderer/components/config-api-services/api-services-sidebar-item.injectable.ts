@@ -22,6 +22,7 @@ const apiServicesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToAPIServicesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 170,
     };
   },

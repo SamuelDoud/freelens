@@ -22,6 +22,7 @@ const flowSchemasSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToFlowSchemasInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 150,
     };
   },

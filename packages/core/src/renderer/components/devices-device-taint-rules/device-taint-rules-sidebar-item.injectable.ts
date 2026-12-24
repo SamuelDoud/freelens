@@ -22,6 +22,7 @@ const deviceTaintRulesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToDeviceTaintRulesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 50,
     };
   },

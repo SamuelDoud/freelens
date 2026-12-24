@@ -22,6 +22,7 @@ const volumeAttributesClassesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToVolumeAttributesClassesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 45,
     };
   },

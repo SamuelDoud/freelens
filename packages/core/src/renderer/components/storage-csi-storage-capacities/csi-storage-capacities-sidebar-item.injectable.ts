@@ -22,6 +22,7 @@ const csiStorageCapacitiesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToCSIStorageCapacitiesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 80,
     };
   },

@@ -22,6 +22,7 @@ const podCertificateRequestsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToPodCertificateRequestsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 80,
     };
   },

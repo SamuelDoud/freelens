@@ -22,6 +22,7 @@ const csiDriversSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToCSIDriversInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 60,
     };
   },

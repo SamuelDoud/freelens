@@ -22,6 +22,7 @@ const ipAddressesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToIPAddressesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 70,
     };
   },

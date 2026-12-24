@@ -22,6 +22,7 @@ const podTemplatesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToPodTemplatesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 90,
     };
   },

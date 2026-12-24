@@ -22,6 +22,7 @@ const serviceCidrsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToServiceCIDRsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 60,
     };
   },

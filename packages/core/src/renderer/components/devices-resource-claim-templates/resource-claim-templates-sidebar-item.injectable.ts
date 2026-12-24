@@ -22,6 +22,7 @@ const resourceClaimTemplatesSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToResourceClaimTemplatesInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 40,
     };
   },

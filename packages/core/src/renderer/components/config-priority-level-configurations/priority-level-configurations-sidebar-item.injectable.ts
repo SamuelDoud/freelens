@@ -22,6 +22,7 @@ const priorityLevelConfigurationsSidebarItemInjectable = getInjectable({
       onClick: di.inject(navigateToPriorityLevelConfigurationsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,
+      resource: route.resource,
       orderNumber: 160,
     };
   },
