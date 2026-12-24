@@ -8,7 +8,6 @@ import "./statefulsets.scss";
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -16,7 +15,6 @@ import { NamespaceSelectBadge } from "../namespaces/namespace-select-badge";
 import { WithTooltip } from "../with-tooltip";
 import statefulSetStoreInjectable from "./store.injectable";
 
-import type { EventStore } from "../events/store";
 import type { StatefulSetStore } from "./store";
 
 enum columnId {
@@ -29,11 +27,10 @@ enum columnId {
 
 interface Dependencies {
   statefulSetStore: StatefulSetStore;
-  eventStore: EventStore;
 }
 
 const NonInjectedStatefulSets = observer((props: Dependencies) => {
-  const { eventStore, statefulSetStore } = props;
+  const { statefulSetStore } = props;
 
   return (
     <SiblingsInTabLayout>
@@ -42,7 +39,6 @@ const NonInjectedStatefulSets = observer((props: Dependencies) => {
         tableId="workload_statefulsets"
         className="StatefulSets"
         store={statefulSetStore}
-        dependentStores={[eventStore]}
         sortingCallbacks={{
           [columnId.name]: (statefulSet) => statefulSet.getName(),
           [columnId.namespace]: (statefulSet) => statefulSet.getNs(),
@@ -84,7 +80,6 @@ const NonInjectedStatefulSets = observer((props: Dependencies) => {
 export const StatefulSets = withInjectables<Dependencies>(NonInjectedStatefulSets, {
   getProps: (di, props) => ({
     ...props,
-    eventStore: di.inject(eventStoreInjectable),
     statefulSetStore: di.inject(statefulSetStoreInjectable),
   }),
 });

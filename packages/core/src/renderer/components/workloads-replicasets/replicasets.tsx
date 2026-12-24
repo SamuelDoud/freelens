@@ -8,7 +8,6 @@ import "./replicasets.scss";
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -18,7 +17,6 @@ import replicaSetStoreInjectable from "./store.injectable";
 
 import type { ReplicaSet } from "@freelensapp/kube-object";
 
-import type { EventStore } from "../events/store";
 import type { ListLayoutSearchFilter } from "../item-object-list/list-layout";
 import type { ReplicaSetStore } from "./store";
 
@@ -33,14 +31,13 @@ enum columnId {
 
 interface Dependencies {
   replicaSetStore: ReplicaSetStore;
-  eventStore: EventStore;
 }
 
 // The same array on every render keeps the text the list searches in; each filter reads its item only.
 const searchFilters: ListLayoutSearchFilter<ReplicaSet>[] = [(replicaSet) => replicaSet.getSearchFields()];
 
 const NonInjectedReplicaSets = observer((props: Dependencies) => {
-  const { eventStore, replicaSetStore } = props;
+  const { replicaSetStore } = props;
 
   return (
     <SiblingsInTabLayout>
@@ -49,7 +46,6 @@ const NonInjectedReplicaSets = observer((props: Dependencies) => {
         tableId="workload_replicasets"
         className="ReplicaSets"
         store={replicaSetStore}
-        dependentStores={[eventStore]} // status icon component uses event store
         sortingCallbacks={{
           [columnId.name]: (replicaSet) => replicaSet.getName(),
           [columnId.namespace]: (replicaSet) => replicaSet.getNs(),
@@ -100,7 +96,6 @@ const NonInjectedReplicaSets = observer((props: Dependencies) => {
 export const ReplicaSets = withInjectables<Dependencies>(NonInjectedReplicaSets, {
   getProps: (di, props) => ({
     ...props,
-    eventStore: di.inject(eventStoreInjectable),
     replicaSetStore: di.inject(replicaSetStoreInjectable),
   }),
 });

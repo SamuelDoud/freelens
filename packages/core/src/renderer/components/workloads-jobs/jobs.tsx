@@ -11,7 +11,6 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { Badge, BadgeBoolean } from "../badge";
 import { DurationAbsoluteTimestamp } from "../events";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -21,7 +20,6 @@ import jobStoreInjectable from "./store.injectable";
 
 import type { Job } from "@freelensapp/kube-object";
 
-import type { EventStore } from "../events/store";
 import type { ListLayoutSearchFilter } from "../item-object-list/list-layout";
 import type { JobStore } from "./store";
 
@@ -85,7 +83,6 @@ export function getStatusClass(obj: Job) {
 
 interface Dependencies {
   jobStore: JobStore;
-  eventStore: EventStore;
 }
 
 const durationTooltip = (job: Job) => {
@@ -110,7 +107,7 @@ const durationTooltip = (job: Job) => {
 const searchFilters: ListLayoutSearchFilter<Job>[] = [(job) => job.getSearchFields()];
 
 const NonInjectedJobs = observer((props: Dependencies) => {
-  const { eventStore, jobStore } = props;
+  const { jobStore } = props;
 
   return (
     <SiblingsInTabLayout>
@@ -119,7 +116,6 @@ const NonInjectedJobs = observer((props: Dependencies) => {
         tableId="workload_jobs"
         className="Jobs"
         store={jobStore}
-        dependentStores={[eventStore]} // status icon component uses event store
         sortingCallbacks={{
           [columnId.name]: (job) => job.getName(),
           [columnId.namespace]: (job) => job.getNs(),
@@ -166,7 +162,6 @@ const NonInjectedJobs = observer((props: Dependencies) => {
 export const Jobs = withInjectables<Dependencies>(NonInjectedJobs, {
   getProps: (di, props) => ({
     ...props,
-    eventStore: di.inject(eventStoreInjectable),
     jobStore: di.inject(jobStoreInjectable),
   }),
 });

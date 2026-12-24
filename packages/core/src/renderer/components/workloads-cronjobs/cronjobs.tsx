@@ -9,7 +9,6 @@ import "./cronjobs.scss";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { BadgeBoolean } from "../badge";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -18,7 +17,6 @@ import { WithTooltip } from "../with-tooltip";
 import cronJobStoreInjectable from "./store.injectable";
 import { getScheduleFullDescription } from "./utils";
 
-import type { EventStore } from "../events/store";
 import type { CronJobStore } from "./store";
 
 enum columnId {
@@ -34,11 +32,10 @@ enum columnId {
 
 interface Dependencies {
   cronJobStore: CronJobStore;
-  eventStore: EventStore;
 }
 
 const NonInjectedCronJobs = observer((props: Dependencies) => {
-  const { cronJobStore, eventStore } = props;
+  const { cronJobStore } = props;
 
   return (
     <SiblingsInTabLayout>
@@ -47,7 +44,6 @@ const NonInjectedCronJobs = observer((props: Dependencies) => {
         tableId="workload_cronjobs"
         className="CronJobs"
         store={cronJobStore}
-        dependentStores={[eventStore]}
         sortingCallbacks={{
           [columnId.name]: (cronJob) => cronJob.getName(),
           [columnId.namespace]: (cronJob) => cronJob.getNs(),
@@ -100,6 +96,5 @@ export const CronJobs = withInjectables<Dependencies>(NonInjectedCronJobs, {
   getProps: (di, props) => ({
     ...props,
     cronJobStore: di.inject(cronJobStoreInjectable),
-    eventStore: di.inject(eventStoreInjectable),
   }),
 });

@@ -89,7 +89,6 @@ describe("<NodesRoute /> pods per node", () => {
   beforeEach(async () => {
     const di = getDiForUnitTesting();
     const { default: nodeStoreInjectable } = await import("./store.injectable");
-    const { default: eventStoreInjectable } = await import("../events/store.injectable");
     const { default: requestAllNodeMetricsInjectable } = await import(
       "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable"
     );
@@ -111,7 +110,6 @@ describe("<NodesRoute /> pods per node", () => {
     di.override(requestAllNodeMetricsInjectable, () => async () => ({}) as never);
     di.override(subscribeStoresInjectable, () => () => () => {});
     di.override(loadPodsInjectable, () => () => {});
-    di.override(eventStoreInjectable, () => ({}) as never);
     di.override(
       nodeStoreInjectable,
       () =>

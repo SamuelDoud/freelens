@@ -121,7 +121,7 @@ const NonInjectedPods = observer((props: Dependencies) => {
       <KubeObjectListLayout
         className="Pods"
         store={podStore}
-        dependentStores={[eventStore]} // status icon component uses event store
+        dependentStores={[eventStore]} // the warning column shows the events of the pods
         tableId="workloads_pods"
         isConfigurable
         columnKeepOrder={podColumnKeepOrder}

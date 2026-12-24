@@ -9,7 +9,6 @@ import "./daemonsets.scss";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { Badge } from "../badge";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -17,7 +16,6 @@ import { NamespaceSelectBadge } from "../namespaces/namespace-select-badge";
 import { WithTooltip } from "../with-tooltip";
 import daemonSetStoreInjectable from "./store.injectable";
 
-import type { EventStore } from "../events/store";
 import type { DaemonSetStore } from "./store";
 
 enum columnId {
@@ -34,11 +32,10 @@ enum columnId {
 
 interface Dependencies {
   daemonSetStore: DaemonSetStore;
-  eventStore: EventStore;
 }
 
 const NonInjectedDaemonSets = observer((props: Dependencies) => {
-  const { daemonSetStore, eventStore } = props;
+  const { daemonSetStore } = props;
 
   return (
     <SiblingsInTabLayout>
@@ -47,7 +44,6 @@ const NonInjectedDaemonSets = observer((props: Dependencies) => {
         tableId="workload_daemonsets"
         className="DaemonSets"
         store={daemonSetStore}
-        dependentStores={[eventStore]} // status icon component uses event store
         sortingCallbacks={{
           [columnId.name]: (daemonSet) => daemonSet.getName(),
           [columnId.namespace]: (daemonSet) => daemonSet.getNs(),
@@ -98,6 +94,5 @@ export const DaemonSets = withInjectables<Dependencies>(NonInjectedDaemonSets, {
   getProps: (di, props) => ({
     ...props,
     daemonSetStore: di.inject(daemonSetStoreInjectable),
-    eventStore: di.inject(eventStoreInjectable),
   }),
 });

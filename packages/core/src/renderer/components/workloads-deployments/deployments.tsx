@@ -9,7 +9,6 @@ import "./deployments.scss";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectConditionsList } from "../kube-object-conditions";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
@@ -21,7 +20,6 @@ import deploymentStoreInjectable from "./store.injectable";
 import type { Deployment } from "@freelensapp/kube-object";
 
 import type { SearchField } from "../../../features/advanced-search/common/conditions";
-import type { EventStore } from "../events/store";
 import type { DeploymentStore } from "./store";
 
 enum columnId {
@@ -38,7 +36,6 @@ enum columnId {
 
 interface Dependencies {
   deploymentStore: DeploymentStore;
-  eventStore: EventStore;
 }
 
 function getReplicas(deployment: Deployment) {
@@ -60,7 +57,7 @@ const deploymentSearchFields: SearchField<Deployment>[] = [
 @observer
 class NonInjectedDeployments extends React.Component<Dependencies> {
   render() {
-    const { deploymentStore, eventStore } = this.props;
+    const { deploymentStore } = this.props;
 
     return (
       <SiblingsInTabLayout>
@@ -80,7 +77,6 @@ class NonInjectedDeployments extends React.Component<Dependencies> {
           tableId="workload_deployments"
           className="Deployments"
           store={deploymentStore}
-          dependentStores={[eventStore]} // status icon component uses event store
           sortingCallbacks={{
             [columnId.name]: (deployment) => deployment.getName(),
             [columnId.namespace]: (deployment) => deployment.getNs(),
@@ -139,6 +135,5 @@ export const Deployments = withInjectables<Dependencies>(NonInjectedDeployments,
   getProps: (di, props) => ({
     ...props,
     deploymentStore: di.inject(deploymentStoreInjectable),
-    eventStore: di.inject(eventStoreInjectable),
   }),
 });

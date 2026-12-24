@@ -18,7 +18,6 @@ import React from "react";
 import requestAllNodeMetricsInjectable from "../../../common/k8s-api/endpoints/metrics.api/request-metrics-for-all-nodes.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import { BadgeBoolean } from "../badge";
-import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectConditionsList } from "../kube-object-conditions";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
@@ -38,7 +37,6 @@ import type {
 import type { SearchField } from "../../../features/advanced-search/common/conditions";
 import type { FrameActivity } from "../../../features/frame-activity/renderer/frame-activity.injectable";
 import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
-import type { EventStore } from "../events/store";
 import type { PodStore } from "../workloads-pods/store";
 import type { NodeStore } from "./store";
 
@@ -75,7 +73,6 @@ interface UsageArgs {
 interface Dependencies {
   requestAllNodeMetrics: RequestAllNodeMetrics;
   nodeStore: NodeStore;
-  eventStore: EventStore;
   podStore: PodStore;
   subscribeStores: SubscribeStores;
   loadPodsFromAllNamespaces: () => void;
@@ -464,7 +461,7 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
   }
 
   render() {
-    const { nodeStore, eventStore } = this.props;
+    const { nodeStore } = this.props;
 
     return (
       <TabLayout>
@@ -496,7 +493,6 @@ class NonInjectedNodesRoute extends React.Component<Dependencies> {
           className="Nodes"
           store={nodeStore}
           isReady={nodeStore.isLoaded}
-          dependentStores={[eventStore]}
           isSelectable={false}
           sortingCallbacks={{
             [columnId.name]: (node) => node.getName(),
@@ -611,7 +607,6 @@ export const NodesRoute = withInjectables<Dependencies>(NonInjectedNodesRoute, {
   getProps: (di, props) => ({
     ...props,
     nodeStore: di.inject(nodeStoreInjectable),
-    eventStore: di.inject(eventStoreInjectable),
     requestAllNodeMetrics: di.inject(requestAllNodeMetricsInjectable),
     podStore: di.inject(podStoreInjectable),
     subscribeStores: di.inject(subscribeStoresInjectable),
