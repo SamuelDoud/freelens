@@ -7,7 +7,7 @@
 import { Pod } from "@freelensapp/kube-object";
 import { act, fireEvent } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DiContainer } from "@ogre-tools/injectable";
 import type { Mock } from "vitest";
@@ -18,6 +18,11 @@ import appPathsStateInjectable from "../../../common/app-paths/app-paths-state.i
 import directoryForKubeConfigsInjectable from "../../../common/app-paths/directory-for-kube-configs/directory-for-kube-configs.injectable";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
 import { Cluster } from "../../../common/cluster/cluster";
+import styles from "../../../features/change-records/renderer/change-records.module.scss";
+import changeSettingsInjectable from "../../../features/change-records/renderer/change-settings.injectable";
+import changeKubeAccessInjectable from "../../../features/change-records/renderer/kube-access.injectable";
+import { LeaseLocks } from "../../../features/change-records/renderer/lease-locks";
+import { fakeApiServer } from "../../../features/change-records/renderer/test-utils/fake-api-server";
 import isTableColumnHiddenInjectable from "../../../features/user-preferences/common/is-table-column-hidden.injectable";
 import hostedClusterInjectable from "../../cluster-frame-context/hosted-cluster.injectable";
 import { getDiForUnitTesting } from "../../getDiForUnitTesting";
@@ -34,6 +39,7 @@ import { KubeObjectListLayout } from "./index";
 import type { RenderResult } from "@testing-library/react";
 import type { IObservableValue } from "mobx";
 
+import type { ChangeSettings } from "../../../features/change-records/renderer/change-settings.injectable";
 import type { DiRender } from "../test-utils/renderFor";
 import type { PodStore } from "../workloads-pods/store";
 
@@ -362,6 +368,92 @@ describe("kube-object-list-layout", () => {
 
         expect(checkedRows()).toEqual(["web-0", "web-1", "web-2"]);
         expect(isHeaderChecked()).toBe(true);
+      });
+    });
+
+    describe("while the locks of the cluster are read again and again", () => {
+      const refreshMs = 20_000;
+      let server: ReturnType<typeof fakeApiServer>;
+      let renderTableContents: Mock<(pod: Pod) => string[]>;
+      let result: RenderResult;
+
+      beforeEach(async () => {
+        vi.useFakeTimers({ now: Date.parse("2026-01-02T10:00:00Z") });
+        server = fakeApiServer();
+        di.override(changeKubeAccessInjectable, () => server.kube);
+        di.override(
+          changeSettingsInjectable,
+          () => ({ clusterScopedNamespace: () => "default" }) as Partial<ChangeSettings> as ChangeSettings,
+        );
+        runInAction(() =>
+          podStore.items.replace(
+            ["web-0", "web-1"].map(
+              (name) =>
+                new Pod({
+                  apiVersion: "v1",
+                  kind: "Pod",
+                  metadata: {
+                    name,
+                    namespace: "shop",
+                    uid: `uid-${name}`,
+                    resourceVersion: "1",
+                    selfLink: `/pods/${name}`,
+                  },
+                }),
+            ),
+          ),
+        );
+        renderTableContents = vi.fn((pod: Pod) => [pod.getName()]);
+        result = render(
+          <KubeObjectListLayout
+            className="Pods"
+            store={podStore}
+            items={podStore.items}
+            isReady
+            virtual={false}
+            renderHeaderTitle="Pods"
+            renderTableHeader={[{ title: "Name" }]}
+            renderTableContents={renderTableContents}
+          />,
+        );
+        await act(() => vi.advanceTimersByTimeAsync(refreshMs));
+        renderTableContents.mockClear();
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      const lockedRows = () => result.container.querySelectorAll(`.TableRow.${styles.lockedRow}`);
+
+      it("does not render the rows again while no lock changes", async () => {
+        server.requests.length = 0;
+        await act(() => vi.advanceTimersByTimeAsync(6 * refreshMs));
+
+        expect(server.requests).toHaveLength(6);
+        expect(renderTableContents).not.toHaveBeenCalled();
+      });
+
+      it("marks the rows once someone locks their namespace", async () => {
+        const locks = new LeaseLocks({
+          kube: server.kube,
+          now: () => Date.now(),
+          clusterScopedNamespace: () => "default",
+        });
+
+        await locks.take({
+          target: { apiVersion: "v1", kind: "Namespace", name: "shop" },
+          holder: { user: "alex", via: "user", host: "desk" },
+          durationSeconds: 50,
+          reason: "",
+        });
+        expect(lockedRows()).toHaveLength(0);
+
+        await act(() => vi.advanceTimersByTimeAsync(refreshMs));
+        expect(lockedRows()).toHaveLength(2);
+
+        await act(() => vi.advanceTimersByTimeAsync(2 * refreshMs));
+        expect(lockedRows()).toHaveLength(0);
       });
     });
 

@@ -4,7 +4,7 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import { computed, observable, runInAction } from "mobx";
+import { compareShallow, compareStructural, computed, observable, runInAction } from "mobx";
 import { isLockLive } from "../common/locks";
 import changeSettingsInjectable from "./change-settings.injectable";
 import changeKubeAccessInjectable from "./kube-access.injectable";
@@ -38,11 +38,15 @@ const lockStoreInjectable = getInjectable({
       now: () => Date.now(),
       clusterScopedNamespace: () => settings.clusterScopedNamespace(),
     });
-    const locks = observable.box<readonly Lock[]>([], { deep: false });
+    // A read that finds the locks as they were keeps the ones it has: every row of a list asks for them.
+    const locks = observable.box<readonly Lock[]>([], { deep: false, equals: compareStructural });
     const error = observable.box<string | undefined>(undefined);
     const tick = observable.box(Date.now());
-    // One filtered array for every row that asks, until the locks or the time change.
-    const liveLocks = computed(() => locks.get().filter((lock) => isLockLive(lock, tick.get())));
+    // One filtered array for every row that asks, until a lock comes, changes or runs out: the tick
+    // alone filters them again without telling the rows.
+    const liveLocks = computed(() => locks.get().filter((lock) => isLockLive(lock, tick.get())), {
+      equals: compareShallow,
+    });
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const refresh = async () => {
