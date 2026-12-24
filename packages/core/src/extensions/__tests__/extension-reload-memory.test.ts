@@ -148,13 +148,15 @@ describe("reloading a development extension in the renderer, memory", () => {
 
   it("loads a new build on every reload", async () => {
     const extensionInstances = di.inject(extensionInstancesInjectable);
+    // The application has an item of its own, to report a bug.
+    const ownItemCount = statusBarItemCount;
 
     await reload();
     await reload();
 
     expect((extensionInstances.get(developmentExtension.id) as unknown as { build: number }).build).toBe(2);
     expect(extensionInstances.size).toBe(1);
-    expect(statusBarItemCount).toBe(1);
+    expect(statusBarItemCount - ownItemCount).toBe(1);
   });
 
   it("does not grow by the state of the builds it replaced", async () => {
