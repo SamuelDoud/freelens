@@ -22,6 +22,27 @@ export type RemoveOneByOne = <Item>(
   signal?: AbortSignal,
 ) => Promise<void>;
 
+/** What a removal that was cancelled did, and did not do, in the words of the list's Remove button. */
+export const describeCancelledRemoval = (removed: number, total: number) => {
+  const left = total - removed;
+
+  if (left === 0) {
+    return total === 1
+      ? "Too late to cancel: the item was already removed."
+      : "Too late to cancel: all the items were already removed.";
+  }
+
+  if (removed === 0) {
+    return total === 1
+      ? "Cancelled. The item was not removed and is still selected."
+      : `Cancelled. None of the ${total} items was removed, and all are still selected.`;
+  }
+
+  return `Cancelled. ${removed} of ${total} items ${removed === 1 ? "was" : "were"} already removed. The other ${
+    left === 1 ? "one was not and is" : `${left} were not and are`
+  } still selected.`;
+};
+
 const removeOneByOneInjectable = getInjectable({
   id: "remove-one-by-one",
   instantiate: (di): RemoveOneByOne => {
@@ -52,9 +73,7 @@ const removeOneByOneInjectable = getInjectable({
 
       // The user who says no to the only item knows what became of it.
       if (signal?.aborted || (isCancelled && items.length > 1)) {
-        showInfo(
-          `Cancelled: ${removed} of ${items.length} deleted.${removed < items.length ? " The rest is still selected." : ""}`,
-        );
+        showInfo(describeCancelledRemoval(removed, items.length));
       }
 
       if (errors.length > 0) {

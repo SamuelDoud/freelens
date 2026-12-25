@@ -83,7 +83,7 @@ class NonInjectedReplicaSetScaleDialog extends Component<ReplicaSetScaleDialogPr
   // The dialog is the change's confirmation: it shows the dry run of the replicas the user chooses.
   private readonly change = new InlineChange(
     () => this.props.changePipeline(),
-    (summary) => this.props.showInfoNotification(`This was made before it could be cancelled: ${summary}`),
+    (summary) => this.props.showInfoNotification(`Too late to cancel, this was already done: ${summary}`),
   );
   private disposeChange?: () => void;
 

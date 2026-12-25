@@ -11,7 +11,7 @@ import { Spinner } from "@freelensapp/spinner";
 import { cssNames, isDefined, isReactNode, noop, prevDefault, stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import autoBindReact from "auto-bind/react";
-import { action, computed, isObservableArray, observable } from "mobx";
+import { action, computed, isObservableArray, observable, runInAction } from "mobx";
 import { Observer, observer } from "mobx-react";
 import React from "react";
 import { KeyedItemIndex } from "../../../common/keyed-item-index";
@@ -825,7 +825,7 @@ export class NonInjectedItemListLayoutContent<
       .map((ns) => ns.getName())
       .slice(0, visibleMaxNamesCount)
       .join(", ");
-    const dialogCustomProps = customizeRemoveDialog ? customizeRemoveDialog(selectedItems) : {};
+    const { message: customMessage, ...dialogCustomProps } = customizeRemoveDialog?.(selectedItems) ?? {};
     const selectedCount = selectedItems.length;
     const tailCount = selectedCount > visibleMaxNamesCount ? selectedCount - visibleMaxNamesCount : 0;
     const tail =
@@ -854,6 +854,8 @@ export class NonInjectedItemListLayoutContent<
     const { removeSelectedItems, removeItems } = store;
     // The dialog stays open while the items are removed: Cancel then stops before the next one.
     const cancellation = new AbortController();
+    // It must not go on asking whether to remove them, least of all after a question about a lock.
+    const isRemoving = observable.box(false);
     const onConfirm =
       typeof removeItems === "function"
         ? () => removeItems.apply(store, [selectedItems, cancellation.signal])
@@ -862,10 +864,28 @@ export class NonInjectedItemListLayoutContent<
           : noop;
 
     openConfirmDialog({
-      ok: onConfirm,
+      ok: () => {
+        runInAction(() => isRemoving.set(true));
+
+        return onConfirm();
+      },
       cancel: () => cancellation.abort(),
       labelOk: "Remove",
-      message,
+      message: (
+        <Observer>
+          {() =>
+            isRemoving.get() ? (
+              <p>
+                {"Removing "}
+                <b>{selectedCount === 1 ? selectedNames : selectedCount}</b>
+                {selectedCount === 1 ? "…" : " items…"}
+              </p>
+            ) : (
+              <>{customMessage ?? message}</>
+            )
+          }
+        </Observer>
+      ),
       ...dialogCustomProps,
     });
   }

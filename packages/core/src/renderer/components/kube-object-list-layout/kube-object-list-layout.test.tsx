@@ -407,13 +407,17 @@ describe("kube-object-list-layout", () => {
       it("Cancel stops before the next one, keeps the rest selected and says how many were deleted", async () => {
         await act(async () => finishDeletion("succeeded"));
         expect(deletePod).toHaveBeenCalledTimes(2);
+        // It says what it does now, and does not go on asking whether to.
+        expect(screen.getByTestId("confirmation-dialog")).toHaveTextContent("Removing 3 items…");
 
         await act(async () => screen.getByText("Cancel").click());
         await act(async () => finishDeletion("succeeded"));
 
         expect(names(deletePod.mock.calls.map(([pod]) => pod))).toEqual(["a", "b"]);
         expect(names(podStore.selectedItems)).toEqual(["c"]);
-        expect(showInfo).toHaveBeenCalledExactlyOnceWith("Cancelled: 2 of 3 deleted. The rest is still selected.");
+        expect(showInfo).toHaveBeenCalledExactlyOnceWith(
+          "Cancelled. 2 of 3 items were already removed. The other one was not and is still selected.",
+        );
       });
 
       it("a no to the question about one of them stops there as well", async () => {

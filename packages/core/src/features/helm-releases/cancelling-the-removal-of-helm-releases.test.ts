@@ -7,6 +7,7 @@ import { showInfoNotificationInjectable } from "@freelensapp/notifications";
 import { act, fireEvent } from "@testing-library/react";
 import { computed, observable, runInAction } from "mobx";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import navigateToHelmReleasesInjectable from "../../common/front-end-routing/routes/cluster/helm/releases/navigate-to-helm-releases.injectable";
 import releasesInjectable from "../../renderer/components/helm-releases/releases.injectable";
 import removableReleasesInjectable from "../../renderer/components/helm-releases/removable-releases.injectable";
@@ -76,6 +77,7 @@ describe("cancelling the removal of the selected Helm releases", () => {
 
   it("uninstalls one after the other", async () => {
     expect(uninstalls).toEqual(["a"]);
+    expect(rendered.getByTestId("confirmation-dialog")).toHaveTextContent("Removing 3 items…");
 
     for (const _ of ["a", "b", "c"]) await act(async () => finishUninstall());
 
@@ -90,6 +92,8 @@ describe("cancelling the removal of the selected Helm releases", () => {
 
     expect(uninstalls).toEqual(["a"]);
     expect([...selected]).toEqual(["b", "c"]);
-    expect(showInfo).toHaveBeenCalledExactlyOnceWith("Cancelled: 1 of 3 deleted. The rest is still selected.");
+    expect(showInfo).toHaveBeenCalledExactlyOnceWith(
+      "Cancelled. 1 of 3 items was already removed. The other 2 were not and are still selected.",
+    );
   });
 });

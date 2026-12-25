@@ -98,7 +98,9 @@ describe("cancelling the removal of the selected namespaces", () => {
 
     expect(deletions).toEqual(["a"]);
     expect([...selected]).toEqual(["b", "c"]);
-    expect(showInfo).toHaveBeenCalledExactlyOnceWith("Cancelled: 1 of 3 deleted. The rest is still selected.");
+    expect(showInfo).toHaveBeenCalledExactlyOnceWith(
+      "Cancelled. 1 of 3 items was already removed. The other 2 were not and are still selected.",
+    );
   });
 
   it("stops at a no to the question about one of them", async () => {
