@@ -5,6 +5,7 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
+import logStoreInjectable from "./store.injectable";
 import logTabStoreInjectable from "./tab-store.injectable";
 
 import type { TabId } from "../dock/store";
@@ -17,6 +18,8 @@ const clearLogTabDataInjectable = getInjectable({
 
     return (tabId: TabId): void => {
       logTabStore.clearData(tabId);
+      // Injected on use: the root frame creates the dock store too, and has no Pod API.
+      di.inject(logStoreInjectable).clearLogs(tabId);
     };
   },
 });
