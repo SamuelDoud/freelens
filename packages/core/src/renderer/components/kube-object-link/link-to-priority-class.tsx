@@ -6,6 +6,7 @@
 import { priorityClassApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -46,7 +47,7 @@ function NonInjectedLinkToPriorityClass({
 }
 
 export const LinkToPriorityClass = withInjectables<Dependencies, LinkToPriorityClassProps>(
-  NonInjectedLinkToPriorityClass,
+  observer(NonInjectedLinkToPriorityClass),
   {
     getProps: (di, props) => ({
       ...props,

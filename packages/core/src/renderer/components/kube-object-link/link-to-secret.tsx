@@ -6,6 +6,7 @@
 import { secretApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -43,7 +44,7 @@ function NonInjectedLinkToSecret({ name, namespace, getMaybeDetailsUrl, secretAp
   );
 }
 
-export const LinkToSecret = withInjectables<Dependencies, LinkToSecretProps>(NonInjectedLinkToSecret, {
+export const LinkToSecret = withInjectables<Dependencies, LinkToSecretProps>(observer(NonInjectedLinkToSecret), {
   getProps: (di, props) => ({
     ...props,
     getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),

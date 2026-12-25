@@ -6,6 +6,7 @@
 import { clusterRoleApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -45,10 +46,13 @@ function NonInjectedLinkToClusterRole({
   );
 }
 
-export const LinkToClusterRole = withInjectables<Dependencies, LinkToClusterRoleProps>(NonInjectedLinkToClusterRole, {
-  getProps: (di, props) => ({
-    ...props,
-    getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
-    clusterRoleApi: di.inject(clusterRoleApiInjectable),
-  }),
-});
+export const LinkToClusterRole = withInjectables<Dependencies, LinkToClusterRoleProps>(
+  observer(NonInjectedLinkToClusterRole),
+  {
+    getProps: (di, props) => ({
+      ...props,
+      getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
+      clusterRoleApi: di.inject(clusterRoleApiInjectable),
+    }),
+  },
+);

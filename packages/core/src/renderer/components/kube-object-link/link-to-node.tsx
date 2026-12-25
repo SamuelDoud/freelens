@@ -6,6 +6,7 @@
 import { nodeApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -41,7 +42,7 @@ function NonInjectedLinkToNode({ name, getMaybeDetailsUrl, nodeApi }: LinkToNode
   );
 }
 
-export const LinkToNode = withInjectables<Dependencies, LinkToNodeProps>(NonInjectedLinkToNode, {
+export const LinkToNode = withInjectables<Dependencies, LinkToNodeProps>(observer(NonInjectedLinkToNode), {
   getProps: (di, props) => ({
     ...props,
     getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),

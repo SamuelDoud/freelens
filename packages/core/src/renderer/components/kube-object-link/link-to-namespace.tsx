@@ -6,6 +6,7 @@
 import { namespaceApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -45,10 +46,13 @@ function NonInjectedLinkToNamespace({
   );
 }
 
-export const LinkToNamespace = withInjectables<Dependencies, LinkToNamespaceProps>(NonInjectedLinkToNamespace, {
-  getProps: (di, props) => ({
-    ...props,
-    getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
-    namespaceApi: di.inject(namespaceApiInjectable),
-  }),
-});
+export const LinkToNamespace = withInjectables<Dependencies, LinkToNamespaceProps>(
+  observer(NonInjectedLinkToNamespace),
+  {
+    getProps: (di, props) => ({
+      ...props,
+      getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
+      namespaceApi: di.inject(namespaceApiInjectable),
+    }),
+  },
+);

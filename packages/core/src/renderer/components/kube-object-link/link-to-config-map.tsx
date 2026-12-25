@@ -6,6 +6,7 @@
 import { configMapApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -48,10 +49,13 @@ function NonInjectedLinkToConfigMap({
   );
 }
 
-export const LinkToConfigMap = withInjectables<Dependencies, LinkToConfigMapProps>(NonInjectedLinkToConfigMap, {
-  getProps: (di, props) => ({
-    ...props,
-    getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
-    configMapApi: di.inject(configMapApiInjectable),
-  }),
-});
+export const LinkToConfigMap = withInjectables<Dependencies, LinkToConfigMapProps>(
+  observer(NonInjectedLinkToConfigMap),
+  {
+    getProps: (di, props) => ({
+      ...props,
+      getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
+      configMapApi: di.inject(configMapApiInjectable),
+    }),
+  },
+);
