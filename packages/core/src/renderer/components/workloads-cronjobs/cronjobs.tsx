@@ -9,6 +9,7 @@ import "./cronjobs.scss";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { BadgeBoolean } from "../badge";
+import { ReactiveDuration } from "../duration";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
@@ -83,7 +84,7 @@ const NonInjectedCronJobs = observer((props: Dependencies) => {
           <WithTooltip
             tooltip={cronJob.status?.lastScheduleTime ? new Date(cronJob.status?.lastScheduleTime) : undefined}
           >
-            {cronJob.getLastScheduleTime()}
+            {cronJob.status?.lastScheduleTime ? <ReactiveDuration timestamp={cronJob.status.lastScheduleTime} /> : "-"}
           </WithTooltip>,
           <KubeObjectAge key="age" object={cronJob} />,
         ]}

@@ -10,6 +10,7 @@ import { formatDuration } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { Badge, BadgeBoolean } from "../badge";
+import { ReactiveDuration } from "../duration";
 import { DurationAbsoluteTimestamp } from "../events";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
@@ -103,6 +104,15 @@ const durationTooltip = (job: Job) => {
   );
 };
 
+// Until a job completes, its duration depends on the time, so it has to update itself: the row renders only when the job
+// changes.
+const renderDuration = (job: Job) =>
+  job.status?.startTime && !job.status.completionTime ? (
+    <ReactiveDuration timestamp={job.status.startTime} />
+  ) : (
+    formatDuration(job.getJobDuration())
+  );
+
 // The same array on every render keeps the text the list searches in; each filter reads its item only.
 const searchFilters: ListLayoutSearchFilter<Job>[] = [(job) => job.getSearchFields()];
 
@@ -150,7 +160,7 @@ const NonInjectedJobs = observer((props: Dependencies) => {
             job.getCompletions(),
             job.getDesiredCompletions(),
             job.getParallelism(),
-            <WithTooltip tooltip={durationTooltip(job)}>{formatDuration(job.getJobDuration())}</WithTooltip>,
+            <WithTooltip tooltip={durationTooltip(job)}>{renderDuration(job)}</WithTooltip>,
             <KubeObjectAge key="age" object={job} />,
           ];
         }}

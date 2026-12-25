@@ -220,6 +220,8 @@ const jobs: KubeCombinedKind<Job> = {
     job.getDesiredCompletions(),
     job.getParallelism(),
     job.getJobDuration(),
+    // Only while it runs: its duration goes on after the row was made
+    job.status?.completionTime ? undefined : job.status?.startTime,
   ],
   columns: [
     boolean("resumed", "Resumed", 1),
@@ -240,8 +242,14 @@ const jobs: KubeCombinedKind<Job> = {
       id: "duration",
       title: "Duration",
       className: "duration",
-      content: (item) => formatDuration(item.cell<number>(7)),
-      sortValue: (item) => item.cell<number>(7),
+      content: (item) =>
+        item.cell<string | undefined>(8) ? (
+          <ReactiveDuration timestamp={item.cell<string>(8)} />
+        ) : (
+          formatDuration(item.cell<number>(7))
+        ),
+      sortValue: (item) =>
+        item.cell<string | undefined>(8) ? Date.now() - Date.parse(item.cell<string>(8)) : item.cell<number>(7),
     },
   ],
 };
@@ -260,14 +268,22 @@ const cronJobs: KubeCombinedKind<CronJob> = {
     cronJob.spec.timeZone ?? "",
     !cronJob.spec.suspend,
     cronJob.status?.active?.length ?? 0,
-    cronJob.getLastScheduleTime(),
+    cronJob.status?.lastScheduleTime,
   ],
   columns: [
     text("schedule", "Schedule", 1),
     text("timezone", "Timezone", 2),
     boolean("resumed", "Resumed", 3),
     number("active", "Active", 4),
-    text("last-schedule", "Last schedule", 5),
+    {
+      id: "last-schedule",
+      title: "Last schedule",
+      className: "last-schedule",
+      content: (item) =>
+        item.cell<string | undefined>(5) ? <ReactiveDuration timestamp={item.cell<string>(5)} /> : "-",
+      // As in the list of one cluster: how long ago, and never first
+      sortValue: (item) => (item.cell<string | undefined>(5) ? Date.now() - Date.parse(item.cell<string>(5)) : 0),
+    },
   ],
 };
 

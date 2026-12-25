@@ -622,7 +622,12 @@ export class NonInjectedItemListLayoutContent<
           </TableCell>
         )}
         {isSelectable && (
-          <TableCell checkbox isChecked={isSelected(item)} onClick={prevDefault(() => store.toggleSelection(item))} />
+          <TableCell
+            checkbox
+            // isSelected() reads the whole selection, and the computed value changes only when that of this item does.
+            isChecked={computed(() => isSelected(item)).get()}
+            onClick={prevDefault(() => store.toggleSelection(item))}
+          />
         )}
         {renderTableContents(item).map((content, index) => {
           const cellProps: TableCellProps = isReactNode(content) ? { children: content } : content;
