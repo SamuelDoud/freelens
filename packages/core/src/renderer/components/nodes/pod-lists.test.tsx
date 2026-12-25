@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
-import { Node, Pod } from "@freelensapp/kube-object";
+import { KubeStatus, Node, Pod } from "@freelensapp/kube-object";
 import { showErrorNotificationInjectable } from "@freelensapp/notifications";
 import { act } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
@@ -247,5 +247,26 @@ describe("the pod lists of the nodes view", () => {
     await mount(<NodesRoute />);
 
     expect(showErrorNotification).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Can not load Pods."));
+  });
+
+  it("counts the pods of every namespace after the watch of the pods has expired while only some are selected", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    try {
+      runInAction(() => selected.set(["default"]));
+      const { getByText } = await mount(<NodesRoute />);
+
+      watchPods.mock.lastCall?.[0]?.callback?.(
+        null,
+        new KubeStatus({ kind: "Status", apiVersion: "v1", code: 410, status: "Failure" } as never),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+
+      expect(listPods).toHaveBeenCalledTimes(2);
+      expect(watchPods).toHaveBeenCalledTimes(2);
+      expect(getByText("2 / 110")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1912,7 +1912,8 @@ export class KubeObjectStore<
         };
         const items = await (namespace
           ? this.loadAll({ namespaces: [namespace], ...params })
-          : this.loadAll({ merge: false, ...params }));
+          : // One watch of the whole cluster follows every namespace, whatever is selected.
+            this.loadAll({ namespaces: this.dependencies.context.allNamespaces, merge: false, ...params }));
 
         return items === undefined && this.failedLoading ? this.loadErrors : undefined;
       },
