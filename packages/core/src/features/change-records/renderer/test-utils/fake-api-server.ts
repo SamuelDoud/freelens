@@ -7,9 +7,31 @@ import { KubeRequestError } from "../kube-access";
 
 import type { KubeAccess, KubeRequest, RawObject } from "../kube-access";
 
-/** As the API server does: a DELETE with a body is a dry run only when its body says so, the query is ignored. */
-const isDryRun = ({ method, body, query }: KubeRequest) =>
-  method === "DELETE" && body ? Boolean((body as RawObject).dryRun?.includes("All")) : query?.dryRun === "All";
+/**
+ * As the API server does: a DELETE with a body, even an empty one, takes its options from there and
+ * ignores the ones in the query. Any other `dryRun` than "All" is refused, not taken as none.
+ */
+const deleteOptionsOf = ({ body, query }: KubeRequest): RawObject =>
+  (body as RawObject | undefined) ?? {
+    ...query,
+    dryRun: query?.dryRun === undefined ? undefined : [query.dryRun],
+    preconditions: { uid: query?.uid, resourceVersion: query?.resourceVersion },
+  };
+
+const isDryRun = (request: KubeRequest) => {
+  const values: unknown[] =
+    (request.method === "DELETE" ? deleteOptionsOf(request).dryRun : request.query?.dryRun && [request.query.dryRun]) ??
+    [];
+
+  if (values.some((value) => value !== "All")) {
+    throw new KubeRequestError(`dryRun: Unsupported value: ${JSON.stringify(values)}`, 422, "Invalid");
+  }
+
+  return values.length > 0;
+};
+
+/** ".../namespaces/shop/configmaps", without the name of an object. */
+const isListPath = (path: string) => path.split("/namespaces/")[1]?.split("/").length === 2;
 
 /**
  * Enough of an API server for the change pipeline's tests: objects by path, resourceVersions and
@@ -28,6 +50,41 @@ export const fakeApiServer = () => {
     objects.set(path, stored);
 
     return stored;
+  };
+
+  /** The objects of a list path that the label selector of a request matches; only `key=value` is known. */
+  const listed = (request: KubeRequest) =>
+    [...objects.entries()].filter(([path, object]) => {
+      const labels = object.metadata?.labels ?? {};
+
+      return (
+        path.slice(0, path.lastIndexOf("/")) === request.path &&
+        String(request.query?.labelSelector ?? "")
+          .split(",")
+          .filter(Boolean)
+          .every((term) => labels[term.split("=")[0]] === term.split("=")[1])
+      );
+    });
+
+  // The items of a list have no kind of their own.
+  const listOf = (entries: [string, RawObject][]): RawObject => ({
+    kind: `${entries[0]?.[1].kind ?? ""}List`,
+    metadata: { resourceVersion: String(version) },
+    items: entries.map(([, { kind: _kind, apiVersion: _apiVersion, ...item }]) => structuredClone(item)),
+  });
+
+  const checkPreconditions = (request: KubeRequest, object: RawObject) => {
+    const { uid, resourceVersion } = deleteOptionsOf(request).preconditions ?? {};
+
+    if (uid && uid !== object.metadata.uid) {
+      throw new KubeRequestError(
+        `Operation cannot be fulfilled: the UID in the precondition (${uid}) does not match the UID in record (${object.metadata.uid})`,
+        409,
+        "Conflict",
+      );
+    }
+
+    if (resourceVersion && resourceVersion !== object.metadata.resourceVersion) throw conflict();
   };
 
   const conflict = () =>
@@ -84,6 +141,8 @@ export const fakeApiServer = () => {
           };
         }
 
+        if (!current && isListPath(request.path)) return listOf(listed(request));
+
         if (!current) throw new KubeRequestError("not found", 404, "NotFound");
 
         return scale
@@ -126,11 +185,23 @@ export const fakeApiServer = () => {
         return dryRun ? patched : store(path, patched);
       }
       case "DELETE": {
+        // A DELETE of a list path: the preconditions are checked on each object.
+        if (!current && isListPath(request.path)) {
+          const entries = listed(request);
+          const answer = listOf(entries);
+
+          for (const [key, object] of entries) {
+            checkPreconditions(request, object);
+
+            if (!dryRun) objects.delete(key);
+          }
+
+          return answer;
+        }
+
         if (!current) throw new KubeRequestError("not found", 404, "NotFound");
 
-        const precondition = (request.body as RawObject | undefined)?.preconditions?.resourceVersion;
-
-        if (precondition && precondition !== current.metadata.resourceVersion) throw conflict();
+        checkPreconditions(request, current);
 
         const denial = admit(request, current);
 

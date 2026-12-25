@@ -4,6 +4,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { changeOfApiWrite } from "./api-writes";
 import { ChangePipeline, changeTagOf, classifyDryRunError } from "./change-pipeline";
 import { KubeRequestError } from "./kube-access";
 import { LeaseLocks } from "./lease-locks";
@@ -13,6 +14,7 @@ import { fakeApiServer } from "./test-utils/fake-api-server";
 import type { ChangeRecord } from "../common/change-record";
 import type { Lock } from "../common/locks";
 import type { ChangePipelineDependencies } from "./change-pipeline";
+import type { KubeAccess } from "./kube-access";
 
 const now = Date.parse("2026-01-02T10:00:00Z");
 const deploymentPath = "/apis/apps/v1/namespaces/shop/deployments/web";
@@ -461,5 +463,94 @@ describe("the change pipeline", () => {
         .every((line) => line.startsWith("+")),
     ).toBe(true);
     expect(dependencies.holdLock).not.toHaveBeenCalled();
+  });
+
+  describe("a delete that an extension sends through the frame's API", () => {
+    const configMaps = "/api/v1/namespaces/shop/configmaps";
+    const send = (path: string, data?: unknown) => pipeline.run(changeOfApiWrite({ method: "del", path, data }, [])!);
+
+    beforeEach(() => {
+      for (const [name, app] of [
+        ["a", "web"],
+        ["b", "web"],
+        ["c", "db"],
+      ]) {
+        server.put(`${configMaps}/${name}`, {
+          apiVersion: "v1",
+          kind: "ConfigMap",
+          metadata: { name, namespace: "shop", uid: `uid-${name}`, labels: { app } },
+          data: { password: "hunter2" },
+        });
+      }
+    });
+
+    const left = () =>
+      [...server.objects.keys()].filter((path) => path.startsWith(configMaps)).map((path) => path.at(-1));
+
+    it("deletes only what the selector of a collection delete matches, and records it by name", async () => {
+      const result = await send(`${configMaps}?labelSelector=app%3Dweb`);
+
+      expect(result.outcome.result).toBe("succeeded");
+      expect(left()).toEqual(["c"]);
+      expect(result.record).toMatchObject({
+        summary: "Delete Configmaps shop/* with app=web",
+        target: { namespace: "shop", name: "*" },
+      });
+      expect(result.record.diff).toContain("-  - shop/a\n-  - shop/b");
+      expect(JSON.stringify(records)).not.toContain("hunter2");
+    });
+
+    it("asks about a lock on one of the objects of a collection delete", async () => {
+      locks = [
+        lockOn({ scope: "object", target: { kind: "Configmaps", namespace: "shop", name: "b" } }),
+        lockOn({ scope: "object", target: { kind: "Configmaps", namespace: "shop", name: "c" } }),
+      ];
+      vi.mocked(dependencies.ask).mockResolvedValue(false);
+
+      const result = await send(`${configMaps}?labelSelector=app%3Dweb`);
+
+      expect(result.prepared.locks.map((lock) => lock.target.name)).toEqual(["b"]);
+      expect(result.outcome.result).toBe("cancelled");
+      expect(left()).toEqual(["a", "b", "c"]);
+    });
+
+    it("asks when the objects of a collection delete cannot be listed", async () => {
+      const kube: KubeAccess = async (request) => {
+        if (request.method === "GET" && request.path === configMaps) throw new KubeRequestError("forbidden", 403);
+
+        return server.kube(request);
+      };
+
+      pipeline = new ChangePipeline({ ...dependencies, kube });
+      vi.mocked(dependencies.ask).mockResolvedValue(false);
+      await send(configMaps);
+
+      expect(dependencies.ask).toHaveBeenCalledTimes(1);
+      expect(left()).toEqual(["a", "b", "c"]);
+    });
+
+    it.each([
+      ["uid", { uid: "uid-before" }],
+      ["resourceVersion", { resourceVersion: "1" }],
+    ])(
+      "does not delete an object that is not the one its %s precondition names, nor asks to",
+      async (_, preconditions) => {
+        const result = await send(`${configMaps}/a`, { preconditions });
+
+        expect(result.outcome).toMatchObject({ result: "failed" });
+        expect(dependencies.ask).not.toHaveBeenCalled();
+        expect(left()).toEqual(["a", "b", "c"]);
+      },
+    );
+
+    it("deletes an object that its preconditions name, and sends them along", async () => {
+      await send(`${configMaps}/a`, { preconditions: { uid: "uid-a" }, propagationPolicy: "Orphan" });
+
+      expect(left()).toEqual(["b", "c"]);
+      expect(server.writes().at(-1)?.body).toMatchObject({
+        propagationPolicy: "Orphan",
+        preconditions: { uid: "uid-a", resourceVersion: expect.any(String) },
+      });
+    });
   });
 });

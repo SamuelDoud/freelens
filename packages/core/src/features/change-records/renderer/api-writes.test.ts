@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { changeOfApiWrite, parseApiPath } from "./api-writes";
 
 import type { KubeApiResource } from "../../../common/rbac";
+import type { ApiWrite } from "./api-writes";
 
 const known: KubeApiResource[] = [
   { kind: "Deployment", group: "apps", apiName: "deployments", namespaced: true, version: "v1" },
@@ -103,9 +104,103 @@ describe("writes of the frame's API", () => {
       {
         method: "DELETE",
         path: "/api/v1/namespaces/a",
+        query: { propagationPolicy: "Background" },
         options: { propagationPolicy: "Background", gracePeriodSeconds: 0 },
       },
     ]);
+  });
+
+  const configMap = "/api/v1/namespaces/a/configmaps/c";
+
+  it.each<[string, ApiWrite]>([
+    ["the query of a delete", { method: "del", path: configMap, query: { dryRun: "All" } }],
+    ["the query as a list", { method: "del", path: configMap, query: { dryRun: ["All"] } }],
+    ["the path of a delete", { method: "del", path: `${configMap}?dryRun=All` }],
+    ["the DeleteOptions of a delete", { method: "del", path: configMap, data: { dryRun: ["All"] } }],
+    ["the query of a collection delete", { method: "del", path: "/api/v1/namespaces/a/configmaps?dryRun=All" }],
+    ["the query of a create", { method: "post", path: "/api/v1/namespaces/a/configmaps", query: { dryRun: "All" } }],
+    ["the query of an update", { method: "put", path: configMap, query: { dryRun: "All" } }],
+    ["the path of a patch", { method: "patch", path: `${configMap}?fieldManager=x&dryRun=All` }],
+    [
+      "the DeleteOptions of an eviction",
+      { method: "post", path: "/api/v1/namespaces/a/pods/p/eviction", data: { deleteOptions: { dryRun: ["All"] } } },
+    ],
+    // The API server refuses it: it is not for the pipeline to make it a write.
+    ["a value that is not known", { method: "del", path: configMap, query: { dryRun: "true" } }],
+  ])("leaves out a dry run: in %s", (_, write) => {
+    expect(changeOfApiWrite(write, known)).toBeUndefined();
+  });
+
+  it.each<[string, ApiWrite]>([
+    ["a query without a value for it", { method: "del", path: configMap, query: { dryRun: undefined } }],
+    ["an empty list", { method: "del", path: configMap, data: { dryRun: [] } }],
+    // The API server creates and updates these: dryRun is a field of the object there.
+    ["a created object", { method: "post", path: "/apis/x.io/v1/namespaces/a/jobs", data: { dryRun: ["All"] } }],
+    ["an updated object", { method: "put", path: "/apis/x.io/v1/namespaces/a/jobs/j", data: { dryRun: true } }],
+  ])("does not take for a dry run: %s", (_, write) => {
+    expect(changeOfApiWrite(write, known)).toBeDefined();
+  });
+
+  it("keeps every DeleteOptions field, and the body's over the default in the query", () => {
+    const data = {
+      kind: "DeleteOptions",
+      apiVersion: "v1",
+      propagationPolicy: "Orphan",
+      preconditions: { uid: "u-1", resourceVersion: "7" },
+      ignoreStoreReadErrorWithClusterBreakingPotential: true,
+    };
+    const change = changeOfApiWrite(
+      { method: "del", path: configMap, query: { propagationPolicy: "Background" }, data },
+      known,
+    );
+
+    expect(change?.writes).toEqual([expect.objectContaining({ options: data })]);
+    expect(change?.noPrecondition).toBe(true);
+  });
+
+  it("reads the options and preconditions of a delete without a body from its query, as the API server does", () => {
+    expect(
+      changeOfApiWrite(
+        {
+          method: "del",
+          path: `${configMap}?uid=u-1&gracePeriodSeconds=0`,
+          query: { propagationPolicy: "Foreground" },
+        },
+        known,
+      )?.writes,
+    ).toEqual([
+      {
+        method: "DELETE",
+        path: configMap,
+        query: { uid: "u-1", gracePeriodSeconds: "0", propagationPolicy: "Foreground" },
+        options: { propagationPolicy: "Foreground", gracePeriodSeconds: 0, preconditions: { uid: "u-1" } },
+      },
+    ]);
+  });
+
+  it("keeps the selectors of a collection delete, and names them", () => {
+    const change = changeOfApiWrite(
+      {
+        method: "del",
+        path: "/api/v1/namespaces/a/configmaps?labelSelector=app%3Dweb",
+        query: { fieldSelector: "x=y" },
+      },
+      known,
+    );
+
+    expect(change).toMatchObject({
+      action: "delete",
+      summary: "Delete ConfigMap a/* with app=web and x=y",
+      writes: [
+        {
+          method: "DELETE",
+          path: "/api/v1/namespaces/a/configmaps",
+          query: { labelSelector: "app=web", fieldSelector: "x=y" },
+          collection: true,
+        },
+      ],
+    });
+    expect(change?.objectPath).toBeUndefined();
   });
 
   it("leaves out what changes no object: reviews, proxies, tokens", () => {

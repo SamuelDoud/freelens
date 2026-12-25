@@ -29,6 +29,15 @@ export const patchContentTypes: Record<PatchType, string> = {
   apply: "application/apply-patch+yaml",
 };
 
+/** The DeleteOptions of a DELETE; the ones the pipeline does not know are sent as they are. */
+export interface ChangeDeleteOptions {
+  readonly propagationPolicy?: string;
+  readonly gracePeriodSeconds?: number;
+  /** What the caller demands of the object. It is never replaced by a newer version. */
+  readonly preconditions?: { readonly uid?: string; readonly resourceVersion?: string };
+  readonly [option: string]: unknown;
+}
+
 /** One request of a change. The first of a change is the one its diff and precondition are about. */
 export type ChangeWrite =
   | { readonly method: "PATCH"; readonly path: string; readonly patchType: PatchType; readonly body: unknown }
@@ -37,7 +46,10 @@ export type ChangeWrite =
   | {
       readonly method: "DELETE";
       readonly path: string;
-      readonly options?: { readonly propagationPolicy?: string; readonly gracePeriodSeconds?: number };
+      readonly query?: Record<string, unknown>;
+      readonly options?: ChangeDeleteOptions;
+      /** The path is of a list: it deletes every object that the selectors in the query match. */
+      readonly collection?: boolean;
     }
   | {
       /** A change made another way than by one request, helm say: `perform(true)` is its dry run. */
@@ -226,13 +238,21 @@ const toRequest = (write: ChangeWrite, options: { dryRun: boolean; tag: string; 
       return {
         method: "DELETE",
         path: write.path,
+        ...(write.query ? { query: write.query as KubeRequest["query"] } : {}),
         // The API server ignores the query of a DELETE that has a body: with dryRun in the query it deletes the object.
         body: {
           kind: "DeleteOptions",
           apiVersion: "v1",
           ...(write.options ?? {}),
           ...(options.dryRun ? { dryRun: ["All"] } : {}),
-          ...(options.resourceVersion ? { preconditions: { resourceVersion: options.resourceVersion } } : {}),
+          ...(options.resourceVersion || write.options?.preconditions
+            ? {
+                preconditions: {
+                  ...(options.resourceVersion ? { resourceVersion: options.resourceVersion } : {}),
+                  ...write.options?.preconditions,
+                },
+              }
+            : {}),
         },
         changeTag: options.tag,
       } satisfies KubeRequest;
@@ -240,6 +260,14 @@ const toRequest = (write: ChangeWrite, options: { dryRun: boolean; tag: string; 
       throw new Error("A custom write has no request");
   }
 };
+
+/** A list of what a collection delete deletes, by name: the whole objects would fill the record. */
+const namesOf = (list: RawObject): RawObject => ({
+  kind: list.kind,
+  items: ((list.items ?? []) as RawObject[]).map((item) =>
+    [item.metadata?.namespace, item.metadata?.name].filter(Boolean).join("/"),
+  ),
+});
 
 /** What the object is after a write; a Status says nothing about it. */
 const afterOf = (result: RawObject | undefined) => (result?.kind === "Status" ? undefined : result);
@@ -287,9 +315,13 @@ const withoutStatus = (object: RawObject): RawObject => {
 export class ChangePipeline {
   constructor(private readonly dependencies: ChangePipelineDependencies) {}
 
-  private async get(path: string): Promise<RawObject | undefined> {
+  private async get(path: string, query?: Record<string, unknown>): Promise<RawObject | undefined> {
     try {
-      return await this.dependencies.kube({ method: "GET", path });
+      return await this.dependencies.kube({
+        method: "GET",
+        path,
+        ...(query ? { query: query as KubeRequest["query"] } : {}),
+      });
     } catch (error) {
       const failure = toKubeRequestError(error);
 
@@ -345,17 +377,32 @@ export class ChangePipeline {
     const tag = changeTagOf(id, via);
     const [primary] = request.writes;
     const current = request.objectPath ? await this.get(request.objectPath) : undefined;
+    const collection =
+      primary?.method === "DELETE" && primary.collection
+        ? await this.get(primary.path, primary.query).catch(() => undefined)
+        : undefined;
+    const deletesCollection = primary?.method === "DELETE" && Boolean(primary.collection);
     const diffPath = primary ? diffPathOf(request, primary) : undefined;
     // A POST makes a new object (a Job of a CronJob, an eviction): there is nothing before it.
     const before =
       primary?.method === "POST"
         ? undefined
-        : diffPath && diffPath !== request.objectPath
-          ? await this.get(diffPath).catch(() => undefined)
-          : current;
+        : deletesCollection
+          ? collection && namesOf(collection)
+          : diffPath && diffPath !== request.objectPath
+            ? await this.get(diffPath).catch(() => undefined)
+            : current;
     const currentResourceVersion: string | undefined = before?.metadata?.resourceVersion;
     const usesPrecondition =
-      !request.noPrecondition && primary !== undefined && primary.method !== "POST" && primary.method !== "CUSTOM";
+      !request.noPrecondition &&
+      primary !== undefined &&
+      primary.method !== "POST" &&
+      primary.method !== "CUSTOM" &&
+      // The API server checks the precondition of a collection delete on each object, not on the list.
+      !deletesCollection;
+    // Another object has the name now: no version of it is the one the caller asked to delete.
+    const ownUid = primary?.method === "DELETE" ? primary.options?.preconditions?.uid : undefined;
+    const isAnotherObject = !deletesCollection && ownUid !== undefined && ownUid !== before?.metadata?.uid;
     const seen = usesPrecondition ? (request.seenResourceVersion ?? currentResourceVersion) : undefined;
     let locksUnknown: string | undefined;
     const [owners, locks, me] = await Promise.all([
@@ -367,12 +414,27 @@ export class ChangePipeline {
       }),
       this.me(),
     ]);
-    const blocking = blockingLocks(
-      locks,
-      { ...request.target, owners },
-      { user: me.actor.username, host: me.host },
-      this.dependencies.now(),
+
+    // A collection delete is under the locks of every object that it deletes.
+    const covered = deletesCollection
+      ? [
+          request.target,
+          ...((collection?.items ?? []) as RawObject[]).map((item) => ({
+            kind: request.target.kind,
+            namespace: item.metadata?.namespace,
+            name: item.metadata?.name,
+            owners: impliedOwners(item),
+          })),
+        ]
+      : [{ ...request.target, owners }];
+    const holder = { user: me.actor.username, host: me.host };
+    const blocking = locks.filter((lock) =>
+      covered.some((object) => blockingLocks([lock], object, holder, this.dependencies.now()).length > 0),
     );
+
+    if (deletesCollection && !collection) {
+      locksUnknown ??= "the objects it deletes could not be listed";
+    }
 
     const dryRunOnce = async (resourceVersion: string | undefined) => {
       if (!primary) {
@@ -407,7 +469,7 @@ export class ChangePipeline {
       } catch (error) {
         const failure = toKubeRequestError(error);
 
-        if (failure.code === 409 && resourceVersion !== undefined) {
+        if (failure.code === 409 && resourceVersion !== undefined && !isAnotherObject) {
           return { conflict: failure };
         }
 
