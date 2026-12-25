@@ -35,6 +35,11 @@ export interface StoredHelmRelease {
    * Not part of what Helm stores: the version of the Secret or ConfigMap the release was read from.
    */
   resourceVersion?: string;
+
+  /**
+   * Not part of what Helm stores: the namespace of that Secret or ConfigMap.
+   */
+  storageNamespace?: string;
 }
 
 interface StoredReleaseObject {
@@ -156,7 +161,11 @@ const requestStoredHelmReleasesInjectable = getInjectable({
 
         // A failed upgrade leaves the previous revision deployed: keep the latest one, as `helm ls` does.
         if ((latest.get(key)?.version ?? -1) < release.version) {
-          latest.set(key, { ...release, resourceVersion: object.metadata?.resourceVersion });
+          latest.set(key, {
+            ...release,
+            resourceVersion: object.metadata?.resourceVersion,
+            storageNamespace: object.metadata?.namespace,
+          });
         }
       }
 

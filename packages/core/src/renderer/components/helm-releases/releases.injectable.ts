@@ -22,9 +22,12 @@ import type { HelmReleaseObject } from "./release-objects/helm-release-object-ap
 // When more releases than this have changed, all of them are read again, rather than each one by its name.
 const maxReadsByName = 10;
 
+// Where a release is stored, which is not always the namespace it is in.
+const getStorageId = (release: HelmRelease) => `${release.storageNamespace ?? release.getNs()}/${release.getName()}`;
+
 /**
- * The ids of the releases that were read from another version of their release object than the current one, that have
- * no release object any more, or that are not in `releases` yet.
+ * The storage ids of the releases that were read from another version of their release object than the current one,
+ * that have no release object any more, or that are not in `releases` yet.
  */
 const getOutdatedIds = (releases: HelmRelease[], objects: HelmReleaseObject[]) => {
   const latest = new Map<string, { revision: number; resourceVersion: string }>();
@@ -39,13 +42,30 @@ const getOutdatedIds = (releases: HelmRelease[], objects: HelmReleaseObject[]) =
     }
   }
 
-  const listed = new Map(releases.map((release) => [release.getId(), release]));
+  const listed = new Map(releases.map((release) => [getStorageId(release), release]));
 
   return new Set(
     [...listed.keys(), ...latest.keys()].filter(
       (id) => listed.get(id)?.resourceVersion !== latest.get(id)?.resourceVersion,
     ),
   );
+};
+
+/**
+ * The latest revision of each release: one whose release object was copied to another namespace is stored twice.
+ */
+const getLatestRevisions = (releases: HelmRelease[]) => {
+  const latest = new Map<string, HelmRelease>();
+
+  for (const release of releases) {
+    const other = latest.get(release.getId());
+
+    if (!other || release.getRevision() > other.getRevision()) {
+      latest.set(release.getId(), release);
+    }
+  }
+
+  return [...latest.values()];
 };
 
 const releasesInjectable = getInjectable({
@@ -105,8 +125,8 @@ const releasesInjectable = getInjectable({
       const updated = await Promise.all([...outdatedIds].map((id) => read(...(id.split("/") as [string, string]))));
 
       return sortBy(
-        [...releases.filter((release) => !outdatedIds.has(release.getId())), ...updated.flat()],
-        ["name", "namespace"],
+        [...releases.filter((release) => !outdatedIds.has(getStorageId(release))), ...updated.flat()],
+        ["name", "namespace", "storageNamespace"],
       );
     };
 
@@ -127,7 +147,7 @@ const releasesInjectable = getInjectable({
           ]),
         );
 
-        return (await Promise.all(reads.values())).flat();
+        return getLatestRevisions((await Promise.all(reads.values())).flat());
       },
       valueWhenPending: [],
       betweenUpdates: "show-latest-value",

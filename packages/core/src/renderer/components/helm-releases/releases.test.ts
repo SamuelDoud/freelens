@@ -25,20 +25,28 @@ interface Revision {
   version: number;
   status: string;
   resourceVersion: string;
+  storageNamespace: string;
 }
 
 let changes = 0;
 
 /** A revision of a release as it is after a change in the cluster. */
-const revision = (namespace: string, name: string, version: number, status = "deployed"): Revision => ({
+const revision = (
+  namespace: string,
+  name: string,
+  version: number,
+  status = "deployed",
+  storageNamespace = namespace,
+): Revision => ({
   namespace,
   name,
   version,
   status,
   resourceVersion: String(++changes),
+  storageNamespace,
 });
 
-const toReleaseObject = ({ namespace, name, version, status, resourceVersion }: Revision) =>
+const toReleaseObject = ({ storageNamespace: namespace, name, version, status, resourceVersion }: Revision) =>
   new HelmReleaseObject({
     kind: "PartialObjectMetadata",
     apiVersion: "meta.k8s.io/v1",
@@ -52,8 +60,14 @@ const toReleaseObject = ({ namespace, name, version, status, resourceVersion }: 
     },
   });
 
-const isLater = (other: Revision, release: Revision) =>
-  other.namespace === release.namespace && other.name === release.name && other.version > release.version;
+/** As main does, keeps the latest revision of each release, and the first one of two that are equal. */
+const isLatest = (release: Revision, index: number, all: Revision[]) =>
+  !all.some(
+    (other, otherIndex) =>
+      other.namespace === release.namespace &&
+      other.name === release.name &&
+      (other.version > release.version || (other.version === release.version && otherIndex < index)),
+  );
 
 describe("the list of Helm releases", () => {
   let stored: Revision[];
@@ -109,9 +123,9 @@ describe("the list of Helm releases", () => {
             callWasSuccessful: true,
             response: stored
               .filter((release) => release.status !== "superseded")
-              .filter((release) => !namespace || release.namespace === namespace)
+              .filter((release) => !namespace || release.storageNamespace === namespace)
               .filter((release) => !name || release.name === name)
-              .filter((release) => !stored.some((other) => isLater(other, release)))
+              .filter(isLatest)
               .sort((left, right) => (left.name < right.name ? -1 : 1))
               .map(({ version, ...release }) => ({
                 ...release,
@@ -220,6 +234,70 @@ describe("the list of Helm releases", () => {
 
       expect(reads).toEqual([]);
       expect(releases.pending.get()).toBe(false);
+    });
+
+    describe("when the Secret of a release was copied to another namespace", () => {
+      beforeEach(async () => {
+        stored.push(revision("ns-1", "a", 2, "deployed", "ns-3"));
+        await receiveReleaseObjects();
+        await answerReads();
+      });
+
+      it("shows the release once", () => {
+        expect(reads).toEqual(["ns-3/a"]);
+        expect(shown()).toEqual(["ns-1/a 2 deployed", "ns-2/b 1 deployed", "ns-2/d 1 failed"]);
+      });
+
+      it("does not read the copy again when another release changes", async () => {
+        reads.length = 0;
+        stored.push(revision("ns-2", "b", 2));
+        await receiveReleaseObjects();
+        await answerReads();
+
+        expect(reads).toEqual(["ns-2/b"]);
+        expect(shown()).toEqual(["ns-1/a 2 deployed", "ns-2/b 2 deployed", "ns-2/d 1 failed"]);
+      });
+
+      it("shows the latest revision of the two", async () => {
+        stored.push(revision("ns-1", "a", 3, "failed"));
+        await receiveReleaseObjects();
+        await answerReads();
+
+        expect(shown()).toEqual(["ns-1/a 3 failed", "ns-2/b 1 deployed", "ns-2/d 1 failed"]);
+      });
+
+      it("still shows the copy when the original is uninstalled", async () => {
+        stored = stored.filter((release) => release.storageNamespace !== "ns-1");
+        await receiveReleaseObjects();
+        await answerReads();
+
+        expect(shown()).toEqual(["ns-1/a 2 deployed", "ns-2/b 1 deployed", "ns-2/d 1 failed"]);
+      });
+
+      it("shows the release once when both namespaces are selected", async () => {
+        runInAction(() =>
+          Object.assign(clusterContext, { contextNamespaces: ["ns-1", "ns-3"], hasSelectedAll: false }),
+        );
+        await flushPromises();
+        await answerReads();
+
+        expect(shown()).toEqual(["ns-1/a 2 deployed"]);
+      });
+    });
+
+    it("reads only the changed release when the releases are stored in another namespace than their own", async () => {
+      stored = stored.map((release) => ({ ...release, storageNamespace: "flux-system" }));
+      releases.invalidate();
+      await receiveReleaseObjects();
+      await answerReads();
+      reads.length = 0;
+
+      stored.push(revision("ns-2", "b", 2, "deployed", "flux-system"));
+      await receiveReleaseObjects();
+      await answerReads();
+
+      expect(reads).toEqual(["flux-system/b"]);
+      expect(shown()).toEqual(["ns-1/a 2 deployed", "ns-2/b 2 deployed", "ns-2/d 1 failed"]);
     });
 
     it("reads all releases at once when many have changed", async () => {

@@ -28,6 +28,7 @@ export const toHelmRelease = (release: ListedHelmRelease): HelmRelease => ({
   name: release.name,
   updated: release.updated,
   resourceVersion: release.resourceVersion,
+  storageNamespace: release.storageNamespace,
 
   getId() {
     return `${this.namespace}/${this.name}`;

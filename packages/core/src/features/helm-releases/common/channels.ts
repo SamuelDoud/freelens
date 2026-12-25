@@ -59,6 +59,12 @@ export interface ListedHelmRelease {
    * The version of the Secret or ConfigMap the release was read from.
    */
   resourceVersion?: string;
+
+  /**
+   * The namespace of that Secret or ConfigMap. It is not `namespace` when the release is stored apart from its
+   * resources, as Flux does with a target namespace, or when the object was copied to another namespace.
+   */
+  storageNamespace?: string;
 }
 
 export interface ListHelmReleasesArgs {

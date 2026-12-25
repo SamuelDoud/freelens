@@ -224,7 +224,9 @@ describe("reading helm releases from their secrets and configmaps", () => {
       chart: { metadata: { name: "c", version: "1.0.0", appVersion: "2.0" } },
     };
     const k8sRequest = vi.fn(async (_cluster: unknown, path: string) => ({
-      items: path.includes("/secrets?") ? [{ ...secret(stored), metadata: { resourceVersion: "7" } }] : [],
+      items: path.includes("/secrets?")
+        ? [{ ...secret(stored), metadata: { namespace: "some-storage", resourceVersion: "7" } }]
+        : [],
     }));
 
     di.override(k8sRequestInjectable, () => k8sRequest);
@@ -251,6 +253,7 @@ describe("reading helm releases from their secrets and configmaps", () => {
       chart: "c-1.0.0",
       app_version: "2.0",
       resourceVersion: "7",
+      storageNamespace: "some-storage",
     };
 
     expect(result).toMatchObject({ callWasSuccessful: true, response: { listed: row } });
