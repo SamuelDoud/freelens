@@ -112,7 +112,8 @@ export class InlineChange {
 
   /**
    * Makes the change that the preview shows. Resolves with the result, or undefined when the object
-   * changed since: the preview then shows the change again, on top of the new version.
+   * changed since: the preview then shows the change again, on top of the new version. It makes
+   * nothing, and resolves with undefined, when the change is cancelled before the write is sent.
    */
   async commit(): Promise<ChangeRunResult | undefined> {
     const request = this.request;
@@ -120,6 +121,10 @@ export class InlineChange {
     if (!request) {
       return undefined;
     }
+
+    const generation = this.generation;
+    // The user cancelled, or chose another change, while this one was prepared: it is not theirs any more.
+    const isStale = () => generation !== this.generation;
 
     clearTimeout(this.timer);
     runInAction(() => {
@@ -132,9 +137,9 @@ export class InlineChange {
       // A change prepared only now is one the user has not seen: if it has something to say, the
       // dialog shows it and the button then reads "Scale anyway".
       if (!prepared) {
-        prepared = await this.prepare(request, this.generation);
+        prepared = await this.prepare(request, generation);
 
-        if (needsSayOf(prepared)) {
+        if (isStale() || needsSayOf(prepared)) {
           return undefined;
         }
       }
@@ -148,12 +153,12 @@ export class InlineChange {
 
         prepared = await this.prepare(
           { ...request, seenResourceVersion: prepared.resourceVersion },
-          this.generation,
+          generation,
           prepared,
         );
 
         // The object changed in a way the user has to see: the dialog shows it, and they decide again.
-        if (needsSayOf(prepared)) {
+        if (isStale() || needsSayOf(prepared)) {
           return undefined;
         }
       }

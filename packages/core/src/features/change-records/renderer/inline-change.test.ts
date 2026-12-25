@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { InlineChange } from "./inline-change";
 
 import type { ChangePipeline, ChangeRequest, PreparedChange } from "./change-pipeline";
@@ -26,7 +26,7 @@ const lock = { holderIdentity: "alex on desk" } as PreparedChange["locks"][numbe
 const changeWith = (next: PreparedChange) => {
   const pipeline = {
     prepare: vi.fn(async () => next),
-    commit: vi.fn(async () => ({ outcome: { result: "succeeded" } })),
+    commit: vi.fn(async (): Promise<unknown> => ({ outcome: { result: "succeeded" } })),
   };
 
   return { pipeline, change: new InlineChange(() => pipeline as unknown as ChangePipeline) };
@@ -74,5 +74,73 @@ describe("an inline change", () => {
     expect(await change.commit()).toBeDefined();
     expect(pipeline.commit).toHaveBeenCalledTimes(1);
     change.cancel();
+  });
+
+  describe("while it is prepared on commit, after its preview failed", () => {
+    const failedPreview = async () => {
+      vi.useFakeTimers();
+
+      const { pipeline, change } = changeWith(prepared());
+      let finishPreparing = (_: PreparedChange) => {};
+
+      pipeline.prepare.mockRejectedValueOnce(new Error("no connection"));
+      change.set(request);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(change.error).toBe("no connection");
+      pipeline.prepare.mockImplementationOnce(() => new Promise((resolve) => (finishPreparing = resolve)));
+
+      const committed = change.commit();
+
+      return { pipeline, change, committed, finishPreparing: () => finishPreparing(prepared()) };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("is not made when the user cancels", async () => {
+      const { pipeline, change, committed, finishPreparing } = await failedPreview();
+
+      change.cancel();
+      finishPreparing();
+
+      expect(await committed).toBeUndefined();
+      expect(pipeline.commit).not.toHaveBeenCalled();
+      expect(change.committing).toBe(false);
+    });
+
+    it("is not made when the user chooses another change", async () => {
+      const { pipeline, change, committed, finishPreparing } = await failedPreview();
+
+      change.set({ ...request, summary: "Scale web to 0" });
+      finishPreparing();
+
+      expect(await committed).toBeUndefined();
+      expect(pipeline.commit).not.toHaveBeenCalled();
+      change.cancel();
+    });
+
+    it("is made when the user waits", async () => {
+      const { pipeline, committed, finishPreparing } = await failedPreview();
+
+      finishPreparing();
+
+      expect(await committed).toBeDefined();
+      expect(pipeline.commit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("is not made again after a conflict when the user cancelled in the meantime", async () => {
+    const { pipeline, change } = changeWith(prepared());
+
+    pipeline.commit.mockImplementationOnce(async () => {
+      change.cancel();
+
+      return { outcome: { result: "conflict" }, conflict: new Error("conflict") };
+    });
+    change.set(request);
+
+    expect(await change.commit()).toBeUndefined();
+    expect(pipeline.commit).toHaveBeenCalledTimes(1);
   });
 });
