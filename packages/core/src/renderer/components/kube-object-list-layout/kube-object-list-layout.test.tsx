@@ -231,6 +231,50 @@ describe("kube-object-list-layout", () => {
       expect(highlighted()).toBe(null);
     });
 
+    it("looks no object up while no details and no menu are open", () => {
+      const makePod = (name: string, resourceVersion: string) =>
+        new Pod({
+          apiVersion: "v1",
+          kind: "Pod",
+          metadata: {
+            name,
+            namespace: "default",
+            uid: `uid-${name}`,
+            resourceVersion,
+            selfLink: `/api/v1/namespaces/default/pods/${name}`,
+          },
+          spec: { containers: [] },
+        });
+
+      di.override(kubeSelectedUrlParamInjectable, () => ({ get: () => "" }));
+      runInAction(() => podStore.items.replace([makePod("a", "1"), makePod("b", "1")]));
+
+      // The first lookup after a change indexes every object of the store.
+      const getByPath = vi.spyOn(podStore, "getByPath");
+      const result = render(
+        <KubeObjectListLayout
+          className="Pods"
+          store={podStore}
+          items={podStore.items}
+          isReady
+          virtual={false}
+          renderHeaderTitle="Pods"
+          renderTableContents={(pod) => [
+            <span key="pod" data-testid="pod">{`${pod.getName()} ${pod.getResourceVersion()}`}</span>,
+          ]}
+        />,
+      );
+
+      act(() => runInAction(() => podStore.items.replace([makePod("a", "2"), makePod("b", "1")])));
+
+      expect(result.queryAllByTestId("pod").map((cell) => cell.textContent)).toEqual(["a 2", "b 1"]);
+      expect(getByPath).not.toHaveBeenCalled();
+
+      act(() => result.getByTestId("icon-for-menu-actions-for-kube-object-menu-for-uid-a").click());
+
+      expect(getByPath).toHaveBeenCalledWith("/api/v1/namespaces/default/pods/a");
+    });
+
     describe("given the real URL parameters and a search filter", () => {
       const pods = Array.from(
         { length: 10 },

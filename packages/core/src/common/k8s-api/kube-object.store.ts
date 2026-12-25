@@ -15,6 +15,7 @@ import { ItemStore } from "../item.store";
 import { diffByIdentity, KeyedItemIndex } from "../keyed-item-index";
 import { isForbidden } from "./is-forbidden";
 import { ItemOrder } from "./item-order";
+import { createItemsIndex } from "./items-index";
 
 import type { FetchRequestInit as RequestInit } from "@freelensapp/json-api";
 import type {
@@ -47,6 +48,11 @@ import type { WatchReconnect } from "./watch-reconnect";
 class ItemLookupIndexes<K extends KubeObject> {
   readonly byId = new KeyedItemIndex<K>((item) => item.getId());
   readonly byPath = new KeyedItemIndex<K>((item) => item.selfLink);
+
+  clear() {
+    this.byId.clear();
+    this.byPath.clear();
+  }
 }
 
 /**
@@ -443,19 +449,30 @@ export class KubeObjectStore<
     this.bindWatchEventsUpdater();
   }
 
-  // Lookups by id and self link run once per row of a list (its menu), once per warning of the cluster
-  // overview, and from details and logs. Kept alive because they are also called outside reactions, where
-  // a plain computed would start over on every call. It is replaced whenever `items` changes in any way,
-  // so readers re-run as before, and it is only evaluated for a store that is looked up in at all.
-  private readonly itemLookups = computed(() => new ItemLookups<K>(this.items.slice(), this.lookupIndexes), {
-    keepAlive: true,
-  });
+  // Lookups by id and self link run once per warning of the cluster overview, and from details, menus
+  // and logs. They are also called outside reactions, where a plain computed would start over on every
+  // call. It is replaced whenever `items` changes in any way, so readers re-run as before, and it is
+  // only evaluated for a store that is looked up in at all.
+  private readonly itemLookups = createItemsIndex(
+    () => this.items,
+    (items) => new ItemLookups<K>(items.slice(), this.lookupIndexes),
+  );
   private readonly lookupIndexes = new ItemLookupIndexes<K>();
 
   // TODO: Circular dependency: KubeObjectStore -> ClusterFrameContext -> NamespaceStore -> KubeObjectStore
-  @computed get contextItems(): K[] {
+  get contextItems(): K[] {
+    return this.itemsInContext.get();
+  }
+
+  // Not a plain computed: read outside a reaction, as the linger budget does, it would hold the items
+  // of that moment until the next read, also after the store has let them go.
+  private readonly itemsInContext = createItemsIndex(
+    () => this.items,
+    (items) => this.filterContextItems(items.slice()),
+  );
+
+  private filterContextItems(items: K[]): K[] {
     const namespaces = new Set(this.dependencies.context.contextNamespaces);
-    const items = this.items.slice();
     const isInContext = (item: K) => {
       const itemNamespace = item.getNs();
 
@@ -1281,6 +1298,8 @@ export class KubeObjectStore<
     } finally {
       timing.dispose();
       this.isLoading = false;
+      // Of use between the pages of a load only
+      this.publishedLoad = undefined;
 
       if (generation === this.loadGeneration) {
         this.loadingProgress = undefined;
@@ -1341,6 +1360,8 @@ export class KubeObjectStore<
       }
     }
 
+    this.dropItemCaches();
+
     const merged = this.mergeItems(items, { merge, namespaces: [...loadedNamespaces] });
 
     // What the next publish of this load can build on: the list just stored
@@ -1359,6 +1380,29 @@ export class KubeObjectStore<
       : undefined;
 
     return merged;
+  }
+
+  /**
+   * Lets go of what the store keeps of its items to work out the next change from the last one. A
+   * load, unlike a flush of the watch, makes every object anew, so none of it would save work, and
+   * it would hold the whole previous list in memory until each of the views that read it asks again.
+   */
+  private dropItemCaches() {
+    this.flushIndex = undefined;
+    this.publishedLoad = undefined;
+    this.lastContextItems = undefined;
+    this.lookupIndexes.clear();
+    this.itemCacheClearers.forEach((clear) => clear());
+  }
+
+  private readonly itemCacheClearers: (() => void)[] = [];
+
+  /**
+   * Has `clear` called when the store lets go of its own caches, for an index another store keeps of
+   * these items and brings up to date by the difference. Not part of the extension API.
+   */
+  onItemCachesDropped(clear: () => void) {
+    this.itemCacheClearers.push(clear);
   }
 
   private hasStockMerge(): boolean {
@@ -1452,6 +1496,7 @@ export class KubeObjectStore<
     this.heldVersions.clear();
     this.individuallyLoaded.clear();
     this.isLoadedInPart = false;
+    this.dropItemCaches();
     super.reset();
   }
 
@@ -1486,6 +1531,7 @@ export class KubeObjectStore<
     this.emptiedCount++;
     this.heldVersions.clear();
     this.eventsBuffer.clear();
+    this.dropItemCaches();
     this.items.replace(this.items.filter((item) => this.individuallyLoaded.has(item.getId())));
     this.isLoaded = false;
     this.isLoadedInPart = false;

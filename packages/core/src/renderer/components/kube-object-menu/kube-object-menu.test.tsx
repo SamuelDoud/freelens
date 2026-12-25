@@ -8,7 +8,7 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RenderResult } from "@testing-library/react";
-import type { Mocked } from "vitest";
+import type { Mock, Mocked } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { KubeObject } from "@freelensapp/kube-object";
@@ -31,6 +31,7 @@ import { renderFor } from "../test-utils/renderFor";
 import { KubeObjectMenu } from "./index";
 import kubeObjectDeleteServiceInjectable from "./kube-object-delete-service.injectable";
 import { kubeObjectMenuItemInjectionToken } from "./kube-object-menu-item-injection-token";
+import onKubeObjectContextMenuOpenInjectable from "./on-context-menu-open.injectable";
 
 import type { DiContainer } from "@ogre-tools/injectable";
 import type { UserEvent } from "@testing-library/user-event";
@@ -239,6 +240,60 @@ describe("kube-object-menu", () => {
       await user.click(menuItem);
 
       expect(baseElement).toMatchSnapshot();
+    });
+  });
+
+  describe("given the menu of a row, which is not a toolbar", () => {
+    const createObject = (resourceVersion: string) =>
+      KubeObject.create({
+        apiVersion: "some-api-version",
+        kind: "some-kind",
+        metadata: { uid: "some-uid", name: "some-name", resourceVersion, selfLink: "/foo" },
+      });
+    const itemOnClick = vi.fn();
+    let latestObject: KubeObject;
+    let getByPath: Mock<(path: string) => KubeObject>;
+    let result: RenderResult;
+
+    const rerenderWith = (object: KubeObject) => {
+      latestObject = object;
+      result.rerender(<KubeObjectMenu object={object} />);
+    };
+    const open = () => user.click(screen.getByTestId("icon-for-menu-actions-for-kube-object-menu-for-some-uid"));
+
+    beforeEach(() => {
+      itemOnClick.mockClear();
+      latestObject = createObject("1");
+      getByPath = vi.fn(() => latestObject);
+      di.override(apiManagerInjectable, () => ({ getStore: () => ({ getByPath }) }) as never);
+      di.override(onKubeObjectContextMenuOpenInjectable, () => (object, { menuItems }) => {
+        menuItems.push({ title: `Item of ${object.getResourceVersion()}`, icon: "edit", onClick: itemOnClick });
+      });
+      result = render(<KubeObjectMenu object={latestObject} />);
+    });
+
+    it("does not look the object up while it is closed, also when the object changes", () => {
+      rerenderWith(createObject("2"));
+
+      expect(getByPath).not.toHaveBeenCalled();
+    });
+
+    it("shows the items of the current object when it opens, and when the object changes while it is open", async () => {
+      rerenderWith(createObject("2"));
+      await open();
+      expect(await screen.findByTestId("menu-action-item-of 2-for-/foo")).toBeInTheDocument();
+
+      rerenderWith(createObject("3"));
+      expect(await screen.findByTestId("menu-action-item-of 3-for-/foo")).toBeInTheDocument();
+    });
+
+    it("passes the latest object of the store to the clicked item", async () => {
+      await open();
+
+      latestObject = createObject("2");
+      await user.click(await screen.findByTestId("menu-action-item-of 1-for-/foo"));
+
+      expect(itemOnClick).toHaveBeenCalledWith(latestObject);
     });
   });
 

@@ -5,7 +5,7 @@
  */
 
 import { PodStatusPhase } from "@freelensapp/kube-object";
-import { computed } from "mobx";
+import { createItemsIndex } from "../../../common/k8s-api/items-index";
 import { KubeObjectStore } from "../../../common/k8s-api/kube-object.store";
 
 import type { JobApi } from "@freelensapp/kube-api";
@@ -59,9 +59,9 @@ export class JobStore extends KubeObjectStore<Job, JobApi> {
   }
 
   // The Active column of the CronJobs list asks once per row, and sorting by it
-  // once per CronJob: kept alive, so that the index is built once per change
-  // of the jobs and not once per lookup.
-  private readonly jobsByOwner = computed(() => indexJobsByOwner(this.items), { keepAlive: true });
+  // once per CronJob: the index is built once per change of the jobs and not
+  // once per lookup.
+  private readonly jobsByOwner = createItemsIndex(() => this.items, indexJobsByOwner);
 
   // A copy, so that a caller sorting the result does not change the index.
   getJobsByOwner(cronJob: CronJob): Job[] {

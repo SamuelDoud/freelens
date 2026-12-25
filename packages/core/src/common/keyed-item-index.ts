@@ -127,6 +127,14 @@ export class KeyedItemIndex<T> {
     return this.entries.get(key);
   }
 
+  /** Lets go of the array the index describes, and of its items. */
+  clear(): void {
+    this.entries = new Map();
+    this.described = undefined;
+    this.source = undefined;
+    this.incremental = true;
+  }
+
   /** Whether `items` is something other than the array the index describes, compared item by item. */
   differsFrom(items: readonly T[]): boolean {
     const described = this.described;

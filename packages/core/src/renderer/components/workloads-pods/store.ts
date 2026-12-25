@@ -7,6 +7,7 @@
 import { cpuUnitsToNumber, unitsToBytes } from "@freelensapp/utilities";
 import { computed, observable } from "mobx";
 import { isForbidden } from "../../../common/k8s-api/is-forbidden";
+import { createItemsIndex } from "../../../common/k8s-api/items-index";
 import { KubeObjectStore } from "../../../common/k8s-api/kube-object.store";
 import { RetryBackoff } from "../../utils/retry-backoff";
 
@@ -103,9 +104,8 @@ export class PodStore extends KubeObjectStore<Pod, PodApi> {
   }
 
   // Views look pods up once per row, so a scan of every pod per lookup made
-  // a list of workloads quadratic in the size of the cluster. Kept alive, so
-  // that a lookup outside a reaction does not rebuild the index each time.
-  private readonly indexes = computed(() => indexPods(this.items), { keepAlive: true });
+  // a list of workloads quadratic in the size of the cluster.
+  private readonly indexes = createItemsIndex(() => this.items, indexPods);
 
   /**
    * Completed pods are left out on the API server, so that neither the list

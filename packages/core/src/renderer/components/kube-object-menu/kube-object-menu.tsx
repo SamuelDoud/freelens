@@ -64,8 +64,12 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
   private menuItems = observable.array<KubeObjectContextMenuItem>();
 
   componentDidUpdate(prevProps: Readonly<KubeObjectMenuProps<Kube> & Dependencies>): void {
-    if (prevProps.object !== this.props.object && this.props.object) {
-      this.emitOnContextMenuOpen(this.props.object);
+    const { object, toolbar } = this.props;
+
+    // A menu that was never opened has no items to keep up to date: opening it
+    // creates them.
+    if (prevProps.object !== object && object && (toolbar || this.menuItems.length > 0)) {
+      this.emitOnContextMenuOpen(object);
     }
   }
 
@@ -309,8 +313,9 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
 
   private renderContextMenuItems = (object: KubeObject) => {
     const { apiManager } = this.props;
-    const store = apiManager.getStore(object.selfLink);
-    const latestObject = store?.getByPath(object.selfLink) || object;
+    // Looked up by the click, not by the render: each row of a list renders its
+    // closed menu, and would have the store index its items after every change.
+    const getLatestObject = () => apiManager.getStore(object.selfLink)?.getByPath(object.selfLink) || object;
 
     return [...this.menuItems]
       .reverse() // This is done because the order that we "grow" is right->left
@@ -321,8 +326,8 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
       .map((item, index) => (
         <MenuItem
           key={`context-menu-item-${index}`}
-          onClick={() => item.onClick(latestObject)}
-          data-testid={`menu-action-${item.title.toLowerCase().replace(/\s+/, "-")}-for-${latestObject.selfLink}`}
+          onClick={() => item.onClick(getLatestObject())}
+          data-testid={`menu-action-${item.title.toLowerCase().replace(/\s+/, "-")}-for-${object.selfLink}`}
         >
           <Icon {...item.icon} interactive={this.props.toolbar} tooltip={item.title} />
           <span className="title">{item.title}</span>

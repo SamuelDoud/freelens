@@ -39,6 +39,11 @@ export class DeploymentStore extends KubeObjectStore<Deployment, DeploymentApi> 
     opts?: KubeObjectStoreOptions,
   ) {
     super(dependencies, api, opts);
+
+    dependencies.podStore.onItemCachesDropped(() => {
+      this.podIndex.clear();
+      this.indexedPods.clear();
+    });
   }
 
   protected readonly sorting: ItemSorting<Deployment> = {
