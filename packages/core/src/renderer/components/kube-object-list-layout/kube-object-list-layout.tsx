@@ -17,8 +17,9 @@ import { kubeObjectListLayoutColumnInjectionToken } from "@freelensapp/list-layo
 import { TooltipPosition } from "@freelensapp/tooltip";
 import { cssNames, hasTypedProperty, isDefined, isObject, isString, noop } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { throttle } from "es-toolkit";
 import { sortBy } from "es-toolkit/compat";
-import { computed } from "mobx";
+import { action, computed } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import { getKubeObjectSearchFields } from "../../../features/advanced-search/renderer/kube-object-search-fields";
@@ -311,12 +312,26 @@ class NonInjectedKubeObjectListLayout<
     if (!wrapped) {
       const { kubeObjectDeleteService } = this.props;
       const removeItems = async (items: K[]) => {
-        for (const item of items) {
-          const result = await kubeObjectDeleteService.delete(item, "delete");
+        const removed: K[] = [];
+        // Every change of the selection renders the whole list, so the objects are unselected in
+        // groups: at most every 250 ms, and with the last of them.
+        const unselectRemoved = throttle(
+          action(() => removed.splice(0).forEach((item) => kubeStore.unselect?.(item))),
+          250,
+          { edges: ["trailing"] },
+        );
 
-          if (result.outcome.result === "succeeded") {
-            kubeStore.unselect?.(item);
+        try {
+          for (const item of items) {
+            const result = await kubeObjectDeleteService.delete(item, "delete");
+
+            if (result.outcome.result === "succeeded") {
+              removed.push(item);
+              unselectRemoved();
+            }
           }
+        } finally {
+          unselectRemoved.flush();
         }
       };
 
