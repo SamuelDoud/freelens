@@ -6,6 +6,7 @@
 import { jobApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -43,7 +44,7 @@ function NonInjectedLinkToJob({ name, namespace, getMaybeDetailsUrl, jobApi }: L
   );
 }
 
-export const LinkToJob = withInjectables<Dependencies, LinkToJobProps>(NonInjectedLinkToJob, {
+export const LinkToJob = withInjectables<Dependencies, LinkToJobProps>(observer(NonInjectedLinkToJob), {
   getProps: (di, props) => ({
     ...props,
     getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),

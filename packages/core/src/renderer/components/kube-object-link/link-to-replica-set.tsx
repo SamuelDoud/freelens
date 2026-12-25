@@ -6,6 +6,7 @@
 import { replicaSetApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -48,10 +49,13 @@ function NonInjectedLinkToReplicaSet({
   );
 }
 
-export const LinkToReplicaSet = withInjectables<Dependencies, LinkToReplicaSetProps>(NonInjectedLinkToReplicaSet, {
-  getProps: (di, props) => ({
-    ...props,
-    getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
-    replicaSetApi: di.inject(replicaSetApiInjectable),
-  }),
-});
+export const LinkToReplicaSet = withInjectables<Dependencies, LinkToReplicaSetProps>(
+  observer(NonInjectedLinkToReplicaSet),
+  {
+    getProps: (di, props) => ({
+      ...props,
+      getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),
+      replicaSetApi: di.inject(replicaSetApiInjectable),
+    }),
+  },
+);

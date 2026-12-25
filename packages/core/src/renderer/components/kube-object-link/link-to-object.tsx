@@ -5,6 +5,7 @@
 
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
@@ -51,7 +52,7 @@ function NonInjectedLinkToObject({
   );
 }
 
-export const LinkToObject = withInjectables<Dependencies, LinkToObjectProps>(NonInjectedLinkToObject, {
+export const LinkToObject = withInjectables<Dependencies, LinkToObjectProps>(observer(NonInjectedLinkToObject), {
   getProps: (di, props) => ({
     ...props,
     getMaybeDetailsUrl: di.inject(getMaybeDetailsUrlInjectable),

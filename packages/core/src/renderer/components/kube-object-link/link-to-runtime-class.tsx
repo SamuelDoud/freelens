@@ -6,6 +6,7 @@
 import { runtimeClassApiInjectable } from "@freelensapp/kube-api-specifics";
 import { stopPropagation } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { observer } from "mobx-react";
 import getMaybeDetailsUrlInjectable, {
   type GetMaybeDetailsUrl,
 } from "../kube-detail-params/get-maybe-details-url.injectable";
@@ -46,7 +47,7 @@ function NonInjectedLinkToRuntimeClass({
 }
 
 export const LinkToRuntimeClass = withInjectables<Dependencies, LinkToRuntimeClassProps>(
-  NonInjectedLinkToRuntimeClass,
+  observer(NonInjectedLinkToRuntimeClass),
   {
     getProps: (di, props) => ({
       ...props,
