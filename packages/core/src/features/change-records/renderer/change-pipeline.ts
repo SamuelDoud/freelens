@@ -238,8 +238,10 @@ const toRequest = (write: ChangeWrite, options: { dryRun: boolean; tag: string; 
       return {
         method: "DELETE",
         path: write.path,
-        ...(write.query ? { query: write.query as KubeRequest["query"] } : {}),
-        // The API server ignores the query of a DELETE that has a body: with dryRun in the query it deletes the object.
+        // A dry run says so twice. The API server reads the options of a DELETE from its body, and ignores the
+        // query: with dryRun in the query alone it deletes the object. It reads the query when there is no body,
+        // as behind a gateway that strips the body of a DELETE: with dryRun in the body alone, that deletes it.
+        query: { ...(write.query as KubeRequest["query"]), ...dryRun },
         body: {
           kind: "DeleteOptions",
           apiVersion: "v1",

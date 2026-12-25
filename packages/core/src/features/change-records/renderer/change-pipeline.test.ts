@@ -465,6 +465,17 @@ describe("the change pipeline", () => {
     expect(dependencies.holdLock).not.toHaveBeenCalled();
   });
 
+  it("does not delete an object in the dry run behind a gateway that strips the body of a DELETE", async () => {
+    const throughGateway = new ChangePipeline({
+      ...dependencies,
+      kube: (request) => server.kube(request.method === "DELETE" ? { ...request, body: undefined } : request),
+    });
+    const prepared = await throughGateway.prepare(deleteChange(web()));
+
+    expect(prepared.dryRun).toEqual({ result: "allowed" });
+    expect(server.objects.has(deploymentPath)).toBe(true);
+  });
+
   describe("a delete that an extension sends through the frame's API", () => {
     const configMaps = "/api/v1/namespaces/shop/configmaps";
     const send = (path: string, data?: unknown) => pipeline.run(changeOfApiWrite({ method: "del", path, data }, [])!);
