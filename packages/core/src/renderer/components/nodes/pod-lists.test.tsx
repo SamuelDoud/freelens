@@ -36,7 +36,9 @@ import type { Logger } from "@freelensapp/logger";
 import type { IObservableValue } from "mobx";
 import type { Mock } from "vitest";
 
+import type { SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { DiRender } from "../test-utils/renderFor";
+import type { PodStore } from "../workloads-pods/store";
 
 const allNamespaces = ["default", "kube-system"];
 
@@ -73,6 +75,8 @@ describe("the pod lists of the nodes view", () => {
   let watchPods: Mock<PodApi["watch"]>;
   let showErrorNotification: Mock;
   let render: DiRender;
+  let podStore: PodStore;
+  let subscribeStores: SubscribeStores;
 
   const mount = async (ui: React.ReactElement) => {
     const result = render(ui);
@@ -127,9 +131,10 @@ describe("the pod lists of the nodes view", () => {
     di.override(requestAllNodeMetricsInjectable, () => async () => ({}) as never);
     di.override(showErrorNotificationInjectable, () => showErrorNotification);
     di.override(clusterFrameContextForNamespacedResourcesInjectable, () => clusterContext);
-    di.override(subscribeStoresInjectable, () => new KubeWatchApi({ clusterContext, logger }).subscribeStores);
+    ({ subscribeStores } = new KubeWatchApi({ clusterContext, logger }));
+    di.override(subscribeStoresInjectable, () => subscribeStores);
 
-    const podStore = di.inject(podStoreInjectable);
+    podStore = di.inject(podStoreInjectable);
     const nodeStore = di.inject(nodeStoreInjectable);
 
     listPods = vi.spyOn(podStore.api, "list") as typeof listPods;
@@ -268,5 +273,24 @@ describe("the pod lists of the nodes view", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("leaves the pods of the selected namespace to the Pods list when it is left before the pods are listed", async () => {
+    runInAction(() => selected.set(["kube-system"]));
+    subscribeStores([podStore])();
+    await act(async () => {});
+    listPods.mockImplementation(async ({ onPage } = {}) => {
+      onPage?.({ items: pods.slice(0, 1), loaded: 1, remainingItemCount: 1, resourceVersion: "2", done: false });
+
+      return new Promise(() => {});
+    });
+    const { unmount } = await mount(<NodesRoute />);
+
+    expect(podStore.items).toHaveLength(2);
+    unmount();
+    subscribeStores([podStore]);
+    await act(async () => {});
+
+    expect(podStore.contextItems.map((pod) => pod.getName())).toEqual(["pod-in-kube-system"]);
   });
 });

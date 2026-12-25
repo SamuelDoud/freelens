@@ -35,6 +35,7 @@ import type { Disposer } from "@freelensapp/utilities";
 import type { Patch } from "rfc6902";
 
 import type { ClusterContext } from "../../renderer/cluster-frame-context/cluster-frame-context";
+import type { LoadingProgress } from "../item.store";
 import type { KubeApiResourceDescriptor } from "../rbac";
 import type { NamespaceWatchBudget } from "./namespace-watch-budget";
 import type { WatchReconnect } from "./watch-reconnect";
@@ -312,6 +313,37 @@ const parseResourceVersion = (resourceVersion: string | undefined): bigint | und
   }
 };
 
+/** A load of a store that is under way */
+interface StoreLoad {
+  /** The namespaces it was asked for */
+  readonly namespaces: ReadonlySet<string>;
+  readonly signal: AbortSignal | null | undefined;
+  /** Whether a load that began later lists all that this one does, or the store was emptied: it shows nothing more */
+  isReplaced: boolean;
+  /** How far it is, once it is known to take a while */
+  progress?: LoadingProgress;
+  /** The version of each of its lists, by namespace, "" for the one of the whole cluster */
+  readonly versions: Map<string, bigint>;
+  /**
+   * The namespaces that a load which began later has listed meanwhile, with the version of that list. What the store
+   * holds of them is newer than what this load lists, as the namespace of an object whose details were opened is.
+   */
+  readonly listedSince: Map<string, bigint>;
+}
+
+/** The version a load has listed a namespace at */
+const listedVersion = ({ versions }: StoreLoad, namespace: string) => versions.get(namespace) ?? versions.get("");
+
+const isUnderWay = ({ isReplaced, signal }: StoreLoad) => !isReplaced && !signal?.aborted;
+
+const isSubset = (part: ReadonlySet<string>, whole: ReadonlySet<string>) => {
+  for (const member of part) {
+    if (!whole.has(member)) return false;
+  }
+
+  return true;
+};
+
 export type KubeApiDataFrom<K extends KubeObject, A> =
   A extends KubeApi<K, infer D> ? (D extends KubeJsonApiDataFor<K> ? D : never) : never;
 
@@ -384,16 +416,18 @@ export class KubeObjectStore<
 
   private readonly loadedNamespaces = observable.box<string[]>();
   private readonly watchingController = new AbortController();
-  // Bumped by every loadAll and reset: a progressive publish scheduled by
-  // an older (or reset) load must not put its items back into the store.
-  private loadGeneration = 0;
+  // The loads under way, the oldest first. Those of different namespaces go on side by side: the
+  // details of an object load its namespace while the list of all of them is still streaming in.
+  private readonly loads = new Set<StoreLoad>();
+  private latestLoad: StoreLoad | undefined;
+  private loadCount = 0;
   // Bumped by every reset and release, and not by loads: a load that began
   // before one must not fill the emptied store when it ends, while loads
   // that merely overlap each merge their own namespaces.
   private emptiedCount = 0;
   // The watch events an all-namespaces load caught while it listed, for
   // loadAll to apply once it has merged the load's items.
-  private loadReplay: { generation: number; events: IKubeWatchEvent<D>[] } | undefined;
+  private loadReplay: { load: StoreLoad | undefined; events: IKubeWatchEvent<D>[] } | undefined;
   // The resourceVersion of what the store holds, per namespace ("" for a
   // cluster-wide list): set when a load completes, advanced by the events
   // and bookmarks the store's watches deliver. The API remembers one version
@@ -416,9 +450,13 @@ export class KubeObjectStore<
   // The last list a load stored, see `mergeLoadedItemsIncrementally`.
   private publishedLoad:
     | {
+        load: StoreLoad | undefined;
         writes: number;
         published: K[];
         items: K[];
+        // The items of `published` that the load has not listed so far, by id
+        unlisted: Map<string, K>;
+        listedSince: number;
         merge: boolean;
         requested: string[];
         namespaces: Set<string>;
@@ -426,10 +464,9 @@ export class KubeObjectStore<
       }
     | undefined;
 
-  // What `loadErrors` returns, and the load they are from: a load that a newer
-  // one has replaced reports to its caller, but adds nothing here.
+  // What `loadErrors` returns, and the namespaces each of them is about.
   private readonly lastLoadErrors = observable.array<Error>([], { deep: false });
-  private currentLoad: object | undefined;
+  private readonly loadErrorNamespaces = new WeakMap<Error, ReadonlySet<string>>();
 
   constructor(
     protected readonly dependencies: KubeObjectStoreDependencies,
@@ -527,7 +564,9 @@ export class KubeObjectStore<
    *
    * A load replaces them when it starts, so a load that succeeds clears them,
    * and so does a change of the selected namespaces, which loads the store
-   * again. An aborted load, or one that a newer load has replaced, adds none.
+   * again. A load of some of the selected namespaces replaces the errors of
+   * those alone: the others are still missing. An aborted load, or one that a
+   * newer load has replaced, adds none.
    * A failed list of a watch that lists again adds its error until a list
    * succeeds or the subscription of the watch ends.
    *
@@ -541,13 +580,24 @@ export class KubeObjectStore<
   }
 
   @action
-  private addLoadError(error: unknown) {
+  private addLoadError(error: unknown, namespaces: ReadonlySet<string> = new Set()) {
     const loadError =
       error instanceof Error ? error : new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+
+    if (!this.loadErrorNamespaces.has(loadError)) {
+      this.loadErrorNamespaces.set(loadError, namespaces);
+    }
 
     if (!this.lastLoadErrors.includes(loadError)) {
       this.lastLoadErrors.push(loadError);
     }
+  }
+
+  /** The errors that are about these namespaces and no other */
+  private loadErrorsOf(namespaces: ReadonlySet<string>): Error[] {
+    return this.lastLoadErrors.filter((error) =>
+      isSubset(this.loadErrorNamespaces.get(error) ?? new Set(), namespaces),
+    );
   }
 
   @action
@@ -648,8 +698,8 @@ export class KubeObjectStore<
     const listedNamespaces = loadClusterWide
       ? namespaces
       : namespaces.filter((namespace) => this.dependencies.context.mayList?.(this.resource, namespace) ?? true);
-    const generation = this.loadGeneration;
-    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : listedNamespaces, generation, onProgress);
+    const load = this.latestLoad;
+    const tracker = this.createLoadProgressTracker(loadClusterWide ? [""] : listedNamespaces, load, onProgress);
     let loadWatch: Awaited<ReturnType<typeof this.startLoadWatch>> | undefined;
 
     try {
@@ -690,6 +740,7 @@ export class KubeObjectStore<
 
           const failure = new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
 
+          load?.versions.clear();
           onLoadFailure(failure);
 
           if (keepOnFailure) {
@@ -756,7 +807,7 @@ export class KubeObjectStore<
         // The watch that follows starts where this one is now.
         this.api.setResourceVersion("", caught.resourceVersion);
         this.holdVersion("", caught.resourceVersion);
-        this.loadReplay = { generation, events: caught.events };
+        this.loadReplay = { load, events: caught.events };
       } else if (watchedClusterWide && results.every((result) => result.status === "fulfilled")) {
         // Without a watch started early, the pages left the cluster-wide ("") resourceVersion at whichever
         // namespace snapshot was parsed last. The cluster-wide watch must
@@ -808,6 +859,8 @@ export class KubeObjectStore<
             if (onLoadFailure) {
               const failure = new Error(`Failed to load ${this.api.apiBase}`, { cause: result.reason });
 
+              load?.versions.delete(listedNamespaces[index]);
+              this.loadErrorNamespaces.set(failure, new Set([listedNamespaces[index]]));
               onLoadFailure(failure);
 
               if (keepOnFailure) {
@@ -985,12 +1038,12 @@ export class KubeObjectStore<
    * items received so far (at most every 250ms, the first page at once) so
    * views fill in while the rest streams in, and keeps `loadingProgress`
    * current once the load is known to span more than one page. A snapshot
-   * is never published once a newer load (or a reset) has superseded this
-   * one.
+   * is never published once a newer load of the same namespaces (or a reset)
+   * has superseded this one.
    */
   private createLoadProgressTracker(
     streamNames: string[],
-    generation: number,
+    load: StoreLoad | undefined,
     onProgress: KubeObjectStoreLoadingParams<K>["onProgress"],
   ) {
     const publishIntervalMs = 250;
@@ -1010,7 +1063,7 @@ export class KubeObjectStore<
     const publish = () => {
       publishTimer = undefined;
 
-      if (generation !== this.loadGeneration) {
+      if (load && !isUnderWay(load)) {
         return;
       }
 
@@ -1033,7 +1086,7 @@ export class KubeObjectStore<
     };
 
     const reportProgress = () => {
-      if (generation !== this.loadGeneration) {
+      if (!load || !isUnderWay(load)) {
         return;
       }
 
@@ -1052,7 +1105,8 @@ export class KubeObjectStore<
           : undefined;
 
       if (!fannedOut) {
-        this.loadingProgress = { loaded: accumulated.length, total };
+        load.progress = { loaded: accumulated.length, total };
+        this.showLoadingProgress();
 
         return;
       }
@@ -1060,7 +1114,7 @@ export class KubeObjectStore<
       const done = reported.filter((stream) => stream.done).length;
       const pending = streamCount - done;
 
-      this.loadingProgress = {
+      load.progress = {
         loaded: accumulated.length,
         total,
         namespaces: {
@@ -1070,6 +1124,7 @@ export class KubeObjectStore<
             slow && pending <= namedPendingNamespaces ? streamNames.filter((name) => !streams.get(name)?.done) : [],
         },
       };
+      this.showLoadingProgress();
     };
 
     const slowTimer = fannedOut
@@ -1110,6 +1165,13 @@ export class KubeObjectStore<
             resourceVersion: page.resourceVersion ?? previous?.resourceVersion,
             done: page.done,
           });
+
+          const version = parseResourceVersion(page.resourceVersion);
+
+          if (version !== undefined) {
+            load?.versions.set(stream, version);
+          }
+
           reportProgress();
           schedulePublish();
         },
@@ -1198,24 +1260,24 @@ export class KubeObjectStore<
   }: KubeObjectStoreLoadAllParams = {}): Promise<undefined | K[]> {
     namespaces ??= this.dependencies.context.contextNamespaces;
     this.isLoading = true;
-    const generation = ++this.loadGeneration;
+    const load = this.beginLoad(namespaces, reqInit?.signal);
     const emptiedCount = this.emptiedCount;
-    const timing = startLoadTiming(this.api.apiBase, generation);
+    const timing = startLoadTiming(this.api.apiBase, ++this.loadCount);
     // Asked now: a namespace that appears during the load is loaded on its own
     const coversSelection = this.coversSelection(namespaces);
 
-    const load = {};
-    const isCurrentLoad = () => this.currentLoad === load && !reqInit?.signal?.aborted;
-
-    this.currentLoad = load;
-    this.lastLoadErrors.clear();
+    if (coversSelection) {
+      this.lastLoadErrors.clear();
+    } else {
+      this.loadErrorsOf(load.namespaces).forEach((error) => this.removeLoadError(error));
+    }
 
     // Only when given: without a callback, loadItems throws on a failed list.
     const reportLoadFailure =
       onLoadFailure &&
       ((error: unknown) => {
-        if (isCurrentLoad()) {
-          this.addLoadError(error);
+        if (isUnderWay(load)) {
+          this.addLoadError(error, load.namespaces);
         }
 
         onLoadFailure(error);
@@ -1238,7 +1300,7 @@ export class KubeObjectStore<
             return;
           }
 
-          this.mergeLoadedItems(snapshot, merge, namespaces);
+          this.mergeLoadedItems(snapshot, merge, namespaces, load, false);
           timing.firstItems();
         },
       });
@@ -1247,13 +1309,14 @@ export class KubeObjectStore<
         return undefined;
       }
 
-      this.mergeLoadedItems(items, merge, namespaces);
+      this.mergeLoadedItems(items, merge, namespaces, load);
+      this.noteListed(load);
 
       const replay = this.loadReplay;
 
       this.loadReplay = undefined;
 
-      if (replay?.generation === generation && replay.events.length) {
+      if (replay?.load === load && replay.events.length) {
         // What changed while the namespaces were listed.
         this.eventsBuffer.push(...replay.events);
         this.updateFromEventsBuffer();
@@ -1286,8 +1349,8 @@ export class KubeObjectStore<
       console.warn("[KubeObjectStore] loadAll failed", this.api.apiBase, error);
 
       // With keepOnFailure, the error of a failed list is the one reportLoadFailure has added already.
-      if (isCurrentLoad() && !this.lastLoadErrors.includes(error as Error)) {
-        this.addLoadError(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+      if (isUnderWay(load) && !this.lastLoadErrors.includes(error as Error)) {
+        this.addLoadError(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }), load.namespaces);
       }
 
       if (!keepOnFailure) {
@@ -1297,16 +1360,69 @@ export class KubeObjectStore<
       this.failedLoading = true;
     } finally {
       timing.dispose();
-      this.isLoading = false;
-      // Of use between the pages of a load only
-      this.publishedLoad = undefined;
+      this.loads.delete(load);
+      this.isLoading = [...this.loads].some(isUnderWay);
+      this.showLoadingProgress();
 
-      if (generation === this.loadGeneration) {
-        this.loadingProgress = undefined;
+      // Of use between the pages of a load only
+      if (this.publishedLoad?.load === load) {
+        this.publishedLoad = undefined;
       }
     }
 
     return undefined;
+  }
+
+  private beginLoad(namespaces: string[], signal: AbortSignal | null | undefined): StoreLoad {
+    const load: StoreLoad = {
+      namespaces: new Set(namespaces),
+      signal,
+      isReplaced: false,
+      versions: new Map(),
+      listedSince: new Map(),
+    };
+
+    for (const older of this.loads) {
+      older.isReplaced ||= isSubset(older.namespaces, load.namespaces);
+    }
+
+    this.loads.add(load);
+    this.latestLoad = load;
+
+    return load;
+  }
+
+  /** Tells the loads that began before this one, and go on, which namespaces the store now holds from a newer list. */
+  private noteListed(load: StoreLoad) {
+    for (const older of this.loads) {
+      if (older === load) {
+        break;
+      }
+
+      for (const namespace of load.namespaces) {
+        const version = listedVersion(load, namespace);
+
+        if (version !== undefined) {
+          older.listedSince.set(namespace, version);
+        }
+      }
+    }
+  }
+
+  /** Shows how far the latest load is, leaving out those of namespaces that another load lists too. */
+  private showLoadingProgress() {
+    const loads = [...this.loads].filter(isUnderWay);
+
+    this.loadingProgress = loads.findLast(
+      (load) => !loads.some((other) => other !== load && isSubset(load.namespaces, other.namespaces)),
+    )?.progress;
+  }
+
+  /** What a load under way still lists or shows must not come back into a store that has been emptied. */
+  private replaceLoads() {
+    for (const load of this.loads) {
+      load.isReplaced = true;
+    }
   }
 
   private coversSelection(namespaces: string[]): boolean {
@@ -1339,9 +1455,13 @@ export class KubeObjectStore<
    * requested without naming its namespaces, and merging its (cumulative,
    * in the progressive case) items against only the requested list would
    * keep the previously loaded copies next to the fresh ones.
+   *
+   * Until the load is complete, the items that it has not listed yet stay:
+   * a load that is aborted, or fails, must not leave the store without them.
+   * What a load that began later has listed meanwhile stays in any case.
    */
-  private mergeLoadedItems(items: K[], merge: boolean, namespaces: string[]): K[] {
-    const incremental = this.mergeLoadedItemsIncrementally(items, merge, namespaces);
+  private mergeLoadedItems(items: K[], merge: boolean, namespaces: string[], load?: StoreLoad, isComplete = true): K[] {
+    const incremental = this.mergeLoadedItemsIncrementally(items, merge, namespaces, load, isComplete);
 
     if (incremental) {
       return incremental;
@@ -1360,18 +1480,41 @@ export class KubeObjectStore<
       }
     }
 
+    const listed = load?.listedSince.size ? items.filter((item) => !this.isListedSince(load, item)) : items;
+    const unlisted = new Map<string, K>();
+
+    if (!isComplete || load?.listedSince.size) {
+      const listedIds = new Set(listed.map((item) => item.getId()));
+
+      for (const item of this.items.slice()) {
+        if (
+          !listedIds.has(item.getId()) &&
+          (!merge || !this.api.isNamespaced || loadedNamespaces.has(item.getNs() as string)) &&
+          (!isComplete || this.isListedSince(load, item))
+        ) {
+          unlisted.set(item.getId(), item);
+        }
+      }
+    }
+
     this.dropItemCaches();
 
-    const merged = this.mergeItems(items, { merge, namespaces: [...loadedNamespaces] });
+    const merged = this.mergeItems(unlisted.size ? [...listed, ...unlisted.values()] : listed, {
+      merge,
+      namespaces: [...loadedNamespaces],
+    });
 
     // What the next publish of this load can build on: the list just stored
     // and the items it was made of. Only the stock merge is known to make
     // exactly that list from those items.
     this.publishedLoad = this.hasStockMerge()
       ? {
+          load,
           writes: this.trackItems(),
           published: merged,
           items,
+          unlisted,
+          listedSince: load?.listedSince.size ?? 0,
           merge,
           requested: namespaces,
           namespaces: loadedNamespaces,
@@ -1380,6 +1523,20 @@ export class KubeObjectStore<
       : undefined;
 
     return merged;
+  }
+
+  /** Whether the store holds the namespace of the item from a newer list than the one of this load. */
+  private isListedSince(load: StoreLoad | undefined, item: K): boolean {
+    const namespace = item.getNs() ?? "";
+    const since = load?.listedSince.get(namespace);
+
+    if (!load || since === undefined) {
+      return false;
+    }
+
+    const version = listedVersion(load, namespace);
+
+    return version !== undefined && version < since;
   }
 
   /**
@@ -1421,16 +1578,26 @@ export class KubeObjectStore<
    * `items` since. The new items are sorted among themselves and merged into
    * the stored list, which gives the list a merge of everything would give
    * (equal items stay in the order the load delivered them), without
-   * filtering and sorting what the store already holds.
+   * filtering and sorting what the store already holds. An item the load had
+   * not listed before makes way for the listed one, and once the load is
+   * complete, those it has not listed at all go.
    */
-  private mergeLoadedItemsIncrementally(items: K[], merge: boolean, namespaces: string[]): K[] | undefined {
+  private mergeLoadedItemsIncrementally(
+    items: K[],
+    merge: boolean,
+    namespaces: string[],
+    load: StoreLoad | undefined,
+    isComplete: boolean,
+  ): K[] | undefined {
     const last = this.publishedLoad;
 
     if (
       !last ||
+      last.load !== load ||
       last.writes !== this.trackItems() ||
       last.merge !== merge ||
       last.requested !== namespaces ||
+      last.listedSince !== (load?.listedSince.size ?? 0) ||
       items.length < last.items.length ||
       !this.hasStockMerge()
     ) {
@@ -1443,7 +1610,7 @@ export class KubeObjectStore<
       }
     }
 
-    const added = items.slice(last.items.length);
+    let added = items.slice(last.items.length);
 
     if (merge && this.api.isNamespaced) {
       // Items of a namespace the load had not covered, or without one, would
@@ -1453,11 +1620,29 @@ export class KubeObjectStore<
       }
     }
 
-    const merged = added.length
-      ? new ItemOrder<K>(this.sorting.by, this.sorting.order).merge(last.published, added)
-      : last.published;
+    if (last.listedSince) {
+      added = added.filter((item) => !this.isListedSince(load, item));
+    }
 
-    if (added.length) {
+    const { unlisted } = last;
+    const gone = new Set<K>();
+    const drop = (item: K | undefined) => {
+      if (item) {
+        gone.add(item);
+        unlisted.delete(item.getId());
+      }
+    };
+
+    if (isComplete) {
+      [...unlisted.values()].filter((item) => !this.isListedSince(load, item)).forEach(drop);
+    } else if (unlisted.size) {
+      added.forEach((item) => drop(unlisted.get(item.getId())));
+    }
+
+    const kept = gone.size ? last.published.filter((item) => !gone.has(item)) : last.published;
+    const merged = added.length ? new ItemOrder<K>(this.sorting.by, this.sorting.order).merge(kept, added) : kept;
+
+    if (added.length || gone.size) {
       this.items.replace(merged);
     }
 
@@ -1489,9 +1674,7 @@ export class KubeObjectStore<
 
   @action
   override reset() {
-    // Invalidate progressive publishes of a load still in flight: what it
-    // already streamed in must not reappear after the reset.
-    this.loadGeneration++;
+    this.replaceLoads();
     this.emptiedCount++;
     this.heldVersions.clear();
     this.individuallyLoaded.clear();
@@ -1527,7 +1710,7 @@ export class KubeObjectStore<
       return;
     }
 
-    this.loadGeneration++;
+    this.replaceLoads();
     this.emptiedCount++;
     this.heldVersions.clear();
     this.eventsBuffer.clear();
@@ -1805,7 +1988,7 @@ export class KubeObjectStore<
 
           readError ??= new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
           // Again after each failure, for a load of the store that cleared it meanwhile.
-          this.addLoadError(readError);
+          this.addLoadError(readError, new Set([objectNamespace]));
 
           return [readError];
         }
@@ -1903,19 +2086,19 @@ export class KubeObjectStore<
         releaseWatch();
       },
       reload: async (signal, onLoadFailure) => {
-        const params = {
+        // One watch of the whole cluster follows every namespace, whatever is selected.
+        const namespaces = namespace ? [namespace] : this.dependencies.context.allNamespaces;
+        const items = await this.loadAll({
           ...opts,
+          namespaces,
+          merge: Boolean(namespace),
           onLoadFailure,
           reqInit: { signal },
           keepOnFailure: true,
           background: () => opts.background === true,
-        };
-        const items = await (namespace
-          ? this.loadAll({ namespaces: [namespace], ...params })
-          : // One watch of the whole cluster follows every namespace, whatever is selected.
-            this.loadAll({ namespaces: this.dependencies.context.allNamespaces, merge: false, ...params }));
+        });
 
-        return items === undefined && this.failedLoading ? this.loadErrors : undefined;
+        return items === undefined && this.failedLoading ? this.loadErrorsOf(new Set(namespaces)) : undefined;
       },
     });
   }

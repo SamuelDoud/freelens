@@ -468,7 +468,8 @@ last load of the store, observable through the host's mobx
   with.
 - A load replaces them when it starts, so a load that succeeds clears them. A
   store that follows the selected namespaces loads again when they change,
-  which replaces them as well.
+  which replaces them as well. A load of some of the selected namespaces
+  replaces the errors of those alone, as the others are still missing.
 - An aborted load adds none, and neither does a load that a newer one has
   replaced.
 - The watch of a subscribed store lists again when the API server no longer

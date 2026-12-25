@@ -70,6 +70,11 @@ class TestStore extends KubeObjectStore<KubeObject> {
   mergeIncremental(items: KubeObject[], merge: boolean, namespaces: string[]) {
     return this["mergeLoadedItems"](items, merge, namespaces);
   }
+
+  // A page of a load that goes on
+  mergePage(items: KubeObject[], merge: boolean, namespaces: string[]) {
+    return this["mergeLoadedItems"](items, merge, namespaces, undefined, false);
+  }
 }
 
 // A store that overrides `sortItems`, as a subclass of a store can.
@@ -279,6 +284,52 @@ describe("the merge of a load that goes on equals the merge of everything", () =
       incremental.mergeIncremental(final, merge, namespaces);
 
       expect(describeItems(incremental)).toEqual(describeItems(full));
+    }
+  });
+
+  it.each([true, false])("with merge %s, for the pages of a load that finds items in the store", (merge) => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const next = random(seed * 15485863);
+      const namespaces = ["n1", "n2", "n3"];
+      const itemOf = (uid: number, version: number) =>
+        new KubeObject(
+          data(`u${uid}`, version, `name-${String(uid).padStart(2, "0")}`, 0, namespaces[uid % 3]) as never,
+        );
+      const store = new TestStore("name");
+      const other = new KubeObject(data("other", 1, "name-00", 0, "other") as never);
+      const held = new Set(Array.from({ length: 40 }, () => Math.floor(next() * 60)));
+      const listed = [...new Set(Array.from({ length: 40 }, () => Math.floor(next() * 60)))];
+      let accumulated: KubeObject[] = [];
+
+      store.items.replace([other, ...[...held].sort((a, b) => a - b).map((uid) => itemOf(uid, 1))]);
+
+      for (let from = 0; from < listed.length; from += 7) {
+        accumulated = [...accumulated, ...listed.slice(from, from + 7).map((uid) => itemOf(uid, 2))];
+        store.mergePage([...accumulated], merge, namespaces);
+
+        const seen = listed.slice(0, from + 7);
+        const names = store.items.map((item) => item.getName());
+
+        expect(names).toEqual([...names].sort());
+        expect(describeItems(store).sort()).toEqual(
+          describeItems({
+            items: [
+              other,
+              ...accumulated,
+              ...[...held].filter((uid) => !seen.includes(uid)).map((uid) => itemOf(uid, 1)),
+            ],
+          } as unknown as TestStore).sort(),
+        );
+      }
+
+      store.mergeIncremental([...accumulated], merge, namespaces);
+
+      const full = new TestStore("name");
+
+      full.items.replace([other, ...[...held].map((uid) => itemOf(uid, 1))]);
+      full.mergeFull(accumulated, merge, namespaces);
+
+      expect(describeItems(store)).toEqual(describeItems(full));
     }
   });
 

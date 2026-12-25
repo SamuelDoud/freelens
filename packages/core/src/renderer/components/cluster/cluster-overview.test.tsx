@@ -27,7 +27,7 @@ import { renderFor } from "../test-utils/renderFor";
 import podStoreInjectable from "../workloads-pods/store.injectable";
 import { ClusterOverview } from "./cluster-overview";
 
-import type { KubeEventApi } from "@freelensapp/kube-api";
+import type { KubeApiListOptions, KubeEventApi } from "@freelensapp/kube-api";
 
 import type { RenderResult } from "@testing-library/react";
 
@@ -77,10 +77,13 @@ describe("ClusterOverview", () => {
   let lists: {
     namespace: string | undefined;
     signal: AbortSignal | null | undefined;
+    /** Delivers the first page of a list that goes on */
+    page: (warnings: KubeEvent[]) => Promise<void>;
     finish: () => Promise<void>;
     fail: () => Promise<void>;
   }[];
   let watch: ReturnType<typeof vi.fn>;
+  let eventStore: EventStore;
   let context: { allNamespaces: string[]; contextNamespaces: string[]; hasSelectedAll: boolean };
 
   const render = (selectedNamespaces: string[], { areAccessibleNamespaces = false } = {}) => {
@@ -109,11 +112,13 @@ describe("ClusterOverview", () => {
       isNamespaced: true,
       getResourceVersion: (namespace = "") => resourceVersions.get(namespace),
       watch,
-      list: ({ namespace, reqInit }: { namespace?: string; reqInit?: RequestInit }) =>
+      list: ({ namespace, reqInit, onPage }: KubeApiListOptions<KubeEvent> = {}) =>
         new Promise<KubeEvent[]>((resolve, reject) => {
           lists.push({
             namespace,
             signal: reqInit?.signal,
+            page: (items) =>
+              act(async () => onPage?.({ items, loaded: items.length, remainingItemCount: 1, done: false })),
             finish: () =>
               act(async () => {
                 resourceVersions.set(namespace ?? "", "1");
@@ -126,10 +131,8 @@ describe("ClusterOverview", () => {
 
     di.override(clusterFrameContextForNamespacedResourcesInjectable, () => clusterContext);
     di.override(subscribeStoresInjectable, () => new KubeWatchApi({ clusterContext, logger }).subscribeStores);
-    di.override(
-      eventStoreInjectable,
-      () => new EventStore({ context: clusterContext, logger, getPodById: () => undefined }, eventApi),
-    );
+    eventStore = new EventStore({ context: clusterContext, logger, getPodById: () => undefined }, eventApi);
+    di.override(eventStoreInjectable, () => eventStore);
 
     const loadedStore = {
       api: { kind: "Some", apiBase: "/some", isNamespaced: false },
@@ -213,6 +216,26 @@ describe("ClusterOverview", () => {
       await lists[1].fail();
 
       expect(result.container).toHaveTextContent("Warnings: 1");
+    });
+
+    it("keeps the issues of that namespace when the list of all namespaces fails after some of its pages", async () => {
+      await lists[0].finish();
+      await lists[1].page([warningIn("kube-system")]);
+      expect(result.container).toHaveTextContent("Warnings: 2");
+
+      await lists[1].fail();
+
+      expect(result.container).toHaveTextContent("Warnings: 2");
+      expect(result.container).toHaveTextContent("ReplicaSet: app-default");
+    });
+
+    it("leaves the events of that namespace to the next view when the page is left during the list of all", async () => {
+      await lists[0].finish();
+      await lists[1].page([warningIn("kube-system")]);
+      result.unmount();
+      await act(async () => {});
+
+      expect(eventStore.contextItems.map((event) => event.getName())).toEqual(["failed-default"]);
     });
 
     it("aborts the list of all namespaces when the page is left", async () => {
