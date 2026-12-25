@@ -12,13 +12,13 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { apiBaseServerAddressInjectionToken } from "../../common/k8s-api/api-base-configs";
 import createKubeJsonApiInjectable from "../../common/k8s-api/create-kube-json-api.injectable";
 import { apiKubePrefix } from "../../common/vars";
+import { bodyOfDirectWrite } from "../../features/change-records/renderer/api-writes";
 import routeApiWritesInjectable from "../../features/change-records/renderer/route-api-writes.injectable";
 
 import type { KubeJsonApi } from "@freelensapp/kube-api";
 
+import type { ApiWrite, ApiWriteMethod } from "../../features/change-records/renderer/api-writes";
 import type { RouteApiWrite } from "../../features/change-records/renderer/route-api-writes.injectable";
-
-type WriteMethod = "post" | "put" | "patch" | "del";
 
 /**
  * Every write of the frame's API goes through the change pipeline: a lock on the object is asked
@@ -40,23 +40,23 @@ function routeWritesThroughChangePipeline(apiKube: KubeJsonApi, getRoute: () => 
     return route;
   };
 
-  for (const method of ["post", "put", "patch", "del"] as WriteMethod[]) {
+  for (const method of ["post", "put", "patch", "del"] as ApiWriteMethod[]) {
     const original = apiKube[method].bind(apiKube) as (...args: unknown[]) => Promise<unknown>;
 
-    (apiKube as unknown as Record<WriteMethod, unknown>)[method] = (
+    (apiKube as unknown as Record<ApiWriteMethod, unknown>)[method] = (
       path: string,
       params?: { data?: unknown; query?: Record<string, unknown> },
       reqInit?: { headers?: Record<string, string> },
     ) => {
-      const routed = resolve()?.({
+      const write: ApiWrite = {
         method,
         path,
         data: params?.data,
         query: params?.query,
         contentType: reqInit?.headers?.["content-type"],
-      });
+      };
 
-      return routed ?? original(path, params, reqInit);
+      return resolve()?.(write) ?? original(path, params && { ...params, data: bodyOfDirectWrite(write) }, reqInit);
     };
   }
 }

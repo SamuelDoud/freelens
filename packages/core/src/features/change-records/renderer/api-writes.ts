@@ -120,6 +120,22 @@ const asksForDryRun = (write: ApiWrite) =>
     isGiven(bodyOf(write)?.deleteOptions?.dryRun));
 
 /**
+ * The body to send for a write that goes to the API server as it is. A DELETE that asks for a dry
+ * run in its query alone, and has a body, gets it in the body too: the API server reads only the
+ * body then, and would delete the object. It honours the query for every other write, an Eviction
+ * with DeleteOptions included.
+ */
+export const bodyOfDirectWrite = (write: ApiWrite): unknown => {
+  const body = bodyOf(write);
+  const { dryRun } = queryOf(write);
+
+  // The caller's own value, not "All": the API server refuses one that it does not know.
+  return write.method === "del" && body && isGiven(dryRun) && !isGiven(body.dryRun)
+    ? { ...body, dryRun: [dryRun].flat().map(String) }
+    : write.data;
+};
+
+/**
  * The DeleteOptions of a DELETE. The API server takes them from the body, or from the query of a
  * DELETE without one. The pipeline always sends a body, so what the query says goes into it. The
  * body wins: `KubeApi.delete` has a default propagationPolicy in its query.
