@@ -293,4 +293,23 @@ describe("the pod lists of the nodes view", () => {
 
     expect(podStore.contextItems.map((pod) => pod.getName())).toEqual(["pod-in-kube-system"]);
   });
+
+  it("shows no pods of a node while only the namespace of another object is loaded", async () => {
+    subscribeStores([podStore], { namespaces: ["default"] })();
+    await act(async () => {});
+    expect(podStore.isLoaded).toBe(true);
+
+    let finish: (pods: Pod[]) => void = () => {};
+
+    listPods.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { container } = await mount(<NodeDetails object={node} />);
+
+    expect(container).not.toHaveTextContent("pod-in-default");
+    expect(container.querySelector(".Spinner")).toBeInTheDocument();
+
+    await act(async () => finish(pods));
+
+    expect(container).toHaveTextContent("pod-in-default");
+    expect(container).toHaveTextContent("pod-in-kube-system");
+  });
 });

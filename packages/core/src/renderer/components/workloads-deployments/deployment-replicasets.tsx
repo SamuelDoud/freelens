@@ -12,6 +12,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { untracked } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import { isLoadedFor } from "../../../common/k8s-api/is-fully-loaded";
 import { DrawerTitle } from "../drawer";
 import showDetailsInjectable from "../kube-detail-params/show-details.injectable";
 import { KubeObjectAge } from "../kube-object/age";
@@ -40,6 +41,8 @@ interface Dependencies {
 
 export interface DeploymentReplicaSetsProps {
   replicaSets: ReplicaSet[];
+  /** The namespace of the Deployment: without its ReplicaSets loaded, having none of them says nothing */
+  namespace: string | undefined;
 }
 
 interface Dependencies {
@@ -60,9 +63,9 @@ class NonInjectedDeploymentReplicaSets extends React.Component<DeploymentReplica
   }
 
   render() {
-    const { replicaSets, replicaSetStore, showDetails } = this.props;
+    const { replicaSets, namespace, replicaSetStore, showDetails } = this.props;
 
-    if (!replicaSets.length && !replicaSetStore.isLoaded)
+    if (!replicaSets.length && !isLoadedFor(replicaSetStore, namespace))
       return (
         <div className="ReplicaSets">
           <Spinner center />

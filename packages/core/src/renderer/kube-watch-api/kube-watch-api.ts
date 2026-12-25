@@ -672,6 +672,9 @@ export class KubeWatchApi {
           namespaces: loadNamespaces,
           reqInit: { signal: controller.signal },
           background: () => background,
+          // The one namespace of an object whose details are open: when its list fails, what the store holds of
+          // it stays, for the lists that show it too, and the store does not count as loaded for it.
+          ...(namespaces?.length === 1 && { keepOnFailure: true }),
           onLoadFailure:
             onLoadFailure &&
             ((error) => {

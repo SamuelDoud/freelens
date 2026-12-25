@@ -7,8 +7,9 @@ import { KubeObject, KubeStatus } from "@freelensapp/kube-object";
 import { noop, WrappedAbortController } from "@freelensapp/utilities";
 import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isFullyLoaded } from "../../common/k8s-api/is-fully-loaded";
+import { isFullyLoaded, isLoadedFor } from "../../common/k8s-api/is-fully-loaded";
 import { KubeObjectStore } from "../../common/k8s-api/kube-object.store";
+import { createNamespaceWatchBudget } from "../../common/k8s-api/namespace-watch-budget";
 import { KubeWatchApi } from "./kube-watch-api";
 
 import type { KubeApi, KubeApiWatchOptions } from "@freelensapp/kube-api";
@@ -43,7 +44,7 @@ const objectIn = (namespace: string, name: string, resourceVersion = "1") =>
  * The real store and the real KubeWatchApi against a fake API server that gives the list of the
  * whole cluster in pages of one namespace each, the next one when the test asks for it.
  */
-const createEnvironment = ({ selection = allNamespaces, isClusterWide = true } = {}) => {
+const createEnvironment = ({ selection = allNamespaces, isClusterWide = true, hasWatchBudget = false } = {}) => {
   const selected = observable.box<string[]>(selection, { deep: false });
   const clusterContext = {
     allNamespaces,
@@ -56,6 +57,7 @@ const createEnvironment = ({ selection = allNamespaces, isClusterWide = true } =
     isLoadingAll: (given: string[]) => allNamespaces.every((namespace) => given.includes(namespace)),
     isGlobalWatchEnabled: () => isClusterWide,
     isGlobalListEnabled: () => isClusterWide,
+    ...(hasWatchBudget && { namespaceWatchBudget: createNamespaceWatchBudget() }),
   };
   const server = new Map(
     allNamespaces.map((namespace) => [namespace, [objectIn(namespace, "item-0"), objectIn(namespace, "item-1")]]),
@@ -366,6 +368,70 @@ describe("loads of a store that overlap", () => {
       expect(namespacesHeld()).toEqual(allNamespaces);
       expect(lists).toEqual(["", ""]);
       expect(openWatches().at(-1)?.opts.getResourceVersion?.()).toBe("102");
+    });
+  });
+
+  describe("given the list of the namespace of an object fails", () => {
+    it("keeps what the list that was left has of it", async () => {
+      // With a budget, the watches of single namespaces of a list that was left are lists now and then,
+      // which the details do not rely on
+      const { store, subscribe, settle, failing, namespacesHeld, lists } = createEnvironment({
+        isClusterWide: false,
+        hasWatchBudget: true,
+      });
+
+      subscribe({ onLoadFailure: noop })();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(namespacesHeld()).toEqual(allNamespaces);
+
+      lists.length = 0;
+      failing.add("beta");
+      subscribe({ namespaces: ["beta"] });
+      await settle();
+
+      expect(lists).toEqual(["beta"]);
+      expect(namespacesHeld()).toEqual(allNamespaces);
+      // The rest of the store is as good as before, for the checks that read it
+      expect(isFullyLoaded(store)).toBe(true);
+      expect(store.failedLoading).toBe(false);
+    });
+
+    it("lists it again when the details are opened again", async () => {
+      const { store, subscribe, settle, failing, itemsIn } = createEnvironment();
+
+      failing.add("beta");
+      subscribe({ namespaces: ["beta"] })();
+      await settle();
+      expect(store.failedLoading).toBe(true);
+
+      failing.clear();
+      subscribe({ namespaces: ["beta"] });
+      await settle();
+
+      expect(itemsIn("beta")).toHaveLength(2);
+      expect(isLoadedFor(store, "beta")).toBe(true);
+    });
+
+    it("does not count the namespace as loaded, also with another one loaded", async () => {
+      const { store, subscribe, settle, failing } = createEnvironment();
+
+      failing.add("beta");
+      subscribe({ namespaces: ["beta"] });
+      await settle();
+      expect(store.isLoaded).toBe(false);
+
+      subscribe({ namespaces: ["alpha"] });
+      await settle();
+
+      expect(isLoadedFor(store, "alpha")).toBe(true);
+      expect(isLoadedFor(store, "beta")).toBe(false);
+      expect(isLoadedFor(store, undefined)).toBe(false);
+
+      subscribe();
+      await settle();
+
+      expect(isLoadedFor(store, "beta")).toBe(true);
+      expect(isLoadedFor(store, undefined)).toBe(true);
     });
   });
 

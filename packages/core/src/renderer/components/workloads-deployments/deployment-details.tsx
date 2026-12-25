@@ -103,7 +103,7 @@ class NonInjectedDeploymentDetails extends React.Component<DeploymentDetailsProp
         <PodDetailsTolerations workload={deployment} />
         <PodDetailsAffinities workload={deployment} />
         <PodDetailsTopologySpreadConstraints workload={deployment} />
-        <DeploymentReplicaSets replicaSets={replicaSets} />
+        <DeploymentReplicaSets replicaSets={replicaSets} namespace={deployment.getNs()} />
         <PodDetailsList pods={childPods} owner={deployment} />
       </div>
     );

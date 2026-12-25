@@ -4,6 +4,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { isLoadedFor } from "../../../common/k8s-api/is-fully-loaded";
 import frameActivityInjectable from "../../../features/frame-activity/renderer/frame-activity.injectable";
 import { pollWhileActive } from "../../../features/frame-activity/renderer/poll-while-active";
 import "./pod-details-list.scss";
@@ -188,7 +189,7 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
 
     const hideNode = owner.kind === "Node";
 
-    if (!podStore.isLoaded) {
+    if (!isLoadedFor(podStore, owner.getNs())) {
       return (
         <div className="PodDetailsList flex justify-center">
           <Spinner />

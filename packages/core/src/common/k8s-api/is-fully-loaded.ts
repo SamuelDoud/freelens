@@ -5,8 +5,8 @@
 
 export interface PossiblyLoadedStore {
   readonly isLoaded: boolean;
-  /** See `KubeObjectStore.isLoadedInPart` */
-  readonly isLoadedInPart?: boolean;
+  /** See `KubeObjectStore.loadedPart` */
+  readonly loadedPart?: ReadonlySet<string>;
 }
 
 /**
@@ -14,4 +14,11 @@ export interface PossiblyLoadedStore {
  * does not have for one that does not exist. `isLoaded` alone is true too when only the namespace
  * of an object whose details were opened has been loaded.
  */
-export const isFullyLoaded = (store: PossiblyLoadedStore) => store.isLoaded && !store.isLoadedInPart;
+export const isFullyLoaded = (store: PossiblyLoadedStore) => store.isLoaded && !store.loadedPart;
+
+/**
+ * Whether a store holds what belongs to an object of this namespace. An object without a namespace,
+ * such as a node, needs all that is selected.
+ */
+export const isLoadedFor = (store: PossiblyLoadedStore, namespace: string | undefined) =>
+  isFullyLoaded(store) || (store.isLoaded && namespace !== undefined && store.loadedPart?.has(namespace) === true);

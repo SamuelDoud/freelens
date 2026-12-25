@@ -10,7 +10,7 @@ import { isKubeStatusData, KubeStatus } from "@freelensapp/kube-object";
 import { isAbortError, noop, object, rejectPromiseBy, waitUntilDefined } from "@freelensapp/utilities";
 import autoBind from "auto-bind";
 import { limitAsync } from "es-toolkit";
-import { action, computed, observable, observe, reaction } from "mobx";
+import { action, computed, observable, observableRef, observe, reaction } from "mobx";
 import { ItemStore } from "../item.store";
 import { diffByIdentity, KeyedItemIndex } from "../keyed-item-index";
 import { isForbidden } from "./is-forbidden";
@@ -407,12 +407,12 @@ export class KubeObjectStore<
   public readonly maxPageSize: number;
 
   /**
-   * Whether the only loads that have completed were of fewer than the selected namespaces, such as
-   * the one that the details of an object make: `isLoaded` is true, and other namespaces are
-   * missing. A list of the selected namespaces ends it. See `isFullyLoaded`. Not part of the
-   * extension API.
+   * The namespaces that have been loaded, when the only loads that have completed were of fewer than
+   * the selected ones, such as the one that the details of an object make: `isLoaded` is true, and
+   * other namespaces are missing. A list of the selected namespaces ends it, and there are none then.
+   * See `isFullyLoaded` and `isLoadedFor`. Not part of the extension API.
    */
-  @observable accessor isLoadedInPart = false;
+  @observableRef accessor loadedPart: ReadonlySet<string> | undefined;
 
   private readonly loadedNamespaces = observable.box<string[]>();
   private readonly watchingController = new AbortController();
@@ -1326,9 +1326,9 @@ export class KubeObjectStore<
       timing.complete();
 
       if (coversSelection) {
-        this.isLoadedInPart = false;
-      } else if (!this.isLoaded) {
-        this.isLoadedInPart = true;
+        this.loadedPart = undefined;
+      } else if (!this.isLoaded || this.loadedPart) {
+        this.loadedPart = new Set([...(this.loadedPart ?? []), ...namespaces]);
       }
 
       this.isLoaded = true;
@@ -1357,7 +1357,10 @@ export class KubeObjectStore<
         this.resetOnError(error);
       }
 
-      this.failedLoading = true;
+      // A load of one namespace leaves a loaded store as it is: what reads all of it can go on.
+      if (!keepOnFailure || !this.isLoaded || coversSelection) {
+        this.failedLoading = true;
+      }
     } finally {
       timing.dispose();
       this.loads.delete(load);
@@ -1678,7 +1681,7 @@ export class KubeObjectStore<
     this.emptiedCount++;
     this.heldVersions.clear();
     this.individuallyLoaded.clear();
-    this.isLoadedInPart = false;
+    this.loadedPart = undefined;
     this.dropItemCaches();
     super.reset();
   }
@@ -1717,7 +1720,7 @@ export class KubeObjectStore<
     this.dropItemCaches();
     this.items.replace(this.items.filter((item) => this.individuallyLoaded.has(item.getId())));
     this.isLoaded = false;
-    this.isLoadedInPart = false;
+    this.loadedPart = undefined;
     this.isLoading = false;
     this.loadingProgress = undefined;
   }
@@ -2088,17 +2091,22 @@ export class KubeObjectStore<
       reload: async (signal, onLoadFailure) => {
         // One watch of the whole cluster follows every namespace, whatever is selected.
         const namespaces = namespace ? [namespace] : this.dependencies.context.allNamespaces;
+        let hasFailed = false;
         const items = await this.loadAll({
-          ...opts,
           namespaces,
           merge: Boolean(namespace),
-          onLoadFailure,
+          onLoadFailure: (error) => {
+            hasFailed = true;
+            onLoadFailure?.(error);
+          },
           reqInit: { signal },
           keepOnFailure: true,
           background: () => opts.background === true,
         });
 
-        return items === undefined && this.failedLoading ? this.loadErrorsOf(new Set(namespaces)) : undefined;
+        return hasFailed || (items === undefined && this.failedLoading)
+          ? this.loadErrorsOf(new Set(namespaces))
+          : undefined;
       },
     });
   }
