@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import clientNodeDispatcherInjectable from "./client-node-dispatcher.injectable";
 import downloadBinaryInjectable from "./download-binary.injectable";
 import nodeFetchChannelListenerInjectable from "./download-binary-channel-listener.injectable";
 import downloadJsonInjectable from "./download-json.injectable";
@@ -19,6 +20,11 @@ import undiciFetchInjectable from "./undici-fetch.injectable";
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(clientNodeDispatcherInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(downloadBinaryInjectable);
   } catch (e) {
