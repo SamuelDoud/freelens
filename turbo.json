@@ -33,7 +33,7 @@
     "build:binaries": {
       "dependsOn": ["@freelensapp/ensure-binaries#build"],
       "cache": false,
-      "passThroughEnv": ["FREELENS_SKIP_DOWNLOAD_BINARIES"]
+      "passThroughEnv": ["FREELENS_REQUIRE_ROWS_SERVICE", "FREELENS_SKIP_DOWNLOAD_BINARIES"]
     },
     "build:dev": {
       "dependsOn": ["^build:dev"],
