@@ -52,15 +52,16 @@ const clusterFrameContextForNamespacedResourcesInjectable = getInjectable({
 
       return selectedNamespaces.length > 0 ? selectedNamespaces : allNamespaces.get();
     });
-    const hasSelectedAll = computed(() => {
-      const namespaces = new Set(contextNamespaces.get());
+    const isLoadingAll = (namespaces: string[]) => {
+      const names = new Set(namespaces);
 
       return (
         allNamespaces.get().length > 1 &&
         cluster.accessibleNamespaces.length === 0 &&
-        allNamespaces.get().every((ns) => namespaces.has(ns))
+        allNamespaces.get().every((ns) => names.has(ns))
       );
-    });
+    };
+    const hasSelectedAll = computed(() => isLoadingAll(contextNamespaces.get()));
 
     const mayListByReview = createMayListByReview(
       () => cluster.namespaceListAccess.get(),
@@ -85,10 +86,7 @@ const clusterFrameContextForNamespacedResourcesInjectable = getInjectable({
       mayList: (resource, namespace) =>
         mayListByReview(resource, namespace) && forbiddenNamespaces.mayList(resource, namespace),
       noteForbidden: forbiddenNamespaces.note,
-      isLoadingAll: (namespaces) =>
-        allNamespaces.get().length > 1 &&
-        cluster.accessibleNamespaces.length === 0 &&
-        allNamespaces.get().every((ns) => namespaces.includes(ns)),
+      isLoadingAll,
       isGlobalWatchEnabled: (resource) =>
         cluster.isGlobalWatchEnabled.get() ||
         (resource !== undefined && cluster.globalWatchResources.has(formatKubeApiResource(resource))),
