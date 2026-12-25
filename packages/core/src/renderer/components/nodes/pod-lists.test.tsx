@@ -254,6 +254,41 @@ describe("the pod lists of the nodes view", () => {
     expect(showErrorNotification).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Can not load Pods."));
   });
 
+  describe("after the Cluster page, which does not ask for failures, has started the watch of the pods", () => {
+    const visitClusterPage = async () => {
+      const leave = subscribeStores([podStore]);
+
+      await act(async () => {});
+      leave();
+    };
+
+    it("notifies of a list of the pods that fails", async () => {
+      listPods.mockRejectedValue(new Error("some-error"));
+      await visitClusterPage();
+      await mount(<NodesRoute />);
+
+      expect(showErrorNotification).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Can not load Pods."));
+    });
+
+    it("shows the pods of the other namespaces, and no spinner, when the list of one fails", async () => {
+      isGlobalWatchEnabled = false;
+      hasAccessibleNamespaces = true;
+      listPods.mockImplementation(async ({ namespace } = {}) => {
+        if (namespace === "kube-system") {
+          throw new Error("some-error");
+        }
+
+        return pods.filter((pod) => pod.getNs() === namespace);
+      });
+      await visitClusterPage();
+      const { container } = await mount(<NodeDetails object={node} />);
+
+      expect(container).toHaveTextContent("pod-in-default");
+      expect(container.querySelector(".Spinner")).not.toBeInTheDocument();
+      expect(showErrorNotification).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("counts the pods of every namespace after the watch of the pods has expired while only some are selected", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 

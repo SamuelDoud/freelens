@@ -435,6 +435,56 @@ describe("loads of a store that overlap", () => {
     });
   });
 
+  describe("given a view that does not ask for failures has started the watch of a store", () => {
+    it("fails the store as a whole while only that view and the checks use it", async () => {
+      const { store, subscribe, settle, failing } = createEnvironment({ isClusterWide: false });
+
+      failing.add("beta");
+      subscribe();
+      subscribe({ onLoadFailure: noop, background: true, retryFailedLoad: true });
+      await settle();
+
+      expect(store.isLoaded).toBe(false);
+      expect(store.failedLoading).toBe(true);
+    });
+
+    it("tells the view that takes it over of the next failure, which gets what could be loaded", async () => {
+      const { store, subscribe, settle, failing, namespacesHeld } = createEnvironment({ isClusterWide: false });
+      const onLoadFailure = vi.fn();
+
+      failing.add("beta");
+      subscribe()();
+      await settle();
+      expect(store.isLoaded).toBe(false);
+
+      subscribe({ onLoadFailure, retryFailedLoad: true });
+      await settle();
+
+      expect(onLoadFailure).toHaveBeenCalledTimes(1);
+      expect(store.isLoaded).toBe(true);
+      expect(namespacesHeld()).toEqual(["alpha", "zeta"]);
+    });
+
+    it("tells the view that joins while the list that fails is still under way", async () => {
+      const { subscribe, settle, failing, holdList, releaseList, namespacesHeld, lists } = createEnvironment({
+        isClusterWide: false,
+      });
+      const onLoadFailure = vi.fn();
+
+      failing.add("beta");
+      holdList("beta");
+      subscribe();
+      await settle();
+      subscribe({ onLoadFailure, retryFailedLoad: true });
+      await settle();
+      await releaseList("beta");
+
+      expect(onLoadFailure).toHaveBeenCalledTimes(1);
+      expect(namespacesHeld()).toEqual(["alpha", "zeta"]);
+      expect(lists.filter((namespace) => namespace === "beta")).toHaveLength(2);
+    });
+  });
+
   describe("given one of the selected namespaces failed to load", () => {
     const load = async (environment: ReturnType<typeof createEnvironment>) => {
       environment.failing.add("beta");

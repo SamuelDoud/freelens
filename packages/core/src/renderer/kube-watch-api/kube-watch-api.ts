@@ -78,7 +78,12 @@ interface WatchStoreParams {
   store: SubscribableStore;
   namespaces?: string[];
   followAllNamespaces?: boolean;
-  onLoadFailure?: (err: any) => void;
+  onLoadFailure: (err: any) => void;
+  /**
+   * Whether anyone wants to hear of a failed load now. A load without anyone fails as a whole at the
+   * first list that does, and leaves the store unloaded.
+   */
+  hasFailureListeners: () => boolean;
   background: boolean;
 }
 
@@ -267,7 +272,8 @@ export class KubeWatchApi {
   readonly #onScreen = new Map<SubscribableStore, number>();
   // Who hears of a failed load of a store's shared watch: its present
   // subscriptions, not only the one that started the watch, which may be gone.
-  readonly #failureListeners = new Map<SubscribableStore, Set<(err: any) => void>>();
+  // The value tells whether the subscription is on screen.
+  readonly #failureListeners = new Map<SubscribableStore, Map<(err: any) => void, boolean>>();
 
   constructor(private readonly dependencies: Dependencies) {
     this.#watch = new WatchCount(this.dependencies);
@@ -339,11 +345,11 @@ export class KubeWatchApi {
     // A watch of the selected namespaces is shared by every subscription of
     // the store. The first one starts it, and the last one to be disposed,
     // whichever that is, ends it; no subscription's own controller may.
-    const listeners = getOrInsert(this.#failureListeners, store, new Set<(err: any) => void>());
+    const listeners = getOrInsert(this.#failureListeners, store, new Map<(err: any) => void, boolean>());
     const listener = onLoadFailure && ((err: any) => onLoadFailure(err));
 
     if (listener) {
-      listeners.add(listener);
+      listeners.set(listener, !background);
     }
 
     const onScreen = background ? 0 : (this.#onScreen.get(store) ?? 0) + 1;
@@ -367,7 +373,10 @@ export class KubeWatchApi {
           this.watchStore({
             store,
             background,
-            onLoadFailure: onLoadFailure && ((err) => listeners.forEach((each) => each(err))),
+            onLoadFailure: (err) => [...listeners.keys()].forEach((each) => each(err)),
+            // Asked for each load: the Cluster page starts the watch without a listener, and the nodes view that
+            // takes it over has one
+            hasFailureListeners: () => listener !== undefined || [...listeners.values()].some(Boolean),
           }),
         );
       }
@@ -401,17 +410,21 @@ export class KubeWatchApi {
   }
 
   private createNamespaceWatch(
-    params: Omit<WatchStoreParams, "onLoadFailure">,
+    params: Omit<WatchStoreParams, "onLoadFailure" | "hasFailureListeners">,
     key: string,
     byNamespaces: Map<string, NamespaceWatch>,
   ): NamespaceWatch {
     const { store, namespaces } = params;
     const listeners = new Set<(err: any) => void>();
-    const onLoadFailure = (err: any) => listeners.forEach((each) => each(err));
+    const reporting = {
+      onLoadFailure: (err: any) => listeners.forEach((each) => each(err)),
+      // What it can load of its namespaces is of use, whoever asks
+      hasFailureListeners: () => true,
+    };
     const watch =
       namespaces && !params.followAllNamespaces
-        ? this.watchUnlessCovered({ ...params, namespaces, onLoadFailure })
-        : this.watchStore({ ...params, onLoadFailure });
+        ? this.watchUnlessCovered({ ...params, namespaces, ...reporting })
+        : this.watchStore({ ...params, ...reporting });
     const entry: NamespaceWatch = {
       watch,
       users: { all: 0, onScreen: 0 },
@@ -623,6 +636,7 @@ export class KubeWatchApi {
     namespaces,
     followAllNamespaces = false,
     onLoadFailure,
+    hasFailureListeners,
     background: startInBackground,
   }: WatchStoreParams): StoreWatch {
     const { clusterContext } = this.dependencies;
@@ -665,6 +679,7 @@ export class KubeWatchApi {
 
     const loadThenSubscribe = async (loadNamespaces: string[], group: WatchGroup) => {
       const { controller, unsubscribe } = group;
+      const reportsFailures = hasFailureListeners();
       let hasFailed = false;
 
       try {
@@ -675,13 +690,13 @@ export class KubeWatchApi {
           // The one namespace of an object whose details are open: when its list fails, what the store holds of
           // it stays, for the lists that show it too, and the store does not count as loaded for it.
           ...(namespaces?.length === 1 && { keepOnFailure: true }),
-          onLoadFailure:
-            onLoadFailure &&
-            ((error) => {
+          ...(reportsFailures && {
+            onLoadFailure: (error) => {
               needsReload = true;
               hasFailed = true;
               onLoadFailure(error);
-            }),
+            },
+          }),
         });
 
         // An aborted load resolves too: the subscription has been disposed,
@@ -692,6 +707,12 @@ export class KubeWatchApi {
         }
 
         needsReload ||= store.failedLoading === true;
+
+        // Someone who wants to hear of a failure, and see what did load, has joined during a load without.
+        if (!reportsFailures && store.failedLoading && hasFailureListeners()) {
+          return reload(wantedNamespaces());
+        }
+
         subscribeGroup(group);
         unsubscribe.push(() => group.watchController?.abort());
         group.isLoaded = !hasFailed && !store.failedLoading;
