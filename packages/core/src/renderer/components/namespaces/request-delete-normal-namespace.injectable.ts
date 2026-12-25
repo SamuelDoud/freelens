@@ -10,7 +10,9 @@ import namespaceStoreInjectable from "./store.injectable";
 
 import type { Namespace } from "@freelensapp/kube-object";
 
-export type RequestDeleteNormalNamespace = (namespace: Namespace) => Promise<void>;
+import type { RemovalResult } from "../item-object-list/remove-one-by-one.injectable";
+
+export type RequestDeleteNormalNamespace = (namespace: Namespace) => Promise<RemovalResult>;
 
 const requestDeleteNormalNamespaceInjectable = getInjectable({
   id: "request-delete-normal-namespace",
@@ -24,7 +26,13 @@ const requestDeleteNormalNamespaceInjectable = getInjectable({
 
       if (result.outcome.result === "succeeded") {
         namespaceStore.clearSelected(namespace.getName());
+        // It is listed until its content is gone: it is not one of those that are left to delete.
+        namespaceStore.unselect(namespace);
+
+        return "removed";
       }
+
+      return result.outcome.result === "cancelled" ? "cancelled" : "kept";
     };
   },
 });

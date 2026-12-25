@@ -9,6 +9,7 @@ import lockCoverageInjectable from "../../../features/change-records/renderer/lo
 import checkStyles from "../../../features/cluster-checks/renderer/cluster-checks.module.scss";
 import findingSeverityByUidInjectable from "../../../features/cluster-checks/renderer/finding-severity-by-uid.injectable";
 import { ListFindingsCount } from "../../../features/cluster-checks/renderer/list-findings-count";
+import removeOneByOneInjectable from "../item-object-list/remove-one-by-one.injectable";
 import kubeObjectDeleteServiceInjectable from "../kube-object-menu/kube-object-delete-service.injectable";
 import "./kube-object-list-layout.scss";
 
@@ -54,6 +55,7 @@ import type { UserPreferencesState } from "../../../features/user-preferences/co
 import type { SubscribableStore, SubscribeStores } from "../../kube-watch-api/kube-watch-api";
 import type { PageParam } from "../../navigation/page-param";
 import type { ItemListLayoutProps, ItemListStore } from "../item-object-list/list-layout";
+import type { RemoveOneByOne } from "../item-object-list/remove-one-by-one.injectable";
 import type { ToggleKubeDetailsPane } from "../kube-detail-params/toggle-details.injectable";
 import type { KubeObjectDeleteService } from "../kube-object-menu/kube-object-delete-service.injectable";
 
@@ -98,6 +100,7 @@ interface Dependencies {
   findingSeverityByUid: IComputedValue<ReadonlyMap<string, CheckSeverity>>;
   lockCoverage: LockCoverage;
   kubeObjectDeleteService: KubeObjectDeleteService;
+  removeOneByOne: RemoveOneByOne;
 }
 
 const matchesApiFor = (api: SubscribableStore["api"]) => (column: GeneralKubeObjectListLayoutColumn) =>
@@ -298,7 +301,8 @@ class NonInjectedKubeObjectListLayout<
   /**
    * The list's store, with its bulk removal going through the change pipeline: one object after
    * the other, each tried in a dry run, with a precondition, and recorded. The list's own
-   * confirmation asks first; the pipeline asks again only about a lock or a conflict.
+   * confirmation asks first; the pipeline asks again only about a lock or a conflict. Cancel in
+   * either stops before the next object.
    */
   private storeForRemoval<S extends object>(store: S): S {
     const kubeStore = store as Partial<KubeObjectStore<K>>;
@@ -310,8 +314,8 @@ class NonInjectedKubeObjectListLayout<
     let wrapped = this.removalStores.get(store);
 
     if (!wrapped) {
-      const { kubeObjectDeleteService } = this.props;
-      const removeItems = async (items: K[]) => {
+      const { kubeObjectDeleteService, removeOneByOne } = this.props;
+      const removeItems = async (items: K[], signal?: AbortSignal) => {
         const removed: K[] = [];
         // Every change of the selection renders the whole list, so the objects are unselected in
         // groups: at most every 250 ms, and with the last of them.
@@ -322,14 +326,22 @@ class NonInjectedKubeObjectListLayout<
         );
 
         try {
-          for (const item of items) {
-            const result = await kubeObjectDeleteService.delete(item, "delete");
+          await removeOneByOne(
+            items,
+            async (item) => {
+              const { result } = (await kubeObjectDeleteService.delete(item, "delete")).outcome;
 
-            if (result.outcome.result === "succeeded") {
-              removed.push(item);
-              unselectRemoved();
-            }
-          }
+              if (result === "succeeded") {
+                removed.push(item);
+                unselectRemoved();
+
+                return "removed";
+              }
+
+              return result === "cancelled" ? "cancelled" : "kept";
+            },
+            signal,
+          );
         } finally {
           unselectRemoved.flush();
         }
@@ -338,7 +350,9 @@ class NonInjectedKubeObjectListLayout<
       wrapped = new Proxy(store, {
         get: (target, property) => {
           if (property === "removeItems") return removeItems;
-          if (property === "removeSelectedItems") return () => removeItems([...(kubeStore.selectedItems ?? [])]);
+          if (property === "removeSelectedItems") {
+            return (signal?: AbortSignal) => removeItems([...(kubeStore.selectedItems ?? [])], signal);
+          }
 
           const value = Reflect.get(target, property, target);
 
@@ -540,6 +554,7 @@ export const KubeObjectListLayout = withInjectables<
     findingSeverityByUid: di.inject(findingSeverityByUidInjectable),
     lockCoverage: di.inject(lockCoverageInjectable),
     kubeObjectDeleteService: di.inject(kubeObjectDeleteServiceInjectable),
+    removeOneByOne: di.inject(removeOneByOneInjectable),
   }),
 }) as <K extends KubeObject, A extends KubeApi<K, D>, D extends KubeJsonApiDataFor<K> = KubeJsonApiDataFor<K>>(
   props: KubeObjectListLayoutProps<K, A, D>,

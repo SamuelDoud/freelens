@@ -11,7 +11,7 @@ import { Icon } from "@freelensapp/icon";
 import { showErrorNotificationInjectable } from "@freelensapp/notifications";
 import { cssNames, noop, prevDefault } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import { observable } from "mobx";
+import { action, observableRef, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import { Dialog } from "../dialog";
@@ -56,7 +56,11 @@ const defaultParams = {
 
 @observer
 class NonInjectedConfirmDialog extends React.Component<ConfirmDialogProps & Dependencies> {
-  @observable accessor isSaving = false;
+  /**
+   * The confirmations whose action is under way, the innermost last: the removal of many objects
+   * asks about a lock on one of them in this same dialog, and goes on after the answer.
+   */
+  @observableRef accessor underWay: readonly ConfirmDialogParams[] = [];
 
   constructor(props: ConfirmDialogProps & Dependencies) {
     super(props);
@@ -69,10 +73,39 @@ class NonInjectedConfirmDialog extends React.Component<ConfirmDialogProps & Depe
     return Object.assign({}, defaultParams, this.props.state.get() ?? ({} as ConfirmDialogParams));
   }
 
+  // A plain getter as well: it reads this.props.
+  get isSaving() {
+    const shown = this.props.state.get();
+
+    return shown !== undefined && this.underWay.includes(shown);
+  }
+
+  /** Closes a confirmation, and shows the one under way that it covered, so that it can be cancelled. */
+  private readonly dismiss = action((dismissed: ConfirmDialogParams | undefined) => {
+    const { state } = this.props;
+
+    this.underWay = this.underWay.filter((params) => params !== dismissed);
+
+    if (state.get() === dismissed) {
+      state.set(this.underWay.at(-1));
+    }
+  });
+
   ok = async () => {
+    const shown = this.props.state.get();
+
+    // Its action runs once, however often the button is pressed.
+    if (!shown || this.isSaving) {
+      return;
+    }
+
     try {
-      this.isSaving = true;
-      await (async () => this.params.ok())();
+      const { ok } = this.params;
+
+      runInAction(() => {
+        this.underWay = [...this.underWay, shown];
+      });
+      await ok();
     } catch (error) {
       this.props.showErrorNotification(
         <>
@@ -87,16 +120,13 @@ class NonInjectedConfirmDialog extends React.Component<ConfirmDialogProps & Depe
         </>,
       );
     } finally {
-      this.isSaving = false;
-      this.props.state.set(undefined);
+      this.dismiss(shown);
     }
   };
 
-  onClose = () => {
-    this.isSaving = false;
-  };
-
   close = async () => {
+    const shown = this.props.state.get();
+
     try {
       await Promise.resolve(this.params.cancel());
     } catch (error) {
@@ -113,8 +143,7 @@ class NonInjectedConfirmDialog extends React.Component<ConfirmDialogProps & Depe
         </>,
       );
     } finally {
-      this.isSaving = false;
-      this.props.state.set(undefined);
+      this.dismiss(shown);
     }
   };
 
@@ -128,7 +157,6 @@ class NonInjectedConfirmDialog extends React.Component<ConfirmDialogProps & Depe
         {...dialogProps}
         className={cssNames("ConfirmDialog", className)}
         isOpen={isOpen}
-        onClose={this.onClose}
         close={this.close}
         {...(isOpen ? { "data-testid": "confirmation-dialog" } : {})}
       >

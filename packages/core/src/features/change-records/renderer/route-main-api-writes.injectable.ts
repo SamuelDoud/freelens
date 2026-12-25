@@ -52,7 +52,10 @@ const routeMainApiWritesInjectable = getInjectable({
         .then((result) =>
           result.outcome.result === "succeeded"
             ? change.answer()
-            : change.notMade(result.outcome.message ?? `The change was ${result.outcome.result}`),
+            : change.notMade(
+                result.outcome.message ?? `The change was ${result.outcome.result}`,
+                result.outcome.result,
+              ),
         );
     };
   },

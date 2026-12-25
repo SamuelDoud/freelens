@@ -85,12 +85,13 @@ export type ItemListStore<I extends ItemObject, PreLoadStores extends boolean> =
   pickOnlySelected: (items: I[]) => I[];
 } & (
   | {
-      removeItems: (selectedItems: I[]) => Promise<void>;
+      /** The signal aborts when the user cancels: what is not removed by then stays. */
+      removeItems: (selectedItems: I[], signal?: AbortSignal) => Promise<void>;
       readonly selectedItems: I[];
       removeSelectedItems?: unknown;
     }
   | {
-      removeSelectedItems: () => Promise<void>;
+      removeSelectedItems: (signal?: AbortSignal) => Promise<void>;
       selectedItems?: unknown;
       removeItems?: unknown;
     }

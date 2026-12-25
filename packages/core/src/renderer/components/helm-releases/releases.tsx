@@ -12,6 +12,7 @@ import { kebabCase } from "es-toolkit";
 import { Component } from "react";
 import navigateToHelmReleasesInjectable from "../../../common/front-end-routing/routes/cluster/helm/releases/navigate-to-helm-releases.injectable";
 import { ItemListLayout } from "../item-object-list";
+import removeOneByOneInjectable from "../item-object-list/remove-one-by-one.injectable";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
 import { NamespaceSelectBadge } from "../namespaces/namespace-select-badge";
 import { NamespaceSelectFilter } from "../namespaces/namespace-select-filter";
@@ -28,6 +29,7 @@ import type { IComputedValue } from "mobx";
 import type { NavigateToHelmReleases } from "../../../common/front-end-routing/routes/cluster/helm/releases/navigate-to-helm-releases.injectable";
 import type { HelmRelease } from "../../../common/k8s-api/endpoints/helm-releases.api";
 import type { ItemListStore } from "../item-object-list";
+import type { RemoveOneByOne } from "../item-object-list/remove-one-by-one.injectable";
 import type { RemovableHelmRelease } from "./removable-releases";
 
 enum columnId {
@@ -47,6 +49,7 @@ interface Dependencies {
   namespace: IComputedValue<string>;
   name: IComputedValue<string>;
   navigateToHelmReleases: NavigateToHelmReleases;
+  removeOneByOne: RemoveOneByOne;
 }
 
 class NonInjectedHelmReleases extends Component<Dependencies> {
@@ -86,6 +89,7 @@ class NonInjectedHelmReleases extends Component<Dependencies> {
   render() {
     const releases = this.props.releases;
     const releasesArePending = this.props.releasesArePending;
+    const removeOneByOne = this.props.removeOneByOne;
     const view = this;
 
     // TODO: Implement ItemListLayout without stateful stores
@@ -122,14 +126,17 @@ class NonInjectedHelmReleases extends Component<Dependencies> {
 
       isSelected: (release) => release.isSelected,
 
-      removeSelectedItems: async () => {
-        await Promise.all(
-          releases
-            .get()
-            .filter((release) => release.isSelected)
-            .map((release) => release.delete()),
-        );
-      },
+      // One after the other: Cancel stops before the next, and each may ask about a lock on it.
+      removeSelectedItems: (signal) =>
+        removeOneByOne(
+          releases.get().filter((release) => release.isSelected),
+          async (release) => {
+            await release.delete();
+
+            return "removed";
+          },
+          signal,
+        ),
 
       pickOnlySelected: (releases) => releases.filter((release) => release.isSelected),
     };
@@ -218,6 +225,7 @@ export const HelmReleases = withInjectables<Dependencies>(NonInjectedHelmRelease
     releases: di.inject(removableReleasesInjectable),
     releasesArePending: di.inject(releasesInjectable).pending,
     navigateToHelmReleases: di.inject(navigateToHelmReleasesInjectable),
+    removeOneByOne: di.inject(removeOneByOneInjectable),
     ...di.inject(helmReleasesRouteParametersInjectable),
   }),
 });

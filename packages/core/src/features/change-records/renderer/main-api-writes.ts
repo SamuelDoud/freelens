@@ -5,11 +5,12 @@
 
 import { load } from "js-yaml";
 import { PathSegmentError, pathSegment } from "../../ai-chat/renderer/resources";
+import { ChangeNotMadeError } from "../common/change-not-made-error";
 import { describeTarget } from "../common/change-record";
 import { KubeRequestError } from "./kube-access";
 
 import type { KubeApiResource } from "../../../common/rbac";
-import type { ChangeAction, ChangeTarget } from "../common/change-record";
+import type { ChangeAction, ChangeOutcome, ChangeTarget } from "../common/change-record";
 import type { MainApiWrite } from "../common/main-write-router";
 import type { ChangeRequest } from "./change-pipeline";
 import type { RawObject } from "./kube-access";
@@ -30,7 +31,7 @@ function safeObjectPath(group: string, version: string, resource: KubeApiResourc
 export interface MainChange {
   readonly request: ChangeRequest;
   /** What the caller gets back when the change was not made, in the shape it expects. */
-  readonly notMade: (message: string) => unknown;
+  readonly notMade: (message: string, result: ChangeOutcome["result"]) => unknown;
   /** The answer of the main process to the change itself, for the caller. */
   readonly answer: () => unknown;
 }
@@ -163,8 +164,8 @@ export const changeOfMainWrite = (
         },
       ],
     },
-    notMade: (message) => {
-      throw new Error(message);
+    notMade: (message, result) => {
+      throw new ChangeNotMadeError(message, result);
     },
     answer: () => answer,
   };

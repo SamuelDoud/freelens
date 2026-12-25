@@ -852,15 +852,18 @@ export class NonInjectedItemListLayoutContent<
         </p>
       );
     const { removeSelectedItems, removeItems } = store;
+    // The dialog stays open while the items are removed: Cancel then stops before the next one.
+    const cancellation = new AbortController();
     const onConfirm =
       typeof removeItems === "function"
-        ? () => removeItems.apply(store, [selectedItems])
+        ? () => removeItems.apply(store, [selectedItems, cancellation.signal])
         : typeof removeSelectedItems === "function"
-          ? removeSelectedItems.bind(store)
+          ? () => removeSelectedItems.apply(store, [cancellation.signal])
           : noop;
 
     openConfirmDialog({
       ok: onConfirm,
+      cancel: () => cancellation.abort(),
       labelOk: "Remove",
       message,
       ...dialogCustomProps,

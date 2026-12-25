@@ -5,6 +5,7 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import hostedClusterInjectable from "../../../renderer/cluster-frame-context/hosted-cluster.injectable";
+import { ChangeNotMadeError } from "../common/change-not-made-error";
 import { changeOfApiWrite } from "./api-writes";
 import changePipelineInjectable from "./change-pipeline.injectable";
 
@@ -12,9 +13,6 @@ import type { ApiWrite } from "./api-writes";
 
 /** A write the change pipeline made: what the API server returned, or the reason it was not made. */
 export type RouteApiWrite = (write: ApiWrite) => Promise<unknown> | undefined;
-
-/** Why a write through the frame's API was not made, for the caller's own error handling. */
-export class ChangeNotMadeError extends Error {}
 
 /**
  * Sends a write of the frame's own API, the one every KubeApi and store uses, through the change
@@ -37,7 +35,10 @@ const routeApiWritesInjectable = getInjectable({
 
       return pipeline.run(request).then((result) => {
         if (result.outcome.result !== "succeeded") {
-          throw new ChangeNotMadeError(result.outcome.message ?? `The change was ${result.outcome.result}`);
+          throw new ChangeNotMadeError(
+            result.outcome.message ?? `The change was ${result.outcome.result}`,
+            result.outcome.result,
+          );
         }
 
         return result.result ?? {};

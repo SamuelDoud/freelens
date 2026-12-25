@@ -8,6 +8,7 @@
 
 import { registerInjectables as registerColumnResizeStorageInjectables } from "./column-resize-storage/register-injectables";
 import { registerInjectables as registerPageFiltersInjectables } from "./page-filters/register-injectables";
+import removeOneByOneInjectable from "./remove-one-by-one.injectable";
 import itemListLayoutStorageInjectable from "./storage.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -15,6 +16,11 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(itemListLayoutStorageInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(removeOneByOneInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

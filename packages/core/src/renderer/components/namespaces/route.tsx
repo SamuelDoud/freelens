@@ -8,6 +8,7 @@ import "./namespaces.scss";
 
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { Badge } from "../badge";
+import removeOneByOneInjectable from "../item-object-list/remove-one-by-one.injectable";
 import { KubeObjectAge } from "../kube-object/age";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { TabLayout } from "../layout/tab-layout-2";
@@ -18,6 +19,7 @@ import requestDeleteNamespaceInjectable from "./request-delete-namespace.injecta
 import namespaceStoreInjectable from "./store.injectable";
 import { SubnamespaceBadge } from "./subnamespace-badge";
 
+import type { RemoveOneByOne } from "../item-object-list/remove-one-by-one.injectable";
 import type { RequestDeleteNamespace } from "./request-delete-namespace.injectable";
 import type { NamespaceStore } from "./store";
 
@@ -32,12 +34,14 @@ interface Dependencies {
   namespaceStore: NamespaceStore;
   openAddNamespaceDialog: () => void;
   requestDeleteNamespace: RequestDeleteNamespace;
+  removeOneByOne: RemoveOneByOne;
 }
 
 const NonInjectedNamespacesRoute = ({
   namespaceStore,
   openAddNamespaceDialog,
   requestDeleteNamespace,
+  removeOneByOne,
 }: Dependencies) => (
   <TabLayout>
     <KubeObjectListLayout
@@ -71,12 +75,7 @@ const NonInjectedNamespacesRoute = ({
         toggleSelectionAll: (...params) => namespaceStore.toggleSelectionAll(...params),
         pickOnlySelected: (...params) => namespaceStore.pickOnlySelected(...params),
         // One after the other: each may ask about a lock on it.
-        removeItems: async (items) => {
-          for (const item of items) await requestDeleteNamespace(item);
-        },
-        removeSelectedItems: async () => {
-          for (const item of [...namespaceStore.selectedItems]) await requestDeleteNamespace(item);
-        },
+        removeItems: (items, signal) => removeOneByOne(items, requestDeleteNamespace, signal),
       }}
       sortingCallbacks={{
         [columnId.name]: (namespace) => namespace.getName(),
@@ -121,5 +120,6 @@ export const NamespacesRoute = withInjectables<Dependencies>(NonInjectedNamespac
     namespaceStore: di.inject(namespaceStoreInjectable),
     openAddNamespaceDialog: di.inject(openAddNamespaceDialogInjectable),
     requestDeleteNamespace: di.inject(requestDeleteNamespaceInjectable),
+    removeOneByOne: di.inject(removeOneByOneInjectable),
   }),
 });

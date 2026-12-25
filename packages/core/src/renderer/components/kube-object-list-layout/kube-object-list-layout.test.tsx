@@ -5,7 +5,7 @@
  */
 
 import { Pod } from "@freelensapp/kube-object";
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { observable, reaction, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import type { Mock } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { podListLayoutColumnInjectionToken } from "@freelensapp/list-layout";
+import { showInfoNotificationInjectable } from "@freelensapp/notifications";
 import appPathsStateInjectable from "../../../common/app-paths/app-paths-state.injectable";
 import directoryForKubeConfigsInjectable from "../../../common/app-paths/directory-for-kube-configs/directory-for-kube-configs.injectable";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
@@ -31,6 +32,7 @@ import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import watchReconnectInjectable from "../../k8s/watch-reconnect/watch-reconnect.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import storesAndApisCanBeCreatedInjectable from "../../stores-apis-can-be-created.injectable";
+import { ConfirmDialog } from "../confirm-dialog";
 import openConfirmDialogInjectable from "../confirm-dialog/open.injectable";
 import searchUrlPageParamInjectable from "../input/search-url-page-param.injectable";
 import kubeSelectedUrlParamInjectable from "../kube-detail-params/kube-selected-url.injectable";
@@ -350,6 +352,78 @@ describe("kube-object-list-layout", () => {
 
       expect(deletePod).toHaveBeenCalledTimes(4);
       expect(selections).toEqual([["refused"]]);
+    });
+
+    describe("while the selected pods are deleted", () => {
+      const names = (pods: KubeObject[]) => pods.map((pod) => pod.getName());
+      let finishDeletion: (result: "succeeded" | "cancelled") => void;
+      let deletePod: ReturnType<typeof vi.fn>;
+      let showInfo: ReturnType<typeof vi.fn>;
+
+      beforeEach(async () => {
+        deletePod = vi.fn(
+          () =>
+            new Promise((resolve) => {
+              finishDeletion = (result) => resolve({ outcome: { result } });
+            }),
+        );
+        showInfo = vi.fn();
+        di.override(kubeObjectDeleteServiceInjectable, () => ({ delete: deletePod }) as never);
+        di.override(showInfoNotificationInjectable, () => showInfo as never);
+        runInAction(() => {
+          podStore.items.replace(
+            ["a", "b", "c"].map(
+              (name) =>
+                new Pod({
+                  apiVersion: "v1",
+                  kind: "Pod",
+                  metadata: { name, namespace: "default", uid: name, resourceVersion: "1", selfLink: `/pods/${name}` },
+                  spec: { containers: [] },
+                }),
+            ),
+          );
+          podStore.toggleSelectionAll();
+        });
+
+        const { container } = render(
+          <>
+            <KubeObjectListLayout
+              className="Pods"
+              store={podStore}
+              items={podStore.items}
+              isReady
+              virtual={false}
+              renderHeaderTitle="Pods"
+              renderTableContents={(pod) => [pod.getName()]}
+            />
+            <ConfirmDialog />
+          </>,
+        );
+
+        act(() => fireEvent.click(container.querySelector(".AddRemoveButtons .remove-button")!));
+        await act(async () => screen.getByTestId("confirm").click());
+      });
+
+      it("Cancel stops before the next one, keeps the rest selected and says how many were deleted", async () => {
+        await act(async () => finishDeletion("succeeded"));
+        expect(deletePod).toHaveBeenCalledTimes(2);
+
+        await act(async () => screen.getByText("Cancel").click());
+        await act(async () => finishDeletion("succeeded"));
+
+        expect(names(deletePod.mock.calls.map(([pod]) => pod))).toEqual(["a", "b"]);
+        expect(names(podStore.selectedItems)).toEqual(["c"]);
+        expect(showInfo).toHaveBeenCalledExactlyOnceWith("Cancelled: 2 of 3 deleted. The rest is still selected.");
+      });
+
+      it("a no to the question about one of them stops there as well", async () => {
+        await act(async () => finishDeletion("succeeded"));
+        await act(async () => finishDeletion("cancelled"));
+
+        expect(deletePod).toHaveBeenCalledTimes(2);
+        expect(names(podStore.selectedItems)).toEqual(["b", "c"]);
+        expect(screen.queryByTestId("confirmation-dialog")).toBeNull();
+      });
     });
 
     describe("given the real URL parameters and a search filter", () => {

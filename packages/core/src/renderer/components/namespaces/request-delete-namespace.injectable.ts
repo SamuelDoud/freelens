@@ -10,7 +10,9 @@ import requestDeleteSubNamespaceAnchorInjectable from "./request-delete-sub-name
 
 import type { Namespace } from "@freelensapp/kube-object";
 
-export type RequestDeleteNamespace = (namespace: Namespace) => Promise<void>;
+import type { RemovalResult } from "../item-object-list/remove-one-by-one.injectable";
+
+export type RequestDeleteNamespace = (namespace: Namespace) => Promise<RemovalResult>;
 
 const requestDeleteNamespaceInjectable = getInjectable({
   id: "request-delete-namespace",
@@ -23,7 +25,7 @@ const requestDeleteNamespaceInjectable = getInjectable({
         await requestDeleteSubNamespaceAnchor(namespace);
       }
 
-      await requestDeleteNormalNamespace(namespace);
+      return requestDeleteNormalNamespace(namespace);
     };
   },
 });
