@@ -4,7 +4,7 @@
  */
 
 import EventEmitter from "node:events";
-import { computed } from "mobx";
+import { computed, observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Terminal } from "./terminal";
 import { getMacNaturalTextEditingMapping, handleMacNaturalTextEditingKey } from "./terminal-key-mapping";
@@ -107,6 +107,99 @@ describe("handleMacNaturalTextEditingKey", () => {
   });
 });
 
+// xterm queries the device pixel ratio through matchMedia, which jsdom
+// does not implement.
+const stubMatchMedia = () => {
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+};
+
+describe("Terminal font", () => {
+  let terminal: Terminal;
+  let xterm: { options: { fontFamily?: string } };
+  let loads: Map<string, () => void>;
+
+  const terminalConfig = observable.box({ fontSize: 12, fontFamily: "Anonymous Pro" });
+
+  beforeEach(() => {
+    stubMatchMedia();
+    runInAction(() => terminalConfig.set({ fontSize: 12, fontFamily: "Anonymous Pro" }));
+    loads = new Map();
+
+    const spawningPool = document.createElement("div");
+
+    document.body.appendChild(spawningPool);
+
+    terminal = new Terminal(
+      {
+        spawningPool,
+        terminalConfig: computed(() => terminalConfig.get()),
+        terminalCopyOnSelect: computed(() => false),
+        terminalFonts: [{ name: "AnonymicePro", alias: "Anonymous Pro" }, { name: "FiraCode" }],
+        isMac: false,
+        xtermColorTheme: computed(() => ({})),
+        logger: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} } as unknown as Logger,
+        openLinkInBrowser: vi.fn(),
+        loadTerminalFont: (fontFamily) => new Promise((resolve) => loads.set(fontFamily, resolve)),
+      },
+      { tabId: "some-tab-id", api: new EventEmitter() as unknown as TerminalApi },
+    );
+    xterm = (terminal as unknown as { xterm: typeof xterm }).xterm;
+  });
+
+  afterEach(() => {
+    terminal.destroy();
+  });
+
+  const finishLoading = async (fontFamily: string) => {
+    loads.get(fontFamily)?.();
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+
+  it("loads only the configured font, and sets it once it is loaded", async () => {
+    expect([...loads.keys()]).toEqual(["AnonymicePro"]);
+    expect(xterm.options.fontFamily).not.toBe("AnonymicePro");
+
+    await finishLoading("AnonymicePro");
+
+    expect(xterm.options.fontFamily).toBe("AnonymicePro");
+  });
+
+  it("loads the font a changed preference names", async () => {
+    await finishLoading("AnonymicePro");
+    runInAction(() => terminalConfig.set({ fontSize: 12, fontFamily: "FiraCode" }));
+
+    expect(xterm.options.fontFamily).toBe("AnonymicePro");
+
+    await finishLoading("FiraCode");
+
+    expect(xterm.options.fontFamily).toBe("FiraCode");
+  });
+
+  it("ignores a font that is loaded after the preference changed again", async () => {
+    runInAction(() => terminalConfig.set({ fontSize: 12, fontFamily: "FiraCode" }));
+    await finishLoading("FiraCode");
+    await finishLoading("AnonymicePro");
+
+    expect(xterm.options.fontFamily).toBe("FiraCode");
+  });
+
+  it("ignores a font that is loaded after the terminal was closed", async () => {
+    const setFontFamily = vi.spyOn(terminal, "setFontFamily");
+
+    terminal.destroy();
+    await finishLoading("AnonymicePro");
+
+    expect(setFontFamily).not.toHaveBeenCalled();
+  });
+});
+
 describe("Terminal status lines", () => {
   const erase = "\u001b[2K\r";
   const infoLine = `${erase}\u001b[90mStarting shell ...\u001b[0m`;
@@ -118,15 +211,7 @@ describe("Terminal status lines", () => {
   let cleared: number;
 
   const createTerminal = () => {
-    // xterm queries the device pixel ratio through matchMedia, which jsdom
-    // does not implement.
-    window.matchMedia ??= (() => ({
-      matches: false,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 
     api = Object.assign(new EventEmitter(), {
       isReady: false,
@@ -148,6 +233,7 @@ describe("Terminal status lines", () => {
         xtermColorTheme: computed(() => ({})),
         logger: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} } as unknown as Logger,
         openLinkInBrowser: vi.fn(),
+        loadTerminalFont: async () => {},
       },
       { tabId: "some-tab-id", api: api as unknown as TerminalApi },
     );

@@ -5,14 +5,12 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import RobotoMono from "./RobotoMonoNerdFont-Regular.ttf"; // patched font with icons
 import { terminalFontInjectionToken } from "./token";
 
 const robotoMonoTerminalFontInjectable = getInjectable({
   id: "roboto-mono-terminal-font",
   instantiate: () => ({
     name: "RobotoMono",
-    url: RobotoMono,
   }),
   injectionToken: terminalFontInjectionToken,
 });

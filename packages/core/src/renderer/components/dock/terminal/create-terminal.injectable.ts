@@ -8,6 +8,7 @@ import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import openLinkInBrowserInjectable from "../../../../common/utils/open-link-in-browser.injectable";
 import isMacInjectable from "../../../../common/vars/is-mac.injectable";
+import loadTerminalFontInjectable from "../../../../features/terminal/renderer/fonts/load-font.injectable";
 import { terminalFontInjectionToken } from "../../../../features/terminal/renderer/fonts/token";
 import terminalConfigInjectable from "../../../../features/user-preferences/common/terminal-config.injectable";
 import terminalCopyOnSelectInjectable from "../../../../features/user-preferences/common/terminal-copy-on-select.injectable";
@@ -33,6 +34,7 @@ const createTerminalInjectable = getInjectable({
       openLinkInBrowser: di.inject(openLinkInBrowserInjectable),
       xtermColorTheme: di.inject(xtermColorThemeInjectable),
       logger: di.inject(loggerInjectionToken),
+      loadTerminalFont: di.inject(loadTerminalFontInjectable),
     };
 
     return (tabId, api) => {

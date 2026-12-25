@@ -5,7 +5,6 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import JetBrainsMono from "./JetBrainsMonoNerdFont-Regular.ttf";
 import { terminalFontInjectionToken } from "./token";
 
 const jetbrainsMonoTerminalFontInjectable = getInjectable({
@@ -13,7 +12,6 @@ const jetbrainsMonoTerminalFontInjectable = getInjectable({
   instantiate: () => ({
     name: "JetBrainsMono",
     alias: "JetBrains Mono",
-    url: JetBrainsMono,
   }),
   injectionToken: terminalFontInjectionToken,
 });

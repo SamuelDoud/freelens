@@ -5,7 +5,6 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import AnonymicePro from "./AnonymiceProNerdFont-Regular.ttf";
 import { terminalFontInjectionToken } from "./token";
 
 const anonymiceProTerminalFontInjectable = getInjectable({
@@ -13,7 +12,6 @@ const anonymiceProTerminalFontInjectable = getInjectable({
   instantiate: () => ({
     name: "AnonymicePro",
     alias: "Anonymous Pro",
-    url: AnonymicePro,
   }),
   injectionToken: terminalFontInjectionToken,
 });

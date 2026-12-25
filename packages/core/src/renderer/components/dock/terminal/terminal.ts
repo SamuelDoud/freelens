@@ -22,6 +22,7 @@ import type { IComputedValue } from "mobx";
 
 import type { TerminalStatusLevel } from "../../../../common/terminal/channels";
 import type { OpenLinkInBrowser } from "../../../../common/utils/open-link-in-browser.injectable";
+import type { LoadTerminalFont } from "../../../../features/terminal/renderer/fonts/load-font.injectable";
 import type { TerminalFont } from "../../../../features/terminal/renderer/fonts/token";
 import type { TerminalConfig } from "../../../../features/user-preferences/common/preferences-helpers";
 import type { TerminalApi } from "../../../api/terminal-api";
@@ -36,6 +37,7 @@ export interface TerminalDependencies {
   readonly xtermColorTheme: IComputedValue<Record<string, string>>;
   readonly logger: Logger;
   openLinkInBrowser: OpenLinkInBrowser;
+  loadTerminalFont: LoadTerminalFont;
 }
 
 export interface TerminalArguments {
@@ -64,6 +66,7 @@ export class Terminal {
    */
   private hasStickyStatus = false;
   private readonly disposer = disposer();
+  private isDestroyed = false;
   public readonly tabId: TabId;
   protected readonly api: TerminalApi;
 
@@ -114,7 +117,6 @@ export class Terminal {
       cursorBlink: true,
       cursorStyle: "bar",
       fontSize: this.fontSize,
-      fontFamily: this.fontFamily,
     });
     // enable terminal addons
     this.xterm.loadAddon(this.fitAddon);
@@ -161,7 +163,7 @@ export class Terminal {
         },
       ),
       reaction(() => this.fontSize, this.setFontSize, { fireImmediately: true }),
-      reaction(() => this.fontFamily, this.setFontFamily, { fireImmediately: true }),
+      reaction(() => this.fontFamily, this.loadFontFamily, { fireImmediately: true }),
       () => onDataHandler.dispose(),
       () => this.fitAddon.dispose(),
       () => this.api.removeAllListeners(),
@@ -174,6 +176,7 @@ export class Terminal {
   }
 
   destroy() {
+    this.isDestroyed = true;
     this.disposer();
     this.fitLazy.cancel();
     this.disableWebgl();
@@ -315,6 +318,18 @@ export class Terminal {
 
     this.xterm.options.fontSize = fontSize;
     this.fit();
+  };
+
+  /**
+   * xterm measures its cell once, when the option is set, so the font has to
+   * be loaded by then. Until that, xterm uses its own default font.
+   */
+  private readonly loadFontFamily = async (fontFamily: string) => {
+    await this.dependencies.loadTerminalFont(fontFamily);
+
+    if (!this.isDestroyed && fontFamily === this.fontFamily) {
+      this.setFontFamily(fontFamily);
+    }
   };
 
   setFontFamily = (fontFamily: string) => {
