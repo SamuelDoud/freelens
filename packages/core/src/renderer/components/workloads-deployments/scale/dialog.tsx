@@ -8,7 +8,7 @@ import "./dialog.scss";
 
 import { Icon } from "@freelensapp/icon";
 import { deploymentApiInjectable } from "@freelensapp/kube-api-specifics";
-import { showCheckedErrorNotificationInjectable } from "@freelensapp/notifications";
+import { showCheckedErrorNotificationInjectable, showInfoNotificationInjectable } from "@freelensapp/notifications";
 import { cssNames } from "@freelensapp/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { computed, observable, reaction } from "mobx";
@@ -24,7 +24,7 @@ import deploymentScaleDialogStateInjectable from "./dialog-state.injectable";
 
 import type { DeploymentApi } from "@freelensapp/kube-api";
 import type { Deployment } from "@freelensapp/kube-object";
-import type { ShowCheckedErrorNotification } from "@freelensapp/notifications";
+import type { ShowCheckedErrorNotification, ShowNotification } from "@freelensapp/notifications";
 
 import type { IObservableValue } from "mobx";
 
@@ -37,6 +37,7 @@ interface Dependencies {
   deploymentApi: DeploymentApi;
   state: IObservableValue<Deployment | undefined>;
   showCheckedErrorNotification: ShowCheckedErrorNotification;
+  showInfoNotification: ShowNotification;
   changePipeline: () => ChangePipeline;
 }
 
@@ -80,7 +81,10 @@ class NonInjectedDeploymentScaleDialog extends Component<DeploymentScaleDialogPr
   };
 
   // The dialog is the change's confirmation: it shows the dry run of the replicas the user chooses.
-  private readonly change = new InlineChange(() => this.props.changePipeline());
+  private readonly change = new InlineChange(
+    () => this.props.changePipeline(),
+    (summary) => this.props.showInfoNotification(`This was made before it could be cancelled: ${summary}`),
+  );
   private disposeChange?: () => void;
 
   componentDidMount() {
@@ -218,6 +222,7 @@ export const DeploymentScaleDialog = withInjectables<Dependencies, DeploymentSca
       deploymentApi: di.inject(deploymentApiInjectable),
       state: di.inject(deploymentScaleDialogStateInjectable),
       showCheckedErrorNotification: di.inject(showCheckedErrorNotificationInjectable),
+      showInfoNotification: di.inject(showInfoNotificationInjectable),
       changePipeline: () => di.inject(changePipelineInjectable),
     }),
   },

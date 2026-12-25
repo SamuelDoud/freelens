@@ -29,7 +29,13 @@ const changeWith = (next: PreparedChange) => {
     commit: vi.fn(async (): Promise<unknown> => ({ outcome: { result: "succeeded" } })),
   };
 
-  return { pipeline, change: new InlineChange(() => pipeline as unknown as ChangePipeline) };
+  const notifyMadeAnyway = vi.fn();
+
+  return {
+    pipeline,
+    notifyMadeAnyway,
+    change: new InlineChange(() => pipeline as unknown as ChangePipeline, notifyMadeAnyway),
+  };
 };
 
 describe("an inline change", () => {
@@ -142,5 +148,36 @@ describe("an inline change", () => {
 
     expect(await change.commit()).toBeUndefined();
     expect(pipeline.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the write had been sent before the user cancelled, and leaves the dialog alone", async () => {
+    const { pipeline, change, notifyMadeAnyway } = changeWith(prepared());
+
+    pipeline.commit.mockImplementationOnce(async () => {
+      change.cancel();
+
+      return { outcome: { result: "succeeded" } };
+    });
+    change.set(request);
+
+    // No result: the dialog may show another object by now, and is not closed.
+    expect(await change.commit()).toBeUndefined();
+    expect(notifyMadeAnyway).toHaveBeenCalledExactlyOnceWith("Scale web");
+  });
+
+  it("says nothing of a change that was cancelled in time, and lets the pipeline ask whether it was", async () => {
+    const { pipeline, change, notifyMadeAnyway } = changeWith(prepared());
+
+    pipeline.commit.mockImplementationOnce((async (_: unknown, __: unknown, isCancelled: () => boolean) => {
+      const before = isCancelled();
+
+      change.cancel();
+
+      return { outcome: { result: !before && isCancelled() ? "cancelled" : "succeeded" } };
+    }) as never);
+    change.set(request);
+
+    expect(await change.commit()).toBeUndefined();
+    expect(notifyMadeAnyway).not.toHaveBeenCalled();
   });
 });

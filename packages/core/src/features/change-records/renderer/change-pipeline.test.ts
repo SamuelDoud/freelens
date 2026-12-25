@@ -465,6 +465,26 @@ describe("the change pipeline", () => {
     expect(dependencies.holdLock).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when the user cancels while the lock is taken, and gives the lock back", async () => {
+    let isCancelled = false;
+
+    vi.mocked(dependencies.holdLock).mockImplementationOnce(async () => {
+      isCancelled = true;
+
+      return async () => {
+        released++;
+      };
+    });
+
+    const prepared = await pipeline.prepare(scaleChange(web(), 5, 2));
+    const result = await pipeline.commit(prepared, undefined, () => isCancelled);
+
+    expect(result.outcome.result).toBe("cancelled");
+    expect(server.writes()).toEqual([]);
+    expect(records.map(({ outcome }) => outcome.result)).toEqual(["cancelled"]);
+    expect(released).toBe(1);
+  });
+
   it("does not delete an object in the dry run behind a gateway that strips the body of a DELETE", async () => {
     const throughGateway = new ChangePipeline({
       ...dependencies,

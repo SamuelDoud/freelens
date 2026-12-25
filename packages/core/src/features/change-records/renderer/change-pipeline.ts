@@ -594,11 +594,13 @@ export class ChangePipeline {
   /**
    * Makes a prepared change: holds a short lock on the target, sends the writes with the
    * precondition, and records the outcome. A conflict is recorded only when the caller gives up:
-   * `run` prepares the change again and asks again.
+   * `run` prepares the change again and asks again. `isCancelled` is asked last, right before the
+   * first write is sent: the lock takes requests of its own, and the user may cancel during them.
    */
   async commit(
     prepared: PreparedChange,
     approval?: ChangeApproval,
+    isCancelled?: () => boolean,
   ): Promise<ChangeRunResult & { readonly conflict?: KubeRequestError }> {
     const { request } = prepared;
     const via = request.via ?? userVia;
@@ -627,6 +629,10 @@ export class ChangePipeline {
 
     try {
       let result: RawObject | undefined;
+
+      if (isCancelled?.()) {
+        return await this.cancel(prepared);
+      }
 
       for (const [index, write] of request.writes.entries()) {
         const resourceVersion = index === 0 ? prepared.resourceVersion : undefined;

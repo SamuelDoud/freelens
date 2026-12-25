@@ -31,7 +31,11 @@ export class InlineChange {
   private generation = 0;
 
   /** The pipeline is resolved when a change is first tried: a dialog renders without a cluster in tests. */
-  constructor(private readonly getPipeline: () => ChangePipeline) {}
+  constructor(
+    private readonly getPipeline: () => ChangePipeline,
+    /** Tells the user about a change that had already been sent when they cancelled it, by its summary. */
+    private readonly notifyMadeAnyway: (summary: string) => void,
+  ) {}
 
   private get pipeline() {
     return this.getPipeline();
@@ -145,7 +149,15 @@ export class InlineChange {
       }
 
       for (let attempt = 0; attempt < 3; attempt++) {
-        const result = await this.pipeline.commit(prepared);
+        const result = await this.pipeline.commit(prepared, undefined, isStale);
+
+        if (isStale()) {
+          if (result.outcome.result === "succeeded") {
+            this.notifyMadeAnyway(request.summary);
+          }
+
+          return undefined;
+        }
 
         if (!result.conflict) {
           return result;
