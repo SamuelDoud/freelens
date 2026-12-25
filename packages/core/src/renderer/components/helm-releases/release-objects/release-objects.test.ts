@@ -14,6 +14,7 @@ import apiKubeInjectable from "../../../k8s/api-kube.injectable";
 import subscribeStoresInjectable from "../../../kube-watch-api/subscribe-stores.injectable";
 import storesAndApisCanBeCreatedInjectable from "../../../stores-apis-can-be-created.injectable";
 import { metadataListAccept, metadataWatchAccept } from "./helm-release-object-api";
+import releaseObjectStoresInjectable from "./release-object-stores.injectable";
 import releaseObjectsInjectable from "./release-objects.injectable";
 
 import type { Fetch } from "@freelensapp/json-api";
@@ -154,7 +155,33 @@ describe("the trigger that reloads the list of Helm releases", () => {
       di
         .inject(releaseObjectsInjectable)
         .get()
-        .map((object) => object.getName()),
+        ?.map((object) => object.getName()),
+    ).toEqual(["sh.helm.release.v1.a.v1"]);
+  });
+
+  it("is undefined while a list is loading, and then has the objects of the lists that did not fail", async () => {
+    const [, configMapStore] = di.inject(releaseObjectStoresInjectable);
+    let fail = () => {};
+
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error("some error"));
+        }),
+    );
+
+    const loading = configMapStore.loadAll({ namespaces: ["ns"] });
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(di.inject(releaseObjectsInjectable).get()).toBeUndefined();
+
+    fail();
+    await loading;
+    expect(
+      di
+        .inject(releaseObjectsInjectable)
+        .get()
+        ?.map((object) => object.getName()),
     ).toEqual(["sh.helm.release.v1.a.v1"]);
   });
 

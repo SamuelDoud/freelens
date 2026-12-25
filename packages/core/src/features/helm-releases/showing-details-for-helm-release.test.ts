@@ -126,10 +126,15 @@ describe("showing details for helm release", () => {
 
       it("calls for releases for each selected namespace", () => {
         expect(listClusterHelmReleasesMock).toBeCalledTimes(2);
-        expect(listClusterHelmReleasesMock).toBeCalledWith(anyObject({ id: "some-cluster-id" }), "some-namespace");
+        expect(listClusterHelmReleasesMock).toBeCalledWith(
+          anyObject({ id: "some-cluster-id" }),
+          "some-namespace",
+          undefined,
+        );
         expect(listClusterHelmReleasesMock).toBeCalledWith(
           anyObject({ id: "some-cluster-id" }),
           "some-other-namespace",
+          undefined,
         );
       });
 

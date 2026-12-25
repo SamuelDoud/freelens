@@ -224,7 +224,7 @@ describe("reading helm releases from their secrets and configmaps", () => {
       chart: { metadata: { name: "c", version: "1.0.0", appVersion: "2.0" } },
     };
     const k8sRequest = vi.fn(async (_cluster: unknown, path: string) => ({
-      items: path.includes("/secrets?") ? [secret(stored)] : [],
+      items: path.includes("/secrets?") ? [{ ...secret(stored), metadata: { resourceVersion: "7" } }] : [],
     }));
 
     di.override(k8sRequestInjectable, () => k8sRequest);
@@ -250,9 +250,23 @@ describe("reading helm releases from their secrets and configmaps", () => {
       status: "deployed",
       chart: "c-1.0.0",
       app_version: "2.0",
+      resourceVersion: "7",
     };
 
     expect(result).toMatchObject({ callWasSuccessful: true, response: { listed: row } });
     expect(list).toEqual({ callWasSuccessful: true, response: [row] });
+  });
+
+  it("lists only the release of a name", async () => {
+    const di = getDiForUnitTesting();
+    const k8sRequest = vi.fn(async (_cluster: unknown, _path: string) => ({ items: [] }));
+
+    di.override(k8sRequestInjectable, () => k8sRequest);
+
+    await di.inject(listClusterHelmReleasesInjectable)({ id: "some-cluster" } as never, "ns", "a");
+
+    expect(
+      k8sRequest.mock.calls.map(([, path]) => new URLSearchParams(path.split("?")[1]).get("labelSelector")),
+    ).toEqual(["owner=helm,status!=superseded,name=a", "owner=helm,status!=superseded,name=a"]);
   });
 });

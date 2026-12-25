@@ -54,10 +54,20 @@ export interface ListedHelmRelease {
   status: string;
   chart: string;
   app_version: string;
+
+  /**
+   * The version of the Secret or ConfigMap the release was read from.
+   */
+  resourceVersion?: string;
 }
 
 export interface ListHelmReleasesArgs {
   namespace?: string;
+
+  /**
+   * Only the release of this name, in `namespace`.
+   */
+  name?: string;
   clusterId: string;
 }
 

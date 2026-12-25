@@ -92,7 +92,11 @@ describe("New Upgrade Helm Chart Dock Tab", () => {
       });
 
       it("requests helm releases for the selected namespace", () => {
-        expect(listClusterHelmReleasesMock).toBeCalledWith(anyObject({ id: "some-cluster-id" }), "my-second-namespace");
+        expect(listClusterHelmReleasesMock).toBeCalledWith(
+          anyObject({ id: "some-cluster-id" }),
+          "my-second-namespace",
+          undefined,
+        );
       });
 
       describe("when helm releases resolves", () => {

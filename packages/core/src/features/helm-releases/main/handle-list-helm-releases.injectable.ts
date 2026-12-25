@@ -16,7 +16,7 @@ const handleListHelmReleasesInjectable = getRequestChannelListenerInjectable({
     const listClusterHelmReleases = di.inject(listClusterHelmReleasesInjectable);
     const getClusterById = di.inject(getClusterByIdInjectable);
 
-    return async ({ clusterId, namespace }) => {
+    return async ({ clusterId, namespace, name }) => {
       const cluster = getClusterById(clusterId);
 
       if (!cluster) {
@@ -26,7 +26,7 @@ const handleListHelmReleasesInjectable = getRequestChannelListenerInjectable({
         };
       }
 
-      return listClusterHelmReleases(cluster, namespace);
+      return listClusterHelmReleases(cluster, namespace, name);
     };
   },
 });
