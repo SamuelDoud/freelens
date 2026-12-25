@@ -7,6 +7,10 @@ import { KubeRequestError } from "../kube-access";
 
 import type { KubeAccess, KubeRequest, RawObject } from "../kube-access";
 
+/** As the API server does: a DELETE with a body is a dry run only when its body says so, the query is ignored. */
+const isDryRun = ({ method, body, query }: KubeRequest) =>
+  method === "DELETE" && body ? Boolean((body as RawObject).dryRun?.includes("All")) : query?.dryRun === "All";
+
 /**
  * Enough of an API server for the change pipeline's tests: objects by path, resourceVersions and
  * their preconditions, merge and JSON patches, dry runs, and an admission hook that can deny.
@@ -63,7 +67,7 @@ export const fakeApiServer = () => {
   const kube: KubeAccess = async (request) => {
     requests.push(request);
 
-    const dryRun = request.query?.dryRun === "All";
+    const dryRun = isDryRun(request);
     const scale = request.path.endsWith("/scale");
     const path = scale ? request.path.slice(0, -"/scale".length) : request.path;
     const current = objects.get(path);
@@ -144,7 +148,7 @@ export const fakeApiServer = () => {
     objects,
     requests,
     /** Writes requests change; reads and dry runs do not. */
-    writes: () => requests.filter((request) => request.method !== "GET" && request.query?.dryRun !== "All"),
+    writes: () => requests.filter((request) => request.method !== "GET" && !isDryRun(request)),
     put: store,
     /** Changes an object as someone else would, between a read and a write. */
     touch: (path: string, change: (object: RawObject) => RawObject) => store(path, change(objects.get(path) ?? {})),

@@ -171,6 +171,36 @@ describe("the change pipeline", () => {
     expect(server.objects.has(deploymentPath)).toBe(false);
   });
 
+  it("keeps an object while it asks whether to delete it, and when the answer is no", async () => {
+    const prepared = await pipeline.prepare(deleteChange(web()));
+
+    expect(prepared.dryRun).toEqual({ result: "allowed" });
+    expect(server.objects.has(deploymentPath)).toBe(true);
+
+    const confirm = vi.fn(async () => {
+      expect(server.objects.has(deploymentPath)).toBe(true);
+
+      return false;
+    });
+
+    await pipeline.run(deleteChange(web()), confirm);
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(server.objects.has(deploymentPath)).toBe(true);
+    expect(server.writes()).toEqual([]);
+  });
+
+  it("deletes an object once, after a yes", async () => {
+    const result = await pipeline.run(
+      deleteChange(web()),
+      vi.fn(async () => true),
+    );
+
+    expect(result.outcome.result).toBe("succeeded");
+    expect(server.writes()).toHaveLength(1);
+    expect(server.objects.has(deploymentPath)).toBe(false);
+  });
+
   it("shows a denial, and does not make a change its dry run denied", async () => {
     server.deny((_, object) => (object?.spec?.replicas > 5 ? "replicas must be at most 5" : undefined));
 

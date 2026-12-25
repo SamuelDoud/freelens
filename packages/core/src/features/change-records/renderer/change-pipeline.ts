@@ -226,11 +226,12 @@ const toRequest = (write: ChangeWrite, options: { dryRun: boolean; tag: string; 
       return {
         method: "DELETE",
         path: write.path,
-        query: dryRun,
+        // The API server ignores the query of a DELETE that has a body: with dryRun in the query it deletes the object.
         body: {
           kind: "DeleteOptions",
           apiVersion: "v1",
           ...(write.options ?? {}),
+          ...(options.dryRun ? { dryRun: ["All"] } : {}),
           ...(options.resourceVersion ? { preconditions: { resourceVersion: options.resourceVersion } } : {}),
         },
         changeTag: options.tag,
