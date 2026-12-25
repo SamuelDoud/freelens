@@ -5,6 +5,7 @@
 
 import { getInjectable } from "@ogre-tools/injectable";
 import { when } from "mobx";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import { describeRef } from "../common/custom/custom-check";
 import { customCheckDefinition } from "../common/custom/custom-check-definition";
 import { parseCustomChecks } from "../common/custom/parse-custom-checks";
@@ -49,7 +50,7 @@ const testCheckInjectable = getInjectable({
             refs.every((ref) => {
               const store = checks.storeOf(ref);
 
-              return !store || store.isLoaded || store.failedLoading;
+              return !store || isFullyLoaded(store) || store.failedLoading;
             }),
           { timeout: loadTimeoutMs },
         ).catch(() => {});

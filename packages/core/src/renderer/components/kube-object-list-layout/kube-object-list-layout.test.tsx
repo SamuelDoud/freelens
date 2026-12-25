@@ -166,6 +166,30 @@ describe("kube-object-list-layout", () => {
       });
     });
 
+    it("does not call the list empty while only the namespace of an object with open details is loaded", () => {
+      const result = render(
+        <KubeObjectListLayout
+          className="Pods"
+          store={podStore}
+          renderHeaderTitle="Pods"
+          renderTableContents={(pod) => [pod.getName()]}
+        />,
+      );
+
+      act(() =>
+        runInAction(() => {
+          podStore.loadedPart = new Set(["default"]);
+          podStore.isLoaded = true;
+        }),
+      );
+      expect(result.container.querySelector(".Spinner")).toBeInTheDocument();
+      expect(result.container).not.toHaveTextContent("Item list is empty");
+
+      act(() => runInAction(() => (podStore.loadedPart = undefined)));
+      expect(result.container.querySelector(".Spinner")).not.toBeInTheDocument();
+      expect(result.container).toHaveTextContent("Item list is empty");
+    });
+
     it("does not filter the items again when another parameter of the URL changes", () => {
       const search = observable.box("?kube-details=path");
       const filterItems = vi.fn((pods: Pod[]) => pods);

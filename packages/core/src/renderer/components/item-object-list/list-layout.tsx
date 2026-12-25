@@ -14,6 +14,7 @@ import { compareShallow, computed, untracked } from "mobx";
 import { observer } from "mobx-react";
 import { now } from "mobx-utils";
 import React from "react";
+import { isFullyLoaded } from "../../../common/k8s-api/is-fully-loaded";
 import selectedFilterNamespacesInjectable from "../../../common/k8s-api/selected-filter-namespaces.injectable";
 import { anyFieldId } from "../../../features/advanced-search/common/conditions";
 import {
@@ -376,7 +377,8 @@ export class NonInjectedItemListLayout<I extends ItemObject, PreLoadStores exten
   }
 
   @computed get isReady() {
-    return this.observableProps.isReady ?? this.observableProps.store.isLoaded;
+    // The details of an object may have loaded its namespace alone: the list is not known to be empty then
+    return this.observableProps.isReady ?? isFullyLoaded(this.observableProps.store);
   }
 
   renderFilters() {
