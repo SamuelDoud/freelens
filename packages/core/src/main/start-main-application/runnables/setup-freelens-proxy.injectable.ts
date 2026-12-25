@@ -17,6 +17,7 @@ import forceAppExitInjectable from "../../electron-app/features/force-app-exit.i
 import showErrorPopupInjectable from "../../electron-app/features/show-error-popup.injectable";
 import freelensProxyInjectable from "../../freelens-proxy/freelens-proxy.injectable";
 import freelensProxyPortInjectable from "../../freelens-proxy/freelens-proxy-port.injectable";
+import lastFreelensProxyPortInjectable from "../../freelens-proxy/last-freelens-proxy-port.injectable";
 import setupFreelensProxyCertificateInjectable from "./setup-freelens-proxy-certificate.injectable";
 
 import type { MainFetch } from "../../fetch/main-fetch-request-init";
@@ -30,6 +31,7 @@ const setupFreelensProxyInjectable = getInjectable({
       const forceAppExit = di.inject(forceAppExitInjectable);
       const logger = di.inject(loggerInjectionToken);
       const freelensProxyPort = di.inject(freelensProxyPortInjectable);
+      const lastFreelensProxyPort = di.inject(lastFreelensProxyPortInjectable);
       const isWindows = di.inject(isWindowsInjectable);
       const showErrorPopup = di.inject(showErrorPopupInjectable);
       const buildVersion = di.inject(buildVersionInitializable.stateToken);
@@ -39,7 +41,7 @@ const setupFreelensProxyInjectable = getInjectable({
 
       try {
         logger.info("🔌 Starting Freelens Proxy");
-        await freelensProxy.listen(); // freelensProxy.port available
+        await freelensProxy.listen(await lastFreelensProxyPort.get()); // freelensProxy.port available
       } catch (error: any) {
         showErrorPopup("Freelens Error", `Could not start proxy: ${error?.message || "unknown error"}`);
 

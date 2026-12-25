@@ -5,7 +5,6 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
-import BlexMono from "./BlexMonoNerdFont-Regular.ttf";
 import { terminalFontInjectionToken } from "./token";
 
 const blexMonoTerminalFontInjectable = getInjectable({
@@ -13,7 +12,6 @@ const blexMonoTerminalFontInjectable = getInjectable({
   instantiate: () => ({
     name: "BlexMono",
     alias: "IBM Plex Mono",
-    url: BlexMono,
   }),
   injectionToken: terminalFontInjectionToken,
 });

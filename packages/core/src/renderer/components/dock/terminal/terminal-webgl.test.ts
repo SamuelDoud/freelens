@@ -90,6 +90,7 @@ describe("Terminal WebGL renderer", () => {
         xtermColorTheme: computed(() => ({})),
         logger: logger as unknown as Logger,
         openLinkInBrowser: vi.fn(),
+        loadTerminalFont: async () => {},
       },
       {
         tabId: "tab",

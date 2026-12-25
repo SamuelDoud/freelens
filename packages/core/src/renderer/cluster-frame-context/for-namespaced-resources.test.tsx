@@ -30,6 +30,7 @@ import type { DiContainer } from "@ogre-tools/injectable";
 
 import type { DiRender } from "../components/test-utils/renderFor";
 import type { SubscribableStore } from "../kube-watch-api/kube-watch-api";
+import type { ClusterContext } from "./cluster-frame-context";
 
 describe("the namespaces of a cluster with accessible namespaces", () => {
   let di: DiContainer;
@@ -180,5 +181,52 @@ describe("the namespaces of a cluster with accessible namespaces", () => {
     runInAction(() => namespaceStore.items.replace([namespaceOf("test-2")]));
     expect(onItems).toHaveBeenCalledExactlyOnceWith([], expect.anything(), expect.anything());
     stop();
+  });
+});
+
+describe("cluster frame context for namespaced resources", () => {
+  const allNamespaces = Array.from({ length: 100 }, (_, index) => `namespace-${index}`);
+  let context: ClusterContext;
+
+  beforeEach(() => {
+    const di = getDiForUnitTesting();
+    const cluster = new Cluster({
+      contextName: "some-context-name",
+      id: "some-cluster-id",
+      kubeConfigPath: "/some-path-to-a-kubeconfig",
+    });
+
+    runInAction(() => cluster.allowedNamespaces.replace(allNamespaces));
+
+    di.override(directoryForUserDataInjectable, () => "/some-user-store-path");
+    di.override(directoryForKubeConfigsInjectable, () => "/some-kube-configs");
+    di.override(storesAndApisCanBeCreatedInjectable, () => true);
+    di.override(hostedClusterInjectable, () => cluster);
+
+    context = di.inject(clusterFrameContextForNamespacedResourcesInjectable);
+  });
+
+  it("is loading all with all namespaces, in any order", () => {
+    expect(context.isLoadingAll([...allNamespaces].reverse())).toBe(true);
+  });
+
+  it("is not loading all when a namespace is missing", () => {
+    expect(context.isLoadingAll(allNamespaces.slice(1))).toBe(false);
+  });
+
+  it("reads each of the namespaces to load once", () => {
+    let reads = 0;
+    const namespaces = new Proxy(allNamespaces, {
+      get: (target, key) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) {
+          reads++;
+        }
+
+        return Reflect.get(target, key);
+      },
+    });
+
+    expect(context.isLoadingAll(namespaces)).toBe(true);
+    expect(reads).toBe(allNamespaces.length);
   });
 });

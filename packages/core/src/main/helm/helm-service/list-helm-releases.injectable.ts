@@ -17,6 +17,7 @@ import type { ListedHelmRelease } from "../../../features/helm-releases/common/c
 export type ListClusterHelmReleases = (
   cluster: Cluster,
   namespace?: string,
+  name?: string,
 ) => AsyncResult<ListedHelmRelease[], string>;
 
 const listClusterHelmReleasesInjectable = getInjectable({
@@ -26,11 +27,11 @@ const listClusterHelmReleasesInjectable = getInjectable({
     const logger = di.inject(loggerInjectionToken);
     const requestStoredHelmReleases = di.inject(requestStoredHelmReleasesInjectable);
 
-    return async (cluster, namespace) => {
-      logger.debug(`[CLUSTER]: listing helm releases for clusterId=${cluster.id}`, { namespace });
+    return async (cluster, namespace, name) => {
+      logger.debug(`[CLUSTER]: listing helm releases for clusterId=${cluster.id}`, { namespace, name });
 
       try {
-        const releases = await requestStoredHelmReleases(cluster, namespace);
+        const releases = await requestStoredHelmReleases(cluster, namespace, name);
 
         return {
           callWasSuccessful: true,

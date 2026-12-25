@@ -9,13 +9,11 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { session } from "electron";
 
 /**
- * Empties the origin-bound storage of the session every window uses, before any
- * of them loads. Every page of the renderer, and the extension code it runs,
- * has an origin that carries the port of the proxy. The proxy reuses the port
- * of the previous run when it can, so what an earlier run stored there would be
- * read again; it never was while the port changed on each run, and clearing
- * keeps it that way. The HTTP cache, which the stable origin is there to keep,
- * is not touched.
+ * Empties the web storage of the session every window uses, before any of them
+ * loads. Every page of the renderer, and the extension code it runs, has an
+ * origin that carries the port of the proxy, which may change on each run, so
+ * nothing may rely on what an earlier run stored there. Cookies stay, as they
+ * do not depend on the port.
  */
 const clearLocalStorageInjectable = getInjectable({
   id: "clear-local-storage",
@@ -25,12 +23,13 @@ const clearLocalStorageInjectable = getInjectable({
       const logger = di.inject(loggerInjectionToken);
 
       try {
-        await session.defaultSession.clearData({
-          dataTypes: ["localStorage", "indexedDB", "webSQL", "fileSystems", "serviceWorkers"],
+        // Not `clearData()`, which has no data type for CacheStorage.
+        await session.defaultSession.clearStorageData({
+          storages: ["localstorage", "indexdb", "cachestorage", "filesystem", "serviceworkers"],
         });
-        logger.info("[LOCAL-STORAGE] Cleared the storage of earlier runs");
+        logger.info("[LOCAL-STORAGE] Cleared the web storage of earlier runs");
       } catch (error) {
-        logger.error("[LOCAL-STORAGE] Failed to clear the storage of earlier runs", { error });
+        logger.error("[LOCAL-STORAGE] Failed to clear the web storage of earlier runs", { error });
       }
     },
   }),

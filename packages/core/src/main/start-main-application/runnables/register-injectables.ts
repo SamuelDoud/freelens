@@ -15,6 +15,7 @@ import { registerInjectables as registerFlagRendererInjectables } from "./flag-r
 import initializeExtensionsInjectable from "./initialize-extensions.injectable";
 import { registerInjectables as registerKubeConfigSyncInjectables } from "./kube-config-sync/register-injectables";
 import { registerInjectables as registerRootFrameHasRenderedInjectables } from "./root-frame-has-rendered/register-injectables";
+import setupCodeCacheInjectable from "./setup-code-cache.injectable";
 import setupFreelensProxyInjectable from "./setup-freelens-proxy.injectable";
 import setupFreelensProxyCertificateInjectable from "./setup-freelens-proxy-certificate.injectable";
 import setupHardwareAccelerationInjectable from "./setup-hardware-acceleration.injectable";
@@ -59,6 +60,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(initializeExtensionsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(setupCodeCacheInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

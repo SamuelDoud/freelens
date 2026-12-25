@@ -38,6 +38,19 @@ describe("the production handler of the renderer's files", () => {
     expect(readFileBuffer).toHaveBeenCalledWith(file);
   });
 
+  it("lets the browser keep the files named by a hash of their content", async () => {
+    expect(await handle("build/assets/index-Cvj4lhTs.js")).toMatchObject({
+      headers: { "Cache-Control": "max-age=31536000, immutable" },
+    });
+  });
+
+  it.each(["", "build/index.html", "build/main.js", "build/assets/../main.js"])(
+    "does not let the browser keep %j, whose content may change",
+    async (path) => {
+      expect(await handle(path)).not.toHaveProperty("headers.Cache-Control");
+    },
+  );
+
   // The router has decoded `%2F` in these into a separator.
   it.each(["../package.json", "../static-other/some-file.js", "build/../../package.json", "../../etc/hosts.txt"])(
     "answers 404 for %j, outside the directory",

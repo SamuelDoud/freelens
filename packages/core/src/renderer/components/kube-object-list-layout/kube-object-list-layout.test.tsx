@@ -6,8 +6,10 @@
 
 import { Pod } from "@freelensapp/kube-object";
 import { act, fireEvent } from "@testing-library/react";
-import { observable, runInAction } from "mobx";
+import { observable, reaction, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { KubeObject } from "@freelensapp/kube-object";
 
 import type { DiContainer } from "@ogre-tools/injectable";
 import type { Mock } from "vitest";
@@ -29,9 +31,11 @@ import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import watchReconnectInjectable from "../../k8s/watch-reconnect/watch-reconnect.injectable";
 import subscribeStoresInjectable from "../../kube-watch-api/subscribe-stores.injectable";
 import storesAndApisCanBeCreatedInjectable from "../../stores-apis-can-be-created.injectable";
+import openConfirmDialogInjectable from "../confirm-dialog/open.injectable";
 import searchUrlPageParamInjectable from "../input/search-url-page-param.injectable";
 import kubeSelectedUrlParamInjectable from "../kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../kube-detail-params/toggle-details.injectable";
+import kubeObjectDeleteServiceInjectable from "../kube-object-menu/kube-object-delete-service.injectable";
 import { renderFor } from "../test-utils/renderFor";
 import podStoreInjectable from "../workloads-pods/store.injectable";
 import { KubeObjectListLayout } from "./index";
@@ -273,6 +277,55 @@ describe("kube-object-list-layout", () => {
       act(() => result.getByTestId("icon-for-menu-actions-for-kube-object-menu-for-uid-a").click());
 
       expect(getByPath).toHaveBeenCalledWith("/api/v1/namespaces/default/pods/a");
+    });
+
+    it("unselects the pods that are deleted together in one change, and keeps one that is not deleted", async () => {
+      const makePod = (name: string) =>
+        new Pod({
+          apiVersion: "v1",
+          kind: "Pod",
+          metadata: { name, namespace: "default", uid: name, resourceVersion: "1", selfLink: `/pods/${name}` },
+          spec: { containers: [] },
+        });
+      const deletePod = vi.fn(async (pod: KubeObject) => ({
+        outcome: { result: pod.getName() === "refused" ? "failed" : "succeeded" },
+      }));
+      let removal: Promise<unknown> | undefined;
+
+      di.override(kubeObjectDeleteServiceInjectable, () => ({ delete: deletePod }) as never);
+      di.override(openConfirmDialogInjectable, () => ({ ok }) => {
+        removal = Promise.resolve(ok?.());
+      });
+      runInAction(() => {
+        podStore.items.replace(["a", "b", "refused", "c"].map(makePod));
+        podStore.toggleSelectionAll();
+      });
+
+      const { container } = render(
+        <KubeObjectListLayout
+          className="Pods"
+          store={podStore}
+          items={podStore.items}
+          isReady
+          virtual={false}
+          renderHeaderTitle="Pods"
+          renderTableContents={(pod) => [pod.getName()]}
+        />,
+      );
+      const selections: string[][] = [];
+      const stop = reaction(
+        () => podStore.selectedItems.map((pod) => pod.getName()),
+        (selected) => selections.push(selected),
+      );
+
+      await act(async () => {
+        fireEvent.click(container.querySelector(".AddRemoveButtons .remove-button")!);
+        await removal;
+      });
+      stop();
+
+      expect(deletePod).toHaveBeenCalledTimes(4);
+      expect(selections).toEqual([["refused"]]);
     });
 
     describe("given the real URL parameters and a search filter", () => {

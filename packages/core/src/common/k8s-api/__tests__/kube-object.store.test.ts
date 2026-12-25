@@ -2030,6 +2030,103 @@ describe("KubeObjectStore", () => {
     });
   });
 
+  describe("remove", () => {
+    const names = ["a", "b", "c", "d"];
+    let requests: Map<string, { resolve: () => void; reject: (error: Error) => void }>;
+    let store: FakeKubeObjectStore;
+    let selections: string[][];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      requests = new Map();
+      store = new FakeKubeObjectStore(() => [], {
+        delete: ({ name }) =>
+          new Promise((resolve, reject) => requests.set(name, { resolve: () => resolve({} as never), reject })),
+      });
+      store.items.replace(
+        names.map(
+          (name) =>
+            new KubeObject({
+              apiVersion: "v1",
+              kind: "Test",
+              metadata: { uid: name, name, resourceVersion: "1", selfLink: `/test/${name}` },
+            }),
+        ),
+      );
+      store.toggleSelectionAll();
+      selections = [];
+      reaction(
+        () => [...store.selectedItemsIds],
+        (selected) => selections.push(selected),
+      );
+    });
+
+    afterEach(() => {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    });
+
+    // Each answer comes in a task of its own, as the answers of requests do.
+    const answer = async (name: string, error?: Error) => {
+      const { resolve, reject } = requests.get(name)!;
+
+      error ? reject(error) : resolve();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+
+    it.each(["removeItems", "removeSelectedItems"] as const)(
+      "%s unselects the objects in one change",
+      async (method) => {
+        const removal = store[method]([...store.items]);
+
+        for (const name of names) await answer(name);
+        await removal;
+
+        expect(selections).toEqual([[]]);
+      },
+    );
+
+    it("unselects the objects removed so far while others are still being removed", async () => {
+      const removal = store.removeItems([...store.items]);
+
+      await answer("a");
+      await answer("c");
+      await vi.advanceTimersByTimeAsync(250);
+      expect(selections).toEqual([["b", "d"]]);
+
+      await answer("b");
+      await answer("d");
+      await removal;
+      expect(selections).toEqual([["b", "d"], []]);
+    });
+
+    it("keeps an object selected that could not be removed, and fails with its error", async () => {
+      const removal = expect(store.removeItems([...store.items])).rejects.toThrow("forbidden");
+
+      await answer("a");
+      await answer("b", new Error("forbidden"));
+      await answer("c");
+      await answer("d");
+      await removal;
+
+      expect(selections).toEqual([["b"]]);
+    });
+
+    it("unselects objects removed one after the other at once", async () => {
+      for (const name of ["a", "b"]) {
+        const removal = store.remove(store.getByName(name)!);
+
+        await answer(name);
+        await removal;
+      }
+
+      expect(selections).toEqual([
+        ["b", "c", "d"],
+        ["c", "d"],
+      ]);
+    });
+  });
+
   describe("subscribe", () => {
     const createWatchedStore = (watchReconnect?: WatchReconnect) => {
       const watchSignals: AbortSignal[] = [];

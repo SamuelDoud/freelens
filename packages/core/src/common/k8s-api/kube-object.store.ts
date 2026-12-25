@@ -9,7 +9,7 @@ import { parseKubeApi } from "@freelensapp/kube-api";
 import { isKubeStatusData, KubeStatus } from "@freelensapp/kube-object";
 import { isAbortError, noop, object, rejectPromiseBy, waitUntilDefined } from "@freelensapp/utilities";
 import autoBind from "auto-bind";
-import { limitAsync } from "es-toolkit";
+import { limitAsync, throttle } from "es-toolkit";
 import { action, computed, observable, observableRef, observe, reaction } from "mobx";
 import { ItemStore } from "../item.store";
 import { diffByIdentity, KeyedItemIndex } from "../keyed-item-index";
@@ -1839,14 +1839,45 @@ export class KubeObjectStore<
     return this.postUpdate(rawItem);
   }
 
+  // Every change of the selection renders the whole list, so objects that are
+  // removed together are unselected in groups: at most every 250 ms, and with
+  // the last of them.
+  private readonly removedIds = new Set<string>();
+  private removalsInProgress = 0;
+  private readonly unselectRemoved = throttle(
+    action(() => {
+      this.removedIds.forEach((id) => this.selectedItemsIds.delete(id));
+      this.removedIds.clear();
+    }),
+    250,
+    { edges: ["trailing"] },
+  );
+
   async remove(item: K) {
-    await this.api.delete({ name: item.getName(), namespace: item.getNs() });
-    this.selectedItemsIds.delete(item.getId());
+    await this.unselectOnceRemoved(item, this.api.delete({ name: item.getName(), namespace: item.getNs() }));
   }
 
   async removeWithOptions(item: K, deleteOptions?: DeleteOptions) {
-    await this.api.delete({ name: item.getName(), namespace: item.getNs(), deleteOptions });
-    this.selectedItemsIds.delete(item.getId());
+    await this.unselectOnceRemoved(
+      item,
+      this.api.delete({ name: item.getName(), namespace: item.getNs(), deleteOptions }),
+    );
+  }
+
+  private async unselectOnceRemoved(item: K, removal: Promise<unknown>) {
+    this.removalsInProgress++;
+
+    try {
+      await removal;
+      this.removedIds.add(item.getId());
+    } finally {
+      this.removalsInProgress--;
+      this.unselectRemoved();
+
+      if (this.removalsInProgress === 0) {
+        this.unselectRemoved.flush();
+      }
+    }
   }
 
   async removeSelectedItems() {

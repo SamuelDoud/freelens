@@ -9,10 +9,8 @@
 import anonymiceProTerminalFontInjectable from "./anonymice-pro.injectable";
 import blexMonoTerminalFontInjectable from "./blex-mono.injectable";
 import firaCodeTerminalFontInjectable from "./fira-code.injectable";
-import terminalFontsInjectable from "./fonts.injectable";
 import jetbrainsMonoTerminalFontInjectable from "./jetbrains-mono.injectable";
 import loadTerminalFontInjectable from "./load-font.injectable";
-import preloadTerminalFontsInjectable from "./preload-fonts.injectable";
 import redHatMonoTerminalFontInjectable from "./red-hat-mono.injectable";
 import robotoMonoTerminalFontInjectable from "./roboto-mono.injectable";
 import sauceCodeProTerminalFontInjectable from "./sauce-code-pro.injectable";
@@ -48,11 +46,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
-    di.register(preloadTerminalFontsInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
     di.register(redHatMonoTerminalFontInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
@@ -69,11 +62,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(spaceMonoTerminalFontInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(terminalFontsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

@@ -50,7 +50,7 @@ interface KubeconfigManagerDependencies {
  * What a process run against the cluster's proxy needs: the kubeconfig, and
  * the directory kubectl and helm keep their discovery and HTTP cache in.
  *
- * The proxy listens on a different port after every start, and kubectl and
+ * The proxy may listen on a different port after every start, and kubectl and
  * helm name their cache after the API host, so the default `~/.kube/cache`
  * would collect a directory per session that nothing reads again. Pass the
  * cache directory as `KUBECACHEDIR` to every such process, and to kubectl also

@@ -33,7 +33,6 @@ import type { RowsServiceManager } from "../../features/rows-service/main/rows-s
 import type { FreelensK8sProxyManager } from "../cluster/freelens-k8s-proxy-manager.injectable";
 import type { Router } from "../router/router";
 import type { ClusterRouteRedirect } from "./cluster-route-redirect";
-import type { FreelensProxyPreferredPort } from "./freelens-proxy-preferred-port.injectable";
 import type { FreelensProxyToken } from "./freelens-proxy-token.injectable";
 import type { ProxyApiRequestArgs, ShellApiRequestArgs } from "./proxy-functions";
 import type { WindowHostCertificates } from "./window-host-certificates.injectable";
@@ -62,7 +61,6 @@ interface Dependencies {
   readonly router: Router;
   readonly proxy: ProxyServer;
   readonly freelensProxyPort: { set: (portNumber: number) => void };
-  readonly preferredPort?: FreelensProxyPreferredPort;
   readonly contentSecurityPolicy: string;
   readonly logger: Logger;
   readonly certificate: SelfSignedCert;
@@ -269,8 +267,8 @@ export class FreelensProxy {
   }
 
   /**
-   * Starts to listen on an OS provided port. Will reject if the server throws
-   * an error.
+   * Starts to listen on the requested port, or on an OS provided one for `0`.
+   * Will reject if the server throws an error.
    *
    * Resolves with the port number that was picked
    */
@@ -278,65 +276,57 @@ export class FreelensProxy {
     return new Promise<number>((resolve, reject) => {
       this.proxyServer.listen(requestedPort, "127.0.0.1");
 
-      this.proxyServer
-        .once("listening", () => {
-          this.proxyServer.removeAllListeners("error"); // don't reject the promise
+      const onListening = () => {
+        this.proxyServer.removeAllListeners("error"); // don't reject the promise
 
-          const { address, port } = this.proxyServer.address() as net.AddressInfo;
+        const { address, port } = this.proxyServer.address() as net.AddressInfo;
 
-          this.dependencies.freelensProxyPort.set(port);
+        this.dependencies.freelensProxyPort.set(port);
 
-          this.dependencies.logger.info(`[FREELENS-PROXY]: Proxy server has started at ${address}:${port}`);
+        this.dependencies.logger.info(`[FREELENS-PROXY]: Proxy server has started at ${address}:${port}`);
 
-          this.proxyServer.on("error", (error) => {
-            this.dependencies.logger.info(`[FREELENS-PROXY]: Subsequent error: ${error}`);
-          });
-
-          // Extensions can subscribe to this event through `appEventBus`, so its name stays.
-          this.dependencies.emitAppEvent({ name: "lens-proxy", action: "listen", params: { port } });
-          resolve(port);
-        })
-        .once("error", (error) => {
-          this.dependencies.logger.info(`[FREELENS-PROXY]: Proxy server failed to start: ${error}`);
-          this.proxyServer.removeAllListeners("listening");
-          reject(error);
+        this.proxyServer.on("error", (error) => {
+          this.dependencies.logger.info(`[FREELENS-PROXY]: Subsequent error: ${error}`);
         });
+
+        // Extensions can subscribe to this event through `appEventBus`, so its name stays.
+        this.dependencies.emitAppEvent({ name: "lens-proxy", action: "listen", params: { port } });
+        resolve(port);
+      };
+
+      this.proxyServer.once("listening", onListening).once("error", (error) => {
+        this.proxyServer.off("listening", onListening); // the next attempt adds its own
+        this.dependencies.logger.info(`[FREELENS-PROXY]: Proxy server failed to start: ${error}`);
+        reject(error);
+      });
     });
   }
 
   /**
-   * Starts the Freelens proxy.
+   * Starts the Freelens proxy, on the preferred port when there is one and
+   * nothing else listens on it.
    * @resolves After the server is listening on a good port
    * @rejects if there is an error before that happens
    */
-  async listen(): Promise<void> {
-    const seenPorts = new Set<number>();
-    let preferredPort = await this.dependencies.preferredPort?.get();
+  async listen(preferredPort?: number): Promise<void> {
+    if (preferredPort !== undefined && !disallowedPorts.has(preferredPort)) {
+      try {
+        await this.attemptToListen(preferredPort);
 
-    if (preferredPort !== undefined && disallowedPorts.has(preferredPort)) {
-      preferredPort = undefined;
+        return;
+      } catch {
+        // Logged already. The OS picks a port instead.
+      }
     }
+
+    const seenPorts = new Set<number>();
 
     while (true) {
       this.proxyServer?.close();
-
-      let port: number;
-
-      if (preferredPort !== undefined) {
-        // Try the port of the previous run once, and fall back to one the OS
-        // picks when something else holds it.
-        const requested = preferredPort;
-
-        preferredPort = undefined;
-        port = await this.attemptToListen(requested).catch(() => this.attemptToListen());
-      } else {
-        port = await this.attemptToListen();
-      }
+      const port = await this.attemptToListen();
 
       if (!disallowedPorts.has(port)) {
         // We didn't get a port that would result in an ERR_UNSAFE_PORT error, use it
-        await this.dependencies.preferredPort?.save(port);
-
         return;
       }
 

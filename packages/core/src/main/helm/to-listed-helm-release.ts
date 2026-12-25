@@ -13,6 +13,8 @@ export const toListedHelmRelease = ({
   version,
   info,
   chart,
+  resourceVersion,
+  storageNamespace,
 }: StoredHelmRelease): ListedHelmRelease => ({
   name,
   namespace,
@@ -21,4 +23,6 @@ export const toListedHelmRelease = ({
   status: info.status,
   chart: `${chart.metadata.name}-${chart.metadata.version}`,
   app_version: chart.metadata.appVersion ?? "",
+  resourceVersion,
+  storageNamespace,
 });

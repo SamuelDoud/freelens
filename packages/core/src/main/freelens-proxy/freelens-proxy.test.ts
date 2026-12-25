@@ -41,7 +41,7 @@ import type { Mock } from "vitest";
 import type { Cluster } from "../../common/cluster/cluster";
 import type { FreelensK8sProxyManager } from "../cluster/freelens-k8s-proxy-manager.injectable";
 import type { Router } from "../router/router";
-import type { ServerIncomingMessage, ServerResponse } from "./freelens-proxy";
+import type { FreelensProxy, ServerIncomingMessage, ServerResponse } from "./freelens-proxy";
 
 const overrideEnvironment = (di: DiContainer) => {
   di.override(directoryForUserDataInjectable, () => "/some-directory-for-user-data");
@@ -345,6 +345,50 @@ describe("closing the Freelens proxy", () => {
     await proxy.close();
 
     expect(proxy.close()).toBeUndefined();
+  });
+});
+
+describe("the port of the Freelens proxy", () => {
+  let proxy: FreelensProxy;
+  let di: DiContainer;
+  let other: net.Server;
+  let otherPort: number;
+
+  beforeEach(async () => {
+    di = getDiForUnitTesting();
+
+    overrideEnvironment(di);
+    di.override(getClusterForRequestInjectable, () => () => undefined);
+    di.override(shellApiRequestInjectable, () => vi.fn());
+    di.override(kubeApiUpgradeRequestInjectable, () => vi.fn());
+    di.override(routerInjectable, () => ({ isServedWithoutToken: () => true }) as unknown as Router);
+
+    proxy = di.inject(freelensProxyInjectable);
+    other = http.createServer().listen(0, "127.0.0.1");
+    await once(other, "listening");
+    otherPort = (other.address() as net.AddressInfo).port;
+  });
+
+  afterEach(async () => {
+    await proxy.close();
+    other.close();
+  });
+
+  it("is the preferred one", async () => {
+    other.close();
+    await once(other, "close");
+    await proxy.listen(otherPort);
+
+    expect(di.inject(freelensProxyPortInjectable).get()).toBe(otherPort);
+  });
+
+  it("is one the OS picks when something else listens on the preferred one", async () => {
+    await proxy.listen(otherPort);
+
+    const port = di.inject(freelensProxyPortInjectable).get();
+
+    expect(port).not.toBe(otherPort);
+    (await connectHttp1(port)).destroy();
   });
 });
 

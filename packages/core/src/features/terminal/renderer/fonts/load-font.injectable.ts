@@ -4,25 +4,24 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { loggerInjectionToken } from "@freelensapp/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 
-import type { TerminalFont } from "./token";
-
-export type LoadTerminalFont = (font: TerminalFont) => Promise<void>;
+export type LoadTerminalFont = (fontFamily: string) => Promise<void>;
 
 const loadTerminalFontInjectable = getInjectable({
   id: "load-terminal-font",
-  instantiate: (): LoadTerminalFont => async (font) => {
-    const fontLoaded = document.fonts.check(`10px ${font.name}`);
+  instantiate: (di): LoadTerminalFont => {
+    const logger = di.inject(loggerInjectionToken);
 
-    if (fontLoaded) {
-      return;
-    }
-
-    const fontFace = new FontFace(font.name, `url(${font.url})`);
-
-    document.fonts.add(fontFace);
-    await fontFace.load();
+    return async (fontFamily) => {
+      try {
+        // The bundled fonts are declared in fonts.scss. Any other family is a system font, with nothing to load.
+        await document.fonts.load(`10px ${fontFamily}`);
+      } catch (error) {
+        logger.warn(`[TERMINAL]: failed to load the font ${fontFamily}`, error);
+      }
+    };
   },
   causesSideEffects: true,
 });

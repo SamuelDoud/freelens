@@ -21,6 +21,8 @@ export interface HelmRelease extends ItemObject {
   status: string;
   updated: string;
   revision: string;
+  resourceVersion?: string;
+  storageNamespace?: string;
   getNs: () => string;
   getChart: (withVersion?: boolean) => string;
   getRevision: () => number;
