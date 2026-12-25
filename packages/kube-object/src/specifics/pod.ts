@@ -877,15 +877,8 @@ export class Pod extends KubeObject<NamespaceScopedMetadata, PodStatus, PodSpec>
 
   getStatus(): PodStatusPhase {
     const phase = this.getStatusPhase();
-    const reason = this.getReason();
-    const trueConditionTypes = new Set(
-      this.getConditions()
-        .filter(({ status }) => status === "True")
-        .map(({ type }) => type),
-    );
-    const isInGoodCondition = trueConditionTypes.has("Ready");
 
-    if (reason === PodStatusPhase.EVICTED) {
+    if (this.getReason() === PodStatusPhase.EVICTED) {
       return PodStatusPhase.EVICTED;
     }
 
@@ -897,7 +890,9 @@ export class Pod extends KubeObject<NamespaceScopedMetadata, PodStatus, PodSpec>
       return PodStatusPhase.SUCCEEDED;
     }
 
-    if (phase === PodStatusPhase.RUNNING && isInGoodCondition) {
+    const isReady = this.getConditions().some(({ type, status }) => type === "Ready" && status === "True");
+
+    if (phase === PodStatusPhase.RUNNING && isReady) {
       return PodStatusPhase.RUNNING;
     }
 

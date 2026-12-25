@@ -253,6 +253,30 @@ describe("Pods", () => {
     });
   });
 
+  describe("getStatus", () => {
+    const ready = { type: "Ready", status: "True" };
+    const notReady = { type: "Ready", status: "False" };
+    const initialized = { type: "Initialized", status: "True" };
+
+    it.each([
+      { status: { phase: "Running", conditions: [initialized, ready] }, expected: "Running" },
+      { status: { phase: "Running", conditions: [initialized, notReady] }, expected: "Pending" },
+      { status: { phase: "Running", conditions: [initialized] }, expected: "Pending" },
+      { status: { phase: "Running" }, expected: "Pending" },
+      { status: { phase: "Pending", conditions: [ready] }, expected: "Pending" },
+      { status: { phase: "Failed", conditions: [ready] }, expected: "Failed" },
+      { status: { phase: "Failed", reason: "Evicted", conditions: [ready] }, expected: "Evicted" },
+      { status: { phase: "Succeeded", conditions: [notReady] }, expected: "Succeeded" },
+      { status: undefined, expected: "Pending" },
+    ])("is $expected for the status $status", ({ status, expected }) => {
+      const pod = getDummyPod();
+
+      pod.status = status as typeof pod.status;
+
+      expect(pod.getStatus()).toBe(expected);
+    });
+  });
+
   describe("hasIssues", () => {
     it("should return false if only the Ready condition is false", () => {
       const pod = getDummyPod({ running: 1 });
